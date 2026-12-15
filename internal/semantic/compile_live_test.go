@@ -58,6 +58,12 @@ var liveWant = map[string][]string{
 	"filters":                    {"0"},
 	"segment_and_having":         {"Astrid|150"},
 	"expression_dimension":       {"true|2"},
+	"ratio_metrics":              {"IT|30|30", "NO|200|200", "SE|75|150", "NULL|70|70"},
+	"derived_metrics":            {"358.5|180"},
+	"cumulative_monthly":         {"2024-01-01 00:00:00|150|150", "2024-02-01 00:00:00|200|350", "2024-03-01 00:00:00|30|380", "2025-01-01 00:00:00|70|450"},
+	"cumulative_partitioned":     {"completed|2024-01-01 00:00:00|150", "cancelled|2024-02-01 00:00:00|200", "completed|2024-03-01 00:00:00|180", "NULL|2025-01-01 00:00:00|70"},
+	"month_over_month":           {"2024-01-01 00:00:00|150|NULL", "2024-02-01 00:00:00|200|0.33333333333333326", "2024-03-01 00:00:00|30|-0.85", "2025-01-01 00:00:00|70|NULL"},
+	"year_over_year_filtered":    {"2025-01-01 00:00:00|70|380|-310"},
 }
 
 func TestCompileLive(t *testing.T) {

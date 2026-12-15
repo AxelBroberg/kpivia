@@ -56,6 +56,30 @@ models:
         filters:
           - { dimension: status, op: eq, values: [completed] }
 
+    metrics:                     # calculations over measures; never raw SQL
+      - name: aov
+        type: ratio              # NULL when the denominator is 0
+        numerator: revenue
+        denominator: order_count
+      - name: revenue_per_customer
+        type: ratio
+        numerator: revenue
+        denominator: customers.customer_count   # measures of joined models too
+      - name: net_revenue
+        type: derived            # ${refs}, numbers, + - * / and parentheses
+        expr: "${revenue} * 0.8 - ${refunds}"
+      - name: revenue_running
+        type: cumulative         # running total along a time dimension
+        measure: revenue         # sum, count, min or max measure
+        time_dimension: ordered_at
+      - name: revenue_yoy
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: year              # compare with the same period one year earlier
+        offset: 1                # default 1
+        comparison: ratio        # previous, difference or ratio (relative change; default)
+
     joins:                       # declared on the side holding the foreign key
       - model: customers
         relationship: many_to_one   # many_to_one, one_to_one, one_to_many, many_to_many
@@ -67,6 +91,8 @@ models:
         filters:
           - { dimension: customers.country, op: eq, values: [SE] }
 ```
+
+Cumulative and period-over-period metrics need their time dimension in the query, with a grain (for period-over-period, the same as or finer than the metric's grain). Running totals restart for each combination of the other dimensions and include only rows that pass the query's filters. Period-over-period values are computed from the earlier period's own rows, so a query filtered to 2025 still compares with 2024; periods without data compare as NULL.
 
 Filter operators: `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `between` (two values), `contains`, `not_contains`, `starts_with` (strings only), `is_null`, `not_null` (no values). Values are plain strings, numbers or booleans; they are always sent to the database as bound parameters.
 

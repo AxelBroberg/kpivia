@@ -84,6 +84,31 @@ var compileCases = map[string]*semantic.Query{
 		Limit:      2,
 		Offset:     1,
 	},
+	"ratio_metrics": {
+		Measures:   []string{"orders.aov", "orders.revenue_per_customer"},
+		Dimensions: []semantic.QueryDim{{Field: "customers.country"}},
+		Sort:       []semantic.QuerySort{{Field: "customers.country"}},
+	},
+	"derived_metrics": {
+		Measures: []string{"orders.net_revenue", "orders.aov_doubled"},
+	},
+	"cumulative_monthly": {
+		Measures:   []string{"orders.revenue", "orders.revenue_running"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.ordered_at", Grain: semantic.GrainMonth}},
+	},
+	"cumulative_partitioned": {
+		Measures:   []string{"orders.revenue_running"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.status"}, {Field: "orders.ordered_at", Grain: semantic.GrainMonth}},
+	},
+	"month_over_month": {
+		Measures:   []string{"orders.revenue", "orders.revenue_mom"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.ordered_at", Grain: semantic.GrainMonth}},
+	},
+	"year_over_year_filtered": {
+		Measures:   []string{"orders.revenue", "orders.revenue_prev_year", "orders.revenue_yoy_diff"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.ordered_at", Grain: semantic.GrainYear}},
+		Filters:    []*semantic.QueryFilter{{Field: "orders.ordered_at", Op: semantic.OpGte, Values: []any{"2025-01-01"}}},
+	},
 	"expression_dimension": {
 		Measures:   []string{"orders.order_count"},
 		Dimensions: []semantic.QueryDim{{Field: "orders.big"}},
