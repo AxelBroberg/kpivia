@@ -1775,10 +1775,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show the effective instance settings
+     * @description The non-secret settings this server runs with, grouped by area, with
+     *     the environment variable that controls each. Settings are read-only
+     *     here: they come from `KPIVIA_*` environment variables, which keeps
+     *     them in version control and deployment tooling. Secrets, connection
+     *     strings and key material are never shown; where one is configured the
+     *     value is `set`.
+     */
+    get: operations['listSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    Setting: {
+      /** @enum {string} */
+      section: 'instance' | 'security' | 'audit' | 'data' | 'delivery'
+      /**
+       * @description The environment variable that controls the setting.
+       * @example KPIVIA_AUTH_SESSION_MAX_AGE
+       */
+      key: string
+      /** @description The effective value; `set` for configured secrets, empty when unset. */
+      value: string
+    }
     SearchResult: {
       /** @enum {string} */
       type: 'collection' | 'question'
@@ -6238,6 +6274,31 @@ export interface operations {
       403: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Setting'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

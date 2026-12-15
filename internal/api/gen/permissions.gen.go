@@ -86,6 +86,7 @@ var Operations = map[string]Operation{
 	"ListServiceAccountTokens":  {Method: "GET", Path: "/api/v1/service-accounts/{serviceAccountId}/tokens", Permission: "tokens.manage"},
 	"ListServiceAccounts":       {Method: "GET", Path: "/api/v1/service-accounts", Permission: "tokens.manage"},
 	"ListSessions":              {Method: "GET", Path: "/api/v1/auth/sessions", Permission: "authenticated"},
+	"ListSettings":              {Method: "GET", Path: "/api/v1/settings", Permission: "settings.manage"},
 	"ListSubscriptionRuns":      {Method: "GET", Path: "/api/v1/subscriptions/{subscriptionId}/runs", Permission: "schedules.manage"},
 	"ListSubscriptions":         {Method: "GET", Path: "/api/v1/subscriptions", Permission: "schedules.manage"},
 	"ListTokenScopes":           {Method: "GET", Path: "/api/v1/tokens/scopes", Permission: "authenticated"},

@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, KeyRound, type LucideIcon, ScrollText, UserCog, Users } from 'lucide-react'
+import {
+  ArrowRight,
+  KeyRound,
+  type LucideIcon,
+  ScrollText,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/shell/page'
@@ -9,10 +17,15 @@ export const Route = createFileRoute('/admin')({
 })
 
 interface Area {
-  to: '/admin/users' | '/admin/roles' | '/admin/groups' | '/admin/audit'
+  to: '/admin/users' | '/admin/roles' | '/admin/groups' | '/admin/audit' | '/admin/settings'
   icon: LucideIcon
-  title: 'users.title' | 'roles.title' | 'groups.title' | 'audit.title'
-  body: 'adminHome.users' | 'adminHome.roles' | 'adminHome.groups' | 'adminHome.audit'
+  title: 'users.title' | 'roles.title' | 'groups.title' | 'audit.title' | 'settings.title'
+  body:
+    | 'adminHome.users'
+    | 'adminHome.roles'
+    | 'adminHome.groups'
+    | 'adminHome.audit'
+    | 'adminHome.settings'
 }
 
 const areas: Area[] = [
@@ -20,6 +33,12 @@ const areas: Area[] = [
   { to: '/admin/roles', icon: KeyRound, title: 'roles.title', body: 'adminHome.roles' },
   { to: '/admin/groups', icon: UserCog, title: 'groups.title', body: 'adminHome.groups' },
   { to: '/admin/audit', icon: ScrollText, title: 'audit.title', body: 'adminHome.audit' },
+  {
+    to: '/admin/settings',
+    icon: SlidersHorizontal,
+    title: 'settings.title',
+    body: 'adminHome.settings',
+  },
 ]
 
 function AdminPage() {

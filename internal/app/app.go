@@ -339,6 +339,7 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:     a.principal,
 		AuthzService:  a.AuthzService,
 		Content:       a.Content,
+		Settings:      settings(a.Config),
 		Schedule:      a.Schedule,
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,

@@ -833,6 +833,33 @@ func (e SessionAuthMethod) Valid() bool {
 	}
 }
 
+// Defines values for SettingSection.
+const (
+	Audit    SettingSection = "audit"
+	Data     SettingSection = "data"
+	Delivery SettingSection = "delivery"
+	Instance SettingSection = "instance"
+	Security SettingSection = "security"
+)
+
+// Valid indicates whether the value is a known member of the SettingSection enum.
+func (e SettingSection) Valid() bool {
+	switch e {
+	case Audit:
+		return true
+	case Data:
+		return true
+	case Delivery:
+		return true
+	case Instance:
+		return true
+	case Security:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SubscriptionFormat.
 const (
 	SubscriptionFormatCsv  SubscriptionFormat = "csv"
@@ -2430,6 +2457,21 @@ type SessionInfo struct {
 	UserAgent  *string            `json:"userAgent,omitempty"`
 }
 
+// Setting defines model for Setting.
+type Setting struct {
+	// Key The environment variable that controls the setting.
+	//
+	// Example: KPIVIA_AUTH_SESSION_MAX_AGE
+	Key     string         `json:"key"`
+	Section SettingSection `json:"section"`
+
+	// Value The effective value; `set` for configured secrets, empty when unset.
+	Value string `json:"value"`
+}
+
+// SettingSection defines model for Setting.Section.
+type SettingSection string
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	DisplayName DisplayName `json:"displayName"`
@@ -3393,6 +3435,9 @@ type ServerInterface interface {
 	// CreateServiceAccountToken Create an API token for a service account
 	// (POST /api/v1/service-accounts/{serviceAccountId}/tokens)
 	CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountId ServiceAccountId)
+	// ListSettings Show the effective instance settings
+	// (GET /api/v1/settings)
+	ListSettings(w http.ResponseWriter, r *http.Request)
 	// ListSubscriptions List report subscriptions
 	// (GET /api/v1/subscriptions)
 	ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams)
@@ -5753,6 +5798,20 @@ func (siw *ServerInterfaceWrapper) CreateServiceAccountToken(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// ListSettings operation middleware
+func (siw *ServerInterfaceWrapper) ListSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSubscriptions operation middleware
 func (siw *ServerInterfaceWrapper) ListSubscriptions(w http.ResponseWriter, r *http.Request) {
 
@@ -6486,6 +6545,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings", wrapper.ListSettings)
 
 	return m
 }
@@ -14406,6 +14466,76 @@ func (response CreateServiceAccountTokendefaultApplicationProblemPlusJSONRespons
 	return err
 }
 
+type ListSettingsRequestObject struct {
+}
+
+type ListSettingsResponseObject interface {
+	VisitListSettingsResponse(w http.ResponseWriter) error
+}
+
+type ListSettings200JSONResponse struct {
+	Items []Setting `json:"items"`
+}
+
+func (response ListSettings200JSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSettings401ApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSettings403ApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSettingsdefaultApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSubscriptionsRequestObject struct {
 	Params ListSubscriptionsParams
 }
@@ -16685,6 +16815,9 @@ type StrictServerInterface interface {
 	// CreateServiceAccountToken Create an API token for a service account
 	// (POST /api/v1/service-accounts/{serviceAccountId}/tokens)
 	CreateServiceAccountToken(ctx context.Context, request CreateServiceAccountTokenRequestObject) (CreateServiceAccountTokenResponseObject, error)
+	// ListSettings Show the effective instance settings
+	// (GET /api/v1/settings)
+	ListSettings(ctx context.Context, request ListSettingsRequestObject) (ListSettingsResponseObject, error)
 	// ListSubscriptions List report subscriptions
 	// (GET /api/v1/subscriptions)
 	ListSubscriptions(ctx context.Context, request ListSubscriptionsRequestObject) (ListSubscriptionsResponseObject, error)
@@ -19413,6 +19546,30 @@ func (sh *strictHandler) CreateServiceAccountToken(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateServiceAccountTokenResponseObject); ok {
 		if err := validResponse.VisitCreateServiceAccountTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSettings operation middleware
+func (sh *strictHandler) ListSettings(w http.ResponseWriter, r *http.Request) {
+	var request ListSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSettings(ctx, request.(ListSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSettingsResponseObject); ok {
+		if err := validResponse.VisitListSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
