@@ -10,3 +10,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0004](0004-duckdb-embedded-engine.md) | Embedded DuckDB for files, blending and result cache | Accepted |
 | [0005](0005-echarts.md) | Apache ECharts for visualisations | Accepted |
 | [0006](0006-openapi-first.md) | OpenAPI-first HTTP API | Accepted |
+| [0007](0007-data-policies-in-the-compiler.md) | Row- and column-level security enforced by the semantic compiler | Accepted |

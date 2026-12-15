@@ -128,3 +128,20 @@ type SemanticModelVersion struct {
 	CreatedBy  pgtype.UUID
 	CreatedAt  time.Time
 }
+
+// Current row and column policies of the semantic layer (internal/semantic).
+type SemanticPolicy struct {
+	ID         int16
+	Definition []byte
+	Version    int32
+	UpdatedBy  pgtype.UUID
+	UpdatedAt  time.Time
+}
+
+// Every saved version of the semantic layer policies.
+type SemanticPolicyVersion struct {
+	Version    int32
+	Definition []byte
+	CreatedBy  pgtype.UUID
+	CreatedAt  time.Time
+}
