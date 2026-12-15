@@ -60,6 +60,14 @@ services:
       # published: only containers on the backend network can scrape it.
       KPIVIA_METRICS_ADDR: ${KPIVIA_METRICS_ADDR:-}
       KPIVIA_ENCRYPTION_KEYS_FILE: /run/secrets/encryption_keys
+      # Address users open in the browser; used in invite and reset links.
+      KPIVIA_PUBLIC_URL: ${KPIVIA_PUBLIC_URL:-http://localhost:${KPIVIA_PORT:-8080}}
+      KPIVIA_SMTP_HOST: ${KPIVIA_SMTP_HOST:-}
+      KPIVIA_SMTP_PORT: ${KPIVIA_SMTP_PORT:-587}
+      KPIVIA_SMTP_TLS: ${KPIVIA_SMTP_TLS:-starttls}
+      KPIVIA_SMTP_USERNAME: ${KPIVIA_SMTP_USERNAME:-}
+      KPIVIA_SMTP_PASSWORD: ${KPIVIA_SMTP_PASSWORD:-}
+      KPIVIA_SMTP_FROM: ${KPIVIA_SMTP_FROM:-}
     # Keyring protecting secrets stored in the database (mounted read-only).
     # Back it up separately from the database: docs/operations/encryption.md.
     secrets: [encryption_keys]

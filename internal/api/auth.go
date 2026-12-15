@@ -1,0 +1,282 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/auth"
+	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
+	"github.com/AxelBroberg/kpivia/internal/platform/problem"
+)
+
+// errNoAuth is returned by auth operations when the server runs without a
+// database (only in tests of unrelated modules).
+var errNoAuth = errors.New("authentication is not configured")
+
+func (s *Server) authSvc() (*auth.Service, error) {
+	if s.deps.Auth == nil {
+		return nil, errNoAuth
+	}
+	return s.deps.Auth, nil
+}
+
+// authProblem maps errors of internal/auth to problem details with a stable
+// code. ok is false for errors that are not auth errors.
+func authProblem(err error) (p problem.Details, ok bool) {
+	mk := func(status int, code, detail string) (problem.Details, bool) {
+		d := problem.New(status, detail)
+		d.Code = code
+		return d, true
+	}
+	var rl *auth.RateLimitError
+	if errors.As(err, &rl) {
+		d, _ := mk(http.StatusTooManyRequests, "rate_limited", "Too many attempts. Wait a moment and try again.")
+		d.Extensions = map[string]any{"retryAfterSeconds": int(rl.RetryAfter.Seconds()) + 1}
+		return d, true
+	}
+	if r, rejected := passwords.IsRejected(err); rejected {
+		d, _ := mk(http.StatusUnprocessableEntity, "password_"+string(r.Reason), r.Error())
+		if r.Reason == passwords.ReasonTooShort {
+			d.Extensions = map[string]any{"minLength": r.MinLength}
+		}
+		return d, true
+	}
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		return mk(http.StatusUnauthorized, "invalid_credentials", "The email or password is incorrect, or the account cannot sign in right now.")
+	case errors.Is(err, auth.ErrUnauthenticated):
+		return mk(http.StatusUnauthorized, "unauthenticated", "Sign in to continue.")
+	case errors.Is(err, auth.ErrWrongPassword):
+		return mk(http.StatusBadRequest, "wrong_password", "The current password is incorrect.")
+	case errors.Is(err, auth.ErrInvalidToken):
+		return mk(http.StatusBadRequest, "invalid_token", "This link is invalid or has expired. Ask for a new one.")
+	case errors.Is(err, auth.ErrSetupDone):
+		return mk(http.StatusConflict, "setup_done", "Kpivia has already been set up. Sign in instead.")
+	case errors.Is(err, auth.ErrEmailTaken):
+		return mk(http.StatusConflict, "email_taken", "A user with this email address already exists.")
+	case errors.Is(err, auth.ErrInvalidEmail):
+		return mk(http.StatusUnprocessableEntity, "invalid_email", "Enter a valid email address.")
+	case errors.Is(err, auth.ErrInvalidName):
+		return mk(http.StatusUnprocessableEntity, "invalid_name", "Enter a name of 1 to 200 characters.")
+	case errors.Is(err, auth.ErrNotFound):
+		return mk(http.StatusNotFound, "not_found", "")
+	case errors.Is(err, auth.ErrNoPublicURL):
+		return mk(http.StatusConflict, "no_public_url", "Set KPIVIA_PUBLIC_URL so that Kpivia can create links.")
+	case errors.Is(err, auth.ErrSelf):
+		return mk(http.StatusConflict, "self", "You cannot do this to your own account.")
+	}
+	return problem.Details{}, false
+}
+
+func writeAuthProblem(w http.ResponseWriter, r *http.Request, p problem.Details) {
+	if p.Status == http.StatusTooManyRequests {
+		if s, ok := p.Extensions["retryAfterSeconds"].(int); ok {
+			w.Header().Set("Retry-After", strconv.Itoa(s))
+		}
+	}
+	problem.Write(w, r, p)
+}
+
+func toAPIUser(u auth.User) gen.User {
+	return gen.User{
+		Id:          u.ID,
+		Kind:        gen.UserKind(u.Kind),
+		Email:       u.Email,
+		DisplayName: u.DisplayName,
+		Status:      gen.UserStatus(u.Status),
+		HasPassword: u.HasPassword,
+		LastLoginAt: u.LastLoginAt,
+		CreatedAt:   u.CreatedAt,
+	}
+}
+
+func toAPISession(p *auth.Principal) gen.Session {
+	return gen.Session{
+		User:            toAPIUser(p.User),
+		CsrfToken:       p.CSRFToken,
+		AuthMethod:      gen.SessionAuthMethod(p.Method),
+		AuthenticatedAt: p.AuthenticatedAt,
+	}
+}
+
+func (s *Server) sessionCreated(ctx context.Context, ns *auth.NewSession) gen.SessionCreatedJSONResponse {
+	auth.SetSessionCookie(ctx, s.deps.Cookies, ns)
+	return gen.SessionCreatedJSONResponse{Body: toAPISession(ns.Principal)}
+}
+
+// GetSetupStatus reports whether first-run setup is needed.
+func (s *Server) GetSetupStatus(ctx context.Context, _ gen.GetSetupStatusRequestObject) (gen.GetSetupStatusResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	req, err := a.SetupRequired(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetSetupStatus200JSONResponse{Required: req}, nil
+}
+
+// CompleteSetup creates the first administrator.
+func (s *Server) CompleteSetup(ctx context.Context, r gen.CompleteSetupRequestObject) (gen.CompleteSetupResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	ns, err := a.Setup(ctx, string(r.Body.Email), r.Body.DisplayName, r.Body.Password)
+	if err != nil {
+		return nil, err
+	}
+	return gen.CompleteSetup201JSONResponse{SessionCreatedJSONResponse: s.sessionCreated(ctx, ns)}, nil
+}
+
+// Login signs in with email and password.
+func (s *Server) Login(ctx context.Context, r gen.LoginRequestObject) (gen.LoginResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	ns, err := a.Login(ctx, r.Body.Email, r.Body.Password)
+	if err != nil {
+		return nil, err
+	}
+	return gen.Login200JSONResponse{SessionCreatedJSONResponse: s.sessionCreated(ctx, ns)}, nil
+}
+
+// Logout ends the current session.
+func (s *Server) Logout(ctx context.Context, _ gen.LogoutRequestObject) (gen.LogoutResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.Logout(ctx); err != nil {
+		return nil, err
+	}
+	auth.ClearSessionCookie(ctx, s.deps.Cookies)
+	return gen.Logout204Response{}, nil
+}
+
+// LogoutEverywhere ends every session of the current user.
+func (s *Server) LogoutEverywhere(ctx context.Context, _ gen.LogoutEverywhereRequestObject) (gen.LogoutEverywhereResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.LogoutEverywhere(ctx); err != nil {
+		return nil, err
+	}
+	auth.ClearSessionCookie(ctx, s.deps.Cookies)
+	return gen.LogoutEverywhere204Response{}, nil
+}
+
+// GetSession returns the current session.
+func (s *Server) GetSession(ctx context.Context, _ gen.GetSessionRequestObject) (gen.GetSessionResponseObject, error) {
+	p, ok := auth.PrincipalFrom(ctx)
+	if !ok || p.CSRFToken == "" {
+		return nil, auth.ErrUnauthenticated
+	}
+	return gen.GetSession200JSONResponse(toAPISession(p)), nil
+}
+
+// ListSessions lists the current user's sessions.
+func (s *Server) ListSessions(ctx context.Context, _ gen.ListSessionsRequestObject) (gen.ListSessionsResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	list, err := a.Sessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(gen.ListSessions200JSONResponse, len(list))
+	for i, si := range list {
+		out[i] = gen.SessionInfo{
+			Id: si.ID, AuthMethod: string(si.Method), CreatedAt: si.CreatedAt, LastSeenAt: si.LastSeenAt,
+			ExpiresAt: si.ExpiresAt, Current: si.Current,
+		}
+		if si.IP != "" {
+			out[i].Ip = &si.IP
+		}
+		if si.UserAgent != "" {
+			out[i].UserAgent = &si.UserAgent
+		}
+	}
+	return out, nil
+}
+
+// RevokeSession ends one of the current user's sessions.
+func (s *Server) RevokeSession(ctx context.Context, r gen.RevokeSessionRequestObject) (gen.RevokeSessionResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.RevokeSession(ctx, r.SessionId); err != nil {
+		return nil, err
+	}
+	return gen.RevokeSession204Response{}, nil
+}
+
+// ChangePassword changes the current user's password.
+func (s *Server) ChangePassword(ctx context.Context, r gen.ChangePasswordRequestObject) (gen.ChangePasswordResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.ChangePassword(ctx, r.Body.CurrentPassword, r.Body.NewPassword); err != nil {
+		return nil, err
+	}
+	return gen.ChangePassword204Response{}, nil
+}
+
+// RequestPasswordReset emails a reset link if possible.
+func (s *Server) RequestPasswordReset(ctx context.Context, r gen.RequestPasswordResetRequestObject) (gen.RequestPasswordResetResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.RequestPasswordReset(ctx, r.Body.Email); err != nil {
+		return nil, err
+	}
+	return gen.RequestPasswordReset202Response{}, nil
+}
+
+// ConfirmPasswordReset sets a new password with a reset token.
+func (s *Server) ConfirmPasswordReset(ctx context.Context, r gen.ConfirmPasswordResetRequestObject) (gen.ConfirmPasswordResetResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	if err := a.ResetPassword(ctx, r.Body.Token, r.Body.Password); err != nil {
+		return nil, err
+	}
+	return gen.ConfirmPasswordReset204Response{}, nil
+}
+
+// LookupInvite returns who an invite is for.
+func (s *Server) LookupInvite(ctx context.Context, r gen.LookupInviteRequestObject) (gen.LookupInviteResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	u, err := a.InviteDetails(ctx, r.Body.Token)
+	if err != nil {
+		return nil, err
+	}
+	return gen.LookupInvite200JSONResponse{Email: u.Email, DisplayName: u.DisplayName}, nil
+}
+
+// AcceptInvite activates an invited account and signs it in.
+func (s *Server) AcceptInvite(ctx context.Context, r gen.AcceptInviteRequestObject) (gen.AcceptInviteResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	ns, err := a.AcceptInvite(ctx, r.Body.Token, r.Body.DisplayName, r.Body.Password)
+	if err != nil {
+		return nil, err
+	}
+	return gen.AcceptInvite201JSONResponse{SessionCreatedJSONResponse: s.sessionCreated(ctx, ns)}, nil
+}

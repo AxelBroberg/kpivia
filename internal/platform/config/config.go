@@ -38,6 +38,22 @@
 //	KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT false          continue incoming W3C traceparent instead of starting a new trace
 //	KPIVIA_METRICS_ADDR               (unset)           Prometheus /metrics listen address (host:port); unset disables it
 //	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
+//	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
+//	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
+//	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
+//	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
+//	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
+//	KPIVIA_AUTH_PASSWORD_MIN_LENGTH   12                minimum password length in characters (8 to 64)
+//	KPIVIA_AUTH_HIBP                  false             check new passwords against Have I Been Pwned (k-anonymity; sends a 5-character hash prefix)
+//	KPIVIA_AUTH_BREACHED_PASSWORDS_FILE (unset)         local Pwned Passwords SHA-1 file (sorted) checked offline
+//	KPIVIA_AUTH_LOCKOUT_THRESHOLD     5                 failed sign-ins before an account is temporarily locked (backoff doubles)
+//	KPIVIA_SMTP_HOST                  (unset)           SMTP server for invites and password resets; unset disables email
+//	KPIVIA_SMTP_PORT                  587               SMTP port
+//	KPIVIA_SMTP_TLS                   starttls          starttls, tls (implicit, port 465) or none
+//	KPIVIA_SMTP_USERNAME              (unset)           SMTP user
+//	KPIVIA_SMTP_PASSWORD              (unset)           SMTP password (or _FILE)
+//	KPIVIA_SMTP_PASSWORD_FILE         (unset)           file containing the SMTP password
+//	KPIVIA_SMTP_FROM                  (unset)           sender address, e.g. "Kpivia <bi@example.com>"; required with SMTP_HOST
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
@@ -50,6 +66,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/mail"
+	"net/netip"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -66,6 +85,45 @@ type Config struct {
 	Database   Database
 	Telemetry  Telemetry
 	Encryption Encryption
+	// PublicURL is the externally visible base URL, without a trailing
+	// slash. Empty: links in emails cannot be generated.
+	PublicURL string
+	Auth      Auth
+	SMTP      SMTP
+}
+
+// Auth configures authentication and sessions (internal/auth).
+type Auth struct {
+	SessionIdleTimeout    time.Duration
+	SessionMaxAge         time.Duration
+	CookieSecure          bool
+	PasswordMinLength     int
+	HIBP                  bool
+	BreachedPasswordsFile string
+	LockoutThreshold      int
+}
+
+// SMTP configures outgoing email. Password is a secret: never log it.
+type SMTP struct {
+	Host     string
+	Port     int
+	TLS      string
+	Username string
+	Password string
+	From     string
+}
+
+// Enabled reports whether email delivery is configured.
+func (s SMTP) Enabled() bool { return s.Host != "" }
+
+// LogValue implements slog.LogValuer without exposing the password.
+func (s SMTP) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.String("host", s.Host),
+		slog.Int("port", s.Port),
+		slog.String("tls", s.TLS),
+		slog.Bool("password_set", s.Password != ""),
+	)
 }
 
 // Encryption configures the key encryption keys (KEKs) of internal/crypto.
@@ -109,6 +167,9 @@ type HTTP struct {
 	ShutdownTimeout   time.Duration
 	MaxHeaderBytes    int
 	TLS               TLS
+	// TrustedProxies are networks whose X-Forwarded-For header is believed
+	// when determining the client IP (for audit, rate limits, sessions).
+	TrustedProxies []netip.Prefix
 }
 
 // TLS configures in-process TLS termination. When both files are empty the
@@ -205,6 +266,15 @@ func Default() Config {
 			TracesExporter:  ExporterNone,
 			MetricsExporter: ExporterNone,
 		},
+		Auth: Auth{
+			// OWASP ASVS L2 (3.3.2): re-authenticate after 30 minutes idle or 12 hours.
+			SessionIdleTimeout: 30 * time.Minute,
+			SessionMaxAge:      12 * time.Hour,
+			CookieSecure:       true,
+			PasswordMinLength:  12,
+			LockoutThreshold:   5,
+		},
+		SMTP: SMTP{Port: 587, TLS: "starttls"},
 	}
 }
 
@@ -250,6 +320,22 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("TELEMETRY_METRICS_EXPORTER", (*string)(&cfg.Telemetry.MetricsExporter))
 	p.bool("TELEMETRY_TRUST_TRACE_CONTEXT", &cfg.Telemetry.TrustTraceContext)
 	p.string("METRICS_ADDR", &cfg.Telemetry.MetricsAddr)
+	p.string("PUBLIC_URL", &cfg.PublicURL)
+	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
+	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
+	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
+	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
+	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
+	p.int("AUTH_PASSWORD_MIN_LENGTH", &cfg.Auth.PasswordMinLength)
+	p.bool("AUTH_HIBP", &cfg.Auth.HIBP)
+	p.string("AUTH_BREACHED_PASSWORDS_FILE", &cfg.Auth.BreachedPasswordsFile)
+	p.int("AUTH_LOCKOUT_THRESHOLD", &cfg.Auth.LockoutThreshold)
+	p.string("SMTP_HOST", &cfg.SMTP.Host)
+	p.int("SMTP_PORT", &cfg.SMTP.Port)
+	p.string("SMTP_TLS", &cfg.SMTP.TLS)
+	p.string("SMTP_USERNAME", &cfg.SMTP.Username)
+	p.secret("SMTP_PASSWORD", &cfg.SMTP.Password)
+	p.string("SMTP_FROM", &cfg.SMTP.From)
 	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
 	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
 
@@ -336,6 +422,42 @@ func (c Config) Validate() error {
 		}
 	}
 
+	if c.PublicURL != "" {
+		u, err := url.Parse(c.PublicURL)
+		switch {
+		case err != nil:
+			add("PUBLIC_URL", "invalid URL")
+		case u.Scheme != "https" && u.Scheme != "http", u.Host == "", u.User != nil, u.RawQuery != "", u.Fragment != "":
+			add("PUBLIC_URL", "must be an http(s) URL without credentials, query or fragment, like https://bi.example.com")
+		case u.Scheme == "http" && c.Auth.CookieSecure && !isLoopback(u.Hostname()):
+			add("PUBLIC_URL", "uses http while AUTH_COOKIE_SECURE is true: browsers would drop the session cookie; use https")
+		}
+	}
+	if a := c.Auth; a.SessionIdleTimeout <= 0 || a.SessionMaxAge <= 0 || a.SessionIdleTimeout > a.SessionMaxAge {
+		add("AUTH_SESSION_IDLE_TIMEOUT", "idle timeout and max age must be positive, and idle timeout must not exceed max age")
+	}
+	if n := c.Auth.PasswordMinLength; n < 8 || n > 64 {
+		add("AUTH_PASSWORD_MIN_LENGTH", "must be between 8 and 64, got %d", n)
+	}
+	if n := c.Auth.LockoutThreshold; n < 3 || n > 100 {
+		add("AUTH_LOCKOUT_THRESHOLD", "must be between 3 and 100, got %d", n)
+	}
+	if c.SMTP.Enabled() {
+		switch c.SMTP.TLS {
+		case "starttls", "tls", "none":
+		default:
+			add("SMTP_TLS", "must be starttls, tls or none, got %q", c.SMTP.TLS)
+		}
+		if c.SMTP.Port < 1 || c.SMTP.Port > 65535 {
+			add("SMTP_PORT", "invalid port %d", c.SMTP.Port)
+		}
+		if c.SMTP.From == "" {
+			add("SMTP_FROM", "is required when SMTP_HOST is set")
+		} else if _, err := mail.ParseAddress(c.SMTP.From); err != nil {
+			add("SMTP_FROM", "invalid address")
+		}
+	}
+
 	if c.Encryption.Keys != "" && c.Encryption.KeysFile != "" {
 		add("ENCRYPTION_KEYS", "set only one of ENCRYPTION_KEYS and ENCRYPTION_KEYS_FILE")
 	}
@@ -389,6 +511,14 @@ func (d Database) validate() error {
 	return errors.Join(errs...)
 }
 
+func isLoopback(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.IsLoopback()
+}
+
 // validateAddr checks that addr is a host:port listen address.
 func validateAddr(addr string) error {
 	_, port, err := net.SplitHostPort(addr)
@@ -424,6 +554,53 @@ func (p *parser) string(name string, dst *string) {
 	if v, ok := p.get(name); ok {
 		*dst = v
 	}
+}
+
+// secret reads NAME, or the contents of the file named by NAME_FILE (one
+// trailing newline removed). Setting both is an error. Values are never
+// included in errors.
+func (p *parser) secret(name string, dst *string) {
+	v, ok := p.get(name)
+	path, fok := p.get(name + "_FILE")
+	switch {
+	case ok && fok:
+		p.fail(name, errors.New("set only one of "+Prefix+name+" and "+Prefix+name+"_FILE"))
+	case ok:
+		*dst = v
+	case fok:
+		b, err := os.ReadFile(path) //nolint:gosec // operator-supplied path
+		if err != nil {
+			p.fail(name+"_FILE", fmt.Errorf("cannot read file: %w", err))
+			return
+		}
+		*dst = strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
+	}
+}
+
+// prefixes reads a comma-separated list of CIDRs or single IP addresses.
+func (p *parser) prefixes(name string, dst *[]netip.Prefix) {
+	v, ok := p.get(name)
+	if !ok {
+		return
+	}
+	var out []netip.Prefix
+	for _, f := range strings.Split(v, ",") {
+		f = strings.TrimSpace(f)
+		if f == "" {
+			continue
+		}
+		if pfx, err := netip.ParsePrefix(f); err == nil {
+			out = append(out, pfx.Masked())
+			continue
+		}
+		ip, err := netip.ParseAddr(f)
+		if err != nil {
+			p.fail(name, fmt.Errorf("invalid CIDR or IP %q", f))
+			return
+		}
+		out = append(out, netip.PrefixFrom(ip, ip.BitLen()))
+	}
+	*dst = out
 }
 
 func (p *parser) duration(name string, dst *time.Duration) {

@@ -5,9 +5,11 @@
 package queries
 
 import (
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuditChainHead struct {
@@ -96,4 +98,46 @@ type RoleAssignment struct {
 	PrincipalType string
 	PrincipalID   uuid.UUID
 	CreatedAt     time.Time
+}
+
+// Server-side browser sessions. Rows past expires_at are purged.
+type Session struct {
+	ID              uuid.UUID
+	TokenHash       []byte
+	UserID          uuid.UUID
+	AuthMethod      string
+	AuthenticatedAt time.Time
+	LastSeenAt      time.Time
+	ExpiresAt       time.Time
+	Ip              *netip.Addr
+	UserAgent       *string
+	CreatedAt       time.Time
+}
+
+// People and service accounts that can authenticate to Kpivia.
+type User struct {
+	ID                uuid.UUID
+	Kind              string
+	Email             string
+	DisplayName       string
+	Status            string
+	PasswordHash      *string
+	PasswordChangedAt pgtype.Timestamptz
+	FailedLoginCount  int32
+	LockedUntil       pgtype.Timestamptz
+	LastLoginAt       pgtype.Timestamptz
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+// Single-use invite and password reset tokens.
+type UserToken struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Purpose   string
+	TokenHash []byte
+	ExpiresAt time.Time
+	UsedAt    pgtype.Timestamptz
+	CreatedBy pgtype.UUID
+	CreatedAt time.Time
 }
