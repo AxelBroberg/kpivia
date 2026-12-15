@@ -1,0 +1,77 @@
+# Dynamic security testing: OWASP ZAP baseline scan (passive checks plus a short
+# spider) against a running Docker Compose stack built from the PR. Not part of
+# the required checks: it runs only when the server, UI or deployment change,
+# on main, weekly, and on demand. Rules that guard secure defaults are set to
+# FAIL in .zap/rules.tsv; the HTML report is uploaded as an artefact.
+name: DAST
+
+on:
+  pull_request:
+    paths:
+      - internal/**
+      - cmd/**
+      - web/**
+      - api/**
+      - Dockerfile
+      - deploy/compose/**
+      - .zap/**
+      - .github/workflows/dast.yml
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 3" # Wednesdays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Renovate updates this (see renovate.json).
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+  KPIVIA_IMAGE: kpivia:dast
+  POSTGRES_PASSWORD: dast-only-password
+
+jobs:
+  zap-baseline:
+    name: ZAP baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --build-arg VERSION=dast -t kpivia:dast .
+      - name: Start the stack
+        working-directory: deploy/compose
+        run: |
+          set -eu
+          mkdir -m 700 -p secrets
+          docker run --rm kpivia:dast keys generate > secrets/encryption-keys
+          chmod 644 secrets/encryption-keys
+          docker compose up -d --wait
+          curl -fsS http://127.0.0.1:8080/readyz
+      - name: ZAP baseline scan
+        run: |
+          set -eu
+          mkdir -p zap
+          chmod a+rwx zap
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk/rules:ro" -v "$PWD/zap:/zap/wrk/out:rw" \
+            "$ZAP_IMAGE" zap-baseline.py -t http://127.0.0.1:8080 \
+            -c rules/rules.tsv -r out/zap-report.html -J out/zap-report.json -I
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: zap/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Stack logs
+        if: failure()
+        working-directory: deploy/compose
+        run: docker compose logs --tail=100

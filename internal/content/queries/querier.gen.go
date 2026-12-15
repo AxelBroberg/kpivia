@@ -31,6 +31,14 @@ type Querier interface {
 	ListItems(ctx context.Context, arg ListItemsParams) ([]ListItemsRow, error)
 	ListVersions(ctx context.Context, itemID uuid.UUID) ([]ListVersionsRow, error)
 	MoveItem(ctx context.Context, arg MoveItemParams) (MoveItemRow, error)
+	// Collections and items matching a text query that the caller may view. The
+	// permission filter is part of the statement: a collection is visible when
+	// the user (or one of their groups) holds a grant on it or on an ancestor,
+	// an item when its collection is visible or it has a grant of its own. The
+	// containing collection is returned only when the caller can see it too
+	// (the nil UUID and an empty name mean none).
+	// @see_all is set for subjects that see everything (admins).
+	SearchContent(ctx context.Context, arg SearchContentParams) ([]SearchContentRow, error)
 	UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (Collection, error)
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (UpdateItemRow, error)
 }

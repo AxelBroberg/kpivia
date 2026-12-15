@@ -465,6 +465,38 @@ func (s *Server) SetQuestionAccess(ctx context.Context, req gen.SetQuestionAcces
 	return gen.SetQuestionAccess204Response{}, nil
 }
 
+// SearchContent implements gen.StrictServerInterface.
+func (s *Server) SearchContent(ctx context.Context, req gen.SearchContentRequestObject) (gen.SearchContentResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	p := content.SearchParams{}
+	if req.Params.Q != nil {
+		p.Query = *req.Params.Q
+	}
+	if req.Params.Limit != nil {
+		p.Limit = *req.Params.Limit
+	}
+	if req.Params.Types != nil {
+		for _, t := range *req.Params.Types {
+			p.Types = append(p.Types, string(t))
+		}
+	}
+	hits, err := svc.Search(ctx, p)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	out := gen.SearchContent200JSONResponse{Items: make([]gen.SearchResult, 0, len(hits))}
+	for _, h := range hits {
+		out.Items = append(out.Items, gen.SearchResult{
+			Type: gen.SearchResultType(h.Type), Id: h.ID, Name: h.Name, Description: h.Description,
+			CollectionId: h.CollectionID, CollectionName: h.CollectionName, UpdatedAt: h.UpdatedAt,
+		})
+	}
+	return out, nil
+}
+
 // CreateDashboard implements gen.StrictServerInterface.
 func (s *Server) CreateDashboard(ctx context.Context, req gen.CreateDashboardRequestObject) (gen.CreateDashboardResponseObject, error) {
 	svc, err := s.content()

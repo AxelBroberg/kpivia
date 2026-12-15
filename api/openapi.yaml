@@ -2536,6 +2536,65 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/search:
+    get:
+      operationId: searchContent
+      summary: Search collections and questions
+      description: |
+        Finds what you may open by name and description, best match first.
+        Words match by prefix and similar spellings still match. Only content
+        you can view is returned; the filter is part of the database query.
+        An empty `q` lists the most recently changed content.
+      tags: [content]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: types
+          in: query
+          required: false
+          description: Limit results to these types.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              type: string
+              enum: [collection, question]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Matches, best first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SearchResult"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     CollectionId:
@@ -2635,6 +2694,30 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    SearchResult:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [collection, question]
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+          description: The collection holding it (the parent, for a collection).
+        collectionName:
+          type: string
+          description: Its name, empty at the root or when it is not visible.
+        updatedAt:
+          type: string
+          format: date-time
+      required: [type, id, name, description, collectionId, collectionName, updatedAt]
     Collection:
       type: object
       properties:
