@@ -1,0 +1,16 @@
+//go:build !cgo
+
+package duckdb
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/AxelBroberg/kpivia/internal/datasource"
+)
+
+// Open implements datasource.Connector. DuckDB is linked through cgo; a
+// binary built with CGO_ENABLED=0 cannot open DuckDB files.
+func (Connector) Open(context.Context, datasource.Config, datasource.Env) (datasource.Conn, error) {
+	return nil, fmt.Errorf("%w: this Kpivia binary was built without cgo, which DuckDB needs", datasource.ErrInvalidConfig)
+}

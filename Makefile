@@ -5,6 +5,8 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 GO        ?= go
+# cgo links the embedded DuckDB engine; CGO_ENABLED=0 builds without it.
+CGO_ENABLED ?= 1
 PNPM      ?= pnpm
 GOTOOL    := $(GO) tool -modfile=tools/go.mod
 BIN       := bin/kpivia
@@ -59,7 +61,7 @@ build-web:
 
 .PHONY: build-go
 build-go:
-	CGO_ENABLED=0 $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
+	CGO_ENABLED=$(CGO_ENABLED) $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
 
 .PHONY: generate
 generate: ## Regenerate code (OpenAPI server and client, sqlc queries)

@@ -140,4 +140,4 @@ make docker                                   # kpivia:dev for the host platform
 docker buildx build --platform linux/amd64,linux/arm64 -t kpivia:dev .
 ```
 
-The `Dockerfile` builds the web UI with pnpm, compiles a static Go binary with the UI embedded (`-tags embedui -trimpath`, version information via `-ldflags`) and copies it into `gcr.io/distroless/static-debian13:nonroot`. Setting `ARG CGO_ENABLED=1` (or `--build-arg CGO_ENABLED=1`) switches to a glibc build on `gcr.io/distroless/cc-debian13:nonroot`, which the embedded DuckDB engine will need.
+The `Dockerfile` builds the web UI with pnpm, compiles the Go binary with the UI embedded (`-tags embedui -trimpath`, version information via `-ldflags`) and with cgo for the embedded DuckDB engine, and copies it into `gcr.io/distroless/cc-debian13:nonroot`. `--build-arg CGO_ENABLED=0` builds a fully static binary on `gcr.io/distroless/static-debian13:nonroot` instead; that binary cannot open DuckDB sources or uploaded files.

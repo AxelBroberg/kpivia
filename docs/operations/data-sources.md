@@ -9,6 +9,7 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
+| DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 
 ## Recommended grants
@@ -40,8 +41,12 @@ ALTER ROLE db_datareader ADD MEMBER kpivia_reader;
 GRANT VIEW DEFINITION TO kpivia_reader;
 ```
 
-SQLite files must be inside the server's data directory; the path is given
-relative to it.
+SQLite and DuckDB files must be inside the server's data directory; the
+path is given relative to it. DuckDB sources cannot read other files, URLs
+or object stores, attach databases or load extensions, and each source is
+limited to 1 GB of memory and 4 threads by default (`memory_limit` and
+`threads` options). DuckDB needs a binary built with cgo, which is the
+default for the release images.
 
 ## Network
 
