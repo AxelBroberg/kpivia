@@ -207,7 +207,36 @@ func TestIntegrationDataSourcesAPI(t *testing.T) {
 	if code != http.StatusOK || len(m["items"].([]any)) != 1 {
 		t.Fatalf("editor sees only own history: %d %v", code, m)
 	}
+	// The repeat is served from the result cache, but only to the same caller.
+	code, m, raw = do(http.MethodPost, "/api/v1/queries", `{"dataSourceId":"`+shop+`","sql":"SELECT 1"}`)
+	if code != http.StatusOK || m["cached"] != true || m["cachedAt"] == nil {
+		t.Fatalf("editor repeat: %d %s", code, raw)
+	}
+	code, _, _ = do(http.MethodGet, "/api/v1/admin/query-cache", "")
+	if code != http.StatusForbidden {
+		t.Fatalf("editor reads cache stats: %d", code)
+	}
 	current = admin
+	code, m, raw = do(http.MethodPost, "/api/v1/queries", `{"dataSourceId":"`+shop+`","sql":"SELECT 1"}`)
+	if code != http.StatusOK || m["cached"] != false {
+		t.Fatalf("admin got the editor's cached result: %d %s", code, raw)
+	}
+	code, m, raw = do(http.MethodGet, "/api/v1/admin/query-cache", "")
+	if code != http.StatusOK || m["enabled"] != true || m["memoryEntries"].(float64) < 2 || m["hits"].(float64) < 1 {
+		t.Fatalf("cache stats: %d %s", code, raw)
+	}
+	code, _, _ = do(http.MethodDelete, "/api/v1/admin/query-cache?dataSourceId="+shop, "")
+	if code != http.StatusNoContent {
+		t.Fatalf("purge source: %d", code)
+	}
+	code, m, raw = do(http.MethodPost, "/api/v1/queries", `{"dataSourceId":"`+shop+`","sql":"SELECT 1"}`)
+	if code != http.StatusOK || m["cached"] != false {
+		t.Fatalf("served after purge: %d %s", code, raw)
+	}
+	code, _, _ = do(http.MethodDelete, "/api/v1/admin/query-cache", "")
+	if code != http.StatusNoContent {
+		t.Fatalf("purge all: %d", code)
+	}
 
 	code, m, raw = do(http.MethodGet, "/api/v1/datasources", "")
 	if code != http.StatusOK || len(m["items"].([]any)) != 2 || strings.Contains(raw, "pa55") {

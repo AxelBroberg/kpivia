@@ -6,6 +6,9 @@
 // Callers use Run to start an execution, read its ResultStream, and Close
 // it; Close records the outcome. Cancel stops a running execution at the
 // source (connectors guarantee cancellation reaches the database).
+//
+// With a result cache (Options.Cache), complete results are kept per
+// policy context and served again until they expire; see package cache.
 package query
 
 import (
@@ -27,6 +30,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
+	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/query/queries"
 )
 
@@ -64,6 +68,8 @@ type Options struct {
 	QueueTimeout time.Duration
 	// MaxSQLBytes bounds the statement size.
 	MaxSQLBytes int
+	// Cache keeps results; nil disables caching.
+	Cache *cache.Cache
 }
 
 // DefaultOptions are used for zero fields.
@@ -116,7 +122,28 @@ type Request struct {
 	// ID, if set, names the execution so the client can cancel it before
 	// the first result arrives. It must be unique among running queries.
 	ID uuid.UUID
+	// PolicyContext identifies the row and column policies that shaped
+	// the statement. Results are shared only between equal contexts. Empty
+	// means the result is private to the principal.
+	PolicyContext string
+	// Cache selects how the result cache is used.
+	Cache CacheMode
+	// CacheTTL overrides the cache's default time to live when positive.
+	CacheTTL time.Duration
 }
+
+// CacheMode selects how an execution uses the result cache.
+type CacheMode int
+
+// Cache modes.
+const (
+	// CacheUse serves a cached result if there is one and stores a fresh one.
+	CacheUse CacheMode = iota
+	// CacheRefresh runs the query at the source and stores the result.
+	CacheRefresh
+	// CacheBypass neither reads nor stores.
+	CacheBypass
+)
 
 // Status is the outcome of an execution.
 type Status string
@@ -141,6 +168,11 @@ type Execution struct {
 	cancel    context.CancelCauseFunc
 	release   func()
 	rows      int64
+	// Cached is set when the result came from the cache; CachedAt is when
+	// it was produced at the source.
+	Cached   bool
+	CachedAt time.Time
+	tee      *teeStream // nil: the result is not stored
 
 	closeOnce sync.Once
 	closeErr  error
@@ -162,9 +194,15 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 		req.ID = id
 	}
 	started := time.Now()
+	key, cacheable := e.cacheKey(p, req)
+	if cacheable && req.Cache == CacheUse {
+		if ent, ok := e.opts.Cache.Get(ctx, key); ok {
+			return e.serveCached(p, req, started, ent)
+		}
+	}
 	releaseSlot, err := e.acquire(ctx, p.Key)
 	if err != nil {
-		e.finish(context.WithoutCancel(ctx), p, req, started, statusOf(err), 0, false, err)
+		e.finish(context.WithoutCancel(ctx), p, req, started, statusOf(err), 0, false, false, err)
 		return nil, err
 	}
 	qctx, cancel := context.WithCancelCause(ctx)
@@ -178,7 +216,7 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 		e.unregister(x.ID)
 		cancel(nil)
 		releaseSlot()
-		e.finish(context.WithoutCancel(ctx), p, req, started, x.status(err), 0, false, err)
+		e.finish(context.WithoutCancel(ctx), p, req, started, x.status(err), 0, false, false, err)
 		return nil, err
 	}
 	src, releaseSrc, err := e.sources.Open(qctx, req.DataSourceID)
@@ -189,6 +227,10 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 	if err != nil {
 		releaseSrc()
 		return fail(err)
+	}
+	if cacheable {
+		x.tee = newTee(rs, e.opts.Cache.MaxEntryBytes(), key)
+		rs = x.tee
 	}
 	x.Stream = &countingStream{ResultStream: rs, rows: &x.rows}
 	x.release = func() {
@@ -307,8 +349,11 @@ func (x *Execution) Close(ctx context.Context) error {
 		if err == nil && x.wasCancelled() {
 			err = errCancelledByUser
 		}
+		if x.tee != nil {
+			x.engine.store(context.WithoutCancel(ctx), x, err == nil && closeErr == nil)
+		}
 		x.engine.finish(context.WithoutCancel(ctx), x.principal, x.req, x.StartedAt,
-			x.status(err), x.rows, x.Stream.Truncated(), err)
+			x.status(err), x.rows, x.Stream.Truncated(), x.Cached, err)
 		x.closeErr = closeErr
 	})
 	return x.closeErr
@@ -346,7 +391,7 @@ func Hash(sql string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func (e *Engine) finish(ctx context.Context, p Principal, req Request, started time.Time, st Status, rows int64, truncated bool, runErr error) {
+func (e *Engine) finish(ctx context.Context, p Principal, req Request, started time.Time, st Status, rows int64, truncated, cached bool, runErr error) {
 	dur := time.Since(started)
 	hash := Hash(req.SQL)
 	outcome := audit.Success
@@ -355,7 +400,7 @@ func (e *Engine) finish(ctx context.Context, p Principal, req Request, started t
 	}
 	details := map[string]any{
 		"queryId": req.ID.String(), "queryHash": hash, "status": string(st),
-		"rows": rows, "truncated": truncated, "durationMs": dur.Milliseconds(),
+		"rows": rows, "truncated": truncated, "durationMs": dur.Milliseconds(), "cached": cached,
 	}
 	if err := e.audit.Record(ctx, audit.Event{
 		Actor: p.Actor, Action: "query.execute",
@@ -378,7 +423,7 @@ func (e *Engine) finish(ctx context.Context, p Principal, req Request, started t
 	err := queries.New(e.db).InsertHistory(ctx, queries.InsertHistoryParams{
 		ID: req.ID, Principal: p.Key, DataSourceID: pgtype.UUID{Bytes: req.DataSourceID, Valid: true},
 		SqlText: req.SQL, SqlHash: hash, Status: string(st), RowCount: rows, Truncated: truncated,
-		DurationMs: dur.Milliseconds(), Error: msg, StartedAt: started,
+		DurationMs: dur.Milliseconds(), Error: msg, StartedAt: started, Cached: cached,
 	})
 	if err != nil {
 		e.logger.ErrorContext(ctx, "record query history", slog.Any("error", err))
@@ -396,6 +441,7 @@ type HistoryEntry struct {
 	Duration     time.Duration
 	Error        string
 	StartedAt    time.Time
+	Cached       bool
 }
 
 // History lists the principal's most recent executions, newest first.
@@ -419,6 +465,7 @@ func (e *Engine) History(ctx context.Context, p Principal, dataSource *uuid.UUID
 		h := HistoryEntry{
 			ID: r.ID, SQL: r.SqlText, Status: Status(r.Status), Rows: r.RowCount, Truncated: r.Truncated,
 			Duration: time.Duration(r.DurationMs) * time.Millisecond, Error: r.Error, StartedAt: r.StartedAt,
+			Cached: r.Cached,
 		}
 		if r.DataSourceID.Valid {
 			id := uuid.UUID(r.DataSourceID.Bytes)

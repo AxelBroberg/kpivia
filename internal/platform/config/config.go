@@ -60,6 +60,11 @@
 //	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
+//	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
+//	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
+//	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
+//	KPIVIA_QUERY_CACHE_DISK_MB        2048              size limit of the Parquet tier
+//	KPIVIA_QUERY_CACHE_MAX_ENTRY_MB   64                largest single result that is cached (1 to 1024)
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET (unset)          HMAC-SHA256 signing secret, at least 32 characters; required with the URL
 //	KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR   (unset)           syslog receiver: tcp+tls://host:port, tcp://host:port or udp://host:port
@@ -85,6 +90,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -110,6 +116,21 @@ type Config struct {
 	Roles      Roles
 	Jobs       Jobs
 	DataSource DataSource
+	QueryCache QueryCache
+}
+
+// QueryCache configures the query result cache (internal/query/cache).
+type QueryCache struct {
+	// TTL is how long a result is reused; 0 disables the cache.
+	TTL time.Duration
+	// MemoryMB bounds the in-memory tier; 0 disables it.
+	MemoryMB int
+	// Dir holds the Parquet tier; empty disables it.
+	Dir string
+	// DiskMB bounds the Parquet tier.
+	DiskMB int
+	// MaxEntryMB is the largest result kept.
+	MaxEntryMB int
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -401,6 +422,12 @@ func Default() Config {
 			TokenMaxLifetime:     365 * 24 * time.Hour,
 		},
 		SMTP: SMTP{Port: 587, TLS: "starttls"},
+		QueryCache: QueryCache{
+			TTL:        5 * time.Minute,
+			MemoryMB:   256,
+			DiskMB:     2048,
+			MaxEntryMB: 64,
+		},
 		Audit: Audit{
 			RetentionDays:         365,
 			PseudonymiseAfterDays: 180,
@@ -475,6 +502,11 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
+	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
+	p.int("QUERY_CACHE_MEMORY_MB", &cfg.QueryCache.MemoryMB)
+	p.string("QUERY_CACHE_DIR", &cfg.QueryCache.Dir)
+	p.int("QUERY_CACHE_DISK_MB", &cfg.QueryCache.DiskMB)
+	p.int("QUERY_CACHE_MAX_ENTRY_MB", &cfg.QueryCache.MaxEntryMB)
 
 	p.string("AUDIT_EXPORT_WEBHOOK_URL", &cfg.AuditExport.WebhookURL)
 	p.string("AUDIT_EXPORT_WEBHOOK_SECRET", &cfg.AuditExport.WebhookSecret)
@@ -519,6 +551,22 @@ func (c Config) Validate() error {
 				add(l.name, "%q is neither a CIDR prefix nor an IP address", item)
 			}
 		}
+	}
+
+	if c.QueryCache.TTL < 0 || c.QueryCache.TTL > 24*time.Hour {
+		add("QUERY_CACHE_TTL", "must be between 0 and 24h, got %s", c.QueryCache.TTL)
+	}
+	if c.QueryCache.MemoryMB < 0 || c.QueryCache.MemoryMB > 1<<20 {
+		add("QUERY_CACHE_MEMORY_MB", "must be between 0 and %d, got %d", 1<<20, c.QueryCache.MemoryMB)
+	}
+	if c.QueryCache.DiskMB < 1 || c.QueryCache.DiskMB > 1<<24 {
+		add("QUERY_CACHE_DISK_MB", "must be between 1 and %d, got %d", 1<<24, c.QueryCache.DiskMB)
+	}
+	if c.QueryCache.MaxEntryMB < 1 || c.QueryCache.MaxEntryMB > 1024 {
+		add("QUERY_CACHE_MAX_ENTRY_MB", "must be between 1 and 1024, got %d", c.QueryCache.MaxEntryMB)
+	}
+	if c.QueryCache.Dir != "" && !filepath.IsAbs(c.QueryCache.Dir) {
+		add("QUERY_CACHE_DIR", "must be an absolute path")
 	}
 
 	switch c.Log.Format {

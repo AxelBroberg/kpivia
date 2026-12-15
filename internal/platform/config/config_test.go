@@ -253,3 +253,34 @@ func TestLoadAuth(t *testing.T) {
 		t.Errorf("log leaks SMTP password: %s", buf.String())
 	}
 }
+
+func TestQueryCacheConfig(t *testing.T) {
+	cfg, err := Load(env(map[string]string{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cfg.QueryCache; c.TTL != 5*time.Minute || c.MemoryMB != 256 || c.Dir != "" || c.MaxEntryMB != 64 {
+		t.Fatalf("defaults: %+v", c)
+	}
+	cfg, err = Load(env(map[string]string{
+		"KPIVIA_QUERY_CACHE_TTL": "0", "KPIVIA_QUERY_CACHE_DIR": "/var/cache/kpivia", "KPIVIA_QUERY_CACHE_DISK_MB": "100",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cfg.QueryCache; c.TTL != 0 || c.Dir != "/var/cache/kpivia" || c.DiskMB != 100 {
+		t.Fatalf("set: %+v", c)
+	}
+	for _, bad := range []map[string]string{
+		{"KPIVIA_QUERY_CACHE_TTL": "-1s"},
+		{"KPIVIA_QUERY_CACHE_TTL": "25h"},
+		{"KPIVIA_QUERY_CACHE_MEMORY_MB": "-1"},
+		{"KPIVIA_QUERY_CACHE_MAX_ENTRY_MB": "0"},
+		{"KPIVIA_QUERY_CACHE_DISK_MB": "0"},
+		{"KPIVIA_QUERY_CACHE_DIR": "relative/dir"},
+	} {
+		if _, err := Load(env(bad)); err == nil {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+}

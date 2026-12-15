@@ -846,8 +846,13 @@ paths:
         as a columnar QueryResult. With `stream=true` the result is streamed as
         server-sent events instead: one `columns` event, `rows` events carrying
         column-major chunks (`{"offset": n, "data": [[...], ...]}`), then `done`
-        (`{"rowCount", "truncated", "durationMs", "queryId"}`) or `error` (a
-        problem object). Disconnecting cancels the query at the source.
+        (`{"rowCount", "truncated", "durationMs", "queryId", "cached", "cachedAt"}`)
+        or `error` (a problem object). Disconnecting cancels the query at the source.
+
+        Complete results are cached for KPIVIA_QUERY_CACHE_TTL and served to
+        the same caller again (`cached: true`); `cache` controls this per
+        request. Results are never shared between callers whose row or column
+        policies could differ.
       tags: [queries]
       x-kpivia-permission: query.sql
       parameters:
@@ -1429,6 +1434,46 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/query-cache:
+    get:
+      operationId: getQueryCache
+      summary: Show the query result cache
+      description: Size and hit counts of this server process's result cache.
+      tags: [queries]
+      x-kpivia-permission: datasources.manage
+      responses:
+        "200":
+          description: Cache statistics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryCacheStats"
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: purgeQueryCache
+      summary: Empty the query result cache
+      description: |
+        Drops cached results of every data source, or only of `dataSourceId`.
+        Other server processes keep their in-memory entries until they expire.
+      tags: [queries]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - name: dataSourceId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Purged.
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/tokens:
     get:
       operationId: listMyAPITokens
@@ -1904,6 +1949,13 @@ components:
           format: int64
           minimum: 0
           description: Execution time on the server in milliseconds.
+        cached:
+          type: boolean
+          description: True when the result came from the result cache.
+        cachedAt:
+          type: string
+          format: date-time
+          description: When a cached result was produced at the data source.
       required: [columns, data, rowCount, truncated]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
@@ -2173,6 +2225,14 @@ components:
           type: string
           format: uuid
           description: Client-chosen ID, so the query can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+          description: |
+            `use` serves a cached result if one is fresh and caches a new one;
+            `refresh` always runs the query and caches the result; `bypass`
+            neither reads nor writes the cache.
       required: [dataSourceId, sql]
     QueryHistoryEntry:
       type: object
@@ -2202,7 +2262,45 @@ components:
         startedAt:
           type: string
           format: date-time
-      required: [id, sql, status, rowCount, truncated, durationMs, startedAt]
+        cached:
+          type: boolean
+          description: Served from the result cache.
+      required: [id, sql, status, rowCount, truncated, durationMs, startedAt, cached]
+    QueryCacheStats:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        ttlSeconds:
+          type: integer
+          format: int64
+        memoryEntries:
+          type: integer
+        memoryBytes:
+          type: integer
+          format: int64
+        memoryLimitBytes:
+          type: integer
+          format: int64
+        diskEnabled:
+          type: boolean
+        diskEntries:
+          type: integer
+        diskBytes:
+          type: integer
+          format: int64
+        diskLimitBytes:
+          type: integer
+          format: int64
+        hits:
+          type: integer
+          format: int64
+          description: Since the process started.
+        misses:
+          type: integer
+          format: int64
+      required: [enabled, ttlSeconds, memoryEntries, memoryBytes, memoryLimitBytes, diskEnabled,
+        diskEntries, diskBytes, diskLimitBytes, hits, misses]
     DataSourceKind:
       type: object
       properties:

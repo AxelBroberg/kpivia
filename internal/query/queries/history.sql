@@ -1,10 +1,10 @@
 -- name: InsertHistory :exec
 INSERT INTO query_history (
     id, principal, data_source_id, sql_text, sql_hash, status,
-    row_count, truncated, duration_ms, error, started_at
+    row_count, truncated, duration_ms, error, started_at, cached
 ) VALUES (
     @id, @principal, @data_source_id, @sql_text, @sql_hash, @status,
-    @row_count, @truncated, @duration_ms, @error, @started_at
+    @row_count, @truncated, @duration_ms, @error, @started_at, @cached
 );
 
 -- name: ListHistory :many
