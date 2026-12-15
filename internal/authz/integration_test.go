@@ -417,3 +417,36 @@ func TestIntegrationUserAttributesAndPolicyContext(t *testing.T) {
 		}
 	}
 }
+
+func TestIntegrationFilter(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ada, adaCtx := e.user(t)
+	a, b, c := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	g, err := e.svc.CreateGroup(t.Context(), "Readers", "")
+	must(t, err)
+	must(t, e.svc.AddGroupMember(t.Context(), g.ID, ada))
+	must(t, e.svc.Grant(t.Context(), authz.Resource{Type: "datasource", ID: a}, authz.UserPrincipal(ada), authz.LevelManage))
+	must(t, e.svc.Grant(t.Context(), authz.Resource{Type: "datasource", ID: b}, authz.GroupPrincipal(g.ID), authz.LevelView))
+	must(t, e.svc.Grant(t.Context(), authz.Resource{Type: "collection", ID: c}, authz.UserPrincipal(ada), authz.LevelView))
+
+	got, err := e.authz.Filter(adaCtx, authz.LevelView, "datasource", []uuid.UUID{c, b, a})
+	must(t, err)
+	if len(got) != 2 || got[0] != b || got[1] != a {
+		t.Errorf("view = %v", got)
+	}
+	got, err = e.authz.Filter(adaCtx, authz.LevelManage, "datasource", []uuid.UUID{a, b, c})
+	must(t, err)
+	if len(got) != 1 || got[0] != a {
+		t.Errorf("manage = %v", got)
+	}
+	if _, err := e.authz.Filter(t.Context(), authz.LevelView, "datasource", []uuid.UUID{a}); !errors.Is(err, authz.ErrUnauthenticated) {
+		t.Errorf("anonymous: %v", err)
+	}
+	must(t, e.svc.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(ada)))
+	got, err = e.authz.Filter(adaCtx, authz.LevelManage, "datasource", []uuid.UUID{a, b, c})
+	must(t, err)
+	if len(got) != 3 {
+		t.Errorf("admin = %v", got)
+	}
+}

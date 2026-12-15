@@ -190,6 +190,20 @@ func (q *Queries) DeletePrincipalGrants(ctx context.Context, arg DeletePrincipal
 	return err
 }
 
+const deleteResourceGrants = `-- name: DeleteResourceGrants :exec
+DELETE FROM resource_grants WHERE resource_type = $1 AND resource_id = $2
+`
+
+type DeleteResourceGrantsParams struct {
+	ResourceType string
+	ResourceID   uuid.UUID
+}
+
+func (q *Queries) DeleteResourceGrants(ctx context.Context, arg DeleteResourceGrantsParams) error {
+	_, err := q.db.Exec(ctx, deleteResourceGrants, arg.ResourceType, arg.ResourceID)
+	return err
+}
+
 const deleteUserAttributes = `-- name: DeleteUserAttributes :exec
 DELETE FROM user_attributes WHERE user_id = $1
 `
@@ -309,6 +323,44 @@ func (q *Queries) ListGroups(ctx context.Context) ([]ListGroupsRow, error) {
 			&i.Description,
 			&i.MemberCount,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listResourceGrants = `-- name: ListResourceGrants :many
+SELECT principal_type, principal_id, level
+FROM resource_grants
+WHERE resource_type = $1 AND resource_id = $2
+ORDER BY principal_type, principal_id
+`
+
+type ListResourceGrantsParams struct {
+	ResourceType string
+	ResourceID   uuid.UUID
+}
+
+type ListResourceGrantsRow struct {
+	PrincipalType string
+	PrincipalID   uuid.UUID
+	Level         string
+}
+
+func (q *Queries) ListResourceGrants(ctx context.Context, arg ListResourceGrantsParams) ([]ListResourceGrantsRow, error) {
+	rows, err := q.db.Query(ctx, listResourceGrants, arg.ResourceType, arg.ResourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListResourceGrantsRow{}
+	for rows.Next() {
+		var i ListResourceGrantsRow
+		if err := rows.Scan(&i.PrincipalType, &i.PrincipalID, &i.Level); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -507,6 +559,49 @@ func (q *Queries) ListUserGroupNames(ctx context.Context, userID uuid.UUID) ([]s
 			return nil, err
 		}
 		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listVisibleResources = `-- name: ListVisibleResources :many
+SELECT g.resource_id, g.level
+FROM resource_grants g
+WHERE g.resource_type = $1
+  AND g.resource_id = ANY ($2::uuid[])
+  AND ((g.principal_type = 'user' AND g.principal_id = $3)
+    OR (g.principal_type = 'group' AND g.principal_id IN (
+        SELECT gm.group_id FROM group_members gm WHERE gm.user_id = $3)))
+`
+
+type ListVisibleResourcesParams struct {
+	ResourceType string
+	ResourceIds  []uuid.UUID
+	UserID       uuid.UUID
+}
+
+type ListVisibleResourcesRow struct {
+	ResourceID uuid.UUID
+	Level      string
+}
+
+// Which of the given resources the user holds a grant on, directly or
+// through groups, with the grant's level.
+func (q *Queries) ListVisibleResources(ctx context.Context, arg ListVisibleResourcesParams) ([]ListVisibleResourcesRow, error) {
+	rows, err := q.db.Query(ctx, listVisibleResources, arg.ResourceType, arg.ResourceIds, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVisibleResourcesRow{}
+	for rows.Next() {
+		var i ListVisibleResourcesRow
+		if err := rows.Scan(&i.ResourceID, &i.Level); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
