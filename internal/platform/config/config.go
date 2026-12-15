@@ -45,6 +45,8 @@
 //	KPIVIA_AUDIT_EXPORT_OTLP          false             send audit events as OTLP logs to OTEL_EXPORTER_OTLP_{LOGS_}*
 //	KPIVIA_AUDIT_EXPORT_PERSONAL      true              include actor names, client IPs and user agents in exports
 //	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
+//	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
+//	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
 // attributes) use the standard OTEL_* variables; see
@@ -73,6 +75,16 @@ type Config struct {
 	Telemetry   Telemetry
 	Encryption  Encryption
 	AuditExport AuditExport
+	Audit       Audit
+}
+
+// Audit configures retention of the audit log.
+type Audit struct {
+	// RetentionDays deletes older events; 0 keeps them forever.
+	RetentionDays int
+	// PseudonymiseAfterDays removes personal data from older events; 0
+	// never does.
+	PseudonymiseAfterDays int
 }
 
 // Encryption configures the key encryption keys (KEKs) of internal/crypto.
@@ -245,6 +257,10 @@ func Default() Config {
 			Personal: true,
 			Interval: 5 * time.Second,
 		},
+		Audit: Audit{
+			RetentionDays:         365,
+			PseudonymiseAfterDays: 180,
+		},
 	}
 }
 
@@ -299,6 +315,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("AUDIT_EXPORT_OTLP", &cfg.AuditExport.OTLP)
 	p.bool("AUDIT_EXPORT_PERSONAL", &cfg.AuditExport.Personal)
 	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
+	p.int("AUDIT_RETENTION_DAYS", &cfg.Audit.RetentionDays)
+	p.int("AUDIT_PSEUDONYMISE_AFTER_DAYS", &cfg.Audit.PseudonymiseAfterDays)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -387,7 +405,7 @@ func (c Config) Validate() error {
 		add("ENCRYPTION_KEYS", "set only one of ENCRYPTION_KEYS and ENCRYPTION_KEYS_FILE")
 	}
 
-	errs = append(errs, c.Database.validate(), c.AuditExport.validate())
+	errs = append(errs, c.Database.validate(), c.AuditExport.validate(), c.Audit.validate())
 	return errors.Join(errs...)
 }
 
@@ -551,6 +569,18 @@ func (a AuditExport) validate() error {
 	}
 	if a.Interval < 100*time.Millisecond || a.Interval > time.Hour {
 		add("AUDIT_EXPORT_INTERVAL", "must be between 100ms and 1h, got %s", a.Interval)
+	}
+	return errors.Join(errs...)
+}
+
+// validate checks the audit retention settings.
+func (a Audit) validate() error {
+	var errs []error
+	if a.RetentionDays != 0 && (a.RetentionDays < 30 || a.RetentionDays > 36500) {
+		errs = append(errs, fmt.Errorf("%sAUDIT_RETENTION_DAYS: must be 0 (keep forever) or between 30 and 36500, got %d", Prefix, a.RetentionDays))
+	}
+	if a.PseudonymiseAfterDays < 0 || a.PseudonymiseAfterDays > 36500 {
+		errs = append(errs, fmt.Errorf("%sAUDIT_PSEUDONYMISE_AFTER_DAYS: must be between 0 (never) and 36500, got %d", Prefix, a.PseudonymiseAfterDays))
 	}
 	return errors.Join(errs...)
 }
