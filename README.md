@@ -55,3 +55,7 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 ### Configuration
 
 The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.
+
+## License
+
+Kpivia is licensed under the [GNU Affero General Public License v3.0](LICENSE).
