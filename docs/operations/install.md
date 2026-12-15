@@ -15,14 +15,18 @@ curl -fsSL -o .env https://raw.githubusercontent.com/AxelBroberg/kpivia/main/dep
 
 # Set a strong database password (URL-safe characters only).
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" .env
-# Create the encryption keyring, and back up .env (see encryption.md).
-sed -i "s|^KPIVIA_ENCRYPTION_KEYS=.*|KPIVIA_ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)|" .env
+# Create the encryption keyring and back it up separately (see encryption.md).
+# The directory keeps other host users out; the file must be readable by the
+# container user (uid 65532).
+mkdir -m 700 secrets
+docker run --rm ghcr.io/axelbroberg/kpivia:latest keys generate > secrets/encryption-keys
+chmod 644 secrets/encryption-keys
 
 docker compose up -d --wait
 curl -fsS http://127.0.0.1:8080/readyz     # {"checks":[{"name":"database","status":"ok"}],"status":"ok"}
 ```
 
-Open http://127.0.0.1:8080. From a source checkout, `make compose-up` does the same with a locally built image (`make docker`) and creates `deploy/compose/.env` with a random password and encryption key on first use.
+Open http://127.0.0.1:8080. From a source checkout, `make compose-up` does the same with a locally built image (`make docker`) and creates `deploy/compose/.env` with a random password on first use, and `deploy/compose/secrets/encryption-keys` with a new keyring.
 
 What the compose file sets up:
 
@@ -36,7 +40,7 @@ Database TLS: Kpivia verifies the database server certificate by default (`sslmo
 
 Metrics: set `KPIVIA_METRICS_ADDR=:9464` in `.env` to enable the Prometheus endpoint. The port is not published; scrape `http://kpivia:9464/metrics` from a container attached to the `backend` network. See [observability.md](observability.md).
 
-Settings live in `.env` (see the comments in `.env.example`): the image (`KPIVIA_IMAGE`; pin a version and digest in production), the host address and port (`KPIVIA_BIND`, `KPIVIA_PORT`), logging, the database credentials and the encryption keyring ([encryption.md](encryption.md)). All server settings are listed in `internal/platform/config/config.go`.
+Settings live in `.env` (see the comments in `.env.example`): the image (`KPIVIA_IMAGE`; pin a version and digest in production), the host address and port (`KPIVIA_BIND`, `KPIVIA_PORT`), logging and the database credentials. The encryption keyring is mounted as a compose secret from `secrets/encryption-keys` and read through `KPIVIA_ENCRYPTION_KEYS_FILE` ([encryption.md](encryption.md)). All server settings are listed in `internal/platform/config/config.go`.
 
 ### Exposing Kpivia
 
