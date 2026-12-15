@@ -1,0 +1,12 @@
+# Architecture decision records
+
+We record significant decisions using a lightweight MADR format. Status is one of Proposed, Accepted, Superseded.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-stack.md) | Go modular monolith backend, React + TypeScript frontend | Accepted |
+| [0002](0002-postgres-only-infrastructure.md) | PostgreSQL as the only required infrastructure | Accepted |
+| [0003](0003-semantic-layer-first.md) | Semantic layer as the core query abstraction | Accepted |
+| [0004](0004-duckdb-embedded-engine.md) | Embedded DuckDB for files, blending and result cache | Accepted |
+| [0005](0005-echarts.md) | Apache ECharts for visualisations | Accepted |
+| [0006](0006-openapi-first.md) | OpenAPI-first HTTP API | Accepted |

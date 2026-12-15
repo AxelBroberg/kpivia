@@ -1,0 +1,11 @@
+name: Bug
+description: Report a defect (not security vulnerabilities, see SECURITY.md)
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: Steps to reproduce, expected and actual behaviour}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Kpivia version}
