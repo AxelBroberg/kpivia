@@ -47,6 +47,8 @@
 //	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
 //	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
 //	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
+//	KPIVIA_ROLES                      web,worker        what this process does: web (HTTP API and UI), worker (background jobs), or both
+//	KPIVIA_JOBS_MAX_WORKERS           10                background jobs this process works at once
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
 // attributes) use the standard OTEL_* variables; see
@@ -76,6 +78,56 @@ type Config struct {
 	Encryption  Encryption
 	AuditExport AuditExport
 	Audit       Audit
+	Roles       Roles
+	Jobs        Jobs
+}
+
+// Roles selects what a process does, so that API and background work can
+// scale separately. Every process can enqueue jobs.
+type Roles struct {
+	// Web serves the HTTP API and UI; without it only /healthz and /readyz
+	// are served.
+	Web bool
+	// Worker works background jobs.
+	Worker bool
+}
+
+// String renders the roles as in KPIVIA_ROLES.
+func (r Roles) String() string {
+	var parts []string
+	if r.Web {
+		parts = append(parts, "web")
+	}
+	if r.Worker {
+		parts = append(parts, "worker")
+	}
+	return strings.Join(parts, ",")
+}
+
+// ParseRoles parses a comma-separated list of roles.
+func ParseRoles(s string) (Roles, error) {
+	var r Roles
+	for part := range strings.SplitSeq(s, ",") {
+		switch strings.TrimSpace(strings.ToLower(part)) {
+		case "web":
+			r.Web = true
+		case "worker":
+			r.Worker = true
+		case "":
+		default:
+			return Roles{}, fmt.Errorf("unknown role %q (want web, worker)", strings.TrimSpace(part))
+		}
+	}
+	if !r.Web && !r.Worker {
+		return Roles{}, errors.New("at least one of web, worker is required")
+	}
+	return r, nil
+}
+
+// Jobs configures background job processing (internal/platform/jobs).
+type Jobs struct {
+	// MaxWorkers bounds the jobs a worker process works at once.
+	MaxWorkers int
 }
 
 // Audit configures retention of the audit log.
@@ -261,6 +313,8 @@ func Default() Config {
 			RetentionDays:         365,
 			PseudonymiseAfterDays: 180,
 		},
+		Roles: Roles{Web: true, Worker: true},
+		Jobs:  Jobs{MaxWorkers: 10},
 	}
 }
 
@@ -317,6 +371,15 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
 	p.int("AUDIT_RETENTION_DAYS", &cfg.Audit.RetentionDays)
 	p.int("AUDIT_PSEUDONYMISE_AFTER_DAYS", &cfg.Audit.PseudonymiseAfterDays)
+	if v, ok := p.get("ROLES"); ok {
+		r, err := ParseRoles(v)
+		if err != nil {
+			p.fail("ROLES", err)
+		} else {
+			cfg.Roles = r
+		}
+	}
+	p.int("JOBS_MAX_WORKERS", &cfg.Jobs.MaxWorkers)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -358,6 +421,12 @@ func (c Config) Validate() error {
 	}
 	if c.HTTP.ReadTimeout > 0 && c.HTTP.ReadHeaderTimeout > c.HTTP.ReadTimeout {
 		add("HTTP_READ_HEADER_TIMEOUT", "must not exceed HTTP_READ_TIMEOUT")
+	}
+	if c.Jobs.MaxWorkers < 1 || c.Jobs.MaxWorkers > 1000 {
+		add("JOBS_MAX_WORKERS", "must be between 1 and 1000, got %d", c.Jobs.MaxWorkers)
+	}
+	if !c.Roles.Web && !c.Roles.Worker {
+		add("ROLES", "at least one of web, worker is required")
 	}
 	if c.HTTP.MaxHeaderBytes < 4<<10 || c.HTTP.MaxHeaderBytes > 1<<20 {
 		add("HTTP_MAX_HEADER_BYTES", "must be between 4096 and 1048576, got %d", c.HTTP.MaxHeaderBytes)

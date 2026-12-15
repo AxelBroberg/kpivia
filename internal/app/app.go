@@ -23,6 +23,8 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
+	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
+	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
@@ -48,8 +50,13 @@ type App struct {
 	// public operations).
 	Authz        *authz.Authorizer
 	AuthzService *authz.Service
+	// Jobs enqueues background jobs and, in worker processes, works them;
+	// nil without a database.
+	Jobs *jobs.Client
 	// subject identifies the signed-in caller; see WithSubjectFunc.
 	subject authz.SubjectFunc
+	// jobRegistry collects workers and periodic jobs until Jobs is created.
+	jobRegistry *jobs.Registry
 
 	server *httpserver.Server
 	// auditExporter forwards the audit log to SIEM sinks; nil when none is
@@ -86,6 +93,13 @@ func WithSubjectFunc(f authz.SubjectFunc) Option {
 	return func(a *App) { a.subject = f }
 }
 
+// WithJobs registers background job workers and periodic jobs (see
+// internal/platform/jobs). Register runs during New, before the job client
+// starts; modules built in New register theirs on a.jobRegistry directly.
+func WithJobs(register func(*jobs.Registry)) Option {
+	return func(a *App) { register(a.jobRegistry) }
+}
+
 // WithCrypto supplies the envelope encryption service (internal/crypto).
 func WithCrypto(svc *crypto.Service) Option {
 	return func(a *App) { a.Crypto = svc }
@@ -115,9 +129,10 @@ func WithTelemetryOptions(opts ...telemetry.Option) Option {
 // New builds the application from cfg.
 func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	a := &App{
-		Config:    cfg,
-		Logger:    logger,
-		Readiness: health.NewRegistry(logger, health.DefaultTimeout),
+		Config:      cfg,
+		Logger:      logger,
+		Readiness:   health.NewRegistry(logger, health.DefaultTimeout),
+		jobRegistry: jobs.NewRegistry(),
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -168,6 +183,20 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.auditExporter = exp
 	}
 
+	// Modules register their workers above; the client comes last.
+	if a.DB != nil {
+		jc, err := jobs.New(a.DB, a.jobRegistry, logger, jobs.Options{
+			Work: cfg.Roles.Worker, MaxWorkers: cfg.Jobs.MaxWorkers,
+		})
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, err
+		}
+		a.Jobs = jc
+		a.Readiness.Register("jobs", jc.Ping)
+	}
+	logger.Info("process roles", "roles", cfg.Roles.String())
+
 	h, err := a.routes()
 	if err != nil {
 		_ = tel.Shutdown(context.Background())
@@ -195,7 +224,23 @@ func (a *App) routes() (http.Handler, error) {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return audit.Middleware(authz.Middleware(telemetry.RouteMiddleware(mux))), nil
+	var h http.Handler = mux
+	if !a.Config.Roles.Web {
+		h = healthOnly(mux)
+	}
+	return audit.Middleware(authz.Middleware(telemetry.RouteMiddleware(h))), nil
+}
+
+// healthOnly serves only the probes, for processes without the web role.
+func healthOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/healthz", "/readyz":
+			next.ServeHTTP(w, r)
+		default:
+			problem.Error(w, r, http.StatusNotFound, "This process only runs background jobs.")
+		}
+	})
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.
@@ -214,6 +259,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.auditMaintainer != nil {
 		servers = append(servers, a.auditMaintainer.Run)
+	}
+	if a.Jobs != nil {
+		servers = append(servers, a.Jobs.Run)
 	}
 	errc := make(chan error, len(servers))
 	for _, run := range servers {
