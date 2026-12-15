@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -12,8 +11,6 @@ import (
 	"time"
 
 	_ "github.com/microsoft/go-mssqldb"
-	"github.com/testcontainers/testcontainers-go"
-	tcmssql "github.com/testcontainers/testcontainers-go/modules/mssql"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/conformance"
@@ -21,28 +18,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/conntest"
 )
 
-const password = "Kpivia-Test-1234"
-
-var server = &conntest.Server{
-	EnvVar: "KPIVIA_TEST_MSSQL_URL",
-	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcmssql.Run(ctx, "mcr.microsoft.com/mssql/server:2022-latest",
-			tcmssql.WithAcceptEULA(), tcmssql.WithPassword(password))
-		if err != nil {
-			return "", c, err
-		}
-		host, err := c.Host(ctx)
-		if err != nil {
-			return "", c, err
-		}
-		port, err := c.MappedPort(ctx, "1433/tcp")
-		if err != nil {
-			return "", c, err
-		}
-		u := url.URL{Scheme: "sqlserver", User: url.UserPassword("sa", password), Host: net.JoinHostPort(host, port.Port())}
-		return u.String(), c, nil
-	},
-}
+var server = conntest.MSSQL
 
 func TestMain(m *testing.M) {
 	code := m.Run()
