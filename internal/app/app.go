@@ -52,6 +52,9 @@ type App struct {
 	subject authz.SubjectFunc
 
 	server *httpserver.Server
+	// auditExporter forwards the audit log to SIEM sinks; nil when none is
+	// configured.
+	auditExporter *audit.Exporter
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
 	telemetryOpts []telemetry.Option
 }
@@ -147,6 +150,15 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 	}
 
+	if a.DB != nil && cfg.AuditExport.Enabled() {
+		exp, err := newAuditExporter(cfg.AuditExport, a.DB, logger)
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, fmt.Errorf("audit export: %w", err)
+		}
+		a.auditExporter = exp
+	}
+
 	h, err := a.routes()
 	if err != nil {
 		_ = tel.Shutdown(context.Background())
@@ -188,6 +200,9 @@ func (a *App) Run(ctx context.Context) error {
 	defer cancel()
 
 	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
+	if a.auditExporter != nil {
+		servers = append(servers, a.auditExporter.Run)
+	}
 	errc := make(chan error, len(servers))
 	for _, run := range servers {
 		go func() { errc <- run(ctx) }()
@@ -206,4 +221,40 @@ func (a *App) Run(ctx context.Context) error {
 		errs = append(errs, fmt.Errorf("telemetry shutdown: %w", err))
 	}
 	return errors.Join(errs...)
+}
+
+// newAuditExporter creates the configured SIEM sinks.
+func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.Logger) (*audit.Exporter, error) {
+	var sinks []audit.Sink
+	if cfg.WebhookURL != "" {
+		s, err := audit.NewWebhookSink(cfg.WebhookURL, cfg.WebhookSecret)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, s)
+	}
+	if cfg.SyslogAddr != "" {
+		s, err := audit.NewSyslogSink(cfg.SyslogAddr)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, s)
+	}
+	if cfg.OTLP {
+		ctx := context.Background()
+		exp, err := telemetry.NewLogExporter(ctx)
+		if err != nil {
+			return nil, err
+		}
+		res, err := telemetry.Resource(ctx)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, audit.NewOTLPSink(exp, res))
+	}
+	logger.Info("audit export enabled", "config", cfg)
+	return audit.NewExporter(pool, logger, audit.ExporterOptions{
+		Interval: cfg.Interval,
+		Personal: cfg.Personal,
+	}, sinks...), nil
 }

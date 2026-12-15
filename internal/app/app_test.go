@@ -70,3 +70,22 @@ func TestIntegrationDatabaseReadiness(t *testing.T) {
 		t.Errorf("readyz with closed pool = %d, want 503", code)
 	}
 }
+
+func TestIntegrationAuditExportWiring(t *testing.T) {
+	db := pgtest.New(t)
+	cfg := config.Default()
+	cfg.AuditExport.WebhookURL = "http://siem.example.com/hook" // plain HTTP to a remote host
+	cfg.AuditExport.WebhookSecret = strings.Repeat("s", 32)
+	if _, err := New(cfg, slog.New(slog.DiscardHandler), WithDatabase(db.Pool)); err == nil || !strings.Contains(err.Error(), "https") {
+		t.Fatalf("insecure webhook accepted: %v", err)
+	}
+	cfg.AuditExport.WebhookURL = "https://siem.example.com/hook"
+	cfg.AuditExport.SyslogAddr = "udp://127.0.0.1:514"
+	a, err := New(cfg, slog.New(slog.DiscardHandler), WithDatabase(db.Pool))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.auditExporter == nil {
+		t.Error("exporter not created")
+	}
+}

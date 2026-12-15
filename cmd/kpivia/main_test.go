@@ -25,7 +25,8 @@ func TestRun(t *testing.T) {
 		{[]string{"serve", "extra"}, 1, "", "unexpected arguments"},
 		{[]string{"migrate"}, 1, "", "expected one of up, down or status"},
 		{[]string{"migrate", "sideways"}, 1, "", `unknown action "sideways"`},
-		{[]string{"audit"}, 1, "", "expected subcommand verify"},
+		{[]string{"audit"}, 1, "", "expected subcommand verify or export"},
+		{[]string{"audit", "export", "-after", "5", "-to", "2"}, 1, "", "-to must be greater"},
 		{[]string{"audit", "verify", "extra"}, 1, "", "unexpected arguments"},
 		{[]string{"keys"}, 1, "", "expected generate or rotate"},
 		{[]string{"keys", "spin"}, 1, "", `unknown action "spin"`},
@@ -145,6 +146,14 @@ func TestIntegrationAuditVerifyCommand(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "audit log: OK") || !strings.Contains(stdout.String(), "events: 3") {
 		t.Errorf("stdout %q", stdout.String())
+	}
+
+	stdout.Reset()
+	if code := run([]string{"audit", "export", "-after", "1"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("export: exit %d: %s", code, stderr.String())
+	}
+	if lines := strings.Split(strings.TrimSpace(stdout.String()), "\n"); len(lines) != 2 || !strings.Contains(lines[0], `"seq":2`) {
+		t.Errorf("export output %q", stdout.String())
 	}
 
 	// Tamper with an event, bypassing the append-only triggers.

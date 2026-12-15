@@ -48,6 +48,14 @@ type AuditEventPersonal struct {
 	CreatedAt time.Time
 }
 
+// Last audit event delivered to each export sink.
+type AuditExportCursor struct {
+	Sink      string
+	Seq       int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Group struct {
 	ID          uuid.UUID
 	Name        string

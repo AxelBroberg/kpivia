@@ -27,3 +27,29 @@ INSERT INTO audit_events (
 -- name: InsertPersonal :exec
 INSERT INTO audit_event_personal (seq, salt, actor_name, client_ip, user_agent)
 VALUES (@seq, @salt, @actor_name, @client_ip, @user_agent);
+
+-- name: EnsureExportCursor :exec
+INSERT INTO audit_export_cursors (sink) VALUES (@sink)
+ON CONFLICT (sink) DO NOTHING;
+
+-- name: LockExportCursor :one
+-- Skips the row if another replica is exporting to this sink right now.
+SELECT seq FROM audit_export_cursors
+WHERE sink = @sink
+FOR UPDATE SKIP LOCKED;
+
+-- name: AdvanceExportCursor :exec
+UPDATE audit_export_cursors SET seq = @seq, updated_at = now()
+WHERE sink = @sink;
+
+-- name: ListEventsAfter :many
+-- Events after a sequence number, with personal data where it still exists.
+SELECT e.seq, e.id, e.occurred_at, e.actor_type, e.actor_id, e.action,
+       e.target_type, e.target_id, e.outcome, e.request_id, e.trace_id,
+       e.details, e.personal_digest, e.prev_hash, e.hash,
+       p.actor_name, p.client_ip, p.user_agent
+FROM audit_events e
+LEFT JOIN audit_event_personal p ON p.seq = e.seq
+WHERE e.seq > @after_seq AND (@to_seq::bigint = 0 OR e.seq <= @to_seq::bigint)
+ORDER BY e.seq
+LIMIT @max_events;
