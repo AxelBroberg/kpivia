@@ -19,6 +19,10 @@ servers:
   - url: /
     description: Same origin as the web UI.
 tags:
+  - name: content
+    description: Collections and content items.
+  - name: questions
+    description: Saved questions, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
@@ -1647,8 +1651,586 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/collections:
+    get:
+      operationId: listCollections
+      summary: List collections
+      description: Collections you hold a grant on, and everything below them.
+      tags: [content]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The collections you can see, by name; `parentId` builds the tree.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Collection"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createCollection
+      summary: Create a collection
+      description: Creating below another collection needs `edit` on it. The creator gets `manage` on the new collection.
+      tags: [content]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionInput"
+      responses:
+        "201":
+          description: The new collection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/collections/{collectionId}:
+    parameters:
+      - $ref: "#/components/parameters/CollectionId"
+    get:
+      operationId: getCollection
+      summary: Get a collection
+      tags: [content]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The collection and the path to it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateCollection
+      summary: Rename, describe or move a collection
+      description: Needs `edit` on the collection and, when moving, on the new parent. Moving to the root needs `manage`.
+      tags: [content]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionInput"
+      responses:
+        "200":
+          description: The updated collection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteCollection
+      summary: Delete an empty collection
+      description: Needs `manage`. Collections with subcollections or items are refused with 409.
+      tags: [content]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/collections/{collectionId}/access:
+    parameters:
+      - $ref: "#/components/parameters/CollectionId"
+    get:
+      operationId: listCollectionAccess
+      summary: List who may use a collection
+      description: Grants apply to everything below the collection too. Needs `manage` on the collection.
+      tags: [access]
+      x-kpivia-permission: content.create
+      responses:
+        "200":
+          description: The grants set on this collection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setCollectionAccess
+      summary: Grant or revoke access to a collection
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the collection.
+      tags: [access]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/content:
+    get:
+      operationId: listContent
+      summary: List the content of a collection
+      description: Content items (questions, later dashboards) in one collection or at the root.
+      tags: [content]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: collectionId
+        in: query
+        required: false
+        description: List the contents of this collection. Omit to list the root, where only your own items appear.
+        schema:
+          type: string
+          format: uuid
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [question]
+      responses:
+        "200":
+          description: Items you can see, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentItem"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions:
+    post:
+      operationId: createQuestion
+      summary: Save a question
+      description: A question is a saved query plus how to show it. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+      tags: [questions]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionCreate"
+      responses:
+        "201":
+          description: The saved question (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    get:
+      operationId: getQuestion
+      summary: Get a question
+      tags: [questions]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The question.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateQuestion
+      summary: Save a new version of a question
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [questions]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionUpdate"
+      responses:
+        "200":
+          description: The question; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteQuestion
+      summary: Delete a question and its history
+      description: Needs `manage`.
+      tags: [questions]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/move:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    post:
+      operationId: moveQuestion
+      summary: Move a question to another collection
+      description: Needs `edit` on the question and on the destination. Moving creates no version.
+      tags: [questions]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved question.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    get:
+      operationId: listQuestionVersions
+      summary: List the version history of a question
+      tags: [questions]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getQuestionVersion
+      summary: Get one version of a question
+      tags: [questions]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreQuestionVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [questions]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The question, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    get:
+      operationId: diffQuestionVersions
+      summary: Compare two versions of a question
+      tags: [questions]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/access:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    get:
+      operationId: listQuestionAccess
+      summary: List who may use a question
+      description: Access also comes from the question's collection. Needs `manage` on the question.
+      tags: [access]
+      x-kpivia-permission: content.create
+      responses:
+        "200":
+          description: The grants set on this question itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setQuestionAccess
+      summary: Grant or revoke access to a question
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the question.
+      tags: [access]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    CollectionId:
+      name: collectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VersionNumber:
+      name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
     RoleKey:
       name: roleKey
       in: path
@@ -1718,6 +2300,216 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Collection:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, parentId, name, description, createdBy, createdAt, updatedAt]
+    CollectionDetail:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - type: object
+          properties:
+            ancestors:
+              type: array
+              description: Collections leading here, outermost first; only those you could see on their own.
+              items:
+                $ref: "#/components/schemas/Collection"
+          required: [ancestors]
+    CollectionInput:
+      type: object
+      properties:
+        parentId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+      required: [name]
+    ContentItem:
+      type: object
+      description: A content item without its definition.
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [question]
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: integer
+        createdBy:
+          type: string
+        updatedBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, kind, collectionId, name, description, version, createdBy, updatedBy, createdAt, updatedAt]
+    QuestionDefinition:
+      type: object
+      description: |
+        A saved query and how to show it; never results. `kind` is `sql`
+        (needs `dataSourceId` and `sql`) or `semantic` (needs `modelId` and a
+        `query` object). `visualisation` holds the chart type and settings
+        understood by the chart library. Up to 256 KiB.
+      properties:
+        kind:
+          type: string
+          enum: [sql, semantic]
+        dataSourceId:
+          type: string
+          format: uuid
+        sql:
+          type: string
+        modelId:
+          type: string
+          format: uuid
+        query:
+          type: object
+          additionalProperties: true
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        visualisation:
+          type: object
+          additionalProperties: true
+      required: [kind]
+      additionalProperties: true
+    Question:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/QuestionDefinition"
+          required: [definition]
+    QuestionCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/QuestionDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    QuestionUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/QuestionDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    ContentMove:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+          description: The destination, or null for the root.
+      required: [collectionId]
+    VersionSummary:
+      type: object
+      properties:
+        version:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        comment:
+          type: string
+        restoredFrom:
+          type: [integer, "null"]
+          description: The version this one restored, if any.
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [version, name, description, comment, restoredFrom, createdBy, createdAt]
+    QuestionVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/QuestionDefinition"
+          required: [definition]
+    VersionRestore:
+      type: object
+      properties:
+        currentVersion:
+          type: integer
+          minimum: 1
+          description: The latest version you see; 409 if it moved on.
+      required: [currentVersion]
+    VersionChange:
+      type: object
+      description: One difference between two versions. `path` is `name`, `description` or `definition.<member path>`; arrays are compared as one value. `before` is absent for added values and `after` for removed ones.
+      properties:
+        path:
+          type: string
+        before: {}
+        after: {}
+      required: [path]
     Problem:
       type: object
       description: RFC 9457 problem details. Additional extension members may be present.

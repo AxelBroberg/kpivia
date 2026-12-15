@@ -70,7 +70,11 @@ var pathParam = regexp.MustCompile(`\{[^}]+\}`)
 func call(h http.Handler, op gen.Operation) int {
 	// Path parameters get a well-formed UUID; handlers that reach the
 	// database are not the subject here, only the gate in front of them.
-	path := pathParam.ReplaceAllString(op.Path, "01940000-0000-7000-8000-0000000000ff")
+	// Integer path parameters (version numbers) get 1, and every request
+	// carries the required query parameters of operations that have any
+	// (unknown query parameters are ignored).
+	path := strings.ReplaceAll(op.Path, "{version}", "1")
+	path = pathParam.ReplaceAllString(path, "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2"
 	// Operations with a request body get an empty JSON object, so that body
 	// decoding succeeds and the request reaches the gate.
 	var body io.Reader
