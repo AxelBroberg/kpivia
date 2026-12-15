@@ -193,13 +193,67 @@ func (e CompiledSemanticQueryColumnsKind) Valid() bool {
 
 // Defines values for ContentItemKind.
 const (
-	ContentItemKindQuestion ContentItemKind = "question"
+	ContentItemKindDashboard ContentItemKind = "dashboard"
+	ContentItemKindQuestion  ContentItemKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the ContentItemKind enum.
 func (e ContentItemKind) Valid() bool {
 	switch e {
+	case ContentItemKindDashboard:
+		return true
 	case ContentItemKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardKind.
+const (
+	DashboardKindDashboard DashboardKind = "dashboard"
+	DashboardKindQuestion  DashboardKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the DashboardKind enum.
+func (e DashboardKind) Valid() bool {
+	switch e {
+	case DashboardKindDashboard:
+		return true
+	case DashboardKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardCardType.
+const (
+	DashboardCardTypeQuestion DashboardCardType = "question"
+	DashboardCardTypeText     DashboardCardType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardType enum.
+func (e DashboardCardType) Valid() bool {
+	switch e {
+	case DashboardCardTypeQuestion:
+		return true
+	case DashboardCardTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardDefinitionSchemaVersion.
+const (
+	N1 DashboardDefinitionSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DashboardDefinitionSchemaVersion enum.
+func (e DashboardDefinitionSchemaVersion) Valid() bool {
+	switch e {
+	case N1:
 		return true
 	default:
 		return false
@@ -346,12 +400,15 @@ func (e QueryRequestCache) Valid() bool {
 
 // Defines values for QuestionKind.
 const (
-	QuestionKindQuestion QuestionKind = "question"
+	QuestionKindDashboard QuestionKind = "dashboard"
+	QuestionKindQuestion  QuestionKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the QuestionKind enum.
 func (e QuestionKind) Valid() bool {
 	switch e {
+	case QuestionKindDashboard:
+		return true
 	case QuestionKindQuestion:
 		return true
 	default:
@@ -1081,12 +1138,15 @@ func (e UserStatus) Valid() bool {
 
 // Defines values for ListContentParamsKind.
 const (
-	ListContentParamsKindQuestion ListContentParamsKind = "question"
+	ListContentParamsKindDashboard ListContentParamsKind = "dashboard"
+	ListContentParamsKindQuestion  ListContentParamsKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the ListContentParamsKind enum.
 func (e ListContentParamsKind) Valid() bool {
 	switch e {
+	case ListContentParamsKindDashboard:
+		return true
 	case ListContentParamsKindQuestion:
 		return true
 	default:
@@ -1451,6 +1511,118 @@ type CreateAPITokenRequest struct {
 // CreateServiceAccountRequest defines model for CreateServiceAccountRequest.
 type CreateServiceAccountRequest struct {
 	Name DisplayName `json:"name"`
+}
+
+// Dashboard defines model for Dashboard.
+type Dashboard struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	CreatedBy    string              `json:"createdBy"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description string              `json:"description"`
+	Id          openapi_types.UUID  `json:"id"`
+	Kind        DashboardKind       `json:"kind"`
+	Name        string              `json:"name"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+	UpdatedBy   string              `json:"updatedBy"`
+	Version     int                 `json:"version"`
+}
+
+// DashboardKind defines model for Dashboard.Kind.
+type DashboardKind string
+
+// DashboardCard defines model for DashboardCard.
+type DashboardCard struct {
+	H          int                 `json:"h"`
+	Id         string              `json:"id"`
+	Markdown   *string             `json:"markdown,omitempty"`
+	QuestionId *openapi_types.UUID `json:"questionId,omitempty"`
+
+	// Tab The id of the tab the card is on.
+	Tab   string            `json:"tab"`
+	Title *string           `json:"title,omitempty"`
+	Type  DashboardCardType `json:"type"`
+	W     int               `json:"w"`
+	X     int               `json:"x"`
+	Y     int               `json:"y"`
+}
+
+// DashboardCardType defines model for DashboardCard.Type.
+type DashboardCardType string
+
+// DashboardCreate defines model for DashboardCreate.
+type DashboardCreate struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	Comment      *string             `json:"comment,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description *string             `json:"description,omitempty"`
+	Name        string              `json:"name"`
+}
+
+// DashboardDefinition A grid of cards on tabs; never data. The grid has 12 columns. A
+// `question` card shows a saved question (the viewer's own data
+// permissions apply when it runs); a `text` card holds Markdown that is
+// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+type DashboardDefinition struct {
+	Cards                []DashboardCard                  `json:"cards"`
+	SchemaVersion        DashboardDefinitionSchemaVersion `json:"schemaVersion"`
+	Tabs                 []DashboardTab                   `json:"tabs"`
+	AdditionalProperties map[string]any                   `json:"-"`
+}
+
+// DashboardDefinitionSchemaVersion defines model for DashboardDefinition.SchemaVersion.
+type DashboardDefinitionSchemaVersion int
+
+// DashboardTab defines model for DashboardTab.
+type DashboardTab struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// DashboardUpdate defines model for DashboardUpdate.
+type DashboardUpdate struct {
+	// Comment Shown in the version history.
+	Comment *string `json:"comment,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description *string             `json:"description,omitempty"`
+	Name        string              `json:"name"`
+
+	// Version The version this change is based on.
+	Version int `json:"version"`
+}
+
+// DashboardVersion defines model for DashboardVersion.
+type DashboardVersion struct {
+	Comment   string    `json:"comment"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description string              `json:"description"`
+	Name        string              `json:"name"`
+
+	// RestoredFrom The version this one restored, if any.
+	RestoredFrom *int `json:"restoredFrom"`
+	Version      int  `json:"version"`
 }
 
 // DataPolicies defines model for DataPolicies.
@@ -2707,6 +2879,9 @@ type ChannelId = openapi_types.UUID
 // CollectionId defines model for CollectionId.
 type CollectionId = openapi_types.UUID
 
+// DashboardId defines model for DashboardId.
+type DashboardId = openapi_types.UUID
+
 // DataSourceId defines model for DataSourceId.
 type DataSourceId = openapi_types.UUID
 
@@ -2777,6 +2952,12 @@ type ListContentParams struct {
 
 // ListContentParamsKind defines parameters for ListContent.
 type ListContentParamsKind string
+
+// DiffDashboardVersionsParams defines parameters for DiffDashboardVersions.
+type DiffDashboardVersionsParams struct {
+	From int `form:"from" json:"from"`
+	To   int `form:"to" json:"to"`
+}
 
 // PreviewUploadMultipartBody defines body for PreviewUpload for multipart/form-data ContentType.
 type PreviewUploadMultipartBody struct {
@@ -2856,6 +3037,21 @@ type UpdateCollectionJSONRequestBody = CollectionInput
 
 // SetCollectionAccessJSONRequestBody defines body for SetCollectionAccess for application/json ContentType.
 type SetCollectionAccessJSONRequestBody = ResourceGrant
+
+// CreateDashboardJSONRequestBody defines body for CreateDashboard for application/json ContentType.
+type CreateDashboardJSONRequestBody = DashboardCreate
+
+// UpdateDashboardJSONRequestBody defines body for UpdateDashboard for application/json ContentType.
+type UpdateDashboardJSONRequestBody = DashboardUpdate
+
+// SetDashboardAccessJSONRequestBody defines body for SetDashboardAccess for application/json ContentType.
+type SetDashboardAccessJSONRequestBody = ResourceGrant
+
+// MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
+type MoveDashboardJSONRequestBody = ContentMove
+
+// RestoreDashboardVersionJSONRequestBody defines body for RestoreDashboardVersion for application/json ContentType.
+type RestoreDashboardVersionJSONRequestBody = VersionRestore
 
 // CreateDataSourceJSONRequestBody defines body for CreateDataSource for application/json ContentType.
 type CreateDataSourceJSONRequestBody = DataSourceInput
@@ -2955,6 +3151,102 @@ type UpdateUserJSONRequestBody = UpdateUserRequest
 
 // SetUserAttributesJSONRequestBody defines body for SetUserAttributes for application/json ContentType.
 type SetUserAttributesJSONRequestBody = UserAttributes
+
+// Getter for additional properties for DashboardDefinition. Returns the specified
+// element and whether it was found
+func (a DashboardDefinition) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for DashboardDefinition
+func (a *DashboardDefinition) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for DashboardDefinition to handle AdditionalProperties
+func (a *DashboardDefinition) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["cards"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Cards)
+		if err != nil {
+			return fmt.Errorf("error reading 'cards': %w", err)
+		}
+		delete(object, "cards")
+	}
+
+	if raw, found := object["schemaVersion"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.SchemaVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'schemaVersion': %w", err)
+		}
+		delete(object, "schemaVersion")
+	}
+
+	if raw, found := object["tabs"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Tabs)
+		if err != nil {
+			return fmt.Errorf("error reading 'tabs': %w", err)
+		}
+		delete(object, "tabs")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for DashboardDefinition to handle AdditionalProperties
+func (a DashboardDefinition) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Cards != nil {
+		object["cards"], err = runtime.JSONMarshal(a.Cards)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'cards': %w", err)
+		}
+	}
+
+	object["schemaVersion"], err = runtime.JSONMarshal(a.SchemaVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'schemaVersion': %w", err)
+	}
+
+	if a.Tabs != nil {
+		object["tabs"], err = runtime.JSONMarshal(a.Tabs)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'tabs': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // Getter for additional properties for QuestionDefinition. Returns the specified
 // element and whether it was found
@@ -3192,6 +3484,39 @@ type ServerInterface interface {
 	// ListContent List the content of a collection
 	// (GET /api/v1/content)
 	ListContent(w http.ResponseWriter, r *http.Request, params ListContentParams)
+	// CreateDashboard Save a dashboard
+	// (POST /api/v1/dashboards)
+	CreateDashboard(w http.ResponseWriter, r *http.Request)
+	// DeleteDashboard Delete a dashboard and its history
+	// (DELETE /api/v1/dashboards/{dashboardId})
+	DeleteDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// GetDashboard Get a dashboard
+	// (GET /api/v1/dashboards/{dashboardId})
+	GetDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// UpdateDashboard Save a new version of a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId})
+	UpdateDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListDashboardAccess List who may use a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/access)
+	ListDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// SetDashboardAccess Grant or revoke access to a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId}/access)
+	SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// DiffDashboardVersions Compare two versions of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/diff)
+	DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams)
+	// MoveDashboard Move a dashboard to another collection
+	// (POST /api/v1/dashboards/{dashboardId}/move)
+	MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListDashboardVersions List the version history of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions)
+	ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// GetDashboardVersion Get one version of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions/{version})
+	GetDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber)
+	// RestoreDashboardVersion Restore an earlier version
+	// (POST /api/v1/dashboards/{dashboardId}/versions/{version}/restore)
+	RestoreDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(w http.ResponseWriter, r *http.Request)
@@ -4086,6 +4411,327 @@ func (siw *ServerInterfaceWrapper) ListContent(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListContent(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDashboard operation middleware
+func (siw *ServerInterfaceWrapper) CreateDashboard(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDashboard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDashboard operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboard operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDashboard operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDashboardAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListDashboardAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDashboardAccess(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDashboardAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetDashboardAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDashboardAccess(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiffDashboardVersions operation middleware
+func (siw *ServerInterfaceWrapper) DiffDashboardVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiffDashboardVersionsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiffDashboardVersions(w, r, dashboardId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveDashboard operation middleware
+func (siw *ServerInterfaceWrapper) MoveDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDashboardVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListDashboardVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDashboardVersions(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboardVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboardVersion(w, r, dashboardId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDashboardVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDashboardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDashboardVersion(w, r, dashboardId, version)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6463,6 +7109,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/diff", wrapper.DiffQuestionVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.ListQuestionAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.SetQuestionAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards", wrapper.CreateDashboard)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.DeleteDashboard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.GetDashboard)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.UpdateDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/move", wrapper.MoveDashboard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions", wrapper.ListDashboardVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}", wrapper.GetDashboardVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}/restore", wrapper.RestoreDashboardVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/diff", wrapper.DiffDashboardVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/schedule/settings", wrapper.GetScheduleSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.ListSubscriptions)
@@ -8478,6 +9135,1114 @@ type ListContentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListContentdefaultApplicationProblemPlusJSONResponse) VisitListContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboardRequestObject struct {
+	Body *CreateDashboardJSONRequestBody
+}
+
+type CreateDashboardResponseObject interface {
+	VisitCreateDashboardResponse(w http.ResponseWriter) error
+}
+
+type CreateDashboard201JSONResponse Dashboard
+
+func (response CreateDashboard201JSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDashboard400ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard401ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard403ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard404ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard422ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateDashboarddefaultApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type DeleteDashboardResponseObject interface {
+	VisitDeleteDashboardResponse(w http.ResponseWriter) error
+}
+
+type DeleteDashboard204Response struct {
+}
+
+func (response DeleteDashboard204Response) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDashboard401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDashboard401ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDashboard403ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDashboard404ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteDashboarddefaultApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type GetDashboardResponseObject interface {
+	VisitGetDashboardResponse(w http.ResponseWriter) error
+}
+
+type GetDashboard200JSONResponse Dashboard
+
+func (response GetDashboard200JSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDashboard400ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard401ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard403ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard404ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDashboarddefaultApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *UpdateDashboardJSONRequestBody
+}
+
+type UpdateDashboardResponseObject interface {
+	VisitUpdateDashboardResponse(w http.ResponseWriter) error
+}
+
+type UpdateDashboard200JSONResponse Dashboard
+
+func (response UpdateDashboard200JSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDashboard400ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard401ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard403ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard404ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard409ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard422ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateDashboarddefaultApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccessRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListDashboardAccessResponseObject interface {
+	VisitListDashboardAccessResponse(w http.ResponseWriter) error
+}
+
+type ListDashboardAccess200JSONResponse ResourceGrantList
+
+func (response ListDashboardAccess200JSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDashboardAccess400ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess401ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess403ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess404ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDashboardAccessdefaultApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccessRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *SetDashboardAccessJSONRequestBody
+}
+
+type SetDashboardAccessResponseObject interface {
+	VisitSetDashboardAccessResponse(w http.ResponseWriter) error
+}
+
+type SetDashboardAccess204Response struct {
+}
+
+func (response SetDashboardAccess204Response) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetDashboardAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDashboardAccess400ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess401ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess403ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess404ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDashboardAccessdefaultApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersionsRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Params      DiffDashboardVersionsParams
+}
+
+type DiffDashboardVersionsResponseObject interface {
+	VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error
+}
+
+type DiffDashboardVersions200JSONResponse struct {
+	Items []VersionChange `json:"items"`
+}
+
+func (response DiffDashboardVersions200JSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiffDashboardVersions400ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions401ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions403ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions404ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DiffDashboardVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *MoveDashboardJSONRequestBody
+}
+
+type MoveDashboardResponseObject interface {
+	VisitMoveDashboardResponse(w http.ResponseWriter) error
+}
+
+type MoveDashboard200JSONResponse Dashboard
+
+func (response MoveDashboard200JSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveDashboard400ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard401ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard403ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard404ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveDashboarddefaultApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersionsRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListDashboardVersionsResponseObject interface {
+	VisitListDashboardVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListDashboardVersions200JSONResponse struct {
+	Items []VersionSummary `json:"items"`
+}
+
+func (response ListDashboardVersions200JSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDashboardVersions400ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions401ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions403ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions404ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDashboardVersionsdefaultApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersionRequestObject struct {
+	DashboardId DashboardId   `json:"dashboardId"`
+	Version     VersionNumber `json:"version"`
+}
+
+type GetDashboardVersionResponseObject interface {
+	VisitGetDashboardVersionResponse(w http.ResponseWriter) error
+}
+
+type GetDashboardVersion200JSONResponse DashboardVersion
+
+func (response GetDashboardVersion200JSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDashboardVersion400ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion401ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion403ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion404ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDashboardVersiondefaultApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersionRequestObject struct {
+	DashboardId DashboardId   `json:"dashboardId"`
+	Version     VersionNumber `json:"version"`
+	Body        *RestoreDashboardVersionJSONRequestBody
+}
+
+type RestoreDashboardVersionResponseObject interface {
+	VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreDashboardVersion200JSONResponse Dashboard
+
+func (response RestoreDashboardVersion200JSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDashboardVersion400ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion401ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion403ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion404ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion409ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreDashboardVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -16484,6 +18249,39 @@ type StrictServerInterface interface {
 	// ListContent List the content of a collection
 	// (GET /api/v1/content)
 	ListContent(ctx context.Context, request ListContentRequestObject) (ListContentResponseObject, error)
+	// CreateDashboard Save a dashboard
+	// (POST /api/v1/dashboards)
+	CreateDashboard(ctx context.Context, request CreateDashboardRequestObject) (CreateDashboardResponseObject, error)
+	// DeleteDashboard Delete a dashboard and its history
+	// (DELETE /api/v1/dashboards/{dashboardId})
+	DeleteDashboard(ctx context.Context, request DeleteDashboardRequestObject) (DeleteDashboardResponseObject, error)
+	// GetDashboard Get a dashboard
+	// (GET /api/v1/dashboards/{dashboardId})
+	GetDashboard(ctx context.Context, request GetDashboardRequestObject) (GetDashboardResponseObject, error)
+	// UpdateDashboard Save a new version of a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId})
+	UpdateDashboard(ctx context.Context, request UpdateDashboardRequestObject) (UpdateDashboardResponseObject, error)
+	// ListDashboardAccess List who may use a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/access)
+	ListDashboardAccess(ctx context.Context, request ListDashboardAccessRequestObject) (ListDashboardAccessResponseObject, error)
+	// SetDashboardAccess Grant or revoke access to a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId}/access)
+	SetDashboardAccess(ctx context.Context, request SetDashboardAccessRequestObject) (SetDashboardAccessResponseObject, error)
+	// DiffDashboardVersions Compare two versions of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/diff)
+	DiffDashboardVersions(ctx context.Context, request DiffDashboardVersionsRequestObject) (DiffDashboardVersionsResponseObject, error)
+	// MoveDashboard Move a dashboard to another collection
+	// (POST /api/v1/dashboards/{dashboardId}/move)
+	MoveDashboard(ctx context.Context, request MoveDashboardRequestObject) (MoveDashboardResponseObject, error)
+	// ListDashboardVersions List the version history of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions)
+	ListDashboardVersions(ctx context.Context, request ListDashboardVersionsRequestObject) (ListDashboardVersionsResponseObject, error)
+	// GetDashboardVersion Get one version of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions/{version})
+	GetDashboardVersion(ctx context.Context, request GetDashboardVersionRequestObject) (GetDashboardVersionResponseObject, error)
+	// RestoreDashboardVersion Restore an earlier version
+	// (POST /api/v1/dashboards/{dashboardId}/versions/{version}/restore)
+	RestoreDashboardVersion(ctx context.Context, request RestoreDashboardVersionRequestObject) (RestoreDashboardVersionResponseObject, error)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(ctx context.Context, request ListDataSourceKindsRequestObject) (ListDataSourceKindsResponseObject, error)
@@ -17512,6 +19310,328 @@ func (sh *strictHandler) ListContent(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListContentResponseObject); ok {
 		if err := validResponse.VisitListContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDashboard operation middleware
+func (sh *strictHandler) CreateDashboard(w http.ResponseWriter, r *http.Request) {
+	var request CreateDashboardRequestObject
+
+	var body CreateDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDashboard(ctx, request.(CreateDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDashboardResponseObject); ok {
+		if err := validResponse.VisitCreateDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDashboard operation middleware
+func (sh *strictHandler) DeleteDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request DeleteDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDashboard(ctx, request.(DeleteDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDashboardResponseObject); ok {
+		if err := validResponse.VisitDeleteDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDashboard operation middleware
+func (sh *strictHandler) GetDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request GetDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDashboard(ctx, request.(GetDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDashboardResponseObject); ok {
+		if err := validResponse.VisitGetDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDashboard operation middleware
+func (sh *strictHandler) UpdateDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request UpdateDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body UpdateDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDashboard(ctx, request.(UpdateDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDashboardResponseObject); ok {
+		if err := validResponse.VisitUpdateDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDashboardAccess operation middleware
+func (sh *strictHandler) ListDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListDashboardAccessRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDashboardAccess(ctx, request.(ListDashboardAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDashboardAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDashboardAccessResponseObject); ok {
+		if err := validResponse.VisitListDashboardAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetDashboardAccess operation middleware
+func (sh *strictHandler) SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request SetDashboardAccessRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body SetDashboardAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDashboardAccess(ctx, request.(SetDashboardAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDashboardAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDashboardAccessResponseObject); ok {
+		if err := validResponse.VisitSetDashboardAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiffDashboardVersions operation middleware
+func (sh *strictHandler) DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams) {
+	var request DiffDashboardVersionsRequestObject
+
+	request.DashboardId = dashboardId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiffDashboardVersions(ctx, request.(DiffDashboardVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiffDashboardVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiffDashboardVersionsResponseObject); ok {
+		if err := validResponse.VisitDiffDashboardVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveDashboard operation middleware
+func (sh *strictHandler) MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request MoveDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body MoveDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveDashboard(ctx, request.(MoveDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveDashboardResponseObject); ok {
+		if err := validResponse.VisitMoveDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDashboardVersions operation middleware
+func (sh *strictHandler) ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListDashboardVersionsRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDashboardVersions(ctx, request.(ListDashboardVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDashboardVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDashboardVersionsResponseObject); ok {
+		if err := validResponse.VisitListDashboardVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDashboardVersion operation middleware
+func (sh *strictHandler) GetDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber) {
+	var request GetDashboardVersionRequestObject
+
+	request.DashboardId = dashboardId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDashboardVersion(ctx, request.(GetDashboardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDashboardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDashboardVersionResponseObject); ok {
+		if err := validResponse.VisitGetDashboardVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDashboardVersion operation middleware
+func (sh *strictHandler) RestoreDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber) {
+	var request RestoreDashboardVersionRequestObject
+
+	request.DashboardId = dashboardId
+	request.Version = version
+
+	var body RestoreDashboardVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreDashboardVersion(ctx, request.(RestoreDashboardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDashboardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDashboardVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreDashboardVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
