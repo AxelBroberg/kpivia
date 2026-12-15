@@ -102,15 +102,7 @@ ctx, span := tracer.Start(ctx, "query.execute")
 defer span.End()
 ```
 
-For PostgreSQL via pgx, use a pgx tracer such as [`github.com/exaring/otelpgx`](https://github.com/exaring/otelpgx) with the providers:
-
-```go
-poolCfg.ConnConfig.Tracer = otelpgx.NewTracer(
-	otelpgx.WithTracerProvider(a.Telemetry.TracerProvider()),
-	otelpgx.WithMeterProvider(a.Telemetry.MeterProvider()),
-	otelpgx.WithTrimSQLInSpanName(),
-)
-```
+The metadata database pool is instrumented with [`github.com/exaring/otelpgx`](https://github.com/exaring/otelpgx) (`database.WithTelemetry` in `internal/platform/database`, wired in `cmd/kpivia`). Queries, batches, connects and pool acquires made while handling a request become child spans of the HTTP span, so a trace runs from the request to PostgreSQL. Span names are the SQL operation (`SELECT`, `INSERT`); the parameterised statement is recorded as `db.query.text`. The meter provider also receives query durations and pool statistics (`pgxpool.*`: connections acquired, idle, waits). Database work outside a request (startup, migrations, background jobs without a span) creates no spans.
 
 Statements carry parameters as placeholders, so bound values (which can be personal data) are not recorded; do not enable options that record query arguments.
 

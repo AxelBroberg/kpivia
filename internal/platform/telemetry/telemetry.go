@@ -17,14 +17,8 @@
 //	tracer := tel.TracerProvider().Tracer("github.com/AxelBroberg/kpivia/internal/query")
 //	meter := tel.MeterProvider().Meter("github.com/AxelBroberg/kpivia/internal/query")
 //
-// For database tracing with pgx, pass the providers to the pgx tracer, for
-// example github.com/exaring/otelpgx:
-//
-//	poolCfg.ConnConfig.Tracer = otelpgx.NewTracer(
-//		otelpgx.WithTracerProvider(tel.TracerProvider()),
-//		otelpgx.WithMeterProvider(tel.MeterProvider()),
-//		otelpgx.WithTrimSQLInSpanName(),
-//	)
+// The database pool is traced with github.com/exaring/otelpgx using these
+// providers; see database.WithTelemetry.
 //
 // New also installs the providers as the OpenTelemetry globals, so
 // instrumentation libraries that fall back to otel.GetTracerProvider work too.

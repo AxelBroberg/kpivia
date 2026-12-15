@@ -6,6 +6,7 @@ go 1.26.12
 ignore ./web/node_modules
 
 require (
+	github.com/exaring/otelpgx v0.14.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/oapi-codegen/runtime v1.10.0
