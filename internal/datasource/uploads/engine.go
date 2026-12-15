@@ -123,6 +123,11 @@ func tableExists(ctx context.Context, c *sql.Conn, table string) (bool, error) {
 }
 
 func load(ctx context.Context, path string, st *Staged, in LoadInput, memoryLimit string) (int64, error) {
+	// Identifiers cannot be bound as parameters, so only a plain name
+	// (checked again here, whatever the caller did) ever reaches the SQL.
+	if !tableName.MatchString(in.Table) {
+		return 0, fmt.Errorf("%w: table name %q", ErrInvalid, in.Table)
+	}
 	c, done, err := sandbox(ctx, path, st.stagingDir(), memoryLimit)
 	if err != nil {
 		return 0, err
