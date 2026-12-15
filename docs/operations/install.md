@@ -1,0 +1,137 @@
+# Installing Kpivia
+
+Kpivia ships as a container image, `ghcr.io/axelbroberg/kpivia`, for linux/amd64 and linux/arm64, and as standalone binaries for Linux, macOS and Windows (amd64 and arm64) attached to each [GitHub release](https://github.com/AxelBroberg/kpivia/releases). PostgreSQL 18 is the only other service it needs.
+
+The image is built on distroless (no shell, no package manager) and runs as the unprivileged user `65532:65532` (`nonroot`). It works with a read-only root filesystem, no Linux capabilities and `no-new-privileges`. Every release image is signed with cosign (keyless), carries a CycloneDX SBOM attestation and SLSA build provenance; see [Verifying a release](#verifying-a-release).
+
+## Quick start with Docker Compose
+
+Requirements: Docker Engine 24+ with the Compose plugin.
+
+```sh
+mkdir kpivia && cd kpivia
+curl -fsSLO https://raw.githubusercontent.com/AxelBroberg/kpivia/main/deploy/compose/docker-compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/AxelBroberg/kpivia/main/deploy/compose/.env.example
+
+# Set a strong database password (URL-safe characters only).
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" .env
+
+docker compose up -d --wait
+curl -fsS http://127.0.0.1:8080/readyz     # {"checks":[{"name":"database","status":"ok"}],"status":"ok"}
+```
+
+Open http://127.0.0.1:8080. From a source checkout, `make compose-up` does the same with a locally built image (`make docker`) and creates `deploy/compose/.env` with a random password on first use.
+
+What the compose file sets up:
+
+| Service | Details |
+|---|---|
+| `migrate` | One-shot job with the same image: `kpivia migrate up` applies pending database migrations and exits. Runs on every `docker compose up`; a no-op when the schema is current. |
+| `kpivia` | Starts only after `migrate` succeeded (the server refuses to start with pending migrations). Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
+| `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; only on the `backend` network, which is `internal` (no outside access). |
+
+Database TLS: Kpivia verifies the database server certificate by default (`sslmode=verify-full`). The compose file sets `sslmode=disable` because the connection never leaves the internal `backend` network. When you point Kpivia at an external database, use `verify-full` (see [database.md](database.md)).
+
+Metrics: set `KPIVIA_METRICS_ADDR=:9464` in `.env` to enable the Prometheus endpoint. The port is not published; scrape `http://kpivia:9464/metrics` from a container attached to the `backend` network. See [observability.md](observability.md).
+
+Settings live in `.env` (see the comments in `.env.example`): the image (`KPIVIA_IMAGE`; pin a version and digest in production), the host address and port (`KPIVIA_BIND`, `KPIVIA_PORT`), logging, and the database credentials. All server settings are listed in `internal/platform/config/config.go`.
+
+### Exposing Kpivia
+
+The compose file publishes the port on loopback only. To serve users, put a TLS-terminating reverse proxy (Caddy, nginx, Traefik, a cloud load balancer) in front of it, or set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` (mount the files read-only) and `KPIVIA_BIND=0.0.0.0`.
+
+### Upgrading and backups
+
+```sh
+# Upgrade: change KPIVIA_IMAGE in .env (or pull a moving tag), then
+# (the migrate job applies the new release's migrations before kpivia starts)
+docker compose pull && docker compose up -d --wait
+
+# Back up the database
+docker compose exec -T postgres pg_dump -U kpivia -Fc kpivia > kpivia-$(date +%F).dump
+```
+
+Moving to a new PostgreSQL major version requires `pg_upgrade` or a dump and restore; the PostgreSQL image is pinned for that reason.
+
+## Health checks
+
+The image deliberately has no shell or HTTP client, so it declares no Docker `HEALTHCHECK` and the compose service has none. Probe the server over HTTP from outside the container instead:
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /healthz` | Liveness: the process is up and serving. 200 when healthy. |
+| `GET /readyz` | Readiness: dependencies (such as the database) are usable. 200 when ready, 503 otherwise. |
+
+For example, in Kubernetes:
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities: { drop: [ALL] }
+livenessProbe:
+  httpGet: { path: /healthz, port: 8080 }
+  periodSeconds: 10
+readinessProbe:
+  httpGet: { path: /readyz, port: 8080 }
+  periodSeconds: 5
+```
+
+Mount an `emptyDir` at `/tmp` when the root filesystem is read-only. Run `kpivia migrate up` (same image, `args: [migrate, up]`) as an init container or a Job before the new version starts, or set `KPIVIA_DATABASE_AUTO_MIGRATE=true`.
+
+## Verifying a release
+
+Releases are built by the [`release` workflow](../../.github/workflows/release.yml) on GitHub-hosted runners. Verify before you deploy; replace `0.1.0` with the version you install, and prefer deploying by digest (`ghcr.io/axelbroberg/kpivia@sha256:...`) once verified.
+
+### Container image signature (cosign)
+
+```sh
+cosign verify ghcr.io/axelbroberg/kpivia:0.1.0 \
+  --certificate-identity https://github.com/AxelBroberg/kpivia/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+This checks that the image was signed by the release workflow of this repository, running on `main`, and that the signature is recorded in the public Sigstore transparency log.
+
+### SBOM (CycloneDX)
+
+```sh
+cosign verify-attestation ghcr.io/axelbroberg/kpivia:0.1.0 \
+  --type cyclonedx \
+  --certificate-identity https://github.com/AxelBroberg/kpivia/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > kpivia-sbom.cdx.json
+```
+
+The same SBOM is attached to the GitHub release as `kpivia_<version>_sbom.cdx.json`. Feed it to your vulnerability scanner, for example `grype sbom:kpivia-sbom.cdx.json`.
+
+### Build provenance (SLSA)
+
+```sh
+gh attestation verify oci://ghcr.io/axelbroberg/kpivia:0.1.0 \
+  --repo AxelBroberg/kpivia \
+  --signer-workflow AxelBroberg/kpivia/.github/workflows/release.yml
+```
+
+### Binaries
+
+Download the binary for your platform and `kpivia_<version>_checksums.txt` from the release, then:
+
+```sh
+sha256sum --check --ignore-missing kpivia_0.1.0_checksums.txt
+gh attestation verify kpivia_0.1.0_linux_amd64 \
+  --repo AxelBroberg/kpivia \
+  --signer-workflow AxelBroberg/kpivia/.github/workflows/release.yml
+```
+
+On macOS use `shasum -a 256 --check --ignore-missing`. Run `kpivia migrate up`, then `kpivia serve`, with `KPIVIA_DATABASE_URL` set; it listens on `127.0.0.1:8080` unless `KPIVIA_HTTP_ADDR` says otherwise.
+
+## Building the image yourself
+
+```sh
+make docker                                   # kpivia:dev for the host platform
+docker buildx build --platform linux/amd64,linux/arm64 -t kpivia:dev .
+```
+
+The `Dockerfile` builds the web UI with pnpm, compiles a static Go binary with the UI embedded (`-tags embedui -trimpath`, version information via `-ldflags`) and copies it into `gcr.io/distroless/static-debian13:nonroot`. Setting `ARG CGO_ENABLED=1` (or `--build-arg CGO_ENABLED=1`) switches to a glibc build on `gcr.io/distroless/cc-debian13:nonroot`, which the embedded DuckDB engine will need.

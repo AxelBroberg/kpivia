@@ -1,0 +1,50 @@
+# Maintains the release PR from Conventional Commits on main. Merging that PR
+# tags vX.Y.Z and creates the GitHub release; the release workflow then builds,
+# signs and attaches the artefacts.
+#
+# Releases and tags created with GITHUB_TOKEN do not trigger other workflows,
+# so release.yml is called directly as a reusable workflow instead of listening
+# for `release` events.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create tags and releases, update the release branch
+      pull-requests: write # open and update the release PR
+      issues: write # label the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  release:
+    name: Release artefacts
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write # upload release assets
+      packages: write # push the image to ghcr.io
+      id-token: write # keyless signing and attestations
+      attestations: write # store build provenance
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
