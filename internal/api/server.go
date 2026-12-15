@@ -8,6 +8,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -15,15 +16,24 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
+	"github.com/AxelBroberg/kpivia/internal/query"
 )
 
 // Deps are the collaborators the API handlers need.
 type Deps struct {
 	Logger    *slog.Logger
 	Readiness *health.Registry
+	// DataSources manages data sources; nil when the server runs without a
+	// metadata database (data source operations then return 503).
+	DataSources *sources.Service
+	// Queries runs SQL against data sources; nil without a database.
+	Queries *query.Engine
+	// Principal identifies the caller of a query; defaults to anonymous.
+	Principal func(ctx context.Context) query.Principal
 	// Authz checks the permission every operation declares; nil denies
 	// everything except public operations.
 	Authz authz.Checker
@@ -81,6 +91,10 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	case errors.Is(err, authz.ErrDenied):
 		problem.Error(w, r, http.StatusForbidden, "You do not have permission for this operation.")
+		return
+	}
+	if he, ok := asHTTPError(err); ok {
+		problem.Error(w, r, he.status, he.detail)
 		return
 	}
 	logging.FromContext(r.Context()).ErrorContext(r.Context(), "api handler failed", slog.Any("error", err))
