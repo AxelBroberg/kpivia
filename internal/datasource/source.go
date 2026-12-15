@@ -216,7 +216,13 @@ func mapTimeout(ctx context.Context, err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) && !errors.Is(err, ErrTimeout) {
+	if errors.Is(err, ErrTimeout) {
+		return err
+	}
+	// Drivers that turn the deadline into a socket deadline (ClickHouse)
+	// can fail with an I/O timeout a moment before ctx reports it.
+	deadline, ok := ctx.Deadline()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) || (ok && !time.Now().Before(deadline)) {
 		return fmt.Errorf("%w: %w", ErrTimeout, err)
 	}
 	return err
