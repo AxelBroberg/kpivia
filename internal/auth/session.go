@@ -42,11 +42,13 @@ func (s *Service) createSession(ctx context.Context, q *queries.Queries, u User,
 	if err != nil {
 		return nil, err
 	}
-	return &NewSession{
-		Token:     token,
-		ExpiresAt: row.ExpiresAt,
-		Principal: &Principal{User: u, SessionID: row.ID, Method: m, AuthenticatedAt: row.AuthenticatedAt, CSRFToken: csrfToken(token)},
-	}, nil
+	p := &Principal{User: u, SessionID: row.ID, Method: m, AuthenticatedAt: row.AuthenticatedAt, CSRFToken: csrfToken(token)}
+	if m == MethodPassword {
+		if p.MFAEnrolmentRequired, err = s.mfaRequiredFor(ctx, u); err != nil {
+			return nil, err
+		}
+	}
+	return &NewSession{Token: token, ExpiresAt: row.ExpiresAt, Principal: p}, nil
 }
 
 // SetupRequired reports whether no user exists yet, so the first-run setup
