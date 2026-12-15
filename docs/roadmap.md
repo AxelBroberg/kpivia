@@ -127,6 +127,71 @@ Ready for production in regulated environments.
 - [#68](https://github.com/AxelBroberg/kpivia/issues/68) Security testing: DAST, fuzzing, external pen test (`area:security`)
 - [#69](https://github.com/AxelBroberg/kpivia/issues/69) Documentation site (`area:docs`)
 
+
+## Extracts (Phase 2 extension)
+
+Hyper-style scheduled copies of source data in embedded DuckDB, design in [ADR-0010](adr/0010-extracts.md). Epic [#142](https://github.com/AxelBroberg/kpivia/issues/142).
+
+- [#133](https://github.com/AxelBroberg/kpivia/issues/133)
+- [#134](https://github.com/AxelBroberg/kpivia/issues/134)
+- [#135](https://github.com/AxelBroberg/kpivia/issues/135)
+- [#136](https://github.com/AxelBroberg/kpivia/issues/136)
+- [#137](https://github.com/AxelBroberg/kpivia/issues/137)
+- [#138](https://github.com/AxelBroberg/kpivia/issues/138)
+- [#139](https://github.com/AxelBroberg/kpivia/issues/139)
+- [#140](https://github.com/AxelBroberg/kpivia/issues/140)
+- [#141](https://github.com/AxelBroberg/kpivia/issues/141)
+
+## Phase 10: Analyst productivity and integrations
+
+Product extensions after the 1.0 core: spreadsheet-style analysis with groups, insights, write-back, lineage, Git sync, mobile and Microsoft 365 embedding. Compliance (audit, GDPR, policies) stays in scope for every item.
+
+### Spreadsheet-style analysis ([#152](https://github.com/AxelBroberg/kpivia/issues/152))
+
+- [#145](https://github.com/AxelBroberg/kpivia/issues/145) Analysis workbook: grid, formula language and expression compiler to SQL
+- [#146](https://github.com/AxelBroberg/kpivia/issues/146) Function library: maths, text, date, logical and lookup functions
+- [#147](https://github.com/AxelBroberg/kpivia/issues/147) Window, running, period-over-period and cumulative calculations
+- [#148](https://github.com/AxelBroberg/kpivia/issues/148) Groups: summing, filtering and thresholding by and into groups
+- [#149](https://github.com/AxelBroberg/kpivia/issues/149) Pivots, cross-tabs and multi-step analysis history
+- [#150](https://github.com/AxelBroberg/kpivia/issues/150) Formula authoring experience: autocomplete, inline help and explain
+- [#151](https://github.com/AxelBroberg/kpivia/issues/151) Performance: pushdown planning, sampling and extract-aware execution
+
+### Insights, metric follow and digests ([#156](https://github.com/AxelBroberg/kpivia/issues/156))
+
+- [#153](https://github.com/AxelBroberg/kpivia/issues/153) Follow a metric: personal and team digests
+- [#154](https://github.com/AxelBroberg/kpivia/issues/154) Anomaly detection on metrics
+- [#155](https://github.com/AxelBroberg/kpivia/issues/155) Why did this metric move: automatic driver analysis
+
+### Write-back and data apps ([#160](https://github.com/AxelBroberg/kpivia/issues/160))
+
+- [#157](https://github.com/AxelBroberg/kpivia/issues/157) Write-back foundation: governed input tables
+- [#158](https://github.com/AxelBroberg/kpivia/issues/158) Input widgets on dashboards: forms, editable tables and what-if parameters
+- [#159](https://github.com/AxelBroberg/kpivia/issues/159) Data apps: pages with actions and approval flows
+
+### Lineage and impact analysis ([#164](https://github.com/AxelBroberg/kpivia/issues/164))
+
+- [#161](https://github.com/AxelBroberg/kpivia/issues/161) Lineage graph from sources to dashboards
+- [#162](https://github.com/AxelBroberg/kpivia/issues/162) Impact analysis and change warnings
+- [#163](https://github.com/AxelBroberg/kpivia/issues/163) Data quality signals: freshness, certification and ownership
+
+### Git sync and content as code ([#167](https://github.com/AxelBroberg/kpivia/issues/167))
+
+- [#165](https://github.com/AxelBroberg/kpivia/issues/165) Git sync for models, metrics, policies and dashboards
+- [#166](https://github.com/AxelBroberg/kpivia/issues/166) Environments and promotion
+
+### Mobile and offline ([#170](https://github.com/AxelBroberg/kpivia/issues/170))
+
+- [#168](https://github.com/AxelBroberg/kpivia/issues/168) Responsive and mobile dashboard layouts
+- [#169](https://github.com/AxelBroberg/kpivia/issues/169) Installable PWA and offline snapshots
+
+### Microsoft 365 embedding (SharePoint and Teams) ([#175](https://github.com/AxelBroberg/kpivia/issues/175))
+
+- [#171](https://github.com/AxelBroberg/kpivia/issues/171) SharePoint SPFx web part for dashboards and KPIs
+- [#172](https://github.com/AxelBroberg/kpivia/issues/172) Teams tabs and personal app
+- [#173](https://github.com/AxelBroberg/kpivia/issues/173) Entra ID SSO pass-through to embedded dashboards
+- [#174](https://github.com/AxelBroberg/kpivia/issues/174) Embedding security: frame-ancestors, CSP and cookie settings for Microsoft 365
+
+
 ## Milestone outcomes
 
 - **After Phase 2:** an admin can install Kpivia, sign in with MFA/SSO, connect Postgres and run audited, permission-checked SQL.
