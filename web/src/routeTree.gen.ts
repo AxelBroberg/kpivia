@@ -29,6 +29,8 @@ import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
+import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
+import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
 
@@ -132,6 +134,16 @@ const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   path: '/data-sources/$dataSourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExploreBuilderRoute = ExploreBuilderRouteImport.update({
+  id: '/explore_/builder',
+  path: '/explore/builder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreSqlRoute = ExploreSqlRouteImport.update({
+  id: '/explore_/sql',
+  path: '/explore/sql',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models_/$modelId',
   path: '/models/$modelId',
@@ -164,6 +176,8 @@ export interface FileRoutesByFullPath {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/explore/builder': typeof ExploreBuilderRoute
+  '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
@@ -188,6 +202,8 @@ export interface FileRoutesByTo {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/explore/builder': typeof ExploreBuilderRoute
+  '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
@@ -213,6 +229,8 @@ export interface FileRoutesById {
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/explore_/builder': typeof ExploreBuilderRoute
+  '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
@@ -239,6 +257,8 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
+    | '/explore/builder'
+    | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
   fileRoutesByTo: FileRoutesByTo
@@ -263,6 +283,8 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
+    | '/explore/builder'
+    | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
   id:
@@ -287,6 +309,8 @@ export interface FileRouteTypes {
     | '/admin_/service-accounts'
     | '/admin_/users'
     | '/data-sources_/$dataSourceId'
+    | '/explore_/builder'
+    | '/explore_/sql'
     | '/models_/$modelId'
     | '/questions/$questionId'
   fileRoutesById: FileRoutesById
@@ -312,6 +336,8 @@ export interface RootRouteChildren {
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
+  ExploreBuilderRoute: typeof ExploreBuilderRoute
+  ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
 }
@@ -458,6 +484,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/explore_/builder': {
+      id: '/explore_/builder'
+      path: '/explore/builder'
+      fullPath: '/explore/builder'
+      preLoaderRoute: typeof ExploreBuilderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore_/sql': {
+      id: '/explore_/sql'
+      path: '/explore/sql'
+      fullPath: '/explore/sql'
+      preLoaderRoute: typeof ExploreSqlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/models_/$modelId': {
       id: '/models_/$modelId'
       path: '/models/$modelId'
@@ -496,6 +536,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
+  ExploreBuilderRoute: ExploreBuilderRoute,
+  ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
 }

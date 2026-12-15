@@ -334,7 +334,9 @@ function FilterEditor({
                   }}
                 >
                   <X aria-hidden="true" />
-                  <span className="sr-only">{t('builder.removeFilter', { name: field.label })}</span>
+                  <span className="sr-only">
+                    {t('builder.removeFilter', { name: field.label })}
+                  </span>
                 </Button>
               </div>
               <div className="flex gap-2">
@@ -568,8 +570,8 @@ function DrillIn({
     (f) => f.kind === 'dimension' && !state.dimensions.some((d) => d.field === f.ref),
   )
   if (values.length === 0 || nexts.length === 0 || !firstField) return null
-  const chosen = value || values[0] || ''
-  const next = byRef.get(dimension || nexts[0]?.ref || '')
+  const chosen = value === '' ? (values[0] ?? '') : value
+  const next = byRef.get(dimension === '' ? (nexts[0]?.ref ?? '') : dimension)
   return (
     <form
       className="flex flex-wrap items-end gap-2 rounded-lg border p-3"
