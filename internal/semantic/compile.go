@@ -77,10 +77,11 @@ func (c *compiler) bind(sql string) (string, []any, error) {
 
 // field is a resolved "model.field" reference.
 type field struct {
-	model *Model
-	dim   *Dimension
-	meas  *Measure
-	name  string // "model.field"
+	model  *Model
+	dim    *Dimension
+	meas   *Measure
+	metric *Metric
+	name   string // "model.field"
 }
 
 func (c *compiler) resolve(ref string) (field, error) {
@@ -92,13 +93,16 @@ func (c *compiler) resolve(ref string) (field, error) {
 	if m == nil {
 		return field{}, queryErr("unknown model %q%s", mod, suggest(mod, c.modelNames()))
 	}
-	f := field{model: m, name: ref, dim: m.Dimension(name), meas: m.Measure(name)}
-	if f.dim == nil && f.meas == nil {
+	f := field{model: m, name: ref, dim: m.Dimension(name), meas: m.Measure(name), metric: m.Metric(name)}
+	if f.dim == nil && f.meas == nil && f.metric == nil {
 		var names []string
 		for _, d := range m.Dimensions {
 			names = append(names, d.Name)
 		}
 		for _, x := range m.Measures {
+			names = append(names, x.Name)
+		}
+		for _, x := range m.Metrics {
 			names = append(names, x.Name)
 		}
 		return field{}, queryErr("unknown field %q in model %q%s", name, mod, suggest(name, names))
@@ -176,21 +180,30 @@ func (c *compiler) compile() (string, error) {
 		seen[key] = true
 		dims = append(dims, selDim{f: f, grain: qd.Grain})
 	}
-	// Resolve measures, grouped by model in first-appearance order.
-	var measures []field
+	// Resolve selected measures and metrics.
+	var selected []field
 	for _, ref := range q.Measures {
 		f, err := c.resolve(ref)
 		if err != nil {
 			return "", err
 		}
-		if f.meas == nil {
+		if f.dim != nil {
 			return "", queryErr("%q is a dimension; list it under dimensions", ref)
 		}
 		if seen[ref] {
 			return "", queryErr("measure %q is selected twice", ref)
 		}
 		seen[ref] = true
-		measures = append(measures, f)
+		selected = append(selected, f)
+	}
+	// Expand metrics into the base measures (and shifted "previous period"
+	// measures) they need.
+	var base []field
+	var prevs []prevReq
+	for _, f := range selected {
+		if err := c.expand(f, dims, &base, &prevs, 0); err != nil {
+			return "", err
+		}
 	}
 	// Filters: dimension filters apply to rows, measure filters to results.
 	var rowFilters []rowFilter
@@ -207,7 +220,7 @@ func (c *compiler) compile() (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if f.meas != nil {
+		if f.dim == nil {
 			if !seen[qf.Field] {
 				return "", queryErr("filter on measure %q requires selecting it", qf.Field)
 			}
@@ -240,8 +253,11 @@ func (c *compiler) compile() (string, error) {
 	for _, x := range dims {
 		refs[x.f.model] = true
 	}
-	for _, x := range measures {
+	for _, x := range base {
 		refs[x.model] = true
+	}
+	for _, x := range prevs {
+		refs[x.measure.model] = true
 	}
 	for _, x := range rowFilters {
 		refs[x.f.model] = true
@@ -259,7 +275,7 @@ func (c *compiler) compile() (string, error) {
 	alias := func(name string) string {
 		a := name
 		if len(a) > c.d.Capabilities().MaxIdentifierLength || used[a] {
-			a = "c" + strconv.Itoa(len(c.columns))
+			a = "c" + strconv.Itoa(len(used))
 		}
 		used[a] = true
 		return a
@@ -272,94 +288,89 @@ func (c *compiler) compile() (string, error) {
 		dims[i].alias = alias(name)
 		c.columns = append(c.columns, OutputColumn{Name: dims[i].alias, Field: dims[i].f.name, Grain: dims[i].grain, Kind: "dimension", Type: dims[i].f.dim.Type})
 	}
-	measAlias := map[string]string{}
-	for _, f := range measures {
+	measAlias := map[string]string{} // selected measures and metrics
+	for _, f := range selected {
 		a := alias(f.name)
 		measAlias[f.name] = a
-		c.columns = append(c.columns, OutputColumn{Name: a, Field: f.name, Kind: "measure", Type: measureType(f.model, f.meas)})
+		kind, typ := "metric", DataType("")
+		if f.meas != nil {
+			kind, typ = "measure", measureType(f.model, f.meas)
+		} else {
+			typ = c.metricType(f)
+		}
+		c.columns = append(c.columns, OutputColumn{Name: a, Field: f.name, Kind: kind, Type: typ})
+	}
+	baseAlias := map[string]string{}
+	for i, f := range base {
+		if a, ok := measAlias[f.name]; ok {
+			baseAlias[f.name] = a
+		} else {
+			baseAlias[f.name] = alias("_m" + strconv.Itoa(i))
+		}
+	}
+	for i := range prevs {
+		prevs[i].alias = alias("_p" + strconv.Itoa(i))
 	}
 
-	// Build the inner query: one aggregated subquery per measure model, or a
-	// plain grouping when there are no measures.
-	var subs []string
+	// Build the inner query: one aggregated subquery per measure model
+	// (plus one per shifted measure), or a plain grouping when there are no
+	// measures.
+	var subs []subq
 	var order []*Model
 	byModel := map[*Model][]field{}
-	for _, f := range measures {
+	for _, f := range base {
 		if _, ok := byModel[f.model]; !ok {
 			order = append(order, f.model)
 		}
 		byModel[f.model] = append(byModel[f.model], f)
 	}
-	if len(order) == 0 {
-		root := dims[0].f.model
-		sub, err := c.subquery(root, dims, nil, rowFilters, measAlias, tz)
+	if len(order) == 0 && len(prevs) == 0 {
+		sql, err := c.subquery(dims[0].f.model, dims, nil, rowFilters, baseAlias, tz, nil)
 		if err != nil {
 			return "", err
 		}
-		subs = append(subs, sub)
+		subs = append(subs, subq{sql: sql})
 	}
 	for _, m := range order {
-		sub, err := c.subquery(m, dims, byModel[m], rowFilters, measAlias, tz)
+		sql, err := c.subquery(m, dims, byModel[m], rowFilters, baseAlias, tz, nil)
 		if err != nil {
 			return "", err
 		}
-		subs = append(subs, sub)
+		var cols []string
+		for _, f := range byModel[m] {
+			cols = append(cols, baseAlias[f.name])
+		}
+		subs = append(subs, subq{sql: sql, cols: cols})
+	}
+	for i := range prevs {
+		pr := &prevs[i]
+		sql, err := c.subquery(pr.measure.model, dims, []field{pr.measure}, rowFilters, map[string]string{pr.measure.name: pr.alias}, tz, pr)
+		if err != nil {
+			return "", err
+		}
+		subs = append(subs, subq{sql: sql, cols: []string{pr.alias}, prev: true})
 	}
 
 	qa := c.qi("q")
-	inner, with := subs[0], ""
-	if len(subs) > 1 {
-		// Combine per-model results: the distinct dimension combinations
-		// of all subqueries, left-joined to each subquery with NULL-safe
-		// equality. Subqueries are CTEs so each runs once.
-		var ctes, keys, sel []string
-		for i, sub := range subs {
-			name := c.qi("s" + strconv.Itoa(i))
-			ctes = append(ctes, name+" AS ("+sub+")")
-			var ks []string
-			for _, x := range dims {
-				ks = append(ks, c.qi(x.alias))
-			}
-			if len(ks) > 0 {
-				keys = append(keys, "SELECT "+strings.Join(ks, ", ")+" FROM "+name)
-			}
-		}
-		with = "WITH " + strings.Join(ctes, ", ") + " "
-		kk := c.qi("k")
+	inner, with, err := c.combine(subs, dims)
+	if err != nil {
+		return "", err
+	}
+
+	// Metrics are computed over the aggregated rows, in a middle layer.
+	if len(prevs) > 0 || slices.ContainsFunc(selected, func(f field) bool { return f.metric != nil }) {
+		var sel []string
 		for _, x := range dims {
-			sel = append(sel, kk+"."+c.qi(x.alias)+" AS "+c.qi(x.alias))
+			sel = append(sel, qa+"."+c.qi(x.alias))
 		}
-		for _, f := range measures {
-			i := slices.Index(order, f.model)
-			sel = append(sel, c.qi("s"+strconv.Itoa(i))+"."+c.qi(measAlias[f.name])+" AS "+c.qi(measAlias[f.name]))
+		for _, f := range selected {
+			e, err := c.renderCalc(f, qa, dims, baseAlias, prevs, 0)
+			if err != nil {
+				return "", err
+			}
+			sel = append(sel, e+" AS "+c.qi(measAlias[f.name]))
 		}
-		var from string
-		if len(dims) == 0 {
-			// Each subquery is a single aggregate row.
-			var names []string
-			for i := range subs {
-				names = append(names, c.qi("s"+strconv.Itoa(i)))
-			}
-			from = strings.Join(names, " CROSS JOIN ")
-		} else {
-			// SELECT DISTINCT over UNION ALL: plain UNION needs an explicit
-			// DISTINCT on ClickHouse, which SQL Server and SQLite reject.
-			var ks []string
-			for _, x := range dims {
-				ks = append(ks, c.qi(x.alias))
-			}
-			from = "(SELECT DISTINCT " + strings.Join(ks, ", ") + " FROM (" + strings.Join(keys, " UNION ALL ") + ") " + c.qi("ka") + ") " + kk
-			for i := range subs {
-				name := c.qi("s" + strconv.Itoa(i))
-				var on []string
-				for _, x := range dims {
-					l, r := kk+"."+c.qi(x.alias), name+"."+c.qi(x.alias)
-					on = append(on, NullSafeEqual(c.d, l, r))
-				}
-				from += " LEFT JOIN " + name + " ON " + strings.Join(on, " AND ")
-			}
-		}
-		inner = "SELECT " + strings.Join(sel, ", ") + " FROM " + from
+		inner = "SELECT " + strings.Join(sel, ", ") + " FROM (" + inner + ") " + qa
 	}
 
 	// Outer query: result filters, sort and paging on output aliases.
@@ -390,6 +401,273 @@ func (c *compiler) compile() (string, error) {
 		sql += " " + lo
 	}
 	return sql, nil
+}
+
+// subq is one aggregated subquery: dimension columns plus cols.
+type subq struct {
+	sql  string
+	cols []string
+	prev bool // shifted period: does not contribute dimension values
+}
+
+// combine merges subqueries. One subquery is used as is. Several become
+// CTEs: the distinct dimension combinations of the current-period
+// subqueries, left-joined to each subquery with NULL-safe equality.
+func (c *compiler) combine(subs []subq, dims []selDim) (inner, with string, err error) {
+	if len(subs) == 1 && !subs[0].prev {
+		return subs[0].sql, "", nil
+	}
+	var ctes, keys, sel []string
+	var ks []string
+	for _, x := range dims {
+		ks = append(ks, c.qi(x.alias))
+	}
+	for i, sub := range subs {
+		name := c.qi("s" + strconv.Itoa(i))
+		ctes = append(ctes, name+" AS ("+sub.sql+")")
+		if len(ks) > 0 && !sub.prev {
+			keys = append(keys, "SELECT "+strings.Join(ks, ", ")+" FROM "+name)
+		}
+	}
+	if len(keys) == 0 && len(ks) > 0 {
+		for i := range subs { // only shifted subqueries: use their keys
+			keys = append(keys, "SELECT "+strings.Join(ks, ", ")+" FROM "+c.qi("s"+strconv.Itoa(i)))
+		}
+	}
+	with = "WITH " + strings.Join(ctes, ", ") + " "
+	kk := c.qi("k")
+	for _, x := range dims {
+		sel = append(sel, kk+"."+c.qi(x.alias)+" AS "+c.qi(x.alias))
+	}
+	for i, sub := range subs {
+		for _, col := range sub.cols {
+			sel = append(sel, c.qi("s"+strconv.Itoa(i))+"."+c.qi(col)+" AS "+c.qi(col))
+		}
+	}
+	var from string
+	if len(dims) == 0 {
+		// Each subquery is a single aggregate row.
+		var names []string
+		for i := range subs {
+			names = append(names, c.qi("s"+strconv.Itoa(i)))
+		}
+		from = strings.Join(names, " CROSS JOIN ")
+	} else {
+		// SELECT DISTINCT over UNION ALL: plain UNION needs an explicit
+		// DISTINCT on ClickHouse, which SQL Server and SQLite reject.
+		from = "(SELECT DISTINCT " + strings.Join(ks, ", ") + " FROM (" + strings.Join(keys, " UNION ALL ") + ") " + c.qi("ka") + ") " + kk
+		for i := range subs {
+			name := c.qi("s" + strconv.Itoa(i))
+			var on []string
+			for _, x := range dims {
+				on = append(on, NullSafeEqual(c.d, kk+"."+c.qi(x.alias), name+"."+c.qi(x.alias)))
+			}
+			from += " LEFT JOIN " + name + " ON " + strings.Join(on, " AND ")
+		}
+	}
+	return "SELECT " + strings.Join(sel, ", ") + " FROM " + from, with, nil
+}
+
+// prevReq is a measure aggregated over a period shifted forward by
+// offset × grain, so that each row lines up with the period it is compared
+// to.
+type prevReq struct {
+	measure field
+	timeDim *Dimension
+	grain   TimeGrain
+	offset  int
+	alias   string
+}
+
+func (p prevReq) key() string {
+	return p.measure.name + "|" + p.timeDim.Name + "|" + string(p.grain) + "|" + strconv.Itoa(p.offset)
+}
+
+const maxMetricDepth = 32
+
+// expand adds the base measures (and shifted measures) that f needs.
+func (c *compiler) expand(f field, dims []selDim, base *[]field, prevs *[]prevReq, depth int) error {
+	if depth > maxMetricDepth {
+		return queryErr("metric %q nests too deeply or references itself", f.name)
+	}
+	addBase := func(g field) {
+		if !slices.ContainsFunc(*base, func(b field) bool { return b.name == g.name }) {
+			*base = append(*base, g)
+		}
+	}
+	if f.meas != nil {
+		addBase(f)
+		return nil
+	}
+	x := f.metric
+	switch x.Type {
+	case MetricRatio, MetricDerived:
+		deps, err := metricDeps(x)
+		if err != nil {
+			return fmt.Errorf("metric %q: %w", f.name, err)
+		}
+		for _, ref := range deps {
+			g, err := c.resolveCalc(f.model, ref)
+			if err != nil {
+				return err
+			}
+			if err := c.expand(g, dims, base, prevs, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	case MetricCumulative, MetricPeriodOverPeriod:
+		g, err := c.resolveCalc(f.model, x.Measure)
+		if err != nil || g.meas == nil {
+			return queryErr("metric %q: measure %q not found", f.name, x.Measure)
+		}
+		td, err := c.timeDim(f, dims)
+		if err != nil {
+			return err
+		}
+		if x.Type == MetricCumulative {
+			addBase(g)
+			return nil
+		}
+		if td.grain != "" && x.Grain.Finer(td.grain) {
+			return queryErr("metric %q compares %ss but the query groups %q by %s; choose a grain of %s or finer", f.name, x.Grain, td.f.name, td.grain, x.Grain)
+		}
+		if x.Comparison != ComparisonPrevious {
+			addBase(g)
+		}
+		pr := prevReq{measure: g, timeDim: td.f.dim, grain: x.Grain, offset: max(x.Offset, 1)}
+		if !slices.ContainsFunc(*prevs, func(p prevReq) bool { return p.key() == pr.key() }) {
+			*prevs = append(*prevs, pr)
+		}
+		return nil
+	}
+	return queryErr("metric %q has unknown type %q", f.name, x.Type)
+}
+
+// timeDim returns the selected dimension a cumulative or period-over-period
+// metric runs along.
+func (c *compiler) timeDim(f field, dims []selDim) (selDim, error) {
+	d := f.model.Dimension(f.metric.TimeDimension)
+	for _, x := range dims {
+		if x.f.dim == d && x.grain != "" {
+			return x, nil
+		}
+	}
+	return selDim{}, queryErr("metric %q needs the dimension %s.%s in the query, with a time grain", f.name, f.model.Name, f.metric.TimeDimension)
+}
+
+// resolveCalc resolves a measure or metric reference written in model m.
+func (c *compiler) resolveCalc(m *Model, ref string) (field, error) {
+	if !strings.Contains(ref, ".") {
+		ref = m.Name + "." + ref
+	}
+	f, err := c.resolve(ref)
+	if err != nil {
+		return field{}, err
+	}
+	if f.dim != nil {
+		return field{}, queryErr("%q is a dimension, not a measure or metric", ref)
+	}
+	return f, nil
+}
+
+// renderCalc renders a selected measure or metric over the aggregated rows
+// (aliased qa).
+func (c *compiler) renderCalc(f field, qa string, dims []selDim, baseAlias map[string]string, prevs []prevReq, depth int) (string, error) {
+	if depth > maxMetricDepth {
+		return "", queryErr("metric %q nests too deeply", f.name)
+	}
+	col := func(alias string) string { return qa + "." + c.qi(alias) }
+	if f.meas != nil {
+		return col(baseAlias[f.name]), nil
+	}
+	x := f.metric
+	sub := func(ref string) (string, error) {
+		g, err := c.resolveCalc(f.model, ref)
+		if err != nil {
+			return "", err
+		}
+		return c.renderCalc(g, qa, dims, baseAlias, prevs, depth+1)
+	}
+	switch x.Type {
+	case MetricRatio:
+		num, err := sub(x.Numerator)
+		if err != nil {
+			return "", err
+		}
+		den, err := sub(x.Denominator)
+		if err != nil {
+			return "", err
+		}
+		return c.d.SafeDivide(num, den), nil
+	case MetricDerived:
+		n, err := parseMetricExpr(x.Expr)
+		if err != nil {
+			return "", fmt.Errorf("metric %q: %w", f.name, err)
+		}
+		return renderExpr(n, c.d, sub)
+	case MetricCumulative:
+		g, _ := c.resolveCalc(f.model, x.Measure)
+		td, err := c.timeDim(f, dims)
+		if err != nil {
+			return "", err
+		}
+		agg, _ := cumulativeAgg(g.meas.Agg)
+		a, err := c.d.Aggregate(agg, col(baseAlias[g.name]))
+		if err != nil {
+			return "", err
+		}
+		var part []string
+		for _, d := range dims {
+			if d.alias != td.alias {
+				part = append(part, col(d.alias))
+			}
+		}
+		over := "ORDER BY " + col(td.alias) + " ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW"
+		if len(part) > 0 {
+			over = "PARTITION BY " + strings.Join(part, ", ") + " " + over
+		}
+		return a + " OVER (" + over + ")", nil
+	case MetricPeriodOverPeriod:
+		g, _ := c.resolveCalc(f.model, x.Measure)
+		td, err := c.timeDim(f, dims)
+		if err != nil {
+			return "", err
+		}
+		key := prevReq{measure: g, timeDim: td.f.dim, grain: x.Grain, offset: max(x.Offset, 1)}.key()
+		i := slices.IndexFunc(prevs, func(p prevReq) bool { return p.key() == key })
+		if i < 0 {
+			return "", errors.New("semantic: internal error: missing previous period")
+		}
+		prev := col(prevs[i].alias)
+		switch x.Comparison {
+		case ComparisonPrevious:
+			return prev, nil
+		case ComparisonDifference:
+			return "(" + col(baseAlias[g.name]) + " - " + prev + ")", nil
+		default: // ratio: relative change
+			return "(" + c.d.SafeDivide(col(baseAlias[g.name]), prev) + " - 1)", nil
+		}
+	}
+	return "", queryErr("metric %q has unknown type %q", f.name, x.Type)
+}
+
+// metricType is the result type of a metric.
+func (c *compiler) metricType(f field) DataType {
+	x := f.metric
+	switch x.Type {
+	case MetricCumulative:
+		if g, err := c.resolveCalc(f.model, x.Measure); err == nil && g.meas != nil {
+			return measureType(g.model, g.meas)
+		}
+	case MetricPeriodOverPeriod:
+		if x.Comparison == ComparisonPrevious || x.Comparison == ComparisonDifference {
+			if g, err := c.resolveCalc(f.model, x.Measure); err == nil && g.meas != nil {
+				return measureType(g.model, g.meas)
+			}
+		}
+	}
+	return TypeFloat
 }
 
 func (c *compiler) qi(name string) string {
@@ -809,7 +1087,10 @@ func (c *compiler) rawExpr(m *Model, expr string) (string, error) {
 	return "(" + out + ")", nil
 }
 
-func (c *compiler) selectedDim(x selDim, tz string) (string, error) {
+// selectedDim renders a selected dimension with its grain. With shift, the
+// local time is moved forward by the shift before truncation, so a value
+// from an earlier period lands on the period it is compared to.
+func (c *compiler) selectedDim(x selDim, tz string, shift *prevReq) (string, error) {
 	e, err := c.dimExpr(x.f.model, x.f.dim)
 	if err != nil {
 		return "", err
@@ -834,12 +1115,20 @@ func (c *compiler) selectedDim(x selDim, tz string) (string, error) {
 		}
 		typ = TypeTimestamp
 	}
+	if shift != nil && shift.timeDim == x.f.dim {
+		if typ == TypeTimestampTZ {
+			typ = TypeTimestamp // AddInterval works on wall-clock times
+		}
+		if e, err = c.d.AddInterval(e, typ, shift.grain, shift.offset); err != nil {
+			return "", err
+		}
+	}
 	return c.d.TruncateTime(e, typ, x.grain)
 }
 
 // subquery aggregates the measures of model root (or, with no measures,
 // groups the dimensions) and returns SQL with one column per output column.
-func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []rowFilter, measAlias map[string]string, tz string) (string, error) {
+func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []rowFilter, measAlias map[string]string, tz string, shift *prevReq) (string, error) {
 	// Models this subquery needs: dimension and filter owners, plus models
 	// referenced by the measures' own filters.
 	var targets []*Model
@@ -926,6 +1215,17 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 		if err != nil {
 			return "", err
 		}
+		if shift != nil && shift.timeDim == f.f.dim {
+			// Filter the shifted time, so "2024" selects the rows compared
+			// with 2024: those from the previous period.
+			typ := f.f.dim.Type
+			if typ == TypeTimestampTZ {
+				typ = TypeTimestamp
+			}
+			if e, err = c.d.AddInterval(e, typ, shift.grain, shift.offset); err != nil {
+				return "", err
+			}
+		}
 		cond, err := c.condition(e, f.op, f.values)
 		if err != nil {
 			return "", err
@@ -940,7 +1240,7 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 	// Dimension expressions.
 	dimSQL := make([]string, len(dims))
 	for i, x := range dims {
-		if dimSQL[i], err = c.selectedDim(x, tz); err != nil {
+		if dimSQL[i], err = c.selectedDim(x, tz, shift); err != nil {
 			return "", err
 		}
 	}

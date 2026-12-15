@@ -40,6 +40,31 @@ models:
         agg: count
         filters: [{ dimension: status, op: eq, values: [completed] }]
       - { name: buyers, agg: count_distinct, column: customer_id }
+    metrics:
+      - { name: aov, type: ratio, numerator: revenue, denominator: order_count }
+      - { name: revenue_per_customer, type: ratio, numerator: revenue, denominator: customers.customer_count }
+      - { name: net_revenue, type: derived, expr: "${revenue} * 0.8 - ${completed_count} / 2" }
+      - { name: aov_doubled, type: derived, expr: "2 * ${aov}" }
+      - { name: revenue_running, type: cumulative, measure: revenue, time_dimension: ordered_at }
+      - name: revenue_mom
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: month
+        comparison: ratio
+      - name: revenue_prev_year
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: year
+        comparison: previous
+      - name: revenue_yoy_diff
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: year
+        offset: 1
+        comparison: difference
     joins:
       - model: customers
         relationship: many_to_one

@@ -20,6 +20,14 @@ type AuditChainHead struct {
 	UpdatedAt time.Time
 }
 
+// Last event removed by each audit retention run; verification starts after the latest.
+type AuditCheckpoint struct {
+	Seq        int64
+	Hash       []byte
+	OccurredAt time.Time
+	CreatedAt  time.Time
+}
+
 // Append-only, hash-chained audit trail; see internal/audit.
 type AuditEvent struct {
 	Seq            int64

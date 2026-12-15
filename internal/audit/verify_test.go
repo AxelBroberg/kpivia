@@ -134,3 +134,25 @@ func TestReportCapsProblems(t *testing.T) {
 		t.Errorf("problems %d, count %d", len(rep.Problems), rep.ProblemCount)
 	}
 }
+
+func TestVerifierStartsAfterCheckpoint(t *testing.T) {
+	t.Parallel()
+	recs, pers := buildChain(5)
+	v := newVerifier()
+	v.startAfter(2, recs[1].Hash)
+	for i := 2; i < 5; i++ {
+		v.check(recs[i], pers[i])
+	}
+	if rep := v.finish(5, recs[4].Hash); !rep.OK() || rep.PrunedThrough != 2 || rep.Events != 3 {
+		t.Errorf("report %+v", rep)
+	}
+	// A checkpoint that does not match the next event is reported.
+	v = newVerifier()
+	v.startAfter(2, recs[0].Hash)
+	for i := 2; i < 5; i++ {
+		v.check(recs[i], pers[i])
+	}
+	if rep := v.finish(5, recs[4].Hash); rep.OK() {
+		t.Error("wrong checkpoint accepted")
+	}
+}

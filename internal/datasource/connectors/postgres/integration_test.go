@@ -12,8 +12,6 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/testcontainers/testcontainers-go"
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/conformance"
@@ -21,19 +19,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/conntest"
 )
 
-var server = &conntest.Server{
-	EnvVar: "KPIVIA_TEST_POSTGRES_URL",
-	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcpostgres.Run(ctx, "postgres:18",
-			tcpostgres.WithDatabase("postgres"), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword("postgres"),
-			tcpostgres.BasicWaitStrategies())
-		if err != nil {
-			return "", c, err
-		}
-		u, err := c.ConnectionString(ctx, "sslmode=disable")
-		return u, c, err
-	},
-}
+var server = conntest.Postgres
 
 func TestMain(m *testing.M) {
 	code := m.Run()
