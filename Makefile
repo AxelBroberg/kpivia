@@ -37,6 +37,8 @@ deps: ## Install JavaScript dependencies and download Go modules
 # `make dev` expects a local PostgreSQL without TLS; override as needed.
 dev: export KPIVIA_DATABASE_URL ?= postgres://kpivia:kpivia@localhost:5432/kpivia?sslmode=disable
 dev: export KPIVIA_DATABASE_AUTO_MIGRATE ?= true
+# Publicly known development key: never use it for real data.
+dev: export KPIVIA_ENCRYPTION_KEYS ?= dev-insecure:a3BpdmlhLWRldmVsb3BtZW50LWtleS1ub3QtcHJvZCE=
 
 .PHONY: dev
 dev: ## Run the Go server (live reload) and the Vite dev server together
@@ -113,6 +115,12 @@ compose-up: docker ## Build the image and start Kpivia + PostgreSQL with docker 
 	@test -f deploy/compose/.env || { \
 	  sed "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$(openssl rand -hex 32)/" deploy/compose/.env.example > deploy/compose/.env; \
 	  echo "Created deploy/compose/.env with a random POSTGRES_PASSWORD"; }
+	@test -f deploy/compose/secrets/encryption-keys || { \
+	  mkdir -p -m 700 deploy/compose/secrets; \
+	  docker run --rm $(IMAGE) keys generate > deploy/compose/secrets/encryption-keys.tmp; \
+	  chmod 644 deploy/compose/secrets/encryption-keys.tmp; \
+	  mv deploy/compose/secrets/encryption-keys.tmp deploy/compose/secrets/encryption-keys; \
+	  echo "Created deploy/compose/secrets/encryption-keys: back it up, stored secrets cannot be decrypted without it"; }
 	KPIVIA_IMAGE=$(IMAGE) $(COMPOSE) up -d --wait
 	@echo "Kpivia: http://127.0.0.1:$${KPIVIA_PORT:-8080}  (stop with: $(COMPOSE) down)"
 
