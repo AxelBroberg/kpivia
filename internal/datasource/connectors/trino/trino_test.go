@@ -279,3 +279,13 @@ func TestColumnTypeAndNextURI(t *testing.T) {
 	}
 	_ = json.Valid
 }
+
+func TestTimeLimitIsErrTimeout(t *testing.T) {
+	err := error(&Error{Name: "EXCEEDED_TIME_LIMIT", Message: "Query exceeded maximum time limit"})
+	if !errors.Is(err, datasource.ErrTimeout) {
+		t.Fatal("EXCEEDED_TIME_LIMIT must match ErrTimeout")
+	}
+	if errors.Is(&Error{Name: "SYNTAX_ERROR"}, datasource.ErrTimeout) {
+		t.Fatal("other errors must not match")
+	}
+}

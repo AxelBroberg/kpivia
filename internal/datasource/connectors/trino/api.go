@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AxelBroberg/kpivia/internal/datasource"
 )
 
 // This file is a minimal database/sql driver over the Trino client REST
@@ -114,6 +116,12 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("trino: %s (%s)", e.Message, e.Name) }
+
+// Is reports Trino's own query time limit (query_max_run_time, set from the
+// statement timeout) as datasource.ErrTimeout.
+func (e *Error) Is(target error) bool {
+	return target == datasource.ErrTimeout && e.Name == "EXCEEDED_TIME_LIMIT"
+}
 
 type column struct {
 	Name string `json:"name"`
