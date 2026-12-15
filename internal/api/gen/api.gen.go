@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -718,6 +719,69 @@ func (e TLSMode) Valid() bool {
 	case VerifyCa:
 		return true
 	case VerifyFull:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadFormMode.
+const (
+	Append  UploadFormMode = "append"
+	Create  UploadFormMode = "create"
+	Replace UploadFormMode = "replace"
+)
+
+// Valid indicates whether the value is a known member of the UploadFormMode enum.
+func (e UploadFormMode) Valid() bool {
+	switch e {
+	case Append:
+		return true
+	case Create:
+		return true
+	case Replace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadPreviewFormat.
+const (
+	UploadPreviewFormatCsv     UploadPreviewFormat = "csv"
+	UploadPreviewFormatParquet UploadPreviewFormat = "parquet"
+	UploadPreviewFormatXlsx    UploadPreviewFormat = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the UploadPreviewFormat enum.
+func (e UploadPreviewFormat) Valid() bool {
+	switch e {
+	case UploadPreviewFormatCsv:
+		return true
+	case UploadPreviewFormatParquet:
+		return true
+	case UploadPreviewFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadTableFormat.
+const (
+	UploadTableFormatCsv     UploadTableFormat = "csv"
+	UploadTableFormatParquet UploadTableFormat = "parquet"
+	UploadTableFormatXlsx    UploadTableFormat = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the UploadTableFormat enum.
+func (e UploadTableFormat) Valid() bool {
+	switch e {
+	case UploadTableFormatCsv:
+		return true
+	case UploadTableFormatParquet:
+		return true
+	case UploadTableFormatXlsx:
 		return true
 	default:
 		return false
@@ -1849,6 +1913,57 @@ type UpdateUserRequest struct {
 	DisplayName *DisplayName `json:"displayName,omitempty"`
 }
 
+// UploadForm defines model for UploadForm.
+type UploadForm struct {
+	File openapi_types.File `json:"file"`
+	Mode *UploadFormMode    `json:"mode,omitempty"`
+
+	// RetentionDays Drop the table this many days after the load; 0 or absent keeps it.
+	RetentionDays *int `json:"retentionDays,omitempty"`
+
+	// Table Lowercase letters, digits and underscores.
+	Table string `json:"table"`
+}
+
+// UploadFormMode defines model for UploadForm.Mode.
+type UploadFormMode string
+
+// UploadPreview defines model for UploadPreview.
+type UploadPreview struct {
+	Columns []struct {
+		Name string `json:"name"`
+
+		// Type Inferred DuckDB type, such as BIGINT, DOUBLE, DATE or VARCHAR.
+		Type string `json:"type"`
+	} `json:"columns"`
+	Format UploadPreviewFormat `json:"format"`
+
+	// Rows The first rows, values as text (null for empty cells).
+	Rows [][]*string `json:"rows"`
+}
+
+// UploadPreviewFormat defines model for UploadPreview.Format.
+type UploadPreviewFormat string
+
+// UploadTable defines model for UploadTable.
+type UploadTable struct {
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// ExpiresAt When retention drops the table; absent if kept.
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+
+	// FileName Name of the file last loaded into the table.
+	FileName  string            `json:"fileName"`
+	Format    UploadTableFormat `json:"format"`
+	Name      string            `json:"name"`
+	RowCount  int64             `json:"rowCount"`
+	UpdatedAt time.Time         `json:"updatedAt"`
+}
+
+// UploadTableFormat defines model for UploadTable.Format.
+type UploadTableFormat string
+
 // User defines model for User.
 type User struct {
 	CreatedAt   time.Time `json:"createdAt"`
@@ -1952,6 +2067,11 @@ type ListAuditEventsParams struct {
 	Until *time.Time `form:"until,omitempty" json:"until,omitempty"`
 }
 
+// PreviewUploadMultipartBody defines body for PreviewUpload for multipart/form-data ContentType.
+type PreviewUploadMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -2008,6 +2128,12 @@ type SetDataSourceAccessJSONRequestBody = ResourceGrant
 
 // TestDataSourceJSONRequestBody defines body for TestDataSource for application/json ContentType.
 type TestDataSourceJSONRequestBody = DataSourceInput
+
+// UploadFileMultipartRequestBody defines body for UploadFile for multipart/form-data ContentType.
+type UploadFileMultipartRequestBody = UploadForm
+
+// PreviewUploadMultipartRequestBody defines body for PreviewUpload for multipart/form-data ContentType.
+type PreviewUploadMultipartRequestBody PreviewUploadMultipartBody
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupInput
@@ -2140,6 +2266,18 @@ type ServerInterface interface {
 	// TestDataSource Test a data source
 	// (POST /api/v1/datasources/{dataSourceId}/test)
 	TestDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// ListUploads List uploaded tables
+	// (GET /api/v1/datasources/{dataSourceId}/uploads)
+	ListUploads(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// UploadFile Load a file into a table
+	// (POST /api/v1/datasources/{dataSourceId}/uploads)
+	UploadFile(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// PreviewUpload Preview a file
+	// (POST /api/v1/datasources/{dataSourceId}/uploads/preview)
+	PreviewUpload(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// DropUpload Delete an uploaded table
+	// (DELETE /api/v1/datasources/{dataSourceId}/uploads/{table})
+	DropUpload(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId, table string)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(w http.ResponseWriter, r *http.Request)
@@ -2941,6 +3079,119 @@ func (siw *ServerInterfaceWrapper) TestDataSource(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TestDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListUploads operation middleware
+func (siw *ServerInterfaceWrapper) ListUploads(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUploads(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadFile(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewUpload operation middleware
+func (siw *ServerInterfaceWrapper) PreviewUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewUpload(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DropUpload operation middleware
+func (siw *ServerInterfaceWrapper) DropUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "table" -------------
+	var table string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "table", r.PathValue("table"), &table, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "table", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DropUpload(w, r, dataSourceId, table)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4001,6 +4252,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.DeleteDataSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.GetDataSource)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.UpdateDataSource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/uploads", wrapper.ListUploads)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/uploads", wrapper.UploadFile)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/uploads/preview", wrapper.PreviewUpload)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/uploads/{table}", wrapper.DropUpload)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/test", wrapper.TestDataSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/catalog", wrapper.GetDataSourceCatalog)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/sync", wrapper.SyncDataSource)
@@ -6126,6 +6381,365 @@ type TestDataSourcedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response TestDataSourcedefaultApplicationProblemPlusJSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUploadsRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+}
+
+type ListUploadsResponseObject interface {
+	VisitListUploadsResponse(w http.ResponseWriter) error
+}
+
+type ListUploads200JSONResponse struct {
+	Items []UploadTable `json:"items"`
+}
+
+func (response ListUploads200JSONResponse) VisitListUploadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUploads400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListUploads400ApplicationProblemPlusJSONResponse) VisitListUploadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUploads404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListUploads404ApplicationProblemPlusJSONResponse) VisitListUploadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUploads422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListUploads422ApplicationProblemPlusJSONResponse) VisitListUploadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUploadsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListUploadsdefaultApplicationProblemPlusJSONResponse) VisitListUploadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFileRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Body         *multipart.Reader
+}
+
+type UploadFileResponseObject interface {
+	VisitUploadFileResponse(w http.ResponseWriter) error
+}
+
+type UploadFile201JSONResponse UploadTable
+
+func (response UploadFile201JSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UploadFile400ApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFile404ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadFile404ApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFile409ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadFile409ApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFile413ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadFile413ApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFile422ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadFile422ApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UploadFiledefaultApplicationProblemPlusJSONResponse) VisitUploadFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUploadRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Body         *multipart.Reader
+}
+
+type PreviewUploadResponseObject interface {
+	VisitPreviewUploadResponse(w http.ResponseWriter) error
+}
+
+type PreviewUpload200JSONResponse UploadPreview
+
+func (response PreviewUpload200JSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUpload400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewUpload400ApplicationProblemPlusJSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUpload404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewUpload404ApplicationProblemPlusJSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUpload413ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewUpload413ApplicationProblemPlusJSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUpload422ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewUpload422ApplicationProblemPlusJSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewUploaddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewUploaddefaultApplicationProblemPlusJSONResponse) VisitPreviewUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DropUploadRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Table        string       `json:"table"`
+}
+
+type DropUploadResponseObject interface {
+	VisitDropUploadResponse(w http.ResponseWriter) error
+}
+
+type DropUpload204Response struct {
+}
+
+func (response DropUpload204Response) VisitDropUploadResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DropUpload400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DropUpload400ApplicationProblemPlusJSONResponse) VisitDropUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DropUpload404ApplicationProblemPlusJSONResponse Problem
+
+func (response DropUpload404ApplicationProblemPlusJSONResponse) VisitDropUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DropUploaddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DropUploaddefaultApplicationProblemPlusJSONResponse) VisitDropUploadResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -9475,6 +10089,18 @@ type StrictServerInterface interface {
 	// TestDataSource Test a data source
 	// (POST /api/v1/datasources/{dataSourceId}/test)
 	TestDataSource(ctx context.Context, request TestDataSourceRequestObject) (TestDataSourceResponseObject, error)
+	// ListUploads List uploaded tables
+	// (GET /api/v1/datasources/{dataSourceId}/uploads)
+	ListUploads(ctx context.Context, request ListUploadsRequestObject) (ListUploadsResponseObject, error)
+	// UploadFile Load a file into a table
+	// (POST /api/v1/datasources/{dataSourceId}/uploads)
+	UploadFile(ctx context.Context, request UploadFileRequestObject) (UploadFileResponseObject, error)
+	// PreviewUpload Preview a file
+	// (POST /api/v1/datasources/{dataSourceId}/uploads/preview)
+	PreviewUpload(ctx context.Context, request PreviewUploadRequestObject) (PreviewUploadResponseObject, error)
+	// DropUpload Delete an uploaded table
+	// (DELETE /api/v1/datasources/{dataSourceId}/uploads/{table})
+	DropUpload(ctx context.Context, request DropUploadRequestObject) (DropUploadResponseObject, error)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(ctx context.Context, request ListGroupsRequestObject) (ListGroupsResponseObject, error)
@@ -10467,6 +11093,125 @@ func (sh *strictHandler) TestDataSource(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TestDataSourceResponseObject); ok {
 		if err := validResponse.VisitTestDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListUploads operation middleware
+func (sh *strictHandler) ListUploads(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request ListUploadsRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListUploads(ctx, request.(ListUploadsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListUploads")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListUploadsResponseObject); ok {
+		if err := validResponse.VisitListUploadsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadFile operation middleware
+func (sh *strictHandler) UploadFile(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request UploadFileRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UploadFile(ctx, request.(UploadFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadFileResponseObject); ok {
+		if err := validResponse.VisitUploadFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewUpload operation middleware
+func (sh *strictHandler) PreviewUpload(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request PreviewUploadRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewUpload(ctx, request.(PreviewUploadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewUpload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewUploadResponseObject); ok {
+		if err := validResponse.VisitPreviewUploadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DropUpload operation middleware
+func (sh *strictHandler) DropUpload(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId, table string) {
+	var request DropUploadRequestObject
+
+	request.DataSourceId = dataSourceId
+	request.Table = table
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DropUpload(ctx, request.(DropUploadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DropUpload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DropUploadResponseObject); ok {
+		if err := validResponse.VisitDropUploadResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

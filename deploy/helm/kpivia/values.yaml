@@ -1,0 +1,181 @@
+# Default values for the Kpivia chart. Everything here is secure by default;
+# see README.md and docs/operations/kubernetes.md.
+
+image:
+  repository: ghcr.io/axelbroberg/kpivia
+  # Defaults to the chart's appVersion. Pin a release tag (or a digest, in
+  # `digest`) in production.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Secrets are never created by this chart: the migrate hook runs before any
+# chart-managed object exists, and secret material does not belong in values.
+# Create them yourself (kubectl, Sealed Secrets, External Secrets Operator, ...)
+# and reference them here.
+secrets:
+  database:
+    # Secret holding the PostgreSQL DSN under `key` (KPIVIA_DATABASE_URL).
+    # Use sslmode=verify-full for any database outside the cluster.
+    existingSecret: ""
+    key: database-url
+    # Optional separate migration role (KPIVIA_DATABASE_MIGRATE_URL). Leave
+    # the name empty to migrate with the application role.
+    migrateExistingSecret: ""
+    migrateKey: database-migrate-url
+  encryptionKeys:
+    # Secret holding the keyring file (`kpivia keys generate`) under `key`.
+    # It is mounted read-only at /run/secrets/kpivia/encryption-keys.
+    existingSecret: ""
+    key: encryption-keys
+  # Optional: a Secret whose keys are exposed as environment variables (for
+  # example KPIVIA_SMTP_PASSWORD or KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET).
+  extraEnvFromSecrets: []
+
+# Non-secret configuration, as KPIVIA_* variables without the prefix
+# (see docs/operations/install.md for the reference).
+config:
+  # Address users open in the browser (invite links, OIDC, passkeys).
+  publicUrl: ""
+  logLevel: info
+  logFormat: json
+  # CIDRs whose X-Forwarded-For is trusted for the client IP (your ingress
+  # controller or load balancer).
+  trustedProxies: ""
+  # Port of the Prometheus /metrics endpoint; empty disables it.
+  metricsPort: ""
+  # Any further KPIVIA_* variable, e.g. { KPIVIA_SMTP_HOST: smtp.example.com }.
+  extraEnv: {}
+
+# `web` serves the UI and API (KPIVIA_ROLES=web); `worker` runs background jobs
+# (KPIVIA_ROLES=worker) so heavy queries and exports cannot starve requests.
+web:
+  replicaCount: 2
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+  podLabels: {}
+
+worker:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 2Gi }
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+  podLabels: {}
+
+# Applies database migrations in a pre-install/pre-upgrade hook Job, so the
+# new version never starts against an old schema.
+migrate:
+  enabled: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: kpivia.example.com
+      path: /
+      pathType: Prefix
+  tls: []
+  #  - secretName: kpivia-tls
+  #    hosts: [kpivia.example.com]
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# Writable scratch space. The root filesystem is read-only, so /tmp and the
+# data directory (file-based data sources, uploads, result cache tier) are
+# volumes. An emptyDir is lost with the pod; enable persistence for uploads.
+tmpSizeLimit: 256Mi
+data:
+  enabled: true
+  dir: /var/lib/kpivia
+  # Set persistence.enabled for durable uploads. A ReadWriteOnce claim can only
+  # be shared by pods on one node; use ReadWriteMany storage with several replicas.
+  persistence:
+    enabled: false
+    existingClaim: ""
+    storageClassName: ""
+    accessModes: [ReadWriteOnce]
+    size: 10Gi
+  emptyDirSizeLimit: 2Gi
+
+# Pod and container hardening (Pod Security "restricted"). Do not weaken.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile: { type: RuntimeDefault }
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
+
+networkPolicy:
+  enabled: true
+  # Who may reach the web pods on the HTTP port. Empty allows any source;
+  # restrict it to the ingress controller's namespace in production.
+  ingressFrom:
+    - namespaceSelector: {}
+  # Prometheus scrapers allowed to reach the metrics port.
+  metricsFrom: []
+  # Egress needed by Kpivia: DNS, PostgreSQL, and data sources / SMTP / OIDC.
+  egress:
+    dns: true
+    # Where PostgreSQL lives. Pod/namespace selector rules or ipBlock cidrs.
+    database:
+      port: 5432
+      to: []
+      #  - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: db } }
+    # Everything else (data sources, SMTP, OIDC, webhooks). Tighten to the
+    # exact CIDRs you use; the default allows any public address but not
+    # the private ranges and link-local/metadata addresses.
+    other:
+      - ipBlock:
+          cidr: 0.0.0.0/0
+          except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+
+terminationGracePeriodSeconds: 30

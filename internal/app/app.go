@@ -26,6 +26,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -65,6 +66,8 @@ type App struct {
 	// Catalog keeps the data source catalogue (schema sync); nil without a
 	// database.
 	Catalog *catalog.Service
+	// Uploads loads files into uploads data sources; nil without a database.
+	Uploads *uploads.Service
 	// Authz checks permissions and AuthzService changes roles, groups and
 	// grants; both are nil without a database (the API then allows only
 	// public operations).
@@ -225,6 +228,12 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{Cache: qc})
 		a.Catalog = catalog.New(catalog.Deps{DB: a.DB, Sources: svc, Audit: a.Audit, Actor: a.actor, Logger: logger})
 		catalog.Register(a.jobRegistry, a.Catalog)
+		a.Uploads = uploads.New(uploads.Deps{
+			DB: a.DB, Sources: svc, DataDir: cfg.DataSource.DataDir,
+			MaxBytes: int64(cfg.DataSource.UploadMaxMB) << 20,
+			Audit:    a.Audit, Actor: a.actor, Logger: logger, Changed: a.uploadsChanged,
+		})
+		uploads.Register(a.jobRegistry, a.Uploads)
 	}
 
 	if a.DB != nil {
@@ -298,17 +307,19 @@ func (a *App) auditActor(ctx context.Context) audit.Actor {
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
 	deps := api.Deps{
-		Logger:       a.Logger,
-		Readiness:    a.Readiness,
-		Auth:         a.Auth,
-		Cookies:      a.cookies(),
-		DataSources:  a.DataSources,
-		Queries:      a.Queries,
-		Catalog:      a.Catalog,
-		Principal:    a.principal,
-		AuthzService: a.AuthzService,
-		AuditDB:      a.DB,
-		Semantic:     a.Semantic,
+		Logger:        a.Logger,
+		Readiness:     a.Readiness,
+		Auth:          a.Auth,
+		Cookies:       a.cookies(),
+		DataSources:   a.DataSources,
+		Queries:       a.Queries,
+		Catalog:       a.Catalog,
+		Uploads:       a.Uploads,
+		UploadTimeout: a.Config.DataSource.UploadTimeout,
+		Principal:     a.principal,
+		AuthzService:  a.AuthzService,
+		AuditDB:       a.DB,
+		Semantic:      a.Semantic,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz

@@ -14,3 +14,8 @@ import (
 func (Connector) Open(context.Context, datasource.Config, datasource.Env) (datasource.Conn, error) {
 	return nil, fmt.Errorf("%w: this Kpivia binary was built without cgo, which DuckDB needs", datasource.ErrInvalidConfig)
 }
+
+// OpenFile is not available without cgo; see Open.
+func OpenFile(string, datasource.Config) (datasource.Conn, error) {
+	return nil, fmt.Errorf("%w: this Kpivia binary was built without cgo, which DuckDB needs", datasource.ErrInvalidConfig)
+}
