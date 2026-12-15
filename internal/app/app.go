@@ -18,6 +18,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -32,6 +33,9 @@ type App struct {
 	Readiness *health.Registry
 	// DB is the metadata database pool; nil only in tests that do not need it.
 	DB *pgxpool.Pool
+	// Crypto encrypts secrets stored in the database; nil only in tests
+	// that do not need it.
+	Crypto *crypto.Service
 	// Telemetry provides tracer and meter providers for module
 	// instrumentation (for example pgx tracing).
 	Telemetry *telemetry.Telemetry
@@ -61,6 +65,18 @@ func WithDatabase(pool *pgxpool.Pool) Option {
 // tests. By default New uses an audit.Store on the database.
 func WithAuditRecorder(r audit.Recorder) Option {
 	return func(a *App) { a.Audit = r }
+}
+
+// WithCrypto supplies the envelope encryption service (internal/crypto).
+func WithCrypto(svc *crypto.Service) Option {
+	return func(a *App) { a.Crypto = svc }
+}
+
+// EncryptedFields lists every database column that holds ciphertexts from
+// internal/crypto, so that `kpivia keys rotate` re-wraps them all. Modules
+// that store secrets append their fields here.
+func EncryptedFields() []crypto.Field {
+	return nil
 }
 
 // WithTelemetry supplies telemetry created by the caller, so that modules

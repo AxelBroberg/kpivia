@@ -90,6 +90,15 @@ func TestDatabaseLogValueRedacts(t *testing.T) {
 	}
 }
 
+func TestEncryptionLogValueRedacts(t *testing.T) {
+	var buf strings.Builder
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	logger.Info("cfg", "enc", Encryption{Keys: "k1:c2VjcmV0LWtleS1tYXRlcmlhbA=="})
+	if strings.Contains(buf.String(), "c2VjcmV0") || !strings.Contains(buf.String(), "keys_set=true") {
+		t.Errorf("log leaks key material: %s", buf.String())
+	}
+}
+
 func TestLoadTelemetry(t *testing.T) {
 	cfg, err := Load(env(nil))
 	if err != nil {
@@ -140,6 +149,7 @@ func TestLoadInvalid(t *testing.T) {
 		{"bad telemetry bool", map[string]string{"KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT": "maybe"}, []string{"KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT"}},
 		{"bad metrics addr", map[string]string{"KPIVIA_METRICS_ADDR": "9464"}, []string{"KPIVIA_METRICS_ADDR"}},
 		{"metrics on public port", map[string]string{"KPIVIA_METRICS_ADDR": "127.0.0.1:8080"}, []string{"KPIVIA_METRICS_ADDR: must differ"}},
+		{"both encryption keys", map[string]string{"KPIVIA_ENCRYPTION_KEYS": "a:x", "KPIVIA_ENCRYPTION_KEYS_FILE": "/k"}, []string{"KPIVIA_ENCRYPTION_KEYS: set only one"}},
 		{"tls half", map[string]string{"KPIVIA_TLS_CERT_FILE": "/nonexistent/cert.pem"}, []string{"must be set together", "KPIVIA_TLS_CERT_FILE: cannot read"}},
 		{
 			"multiple errors reported together",

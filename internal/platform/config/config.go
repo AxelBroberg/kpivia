@@ -37,6 +37,8 @@
 //	KPIVIA_TELEMETRY_METRICS_EXPORTER none              none or otlp; otlp pushes metrics to OTEL_EXPORTER_OTLP_*
 //	KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT false          continue incoming W3C traceparent instead of starting a new trace
 //	KPIVIA_METRICS_ADDR               (unset)           Prometheus /metrics listen address (host:port); unset disables it
+//	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
+//	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
 // attributes) use the standard OTEL_* variables; see
@@ -59,10 +61,27 @@ const Prefix = "KPIVIA_"
 
 // Config is the complete runtime configuration.
 type Config struct {
-	Log       Log
-	HTTP      HTTP
-	Database  Database
-	Telemetry Telemetry
+	Log        Log
+	HTTP       HTTP
+	Database   Database
+	Telemetry  Telemetry
+	Encryption Encryption
+}
+
+// Encryption configures the key encryption keys (KEKs) of internal/crypto.
+// Keys holds key material: never log it (LogValue redacts it). The keyring
+// syntax is checked by crypto.LoadKeyring, so that errors never echo keys.
+type Encryption struct {
+	Keys     string
+	KeysFile string
+}
+
+// LogValue implements slog.LogValuer without exposing key material.
+func (e Encryption) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.Bool("keys_set", e.Keys != ""),
+		slog.String("keys_file", e.KeysFile),
+	)
 }
 
 // Log configures structured logging.
@@ -231,6 +250,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("TELEMETRY_METRICS_EXPORTER", (*string)(&cfg.Telemetry.MetricsExporter))
 	p.bool("TELEMETRY_TRUST_TRACE_CONTEXT", &cfg.Telemetry.TrustTraceContext)
 	p.string("METRICS_ADDR", &cfg.Telemetry.MetricsAddr)
+	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
+	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -313,6 +334,10 @@ func (c Config) Validate() error {
 		} else if addr == c.HTTP.Addr {
 			add("METRICS_ADDR", "must differ from HTTP_ADDR: metrics are not served on the public port")
 		}
+	}
+
+	if c.Encryption.Keys != "" && c.Encryption.KeysFile != "" {
+		add("ENCRYPTION_KEYS", "set only one of ENCRYPTION_KEYS and ENCRYPTION_KEYS_FILE")
 	}
 
 	errs = append(errs, c.Database.validate())

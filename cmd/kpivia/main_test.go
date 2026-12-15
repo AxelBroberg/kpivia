@@ -27,6 +27,10 @@ func TestRun(t *testing.T) {
 		{[]string{"migrate", "sideways"}, 1, "", `unknown action "sideways"`},
 		{[]string{"audit"}, 1, "", "expected subcommand verify"},
 		{[]string{"audit", "verify", "extra"}, 1, "", "unexpected arguments"},
+		{[]string{"keys"}, 1, "", "expected generate or rotate"},
+		{[]string{"keys", "spin"}, 1, "", `unknown action "spin"`},
+		{[]string{"keys", "generate", "-id", "k1"}, 0, "k1:", ""},
+		{[]string{"keys", "generate", "-id", "bad id"}, 1, "", "may only contain"},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -83,6 +87,7 @@ func TestServeRequiresDatabaseURL(t *testing.T) {
 func TestServeUnreachableDatabaseFailsFast(t *testing.T) {
 	t.Setenv("KPIVIA_DATABASE_URL", "postgres://kpivia:s3cret@127.0.0.1:1/kpivia?sslmode=disable")
 	t.Setenv("KPIVIA_DATABASE_STARTUP_TIMEOUT", "0s")
+	t.Setenv("KPIVIA_ENCRYPTION_KEYS", testKey(t))
 	t.Setenv("KPIVIA_LOG_LEVEL", "error")
 	var stderr bytes.Buffer
 	if code := run([]string{"serve"}, &bytes.Buffer{}, &stderr); code != 1 {
@@ -164,5 +169,43 @@ func TestIntegrationAuditVerifyCommand(t *testing.T) {
 	}
 	if rep.OK || rep.ProblemCount == 0 || !strings.Contains(stderr.String(), "integrity check failed") {
 		t.Errorf("report %+v, stderr %q", rep, stderr.String())
+	}
+}
+
+func testKey(t *testing.T) string {
+	t.Helper()
+	var stdout bytes.Buffer
+	if code := run([]string{"keys", "generate", "-id", "test"}, &stdout, &bytes.Buffer{}); code != 0 {
+		t.Fatalf("keys generate: exit %d", code)
+	}
+	return strings.TrimSpace(stdout.String())
+}
+
+func TestServeRequiresEncryptionKeys(t *testing.T) {
+	t.Setenv("KPIVIA_DATABASE_URL", "postgres://kpivia@127.0.0.1:1/kpivia?sslmode=disable")
+	t.Setenv("KPIVIA_ENCRYPTION_KEYS", "")
+	t.Setenv("KPIVIA_ENCRYPTION_KEYS_FILE", "")
+	var stderr bytes.Buffer
+	if code := run([]string{"serve"}, &bytes.Buffer{}, &stderr); code != 1 {
+		t.Fatalf("exit code %d", code)
+	}
+	if !strings.Contains(stderr.String(), "no encryption keys configured") {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestIntegrationKeysRotate(t *testing.T) {
+	db := pgtest.New(t)
+	t.Setenv("KPIVIA_DATABASE_URL", db.URL)
+	t.Setenv("KPIVIA_ENCRYPTION_KEYS", testKey(t))
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+	for _, args := range [][]string{{"keys", "rotate", "-dry-run"}, {"keys", "rotate"}} {
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != 0 {
+			t.Fatalf("%v: exit %d: %s", args, code, stderr.String())
+		}
+		if !strings.Contains(stdout.String(), `"test"`) {
+			t.Errorf("%v: stdout %q", args, stdout.String())
+		}
 	}
 }

@@ -37,6 +37,8 @@ deps: ## Install JavaScript dependencies and download Go modules
 # `make dev` expects a local PostgreSQL without TLS; override as needed.
 dev: export KPIVIA_DATABASE_URL ?= postgres://kpivia:kpivia@localhost:5432/kpivia?sslmode=disable
 dev: export KPIVIA_DATABASE_AUTO_MIGRATE ?= true
+# Publicly known development key: never use it for real data.
+dev: export KPIVIA_ENCRYPTION_KEYS ?= dev-insecure:a3BpdmlhLWRldmVsb3BtZW50LWtleS1ub3QtcHJvZCE=
 
 .PHONY: dev
 dev: ## Run the Go server (live reload) and the Vite dev server together
