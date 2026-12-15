@@ -22,6 +22,9 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
+import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
+import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +92,21 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/admin_/audit',
+  path: '/admin/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGroupsRoute = AdminGroupsRouteImport.update({
+  id: '/admin_/groups',
+  path: '/admin/groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRolesRoute = AdminRolesRouteImport.update({
+  id: '/admin_/roles',
+  path: '/admin/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin_/users',
   path: '/admin/users',
@@ -109,6 +127,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/groups': typeof AdminGroupsRoute
+  '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
 }
 export interface FileRoutesByTo {
@@ -125,6 +146,9 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/groups': typeof AdminGroupsRoute
+  '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
 }
 export interface FileRoutesById {
@@ -142,6 +166,9 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/admin_/audit': typeof AdminAuditRoute
+  '/admin_/groups': typeof AdminGroupsRoute
+  '/admin_/roles': typeof AdminRolesRoute
   '/admin_/users': typeof AdminUsersRoute
 }
 export interface FileRouteTypes {
@@ -160,6 +187,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/admin/audit'
+    | '/admin/groups'
+    | '/admin/roles'
     | '/admin/users'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -176,6 +206,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/admin/audit'
+    | '/admin/groups'
+    | '/admin/roles'
     | '/admin/users'
   id:
     | '__root__'
@@ -192,6 +225,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/admin_/audit'
+    | '/admin_/groups'
+    | '/admin_/roles'
     | '/admin_/users'
   fileRoutesById: FileRoutesById
 }
@@ -209,6 +245,9 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminGroupsRoute: typeof AdminGroupsRoute
+  AdminRolesRoute: typeof AdminRolesRoute
   AdminUsersRoute: typeof AdminUsersRoute
 }
 
@@ -305,6 +344,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/audit': {
+      id: '/admin_/audit'
+      path: '/admin/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/groups': {
+      id: '/admin_/groups'
+      path: '/admin/groups'
+      fullPath: '/admin/groups'
+      preLoaderRoute: typeof AdminGroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/roles': {
+      id: '/admin_/roles'
+      path: '/admin/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AdminRolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/users': {
       id: '/admin_/users'
       path: '/admin/users'
@@ -329,6 +389,9 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
+  AdminAuditRoute: AdminAuditRoute,
+  AdminGroupsRoute: AdminGroupsRoute,
+  AdminRolesRoute: AdminRolesRoute,
   AdminUsersRoute: AdminUsersRoute,
 }
 export const routeTree = rootRouteImport
