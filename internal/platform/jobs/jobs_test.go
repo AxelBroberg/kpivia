@@ -67,14 +67,14 @@ func TestWorksInsertedJobs(t *testing.T) {
 	if !c.Works() {
 		t.Fatal("worker role with a registered worker should work jobs")
 	}
-	if err := c.Ping(t.Context()); err == nil {
-		t.Fatal("Ping succeeded before the workers started")
+	if err := c.Ping(t.Context()); err != nil {
+		t.Fatalf("Ping: %v", err)
 	}
 	run()
 	deadline := time.Now().Add(10 * time.Second)
-	for c.Ping(t.Context()) != nil {
+	for !c.Running() {
 		if time.Now().After(deadline) {
-			t.Fatalf("Ping: %v", c.Ping(t.Context()))
+			t.Fatal("workers did not start")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

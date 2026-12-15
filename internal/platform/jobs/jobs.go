@@ -117,6 +117,9 @@ func New(pool *pgxpool.Pool, reg *Registry, logger *slog.Logger, opts Options) (
 // Works reports whether this process works jobs.
 func (c *Client) Works() bool { return c.work }
 
+// Running reports whether the workers are running.
+func (c *Client) Running() bool { return c.running.Load() }
+
 // Insert enqueues a job.
 func (c *Client) Insert(ctx context.Context, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
 	return c.river.Insert(ctx, args, opts)
@@ -156,12 +159,11 @@ func (c *Client) Run(ctx context.Context) error {
 	return nil
 }
 
-// Ping is the readiness check: the queue table must be reachable, and a
-// worker process must be working jobs.
+// Ping is the readiness check: the queue must be reachable. Whether the
+// workers run is not part of it: a process with both roles must keep
+// serving the API while its workers start or stop, and a worker that
+// cannot start makes Run fail, which stops the process.
 func (c *Client) Ping(ctx context.Context) error {
-	if c.work && !c.running.Load() {
-		return errors.New("job workers are not running")
-	}
 	var n int
 	return c.pool.QueryRow(ctx, "SELECT count(*) FROM (SELECT 1 FROM river_job LIMIT 1) AS j").Scan(&n)
 }

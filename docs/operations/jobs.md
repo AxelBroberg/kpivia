@@ -19,7 +19,8 @@ enqueue jobs. Periodic jobs are scheduled by the elected leader among the
 worker processes, so they run once however many workers there are.
 
 Readiness (`/readyz`) includes a `jobs` check: the queue tables must be
-reachable, and a worker process must be working jobs.
+reachable. If a worker process cannot start its workers, the process exits
+with an error, so the orchestrator restarts it.
 
 Jobs that fail are retried with backoff. Failures are logged with the job
 kind, ID and attempt, never with the job's arguments.
