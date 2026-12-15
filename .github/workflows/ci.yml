@@ -85,6 +85,9 @@ jobs:
             go.sum
             tools/go.sum
       - name: make test-integration
+        env:
+          # The Keycloak sign-in test must run here, not be skipped.
+          KPIVIA_REQUIRE_KEYCLOAK: "1"
         run: |
           if make -n test-integration >/dev/null 2>&1; then
             make test-integration
