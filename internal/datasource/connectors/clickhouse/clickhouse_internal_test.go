@@ -1,6 +1,7 @@
 package clickhouse
 
 import (
+	"math/big"
 	"net"
 	"testing"
 	"time"
@@ -64,6 +65,8 @@ func TestNormalise(t *testing.T) {
 		{int32(-7), int64(-7)},
 		{uint32(7), int64(7)},
 		{uint64(1 << 63), uint64(1 << 63)},
+		{*big.NewInt(-5), "-5"},
+		{big.NewInt(5), "5"},
 	} {
 		if got := normalise(nil, tc.in); got != tc.want {
 			t.Errorf("normalise(%#v) = %#v, want %#v", tc.in, got, tc.want)

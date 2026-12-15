@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"net"
 	"strconv"
 	"strings"
@@ -228,8 +229,19 @@ func decimalSize(base, args string) (int32, int32) {
 // normalise turns driver values the converters do not know into ones they
 // do: net.IP and UUIDs become text, small unsigned and signed integers
 // widen, and nested values stay as they are for JSON rendering.
-func normalise(_ *sql.ColumnType, v any) any {
+func normalise(ct *sql.ColumnType, v any) any {
 	switch x := v.(type) {
+	case []byte:
+		// Array(UInt8) arrives as []byte; render it as numbers, not text.
+		if ct != nil && strings.HasPrefix(ct.DatabaseTypeName(), "Array(") {
+			out := make([]int, len(x))
+			for i, b := range x {
+				out[i] = int(b)
+			}
+			return out
+		}
+	case big.Int:
+		return x.String()
 	case time.Time, time.Duration:
 		return v
 	case net.IP:
@@ -248,7 +260,7 @@ func normalise(_ *sql.ColumnType, v any) any {
 }
 
 const tablesSQL = `
-SELECT database, name, engine, comment, toInt64(coalesce(total_rows, -1))
+SELECT database, name, engine, comment, if(isNull(total_rows), toInt64(-1), toInt64(total_rows))
 FROM system.tables
 WHERE database NOT IN ('system', 'INFORMATION_SCHEMA', 'information_schema')
   AND NOT is_temporary
