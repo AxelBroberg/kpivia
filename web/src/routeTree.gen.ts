@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChartsRoute = ChartsRouteImport.update({
+  id: '/charts',
+  path: '/charts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionsRoute = CollectionsRouteImport.update({
@@ -50,6 +56,7 @@ const ExploreRoute = ExploreRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ChartsRoute: typeof ChartsRoute
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
@@ -122,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/charts': {
+      id: '/charts'
+      path: '/charts'
+      fullPath: '/charts'
+      preLoaderRoute: typeof ChartsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collections': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ChartsRoute: ChartsRoute,
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,

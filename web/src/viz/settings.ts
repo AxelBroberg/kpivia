@@ -1,0 +1,123 @@
+import type { FormatOptions } from './format'
+import type { StatusRole } from './palette'
+
+export type VizType =
+  | 'table'
+  | 'pivot'
+  | 'bar'
+  | 'line'
+  | 'area'
+  | 'combo'
+  | 'pie'
+  | 'scatter'
+  | 'kpi'
+  | 'gauge'
+  | 'funnel'
+  | 'heatmap'
+  | 'map'
+  | 'sankey'
+  | 'waterfall'
+  | 'treemap'
+
+/** A reference line, shaded band or labelled point drawn over a chart. */
+export type Annotation =
+  | { kind: 'line'; axis: 'x' | 'y'; value: number | string; label?: string }
+  | { kind: 'band'; axis: 'x' | 'y'; from: number | string; to: number | string; label?: string }
+  | { kind: 'point'; x: number | string; y: number; label: string }
+
+export type Operator = '>' | '>=' | '<' | '<=' | '=' | '!='
+
+/** Colour a cell when its value meets a condition. */
+export interface ThresholdRule {
+  kind: 'threshold'
+  column: string
+  operator: Operator | 'between' | 'isNull'
+  value?: number | string
+  value2?: number
+  /** Status colour with icon, or a custom colour. */
+  status?: StatusRole
+  color?: string
+  /** Colour the whole row instead of only the cell. */
+  wholeRow?: boolean
+}
+
+/** Shade a numeric column on the sequential or diverging scale. */
+export interface ScaleRule {
+  kind: 'scale'
+  column: string
+  scale: 'sequential' | 'diverging'
+  min?: number
+  max?: number
+  /** Midpoint for a diverging scale; defaults to 0. */
+  mid?: number
+}
+
+/** Draw an in-cell bar proportional to the value. */
+export interface DataBarRule {
+  kind: 'bar'
+  column: string
+}
+
+export type ConditionalRule = ThresholdRule | ScaleRule | DataBarRule
+
+export type Aggregation = 'sum' | 'avg' | 'count' | 'min' | 'max'
+
+/**
+ * Settings of a visualisation. One flat object for every chart type so a
+ * user can switch type and keep the encodings that still apply. Column
+ * fields hold column names of the result.
+ */
+export interface VizSettings {
+  /** Category or x axis column. */
+  dimension?: string
+  /** Value columns (y axis, slice size, cell value). */
+  measures?: string[]
+  /** Splits one measure into a series per value of this column. */
+  breakout?: string
+  /** Bubble size column for scatter plots. */
+  size?: string
+
+  stack?: 'none' | 'normal' | 'percent'
+  orientation?: 'vertical' | 'horizontal'
+  smooth?: boolean
+  donut?: boolean
+  /** Measures drawn as lines in a combo chart; the rest are bars. */
+  lineMeasures?: string[]
+  sort?: 'none' | 'asc' | 'desc'
+
+  /** KPI: compare with the previous row or a fixed target. */
+  comparison?: 'previous' | 'target' | 'none'
+  target?: number
+  /** Whether higher values are good (colours the KPI delta). */
+  goodDirection?: 'up' | 'down'
+
+  /** Gauge scale and coloured bands (each band ends at `to`). */
+  min?: number
+  max?: number
+  bands?: { to: number; status: StatusRole }[]
+
+  /** Map: shaded countries or points at coordinates. */
+  mapMode?: 'choropleth' | 'points'
+  latitude?: string
+  longitude?: string
+
+  /** Sankey links. */
+  source?: string
+  targetColumn?: string
+
+  /** Treemap hierarchy, outermost first. */
+  path?: string[]
+
+  /** Pivot layout. */
+  pivotRows?: string[]
+  pivotColumns?: string[]
+  aggregation?: Aggregation
+  showTotals?: boolean
+
+  title?: string
+  showLegend?: boolean
+  showValues?: boolean
+  format?: Record<string, FormatOptions>
+  conditional?: ConditionalRule[]
+  annotations?: Annotation[]
+}
