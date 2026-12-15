@@ -24,10 +24,14 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
+	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
+	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
+	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -47,13 +51,23 @@ type App struct {
 	// Audit records security-relevant events. Modules receive it in New:
 	// an audit.Store when a database is configured, else audit.Nop.
 	Audit audit.Recorder
+	// DataSources manages data sources and their connection pools; nil
+	// without a database.
+	DataSources *sources.Service
+	// Queries runs SQL against data sources; nil without a database.
+	Queries *query.Engine
 	// Authz checks permissions and AuthzService changes roles, groups and
 	// grants; both are nil without a database (the API then allows only
 	// public operations).
 	Authz        *authz.Authorizer
 	AuthzService *authz.Service
+	// Jobs enqueues background jobs and, in worker processes, works them;
+	// nil without a database.
+	Jobs *jobs.Client
 	// subject identifies the signed-in caller; see WithSubjectFunc.
 	subject authz.SubjectFunc
+	// jobRegistry collects workers and periodic jobs until Jobs is created.
+	jobRegistry *jobs.Registry
 	// Auth authenticates users and manages sessions; nil without a database.
 	Auth *auth.Service
 
@@ -98,6 +112,13 @@ func WithSubjectFunc(f authz.SubjectFunc) Option {
 	return func(a *App) { a.subject = f }
 }
 
+// WithJobs registers background job workers and periodic jobs (see
+// internal/platform/jobs). Register runs during New, before the job client
+// starts; modules built in New register theirs on a.jobRegistry directly.
+func WithJobs(register func(*jobs.Registry)) Option {
+	return func(a *App) { register(a.jobRegistry) }
+}
+
 // WithCrypto supplies the envelope encryption service (internal/crypto).
 func WithCrypto(svc *crypto.Service) Option {
 	return func(a *App) { a.Crypto = svc }
@@ -107,7 +128,9 @@ func WithCrypto(svc *crypto.Service) Option {
 // internal/crypto, so that `kpivia keys rotate` re-wraps them all. Modules
 // that store secrets append their fields here.
 func EncryptedFields() []crypto.Field {
-	return nil
+	return []crypto.Field{
+		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
+	}
 }
 
 // WithTelemetry supplies telemetry created by the caller, so that modules
@@ -127,9 +150,10 @@ func WithTelemetryOptions(opts ...telemetry.Option) Option {
 // New builds the application from cfg.
 func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	a := &App{
-		Config:    cfg,
-		Logger:    logger,
-		Readiness: health.NewRegistry(logger, health.DefaultTimeout),
+		Config:      cfg,
+		Logger:      logger,
+		Readiness:   health.NewRegistry(logger, health.DefaultTimeout),
+		jobRegistry: jobs.NewRegistry(),
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -165,6 +189,16 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 
 	if a.DB != nil {
+		svc, err := newDataSources(a)
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, err
+		}
+		a.DataSources = svc
+		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{})
+	}
+
+	if a.DB != nil {
 		day := 24 * time.Hour
 		a.auditMaintainer = audit.NewMaintainer(a.DB, a.Audit, audit.RetentionPolicy{
 			PseudonymiseAfter: time.Duration(cfg.Audit.PseudonymiseAfterDays) * day,
@@ -192,6 +226,20 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	a.Auth = authSvc
 
+	// Modules register their workers above; the client comes last.
+	if a.DB != nil {
+		jc, err := jobs.New(a.DB, a.jobRegistry, logger, jobs.Options{
+			Work: cfg.Roles.Worker, MaxWorkers: cfg.Jobs.MaxWorkers,
+		})
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, err
+		}
+		a.Jobs = jc
+		a.Readiness.Register("jobs", jc.Ping)
+	}
+	logger.Info("process roles", "roles", cfg.Roles.String())
+
 	h, err := a.routes()
 	if err != nil {
 		_ = tel.Shutdown(context.Background())
@@ -208,7 +256,15 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
-	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness, Auth: a.Auth, Cookies: a.cookies()}
+	deps := api.Deps{
+		Logger:      a.Logger,
+		Readiness:   a.Readiness,
+		Auth:        a.Auth,
+		Cookies:     a.cookies(),
+		DataSources: a.DataSources,
+		Queries:     a.Queries,
+		Principal:   a.principal,
+	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
 	}
@@ -219,8 +275,24 @@ func (a *App) routes() (http.Handler, error) {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	h := audit.Middleware(a.authMiddleware(authz.Middleware(telemetry.RouteMiddleware(mux))))
+	var h http.Handler = mux
+	if !a.Config.Roles.Web {
+		h = healthOnly(mux)
+	}
+	h = audit.Middleware(a.authMiddleware(authz.Middleware(telemetry.RouteMiddleware(h))))
 	return httpserver.TrustedProxies(a.Config.HTTP.TrustedProxies)(h), nil
+}
+
+// healthOnly serves only the probes, for processes without the web role.
+func healthOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/healthz", "/readyz":
+			next.ServeHTTP(w, r)
+		default:
+			problem.Error(w, r, http.StatusNotFound, "This process only runs background jobs.")
+		}
+	})
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.
@@ -248,6 +320,9 @@ func (a *App) Run(ctx context.Context) error {
 	if a.auditMaintainer != nil {
 		servers = append(servers, a.auditMaintainer.Run)
 	}
+	if a.Jobs != nil {
+		servers = append(servers, a.Jobs.Run)
+	}
 	errc := make(chan error, len(servers))
 	for _, run := range servers {
 		go func() { errc <- run(ctx) }()
@@ -257,6 +332,12 @@ func (a *App) Run(ctx context.Context) error {
 		if err := <-errc; err != nil {
 			errs = append(errs, err)
 			cancel() // one server failed: stop the other
+		}
+	}
+
+	if a.DataSources != nil {
+		if err := a.DataSources.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("close data sources: %w", err))
 		}
 	}
 

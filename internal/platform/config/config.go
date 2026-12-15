@@ -55,6 +55,9 @@
 //	KPIVIA_SMTP_PASSWORD_FILE         (unset)           file containing the SMTP password
 //	KPIVIA_SMTP_FROM                  (unset)           sender address, e.g. "Kpivia <bi@example.com>"; required with SMTP_HOST
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
+//	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
+//	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
+//	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET (unset)          HMAC-SHA256 signing secret, at least 32 characters; required with the URL
 //	KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR   (unset)           syslog receiver: tcp+tls://host:port, tcp://host:port or udp://host:port
@@ -63,6 +66,8 @@
 //	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
 //	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
 //	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
+//	KPIVIA_ROLES                      web,worker        what this process does: web (HTTP API and UI), worker (background jobs), or both
+//	KPIVIA_JOBS_MAX_WORKERS           10                background jobs this process works at once
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
 // attributes) use the standard OTEL_* variables; see
@@ -96,10 +101,72 @@ type Config struct {
 	AuditExport AuditExport
 	// PublicURL is the externally visible base URL, without a trailing
 	// slash. Empty: links in emails cannot be generated.
-	PublicURL string
-	Auth      Auth
-	SMTP      SMTP
-	Audit     Audit
+	PublicURL  string
+	Auth       Auth
+	SMTP       SMTP
+	Audit      Audit
+	Roles      Roles
+	Jobs       Jobs
+	DataSource DataSource
+}
+
+// Roles selects what a process does, so that API and background work can
+// scale separately. Every process can enqueue jobs.
+type Roles struct {
+	// Web serves the HTTP API and UI; without it only /healthz and /readyz
+	// are served.
+	Web bool
+	// Worker works background jobs.
+	Worker bool
+}
+
+// String renders the roles as in KPIVIA_ROLES.
+func (r Roles) String() string {
+	var parts []string
+	if r.Web {
+		parts = append(parts, "web")
+	}
+	if r.Worker {
+		parts = append(parts, "worker")
+	}
+	return strings.Join(parts, ",")
+}
+
+// ParseRoles parses a comma-separated list of roles.
+func ParseRoles(s string) (Roles, error) {
+	var r Roles
+	for part := range strings.SplitSeq(s, ",") {
+		switch strings.TrimSpace(strings.ToLower(part)) {
+		case "web":
+			r.Web = true
+		case "worker":
+			r.Worker = true
+		case "":
+		default:
+			return Roles{}, fmt.Errorf("unknown role %q (want web, worker)", strings.TrimSpace(part))
+		}
+	}
+	if !r.Web && !r.Worker {
+		return Roles{}, errors.New("at least one of web, worker is required")
+	}
+	return r, nil
+}
+
+// Jobs configures background job processing (internal/platform/jobs).
+type Jobs struct {
+	// MaxWorkers bounds the jobs a worker process works at once.
+	MaxWorkers int
+}
+
+// DataSource configures connections to customer data sources.
+type DataSource struct {
+	// DataDir holds files of file-based data sources; empty disables them.
+	DataDir string
+	// EgressAllow, when non-empty, lists the only CIDR prefixes (or IPs)
+	// data sources may connect to. EgressDeny lists further forbidden ones.
+	// Link-local and cloud metadata addresses are always forbidden.
+	EgressAllow []string
+	EgressDeny  []string
 }
 
 // Audit configures retention of the audit log.
@@ -331,6 +398,8 @@ func Default() Config {
 			RetentionDays:         365,
 			PseudonymiseAfterDays: 180,
 		},
+		Roles: Roles{Web: true, Worker: true},
+		Jobs:  Jobs{MaxWorkers: 10},
 	}
 }
 
@@ -394,6 +463,9 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("SMTP_FROM", &cfg.SMTP.From)
 	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
 	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
+	p.string("DATA_DIR", &cfg.DataSource.DataDir)
+	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
+	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
 
 	p.string("AUDIT_EXPORT_WEBHOOK_URL", &cfg.AuditExport.WebhookURL)
 	p.string("AUDIT_EXPORT_WEBHOOK_SECRET", &cfg.AuditExport.WebhookSecret)
@@ -403,6 +475,15 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
 	p.int("AUDIT_RETENTION_DAYS", &cfg.Audit.RetentionDays)
 	p.int("AUDIT_PSEUDONYMISE_AFTER_DAYS", &cfg.Audit.PseudonymiseAfterDays)
+	if v, ok := p.get("ROLES"); ok {
+		r, err := ParseRoles(v)
+		if err != nil {
+			p.fail("ROLES", err)
+		} else {
+			cfg.Roles = r
+		}
+	}
+	p.int("JOBS_MAX_WORKERS", &cfg.Jobs.MaxWorkers)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -415,6 +496,20 @@ func (c Config) Validate() error {
 	var errs []error
 	add := func(name, format string, args ...any) {
 		errs = append(errs, fmt.Errorf("%s%s: %s", Prefix, name, fmt.Sprintf(format, args...)))
+	}
+
+	for _, l := range []struct {
+		name  string
+		items []string
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}} {
+		for _, item := range l.items {
+			if _, err := netip.ParsePrefix(item); err == nil {
+				continue
+			}
+			if _, err := netip.ParseAddr(item); err != nil {
+				add(l.name, "%q is neither a CIDR prefix nor an IP address", item)
+			}
+		}
 	}
 
 	switch c.Log.Format {
@@ -444,6 +539,12 @@ func (c Config) Validate() error {
 	}
 	if c.HTTP.ReadTimeout > 0 && c.HTTP.ReadHeaderTimeout > c.HTTP.ReadTimeout {
 		add("HTTP_READ_HEADER_TIMEOUT", "must not exceed HTTP_READ_TIMEOUT")
+	}
+	if c.Jobs.MaxWorkers < 1 || c.Jobs.MaxWorkers > 1000 {
+		add("JOBS_MAX_WORKERS", "must be between 1 and 1000, got %d", c.Jobs.MaxWorkers)
+	}
+	if !c.Roles.Web && !c.Roles.Worker {
+		add("ROLES", "at least one of web, worker is required")
 	}
 	if c.HTTP.MaxHeaderBytes < 4<<10 || c.HTTP.MaxHeaderBytes > 1<<20 {
 		add("HTTP_MAX_HEADER_BYTES", "must be between 4096 and 1048576, got %d", c.HTTP.MaxHeaderBytes)
@@ -619,6 +720,21 @@ func (p *parser) string(name string, dst *string) {
 	if v, ok := p.get(name); ok {
 		*dst = v
 	}
+}
+
+// list parses a comma-separated list, dropping empty items.
+func (p *parser) list(name string, dst *[]string) {
+	v, ok := p.get(name)
+	if !ok {
+		return
+	}
+	var out []string
+	for _, item := range strings.Split(v, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	*dst = out
 }
 
 // secret reads NAME, or the contents of the file named by NAME_FILE (one

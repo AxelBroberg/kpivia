@@ -10,6 +10,7 @@ database's own permissions are the strongest guarantee.
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
+| DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 
 ## Recommended grants
@@ -56,8 +57,12 @@ external sources (`CREATE TEMPORARY TABLE`, `URL`, `REMOTE`, `S3`, `FILE`
 and similar), so that SQL run through Kpivia cannot make the ClickHouse
 server fetch other hosts or files.
 
-SQLite files must be inside the server's data directory; the path is given
-relative to it.
+SQLite and DuckDB files must be inside the server's data directory; the
+path is given relative to it. DuckDB sources cannot read other files, URLs
+or object stores, attach databases or load extensions, and each source is
+limited to 1 GB of memory and 4 threads by default (`memory_limit` and
+`threads` options). DuckDB needs a binary built with cgo, which is the
+default for the release images.
 
 ## Network
 
@@ -76,3 +81,38 @@ Each source has a bounded connection pool, a statement timeout (default
 2 minutes), a row limit (default 100,000, results beyond it are marked
 truncated) and a maximum number of concurrent queries (default 5; further
 queries wait up to 30 seconds, then fail as busy).
+
+## Server settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_DATA_DIR` | unset | Directory for file-based sources (SQLite, uploads). Unset disables them. |
+| `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
+| `KPIVIA_DATASOURCE_EGRESS_DENY` | unset | Further CIDRs or IPs data sources may not reach. |
+
+Secrets (passwords, TLS client keys, SSH credentials, secret options) are
+encrypted with the server's key encryption keys (`KPIVIA_ENCRYPTION_KEYS`,
+see [encryption](encryption.md)) and are never returned by the API: the API
+reports only whether each secret is set. `kpivia keys rotate` re-wraps them.
+
+## Running queries
+
+`POST /api/v1/queries` runs native SQL against a data source and returns
+the columnar `QueryResult`; with `?stream=true` it streams server-sent
+events instead (`columns`, then `rows` batches with their offset, then
+`done` or `error`). A client may name the query with its own `queryId` and
+stop it early with `POST /api/v1/queries/{queryId}/cancel`.
+
+- **Who may run SQL**: the caller needs the `query.sql` permission and at
+  least a view grant on the data source itself (resource type
+  `datasource`, directly or through a group). Admins have access to every
+  source. Native SQL is not row-level secured, so grant it sparingly.
+- **Limits**: on top of the source's own limits, each user runs at most 4
+  queries at once; a fifth waits up to 30 seconds, then fails with 429.
+  Statements are capped at 1 MiB.
+- **History and audit**: every execution, including rejected and failed
+  ones, is written to the caller's query history
+  (`GET /api/v1/query-history`, visible only to that caller) and emits a
+  `query.execute` audit event with the statement's SHA-256 fingerprint,
+  status, row count and duration. The audit event never contains the SQL
+  text; the history does, so treat it as personal data under retention.

@@ -197,3 +197,11 @@ func FuzzDecrypt(f *testing.F) {
 		_, _ = crypto.KeyID(b)
 	})
 }
+
+func TestEncryptRejectsOversizedPlaintext(t *testing.T) {
+	k, _ := mustKeyring(t, "k1")
+	svc := crypto.NewService(k)
+	if _, err := svc.Encrypt(t.Context(), make([]byte, crypto.MaxPlaintextSize+1), nil); err == nil {
+		t.Fatal("oversized plaintext accepted")
+	}
+}
