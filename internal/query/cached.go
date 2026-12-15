@@ -8,6 +8,7 @@ import (
 	"github.com/apache/arrow-go/v18/arrow/util"
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 )
@@ -62,13 +63,26 @@ func (e *Engine) store(ctx context.Context, x *Execution, ok bool) {
 	e.opts.Cache.Put(ctx, t.key, ent)
 }
 
-// InvalidateCache drops the cached results of a data source.
+// InvalidateCache drops the cached results of a data source, for example
+// after its settings changed.
 func (e *Engine) InvalidateCache(ctx context.Context, dataSource uuid.UUID) {
 	e.opts.Cache.InvalidateSource(ctx, dataSource)
 }
 
-// PurgeCache drops every cached result.
-func (e *Engine) PurgeCache(ctx context.Context) { e.opts.Cache.Purge(ctx) }
+// PurgeCache drops the cached results of one data source, or of all when
+// dataSource is nil, on behalf of an administrator, and audits it.
+func (e *Engine) PurgeCache(ctx context.Context, p Principal, dataSource *uuid.UUID) error {
+	target := audit.Target{Type: "query_cache"}
+	if dataSource != nil {
+		e.opts.Cache.InvalidateSource(ctx, *dataSource)
+		target = audit.Target{Type: "datasource", ID: dataSource.String()}
+	} else {
+		e.opts.Cache.Purge(ctx)
+	}
+	return e.audit.Record(ctx, audit.Event{
+		Actor: p.Actor, Action: "query.cache.purge", Target: target, Outcome: audit.Success,
+	})
+}
 
 // CacheStats describes the result cache; the zero value when disabled.
 func (e *Engine) CacheStats() cache.Stats { return e.opts.Cache.Stats() }

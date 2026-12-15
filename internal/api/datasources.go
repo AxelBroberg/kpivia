@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
@@ -126,6 +128,7 @@ func (s *Server) UpdateDataSource(ctx context.Context, req gen.UpdateDataSourceR
 	if err != nil {
 		return nil, dataSourceError(err)
 	}
+	s.invalidateResults(ctx, req.DataSourceId)
 	return gen.UpdateDataSource200JSONResponse(toAPIDataSource(src)), nil
 }
 
@@ -138,7 +141,16 @@ func (s *Server) DeleteDataSource(ctx context.Context, req gen.DeleteDataSourceR
 	if err := svc.Delete(ctx, req.DataSourceId); err != nil {
 		return nil, dataSourceError(err)
 	}
+	s.invalidateResults(ctx, req.DataSourceId)
 	return gen.DeleteDataSource204Response{}, nil
+}
+
+// invalidateResults drops cached query results of a changed data source:
+// new settings (another database, other credentials) can change them.
+func (s *Server) invalidateResults(ctx context.Context, id uuid.UUID) {
+	if s.deps.Queries != nil {
+		s.deps.Queries.InvalidateCache(ctx, id)
+	}
 }
 
 // TestDataSourceSettings implements gen.StrictServerInterface.

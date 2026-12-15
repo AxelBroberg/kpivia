@@ -116,3 +116,35 @@ stop it early with `POST /api/v1/queries/{queryId}/cancel`.
   `query.execute` audit event with the statement's SHA-256 fingerprint,
   status, row count and duration. The audit event never contains the SQL
   text; the history does, so treat it as personal data under retention.
+
+## Result cache
+
+Complete query results are kept for a short time and served again when the
+same caller repeats the same query (same source, statement, arguments and
+row limit), so dashboards and refreshes do not hit the source each time.
+Responses say `cached: true` and when the result was produced (`cachedAt`).
+
+- **Isolation**: entries are partitioned by policy context. Native SQL is
+  cached per caller and never shared; queries from the semantic layer will
+  share entries only between callers whose row and column policies are
+  identical. See [ADR-0008](../adr/0008-query-result-cache.md).
+- **Per request**: `"cache": "refresh"` reruns the query and stores the new
+  result; `"cache": "bypass"` neither reads nor stores.
+- **Invalidation**: changing or deleting a data source drops its entries.
+  Admins (`datasources.manage`) see sizes and hit counts with
+  `GET /api/v1/admin/query-cache` and purge everything, or one source with
+  `?dataSourceId=`, with `DELETE` (audited as `query.cache.purge`). Each
+  server process has its own memory tier; other replicas keep theirs until
+  the TTL ends.
+- **Personal data**: cached results can contain personal data. They live
+  only for the TTL; the Parquet tier is off unless `KPIVIA_QUERY_CACHE_DIR`
+  is set, its files are readable only by the server's user, and expired
+  files are removed every minute. Encrypt the volume as for the database.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_QUERY_CACHE_TTL` | `5m` | How long results are reused (Go duration, at most `24h`). `0` disables the cache. |
+| `KPIVIA_QUERY_CACHE_MEMORY_MB` | `256` | In-memory tier size per process. `0` disables the tier. |
+| `KPIVIA_QUERY_CACHE_DIR` | unset | Absolute path of the Parquet tier. Unset disables it. |
+| `KPIVIA_QUERY_CACHE_DISK_MB` | `2048` | Size limit of the Parquet tier; files closest to expiry go first. |
+| `KPIVIA_QUERY_CACHE_MAX_ENTRY_MB` | `64` | Largest result (in memory) that is cached. |

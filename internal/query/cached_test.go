@@ -109,7 +109,12 @@ func TestCacheServesRepeatsWithinPolicyContext(t *testing.T) {
 	if s := e.CacheStats(); s.Hits < 2 || s.MemoryEntries == 0 || s.DiskEntries == 0 {
 		t.Fatalf("stats: %+v", s)
 	}
-	e.PurgeCache(t.Context())
+	if err := e.PurgeCache(t.Context(), ada, nil); err != nil {
+		t.Fatal(err)
+	}
+	if ev := rec.last(t); ev.Action != "query.cache.purge" || ev.Actor.ID != "ada" {
+		t.Fatalf("purge audit: %+v", ev)
+	}
 	if s := e.CacheStats(); s.MemoryEntries != 0 || s.DiskEntries != 0 {
 		t.Fatalf("after purge: %+v", s)
 	}
