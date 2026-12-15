@@ -1,0 +1,110 @@
+package config
+
+import (
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func env(m map[string]string) LookupFunc {
+	return func(k string) (string, bool) {
+		v, ok := m[k]
+		return v, ok
+	}
+}
+
+func TestLoadDefaults(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := Default()
+	if cfg != want {
+		t.Errorf("got %+v, want %+v", cfg, want)
+	}
+	if cfg.HTTP.Addr != "127.0.0.1:8080" {
+		t.Errorf("default addr must be loopback, got %q", cfg.HTTP.Addr)
+	}
+	if cfg.HTTP.TLS.Enabled() {
+		t.Error("TLS must be off by default")
+	}
+}
+
+func TestLoadOverrides(t *testing.T) {
+	dir := t.TempDir()
+	cert := filepath.Join(dir, "cert.pem")
+	key := filepath.Join(dir, "key.pem")
+	for _, f := range []string{cert, key} {
+		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cfg, err := Load(env(map[string]string{
+		"KPIVIA_LOG_LEVEL":             "debug",
+		"KPIVIA_LOG_FORMAT":            "text",
+		"KPIVIA_HTTP_ADDR":             ":9000",
+		"KPIVIA_HTTP_READ_TIMEOUT":     "45s",
+		"KPIVIA_HTTP_SHUTDOWN_TIMEOUT": " 1m ",
+		"KPIVIA_HTTP_MAX_HEADER_BYTES": "8192",
+		"KPIVIA_TLS_CERT_FILE":         cert,
+		"KPIVIA_TLS_KEY_FILE":          key,
+		"KPIVIA_HTTP_IDLE_TIMEOUT":     "", // empty means unset
+	}))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Log.Level != slog.LevelDebug || cfg.Log.Format != LogFormatText {
+		t.Errorf("log = %+v", cfg.Log)
+	}
+	if cfg.HTTP.Addr != ":9000" || cfg.HTTP.ReadTimeout != 45*time.Second ||
+		cfg.HTTP.ShutdownTimeout != time.Minute || cfg.HTTP.MaxHeaderBytes != 8192 {
+		t.Errorf("http = %+v", cfg.HTTP)
+	}
+	if cfg.HTTP.IdleTimeout != Default().HTTP.IdleTimeout {
+		t.Errorf("empty variable must keep default, got %s", cfg.HTTP.IdleTimeout)
+	}
+	if !cfg.HTTP.TLS.Enabled() {
+		t.Error("TLS should be enabled")
+	}
+}
+
+func TestLoadInvalid(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		want []string
+	}{
+		{"bad level", map[string]string{"KPIVIA_LOG_LEVEL": "loud"}, []string{"KPIVIA_LOG_LEVEL"}},
+		{"bad format", map[string]string{"KPIVIA_LOG_FORMAT": "xml"}, []string{"KPIVIA_LOG_FORMAT"}},
+		{"bad addr", map[string]string{"KPIVIA_HTTP_ADDR": "localhost"}, []string{"KPIVIA_HTTP_ADDR"}},
+		{"bad port", map[string]string{"KPIVIA_HTTP_ADDR": ":99999"}, []string{"KPIVIA_HTTP_ADDR"}},
+		{"bad duration", map[string]string{"KPIVIA_HTTP_READ_TIMEOUT": "30"}, []string{"KPIVIA_HTTP_READ_TIMEOUT"}},
+		{"zero duration", map[string]string{"KPIVIA_HTTP_WRITE_TIMEOUT": "0s"}, []string{"KPIVIA_HTTP_WRITE_TIMEOUT"}},
+		{"header > read", map[string]string{"KPIVIA_HTTP_READ_HEADER_TIMEOUT": "1m", "KPIVIA_HTTP_READ_TIMEOUT": "10s"}, []string{"KPIVIA_HTTP_READ_HEADER_TIMEOUT"}},
+		{"bad int", map[string]string{"KPIVIA_HTTP_MAX_HEADER_BYTES": "lots"}, []string{"KPIVIA_HTTP_MAX_HEADER_BYTES"}},
+		{"header bytes range", map[string]string{"KPIVIA_HTTP_MAX_HEADER_BYTES": "10"}, []string{"KPIVIA_HTTP_MAX_HEADER_BYTES"}},
+		{"tls half", map[string]string{"KPIVIA_TLS_CERT_FILE": "/nonexistent/cert.pem"}, []string{"must be set together", "KPIVIA_TLS_CERT_FILE: cannot read"}},
+		{
+			"multiple errors reported together",
+			map[string]string{"KPIVIA_LOG_LEVEL": "loud", "KPIVIA_HTTP_IDLE_TIMEOUT": "-1s"},
+			[]string{"KPIVIA_LOG_LEVEL", "KPIVIA_HTTP_IDLE_TIMEOUT"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Load(env(tt.env))
+			if err == nil {
+				t.Fatal("want error")
+			}
+			for _, w := range tt.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not mention %q", err, w)
+				}
+			}
+		})
+	}
+}
