@@ -75,7 +75,8 @@ export interface paths {
     }
     /**
      * First-run setup status
-     * @description Reports whether Kpivia has no users yet, in which case the web UI shows the setup form.
+     * @description Reports whether Kpivia has no users yet, in which case the web UI shows
+     *     the setup form, and the password policy that sign-up forms display.
      */
     get: operations['getSetupStatus']
     put?: never
@@ -553,6 +554,8 @@ export interface components {
     SetupStatus: {
       /** @description True while no user exists. */
       required: boolean
+      /** @description Minimum password length enforced by this server, for forms to show. */
+      passwordMinLength: number
     }
     /** Format: email */
     Email: string

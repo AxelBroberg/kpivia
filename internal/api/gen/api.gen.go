@@ -286,6 +286,9 @@ type SetupRequest struct {
 
 // SetupStatus defines model for SetupStatus.
 type SetupStatus struct {
+	// PasswordMinLength Minimum password length enforced by this server, for forms to show.
+	PasswordMinLength int `json:"passwordMinLength"`
+
 	// Required True while no user exists.
 	Required bool `json:"required"`
 }

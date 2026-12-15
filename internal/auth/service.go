@@ -116,6 +116,9 @@ func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
 	return s
 }
 
+// PasswordMinLength is the minimum length new passwords must have.
+func (s *Service) PasswordMinLength() int { return s.policy.MinLength }
+
 // ClientInfo describes the client of a request, for sessions and limits.
 type ClientInfo struct {
 	IP        string
