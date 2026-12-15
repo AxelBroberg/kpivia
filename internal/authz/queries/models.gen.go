@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuditChainHead struct {
@@ -96,4 +97,26 @@ type RoleAssignment struct {
 	PrincipalType string
 	PrincipalID   uuid.UUID
 	CreatedAt     time.Time
+}
+
+// Current definition of each semantic model (internal/semantic).
+type SemanticModel struct {
+	ID         uuid.UUID
+	Name       string
+	DataSource string
+	Definition []byte
+	Version    int32
+	CreatedBy  pgtype.UUID
+	UpdatedBy  pgtype.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// Every saved version of each semantic model.
+type SemanticModelVersion struct {
+	ModelID    uuid.UUID
+	Version    int32
+	Definition []byte
+	CreatedBy  pgtype.UUID
+	CreatedAt  time.Time
 }
