@@ -49,6 +49,13 @@ func (r *recorder) last(t *testing.T) audit.Event {
 
 func newEngine(t *testing.T, opts query.Options) (*query.Engine, *recorder) {
 	t.Helper()
+	rec := &recorder{}
+	return query.New(sqliteSources(t), nil, rec, nil, opts), rec
+}
+
+// sqliteSources serves a fresh SQLite database with t(x) = 1, 2, 3.
+func sqliteSources(t *testing.T) fakeSources {
+	t.Helper()
 	dir := t.TempDir()
 	db, err := sql.Open("sqlite", filepath.Join(dir, "t.db"))
 	if err != nil {
@@ -64,8 +71,7 @@ func newEngine(t *testing.T, opts query.Options) (*query.Engine, *recorder) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = src.Close() })
-	rec := &recorder{}
-	return query.New(fakeSources{src}, nil, rec, nil, opts), rec
+	return fakeSources{src}
 }
 
 var (

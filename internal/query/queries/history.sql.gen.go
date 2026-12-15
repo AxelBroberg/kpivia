@@ -16,10 +16,10 @@ import (
 const insertHistory = `-- name: InsertHistory :exec
 INSERT INTO query_history (
     id, principal, data_source_id, sql_text, sql_hash, status,
-    row_count, truncated, duration_ms, error, started_at
+    row_count, truncated, duration_ms, error, started_at, cached
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10, $11
+    $7, $8, $9, $10, $11, $12
 )
 `
 
@@ -35,6 +35,7 @@ type InsertHistoryParams struct {
 	DurationMs   int64
 	Error        string
 	StartedAt    time.Time
+	Cached       bool
 }
 
 func (q *Queries) InsertHistory(ctx context.Context, arg InsertHistoryParams) error {
@@ -50,12 +51,13 @@ func (q *Queries) InsertHistory(ctx context.Context, arg InsertHistoryParams) er
 		arg.DurationMs,
 		arg.Error,
 		arg.StartedAt,
+		arg.Cached,
 	)
 	return err
 }
 
 const listHistory = `-- name: ListHistory :many
-SELECT id, principal, data_source_id, sql_text, sql_hash, status, row_count, truncated, duration_ms, error, started_at, created_at FROM query_history
+SELECT id, principal, data_source_id, sql_text, sql_hash, status, row_count, truncated, duration_ms, error, started_at, created_at, cached FROM query_history
 WHERE principal = $1
   AND ($2::uuid IS NULL OR data_source_id = $2)
 ORDER BY started_at DESC, id DESC
@@ -90,6 +92,7 @@ func (q *Queries) ListHistory(ctx context.Context, arg ListHistoryParams) ([]Que
 			&i.Error,
 			&i.StartedAt,
 			&i.CreatedAt,
+			&i.Cached,
 		); err != nil {
 			return nil, err
 		}

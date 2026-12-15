@@ -225,6 +225,27 @@ func (e QueryHistoryEntryStatus) Valid() bool {
 	}
 }
 
+// Defines values for QueryRequestCache.
+const (
+	Bypass  QueryRequestCache = "bypass"
+	Refresh QueryRequestCache = "refresh"
+	Use     QueryRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the QueryRequestCache enum.
+func (e QueryRequestCache) Valid() bool {
+	switch e {
+	case Bypass:
+		return true
+	case Refresh:
+		return true
+	case Use:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResultColumnType.
 const (
 	Boolean   ResultColumnType = "boolean"
@@ -883,8 +904,28 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// QueryCacheStats defines model for QueryCacheStats.
+type QueryCacheStats struct {
+	DiskBytes      int64 `json:"diskBytes"`
+	DiskEnabled    bool  `json:"diskEnabled"`
+	DiskEntries    int   `json:"diskEntries"`
+	DiskLimitBytes int64 `json:"diskLimitBytes"`
+	Enabled        bool  `json:"enabled"`
+
+	// Hits Since the process started.
+	Hits             int64 `json:"hits"`
+	MemoryBytes      int64 `json:"memoryBytes"`
+	MemoryEntries    int   `json:"memoryEntries"`
+	MemoryLimitBytes int64 `json:"memoryLimitBytes"`
+	Misses           int64 `json:"misses"`
+	TtlSeconds       int64 `json:"ttlSeconds"`
+}
+
 // QueryHistoryEntry defines model for QueryHistoryEntry.
 type QueryHistoryEntry struct {
+	// Cached Served from the result cache.
+	Cached bool `json:"cached"`
+
 	// DataSourceId Absent when the data source was deleted.
 	DataSourceId *openapi_types.UUID     `json:"dataSourceId,omitempty"`
 	DurationMs   int64                   `json:"durationMs"`
@@ -902,6 +943,10 @@ type QueryHistoryEntryStatus string
 
 // QueryRequest defines model for QueryRequest.
 type QueryRequest struct {
+	// Cache `use` serves a cached result if one is fresh and caches a new one;
+	// `refresh` always runs the query and caches the result; `bypass`
+	// neither reads nor writes the cache.
+	Cache        *QueryRequestCache `json:"cache,omitempty"`
 	DataSourceId openapi_types.UUID `json:"dataSourceId"`
 
 	// MaxRows Row limit below the data source's own; 0 or absent uses the source's.
@@ -914,6 +959,11 @@ type QueryRequest struct {
 	Sql string `json:"sql"`
 }
 
+// QueryRequestCache `use` serves a cached result if one is fresh and caches a new one;
+// `refresh` always runs the query and caches the result; `bypass`
+// neither reads nor writes the cache.
+type QueryRequestCache string
+
 // QueryResult Columnar query result, the input of every visualisation. Values are
 // column-major: `data[c][r]` is row `r` of column `c`. Encoding is
 // lossless: `integer` values outside the IEEE 754 safe range
@@ -921,7 +971,12 @@ type QueryRequest struct {
 // `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
 // `HH:MM:SS[.fff]`; SQL NULL is `null`.
 type QueryResult struct {
-	Columns []ResultColumn `json:"columns"`
+	// Cached True when the result came from the result cache.
+	Cached *bool `json:"cached,omitempty"`
+
+	// CachedAt When a cached result was produced at the data source.
+	CachedAt *time.Time     `json:"cachedAt,omitempty"`
+	Columns  []ResultColumn `json:"columns"`
 
 	// Data One array per column, each with `rowCount` cells.
 	Data [][]*ResultCell `json:"data"`
@@ -1131,6 +1186,11 @@ type UserId = openapi_types.UUID
 // SessionCreated defines model for SessionCreated.
 type SessionCreated = Session
 
+// PurgeQueryCacheParams defines parameters for PurgeQueryCache.
+type PurgeQueryCacheParams struct {
+	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
+}
+
 // ListAuditEventsParams defines parameters for ListAuditEvents.
 type ListAuditEventsParams struct {
 	// After Return events with a higher sequence number.
@@ -1225,6 +1285,12 @@ type SetUserAttributesJSONRequestBody = UserAttributes
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// PurgeQueryCache Empty the query result cache
+	// (DELETE /api/v1/admin/query-cache)
+	PurgeQueryCache(w http.ResponseWriter, r *http.Request, params PurgeQueryCacheParams)
+	// GetQueryCache Show the query result cache
+	// (GET /api/v1/admin/query-cache)
+	GetQueryCache(w http.ResponseWriter, r *http.Request)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -1400,6 +1466,53 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// PurgeQueryCache operation middleware
+func (siw *ServerInterfaceWrapper) PurgeQueryCache(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeQueryCacheParams
+
+	// ------------- Optional query parameter "dataSourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "dataSourceId", r.URL.Query(), &params.DataSourceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "dataSourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeQueryCache(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQueryCache operation middleware
+func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListAuditEvents operation middleware
 func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *http.Request) {
@@ -2856,6 +2969,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/groups/{groupId}/members/{userId}", wrapper.AddGroupMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/audit/events", wrapper.ListAuditEvents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/audit/verification", wrapper.VerifyAuditLog)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/query-cache", wrapper.PurgeQueryCache)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/query-cache", wrapper.GetQueryCache)
 
 	return m
 }
@@ -2869,6 +2984,109 @@ type SessionCreatedJSONResponse struct {
 	Body Session
 
 	Headers SessionCreatedResponseHeaders
+}
+
+type PurgeQueryCacheRequestObject struct {
+	Params PurgeQueryCacheParams
+}
+
+type PurgeQueryCacheResponseObject interface {
+	VisitPurgeQueryCacheResponse(w http.ResponseWriter) error
+}
+
+type PurgeQueryCache204Response struct {
+}
+
+func (response PurgeQueryCache204Response) VisitPurgeQueryCacheResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeQueryCache400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeQueryCache400ApplicationProblemPlusJSONResponse) VisitPurgeQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeQueryCachedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PurgeQueryCachedefaultApplicationProblemPlusJSONResponse) VisitPurgeQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueryCacheRequestObject struct {
+}
+
+type GetQueryCacheResponseObject interface {
+	VisitGetQueryCacheResponse(w http.ResponseWriter) error
+}
+
+type GetQueryCache200JSONResponse QueryCacheStats
+
+func (response GetQueryCache200JSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueryCache400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetQueryCache400ApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListAuditEventsRequestObject struct {
@@ -7057,6 +7275,12 @@ func (response GetReadyzdefaultApplicationProblemPlusJSONResponse) VisitGetReady
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// PurgeQueryCache Empty the query result cache
+	// (DELETE /api/v1/admin/query-cache)
+	PurgeQueryCache(ctx context.Context, request PurgeQueryCacheRequestObject) (PurgeQueryCacheResponseObject, error)
+	// GetQueryCache Show the query result cache
+	// (GET /api/v1/admin/query-cache)
+	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -7264,6 +7488,56 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// PurgeQueryCache operation middleware
+func (sh *strictHandler) PurgeQueryCache(w http.ResponseWriter, r *http.Request, params PurgeQueryCacheParams) {
+	var request PurgeQueryCacheRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PurgeQueryCache(ctx, request.(PurgeQueryCacheRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeQueryCache")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeQueryCacheResponseObject); ok {
+		if err := validResponse.VisitPurgeQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQueryCache operation middleware
+func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
+	var request GetQueryCacheRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQueryCache(ctx, request.(GetQueryCacheRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQueryCache")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
+		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListAuditEvents operation middleware

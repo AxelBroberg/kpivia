@@ -24,4 +24,5 @@ type QueryHistory struct {
 	Error        string
 	StartedAt    time.Time
 	CreatedAt    time.Time
+	Cached       bool
 }

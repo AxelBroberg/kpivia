@@ -86,6 +86,15 @@ func (s *Server) RunQuery(ctx context.Context, req gen.RunQueryRequestObject) (g
 		return nil, err
 	}
 	r := query.Request{DataSourceID: body.DataSourceId, SQL: body.Sql, MaxRows: deref(body.MaxRows)}
+	switch deref(body.Cache) {
+	case gen.Refresh:
+		r.Cache = query.CacheRefresh
+	case gen.Bypass:
+		r.Cache = query.CacheBypass
+	case "", gen.Use:
+	default:
+		return nil, clientError(http.StatusBadRequest, "cache must be use, refresh or bypass.")
+	}
 	if body.QueryId != nil {
 		r.ID = *body.QueryId
 	}
@@ -118,6 +127,17 @@ type resultJSON struct {
 	RowCount   int64          `json:"rowCount"`
 	Truncated  bool           `json:"truncated"`
 	DurationMs int64          `json:"durationMs"`
+	Cached     bool           `json:"cached"`
+	CachedAt   *time.Time     `json:"cachedAt,omitempty"`
+}
+
+// cachedAt is when a cached result was produced, nil for a fresh one.
+func cachedAt(x *query.Execution) *time.Time {
+	if !x.Cached {
+		return nil
+	}
+	t := x.CachedAt.UTC()
+	return &t
 }
 
 func columnsJSON(x *query.Execution) []resultColumn {
@@ -152,6 +172,7 @@ func (j *jsonResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 	res := resultJSON{
 		QueryID: x.ID.String(), Columns: cols, Data: data, RowCount: x.Rows(),
 		Truncated: x.Stream.Truncated(), DurationMs: x.Duration().Milliseconds(),
+		Cached: x.Cached, CachedAt: cachedAt(x),
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -220,7 +241,7 @@ func (s *sseResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 	}
 	_ = send("done", map[string]any{
 		"queryId": x.ID.String(), "rowCount": x.Rows(), "truncated": x.Stream.Truncated(),
-		"durationMs": x.Duration().Milliseconds(),
+		"durationMs": x.Duration().Milliseconds(), "cached": x.Cached, "cachedAt": cachedAt(x),
 	})
 	return nil
 }
@@ -261,6 +282,7 @@ func (s *Server) ListQueryHistory(ctx context.Context, req gen.ListQueryHistoryR
 		item := gen.QueryHistoryEntry{
 			Id: e.ID, DataSourceId: e.DataSourceID, Sql: e.SQL, Status: gen.QueryHistoryEntryStatus(e.Status),
 			RowCount: e.Rows, Truncated: e.Truncated, DurationMs: e.Duration.Milliseconds(), StartedAt: e.StartedAt,
+			Cached: e.Cached,
 		}
 		if e.Error != "" {
 			msg := e.Error
@@ -269,4 +291,29 @@ func (s *Server) ListQueryHistory(ctx context.Context, req gen.ListQueryHistoryR
 		items = append(items, item)
 	}
 	return gen.ListQueryHistory200JSONResponse{Items: items}, nil
+}
+
+// GetQueryCache implements gen.StrictServerInterface.
+func (s *Server) GetQueryCache(context.Context, gen.GetQueryCacheRequestObject) (gen.GetQueryCacheResponseObject, error) {
+	if s.deps.Queries == nil {
+		return nil, errNoQueries
+	}
+	st := s.deps.Queries.CacheStats()
+	return gen.GetQueryCache200JSONResponse{
+		Enabled: s.deps.Queries.CacheEnabled(), TtlSeconds: int64(st.TTL / time.Second),
+		MemoryEntries: st.MemoryEntries, MemoryBytes: st.MemoryBytes, MemoryLimitBytes: st.MemoryLimit,
+		DiskEnabled: st.DiskEnabled, DiskEntries: st.DiskEntries, DiskBytes: st.DiskBytes, DiskLimitBytes: st.DiskLimit,
+		Hits: st.Hits, Misses: st.Misses,
+	}, nil
+}
+
+// PurgeQueryCache implements gen.StrictServerInterface.
+func (s *Server) PurgeQueryCache(ctx context.Context, req gen.PurgeQueryCacheRequestObject) (gen.PurgeQueryCacheResponseObject, error) {
+	if s.deps.Queries == nil {
+		return nil, errNoQueries
+	}
+	if err := s.deps.Queries.PurgeCache(ctx, s.principal(ctx), req.Params.DataSourceId); err != nil {
+		return nil, err
+	}
+	return gen.PurgeQueryCache204Response{}, nil
 }
