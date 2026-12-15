@@ -1,0 +1,1 @@
+SELECT [q].[customers.country] FROM (SELECT [d].[customers.country] AS [customers.country] FROM (SELECT [customers].[country] AS [customers.country] FROM [shop].[customers] [customers]) [d] GROUP BY [d].[customers.country]) [q] ORDER BY CASE WHEN [q].[customers.country] IS NULL THEN 1 ELSE 0 END ASC, [q].[customers.country] ASC OFFSET 0 ROWS FETCH NEXT 10000 ROWS ONLY
