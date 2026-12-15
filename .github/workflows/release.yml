@@ -3,7 +3,8 @@
 # - multi-arch container image (linux/amd64, linux/arm64) on ghcr.io, signed
 #   with cosign (keyless), with a CycloneDX SBOM attestation (Syft) and SLSA
 #   build provenance
-# - cross-compiled binaries with SHA-256 checksums and SLSA build provenance,
+# - cross-compiled binaries (Linux with DuckDB via cgo; macOS and Windows
+#   without it) with SHA-256 checksums and SLSA build provenance,
 #   uploaded to the GitHub release together with the SBOM
 #
 # Called by release-please.yml after it creates a release; run it manually to
@@ -206,6 +207,15 @@ jobs:
           pnpm -C web install --frozen-lockfile
           pnpm -C web build
 
+      # Linux binaries link the embedded DuckDB engine through cgo, so arm64
+      # needs a cross C toolchain. macOS and Windows cannot be cross-compiled
+      # with cgo from Linux: they are built with CGO_ENABLED=0 and cannot
+      # open DuckDB sources or uploaded files (see docs/operations/install.md).
+      - name: Install the arm64 C toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+
       - name: Cross-compile
         id: xc
         env:
@@ -215,12 +225,24 @@ jobs:
           created="$(git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)"
           mkdir -p dist
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
-            os="${target%/*}" arch="${target#*/}" ext=""
+            os="${target%/*}" arch="${target#*/}" ext="" cgo=0 cc="" cxx=""
             [[ "$os" == windows ]] && ext=".exe"
-            GOOS="$os" GOARCH="$arch" make build-go \
+            if [[ "$os" == linux ]]; then
+              cgo=1
+              [[ "$arch" == arm64 ]] && cc=aarch64-linux-gnu-gcc cxx=aarch64-linux-gnu-g++
+            fi
+            GOOS="$os" GOARCH="$arch" CC="${cc:-gcc}" CXX="${cxx:-g++}" make build-go CGO_ENABLED="$cgo" \
               BIN="dist/kpivia_${version}_${os}_${arch}${ext}" \
               VERSION="$version" COMMIT="$(git rev-parse HEAD)" BUILD_TIME="$created"
           done
+          # When the server links DuckDB, the Linux binaries must really contain
+          # it (a silent CGO_ENABLED=0 build would not), and the native one must run.
+          if CGO_ENABLED=1 go list -deps ./cmd/kpivia | grep -qx 'github.com/duckdb/duckdb-go/v2'; then
+            for bin in dist/kpivia_*_linux_*; do
+              go version -m "$bin" | grep -q 'github.com/duckdb/duckdb-go/v2' || { echo "::error::$bin lacks DuckDB"; exit 1; }
+            done
+          fi
+          "dist/kpivia_${version}_linux_amd64" version
           cd dist
           sha256sum kpivia_* > "kpivia_${version}_checksums.txt"
           cat "kpivia_${version}_checksums.txt"
