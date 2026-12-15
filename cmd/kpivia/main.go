@@ -41,6 +41,7 @@ Commands:
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
+  extracts  Check extract storage: extracts check.
   validate  Check semantic model YAML files: validate <file or directory>...
   import-dbt  Convert dbt semantic models and metrics: import-dbt -data-source NAME <project or manifest.json>
   version   Print build information.
@@ -68,6 +69,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
 		err = keys(rest, stdout, stderr)
+	case "extracts":
+		err = extractsCmd(rest, stdout, stderr)
 	case "validate":
 		err = validate(rest, stdout)
 	case "import-dbt":
