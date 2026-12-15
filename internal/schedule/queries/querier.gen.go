@@ -11,30 +11,53 @@ import (
 )
 
 type Querier interface {
+	AdvanceAlert(ctx context.Context, arg AdvanceAlertParams) error
+	AdvanceRefreshJob(ctx context.Context, arg AdvanceRefreshJobParams) error
 	AdvanceSubscription(ctx context.Context, arg AdvanceSubscriptionParams) error
+	ClaimDueAlerts(ctx context.Context, arg ClaimDueAlertsParams) ([]Alert, error)
+	ClaimDueRefreshJobs(ctx context.Context, arg ClaimDueRefreshJobsParams) ([]RefreshJob, error)
 	ClaimDueSubscriptions(ctx context.Context, arg ClaimDueSubscriptionsParams) ([]ReportSubscription, error)
+	DeleteAlert(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteAlertRecipients(ctx context.Context, alertID uuid.UUID) error
 	DeleteChannel(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteRecipients(ctx context.Context, subscriptionID uuid.UUID) error
+	DeleteRefreshJob(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSubscription(ctx context.Context, id uuid.UUID) (int64, error)
+	FinishRefreshJob(ctx context.Context, arg FinishRefreshJobParams) error
 	FinishRun(ctx context.Context, arg FinishRunParams) error
+	GetAlert(ctx context.Context, id uuid.UUID) (Alert, error)
+	GetAlertState(ctx context.Context, arg GetAlertStateParams) (AlertState, error)
 	GetChannel(ctx context.Context, id uuid.UUID) (DeliveryChannel, error)
+	GetRefreshJob(ctx context.Context, id uuid.UUID) (RefreshJob, error)
 	GetRun(ctx context.Context, id uuid.UUID) (ReportRun, error)
 	GetSubscription(ctx context.Context, id uuid.UUID) (ReportSubscription, error)
 	GetSubscriptionForUpdate(ctx context.Context, id uuid.UUID) (ReportSubscription, error)
 	GetUserRef(ctx context.Context, id uuid.UUID) (GetUserRefRow, error)
 	GetUserRefByEmail(ctx context.Context, lower string) (GetUserRefByEmailRow, error)
+	InsertAlert(ctx context.Context, arg InsertAlertParams) (Alert, error)
+	InsertAlertEvent(ctx context.Context, arg InsertAlertEventParams) error
+	InsertAlertRecipient(ctx context.Context, arg InsertAlertRecipientParams) error
 	InsertChannel(ctx context.Context, arg InsertChannelParams) (DeliveryChannel, error)
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) error
+	InsertRefreshJob(ctx context.Context, arg InsertRefreshJobParams) (RefreshJob, error)
 	InsertRun(ctx context.Context, arg InsertRunParams) (ReportRun, error)
 	InsertSubscription(ctx context.Context, arg InsertSubscriptionParams) (ReportSubscription, error)
+	ListAlertEvents(ctx context.Context, arg ListAlertEventsParams) ([]AlertEvent, error)
+	ListAlertRecipients(ctx context.Context, alertID uuid.UUID) ([]ListAlertRecipientsRow, error)
+	ListAlerts(ctx context.Context, ownerID *uuid.UUID) ([]Alert, error)
 	ListChannels(ctx context.Context) ([]DeliveryChannel, error)
 	ListDeliveries(ctx context.Context, runID uuid.UUID) ([]ReportDelivery, error)
 	ListRecipients(ctx context.Context, subscriptionID uuid.UUID) ([]ListRecipientsRow, error)
+	ListRefreshJobs(ctx context.Context) ([]RefreshJob, error)
 	ListRuns(ctx context.Context, arg ListRunsParams) ([]ReportRun, error)
 	ListSubscriptions(ctx context.Context, ownerID *uuid.UUID) ([]ReportSubscription, error)
+	SnoozeAlert(ctx context.Context, arg SnoozeAlertParams) (Alert, error)
 	StartRun(ctx context.Context, id uuid.UUID) error
+	UpdateAlert(ctx context.Context, arg UpdateAlertParams) (Alert, error)
 	UpdateChannel(ctx context.Context, arg UpdateChannelParams) (DeliveryChannel, error)
+	UpdateRefreshJob(ctx context.Context, arg UpdateRefreshJobParams) (RefreshJob, error)
 	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (ReportSubscription, error)
+	UpsertAlertState(ctx context.Context, arg UpsertAlertStateParams) error
 	UpsertDelivery(ctx context.Context, arg UpsertDeliveryParams) error
 }
 

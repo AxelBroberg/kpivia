@@ -2,8 +2,12 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+
+	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/delivery"
@@ -241,4 +245,282 @@ func (s *Server) DeleteDeliveryChannel(ctx context.Context, req gen.DeleteDelive
 		return nil, scheduleError(err)
 	}
 	return gen.DeleteDeliveryChannel204Response{}, nil
+}
+
+func toAPIAlert(a schedule.Alert) (gen.Alert, error) {
+	var cond gen.AlertCondition
+	if err := json.Unmarshal(a.Condition, &cond); err != nil {
+		return gen.Alert{}, fmt.Errorf("stored alert condition: %w", err)
+	}
+	rs := make([]gen.SubscriptionRecipient, len(a.Recipients))
+	for i, r := range a.Recipients {
+		id, label := r.ID, r.Label
+		rs[i] = gen.SubscriptionRecipient{Id: &id, Kind: gen.SubscriptionRecipientKind(r.Kind), UserId: r.UserID, ChannelId: r.ChannelID, Label: &label}
+		if r.Email != "" {
+			e := gen.Email(r.Email)
+			rs[i].Email = &e
+		}
+	}
+	return gen.Alert{
+		Id: a.ID, OwnerId: a.OwnerID, Name: a.Name, TargetKind: gen.AlertTargetKind(a.TargetKind), TargetId: a.TargetID,
+		Condition: cond, Cron: a.Cron, Timezone: a.Timezone, RepeatMinutes: a.RepeatMinutes,
+		NotifyOnRecovery: a.NotifyOnRecovery, SendAsOwner: a.SendAsOwner, Enabled: a.Enabled,
+		SnoozedUntil: a.SnoozedUntil, NextRunAt: a.NextRunAt, LastRunAt: a.LastRunAt, State: gen.AlertState(a.State),
+		Recipients: rs, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
+	}, nil
+}
+
+func fromAPIAlert(in gen.AlertInput) (schedule.AlertInput, error) {
+	cond, err := json.Marshal(in.Condition)
+	if err != nil {
+		return schedule.AlertInput{}, err
+	}
+	sub := fromAPISubscription(gen.SubscriptionInput{Recipients: in.Recipients})
+	enabled := true
+	if in.Enabled != nil {
+		enabled = *in.Enabled
+	}
+	recovery := true
+	if in.NotifyOnRecovery != nil {
+		recovery = *in.NotifyOnRecovery
+	}
+	return schedule.AlertInput{
+		Name: in.Name, TargetID: in.TargetId, Condition: cond, Cron: in.Cron, Timezone: in.Timezone,
+		RepeatMinutes: deref(in.RepeatMinutes), NotifyOnRecovery: recovery, SendAsOwner: deref(in.SendAsOwner),
+		Enabled: enabled, Recipients: sub.Recipients,
+	}, nil
+}
+
+// ListAlerts implements gen.StrictServerInterface.
+func (s *Server) ListAlerts(ctx context.Context, req gen.ListAlertsRequestObject) (gen.ListAlertsResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	as, err := svc.ListAlerts(ctx, deref(req.Params.All))
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	items := make([]gen.Alert, len(as))
+	for i, a := range as {
+		if items[i], err = toAPIAlert(a); err != nil {
+			return nil, err
+		}
+	}
+	return gen.ListAlerts200JSONResponse{Items: items}, nil
+}
+
+// CreateAlert implements gen.StrictServerInterface.
+func (s *Server) CreateAlert(ctx context.Context, req gen.CreateAlertRequestObject) (gen.CreateAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	in, err := fromAPIAlert(*req.Body)
+	if err != nil {
+		return nil, err
+	}
+	a, err := svc.CreateAlert(ctx, in)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	out, err := toAPIAlert(a)
+	return gen.CreateAlert201JSONResponse(out), err
+}
+
+// GetAlert implements gen.StrictServerInterface.
+func (s *Server) GetAlert(ctx context.Context, req gen.GetAlertRequestObject) (gen.GetAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	a, err := svc.GetAlert(ctx, req.AlertId)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	out, err := toAPIAlert(a)
+	return gen.GetAlert200JSONResponse(out), err
+}
+
+// UpdateAlert implements gen.StrictServerInterface.
+func (s *Server) UpdateAlert(ctx context.Context, req gen.UpdateAlertRequestObject) (gen.UpdateAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	in, err := fromAPIAlert(*req.Body)
+	if err != nil {
+		return nil, err
+	}
+	a, err := svc.UpdateAlert(ctx, req.AlertId, in)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	out, err := toAPIAlert(a)
+	return gen.UpdateAlert200JSONResponse(out), err
+}
+
+// DeleteAlert implements gen.StrictServerInterface.
+func (s *Server) DeleteAlert(ctx context.Context, req gen.DeleteAlertRequestObject) (gen.DeleteAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.DeleteAlert(ctx, req.AlertId); err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.DeleteAlert204Response{}, nil
+}
+
+// SnoozeAlert implements gen.StrictServerInterface.
+func (s *Server) SnoozeAlert(ctx context.Context, req gen.SnoozeAlertRequestObject) (gen.SnoozeAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	a, err := svc.Snooze(ctx, req.AlertId, req.Body.Until)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	out, err := toAPIAlert(a)
+	return gen.SnoozeAlert200JSONResponse(out), err
+}
+
+// EvaluateAlert implements gen.StrictServerInterface.
+func (s *Server) EvaluateAlert(ctx context.Context, req gen.EvaluateAlertRequestObject) (gen.EvaluateAlertResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.EvaluateNow(ctx, req.AlertId); err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.EvaluateAlert202Response{}, nil
+}
+
+// ListAlertHistory implements gen.StrictServerInterface.
+func (s *Server) ListAlertHistory(ctx context.Context, req gen.ListAlertHistoryRequestObject) (gen.ListAlertHistoryResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	evs, err := svc.AlertHistory(ctx, req.AlertId)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	items := make([]gen.AlertEvent, len(evs))
+	for i, e := range evs {
+		items[i] = gen.AlertEvent{Id: e.ID, Recipient: e.Recipient, Own: e.Own, From: e.From, To: e.To, Notice: gen.AlertEventNotice(e.Notice), At: e.At}
+	}
+	return gen.ListAlertHistory200JSONResponse{Items: items}, nil
+}
+
+func toAPIRefresh(j schedule.RefreshJob) gen.RefreshJob {
+	warm := j.WarmUserIDs
+	if warm == nil {
+		warm = []uuid.UUID{}
+	}
+	return gen.RefreshJob{
+		Id: j.ID, OwnerId: j.OwnerID, Name: j.Name, Kind: gen.RefreshJobKind(j.Kind), TargetId: j.TargetID, Cron: j.Cron,
+		Timezone: j.Timezone, Enabled: j.Enabled, WarmUserIds: warm, CacheTtlMinutes: j.CacheTTLMinutes,
+		DestSourceId: j.DestSourceID, DestTable: j.DestTable, RetentionDays: j.RetentionDays, NextRunAt: j.NextRunAt,
+		LastRunAt: j.LastRunAt, LastStatus: gen.RefreshJobLastStatus(j.LastStatus), LastDetail: j.LastDetail, LastRows: j.LastRows,
+		CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
+	}
+}
+
+func fromAPIRefresh(in gen.RefreshJobInput) schedule.RefreshInput {
+	enabled := true
+	if in.Enabled != nil {
+		enabled = *in.Enabled
+	}
+	var warm []uuid.UUID
+	if in.WarmUserIds != nil {
+		warm = *in.WarmUserIds
+	}
+	return schedule.RefreshInput{
+		Name: in.Name, Kind: string(in.Kind), TargetID: in.TargetId, Cron: in.Cron, Timezone: in.Timezone, Enabled: enabled,
+		WarmUserIDs: warm, CacheTTLMinutes: deref(in.CacheTtlMinutes), DestSourceID: in.DestSourceId,
+		DestTable: deref(in.DestTable), RetentionDays: deref(in.RetentionDays),
+	}
+}
+
+// ListRefreshJobs implements gen.StrictServerInterface.
+func (s *Server) ListRefreshJobs(ctx context.Context, _ gen.ListRefreshJobsRequestObject) (gen.ListRefreshJobsResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	js, err := svc.ListRefresh(ctx)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	items := make([]gen.RefreshJob, len(js))
+	for i, j := range js {
+		items[i] = toAPIRefresh(j)
+	}
+	return gen.ListRefreshJobs200JSONResponse{Items: items}, nil
+}
+
+// CreateRefreshJob implements gen.StrictServerInterface.
+func (s *Server) CreateRefreshJob(ctx context.Context, req gen.CreateRefreshJobRequestObject) (gen.CreateRefreshJobResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	j, err := svc.CreateRefresh(ctx, fromAPIRefresh(*req.Body))
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.CreateRefreshJob201JSONResponse(toAPIRefresh(j)), nil
+}
+
+// GetRefreshJob implements gen.StrictServerInterface.
+func (s *Server) GetRefreshJob(ctx context.Context, req gen.GetRefreshJobRequestObject) (gen.GetRefreshJobResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	j, err := svc.GetRefresh(ctx, req.JobId)
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.GetRefreshJob200JSONResponse(toAPIRefresh(j)), nil
+}
+
+// UpdateRefreshJob implements gen.StrictServerInterface.
+func (s *Server) UpdateRefreshJob(ctx context.Context, req gen.UpdateRefreshJobRequestObject) (gen.UpdateRefreshJobResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	j, err := svc.UpdateRefresh(ctx, req.JobId, fromAPIRefresh(*req.Body))
+	if err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.UpdateRefreshJob200JSONResponse(toAPIRefresh(j)), nil
+}
+
+// DeleteRefreshJob implements gen.StrictServerInterface.
+func (s *Server) DeleteRefreshJob(ctx context.Context, req gen.DeleteRefreshJobRequestObject) (gen.DeleteRefreshJobResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.DeleteRefresh(ctx, req.JobId); err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.DeleteRefreshJob204Response{}, nil
+}
+
+// RunRefreshJob implements gen.StrictServerInterface.
+func (s *Server) RunRefreshJob(ctx context.Context, req gen.RunRefreshJobRequestObject) (gen.RunRefreshJobResponseObject, error) {
+	svc, err := s.schedule()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.RefreshNow(ctx, req.JobId); err != nil {
+		return nil, scheduleError(err)
+	}
+	return gen.RunRefreshJob202Response{}, nil
 }
