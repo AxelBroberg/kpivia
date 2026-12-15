@@ -86,6 +86,9 @@ type Problem struct {
 	// Example: Not Found
 	Title string `json:"title"`
 
+	// TraceId OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced.
+	TraceId *string `json:"traceId,omitempty"`
+
 	// Type URI reference that identifies the problem type.
 	Type string `json:"type"`
 }

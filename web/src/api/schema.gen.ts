@@ -98,6 +98,8 @@ export interface components {
       instance?: string
       /** @description Request ID of this occurrence, also returned in the X-Request-ID header. */
       requestId?: string
+      /** @description OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced. */
+      traceId?: string
     }
     Liveness: {
       /** @enum {string} */

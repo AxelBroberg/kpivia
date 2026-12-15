@@ -1,7 +1,9 @@
 // Package logging builds the process-wide structured logger (log/slog).
 //
 // Use the *slog.Logger passed through constructors. Inside request handlers,
-// prefer FromContext, which returns a logger annotated with the request ID.
+// prefer FromContext, which returns a logger annotated with the request ID,
+// and the *Context logging methods (InfoContext, LogAttrs, ...) so that the
+// record carries the trace and span IDs of the active span.
 package logging
 
 import (
@@ -13,7 +15,8 @@ import (
 )
 
 // New returns a logger that writes cfg.Format records at cfg.Level or above
-// to w.
+// to w. Records logged with a context carrying an OpenTelemetry span get
+// trace_id and span_id attributes (see TraceHandler).
 func New(w io.Writer, cfg config.Log) *slog.Logger {
 	opts := &slog.HandlerOptions{Level: cfg.Level}
 	var h slog.Handler
@@ -23,7 +26,7 @@ func New(w io.Writer, cfg config.Log) *slog.Logger {
 	default:
 		h = slog.NewJSONHandler(w, opts)
 	}
-	return slog.New(h)
+	return slog.New(NewTraceHandler(h))
 }
 
 type ctxKey struct{}

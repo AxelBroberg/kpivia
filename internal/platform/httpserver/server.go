@@ -22,14 +22,17 @@ type Server struct {
 }
 
 // New returns a server that serves handler wrapped in the standard middleware
-// stack (request ID, security headers, access log, panic recovery).
-func New(cfg config.HTTP, logger *slog.Logger, handler http.Handler) *Server {
-	h := Chain(handler,
+// stack (request ID, security headers, access log, panic recovery). The
+// optional outer middlewares run before the standard stack, outermost first;
+// they are meant for instrumentation such as tracing.
+func New(cfg config.HTTP, logger *slog.Logger, handler http.Handler, outer ...Middleware) *Server {
+	stack := append(outer[:len(outer):len(outer)],
 		RequestID(logger),
 		SecurityHeaders(SecurityHeaderOptions{HSTS: cfg.TLS.Enabled()}),
 		AccessLog(),
 		Recover(),
 	)
+	h := Chain(handler, stack...)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           h,
