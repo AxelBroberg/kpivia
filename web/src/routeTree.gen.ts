@@ -25,6 +25,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
+import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
@@ -109,6 +110,11 @@ const AdminRolesRoute = AdminRolesRouteImport.update({
   path: '/admin/roles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminServiceAccountsRoute = AdminServiceAccountsRouteImport.update({
+  id: '/admin_/service-accounts',
+  path: '/admin/service-accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin_/users',
   path: '/admin/users',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
+  '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
     | '/questions/$questionId'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
     | '/questions/$questionId'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/admin_/audit'
     | '/admin_/groups'
     | '/admin_/roles'
+    | '/admin_/service-accounts'
     | '/admin_/users'
     | '/data-sources_/$dataSourceId'
     | '/questions/$questionId'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
+  AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRolesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/service-accounts': {
+      id: '/admin_/service-accounts'
+      path: '/admin/service-accounts'
+      fullPath: '/admin/service-accounts'
+      preLoaderRoute: typeof AdminServiceAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/users': {
       id: '/admin_/users'
       path: '/admin/users'
@@ -432,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
+  AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,

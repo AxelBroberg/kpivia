@@ -397,7 +397,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 				}
 			case !*upd.Disabled && row.Status == string(StatusDisabled):
 				status := StatusActive
-				if row.PasswordHash == nil && row.LastLoginAt == nil {
+				if row.Kind == string(KindUser) && row.PasswordHash == nil && row.LastLoginAt == nil {
 					status = StatusInvited
 				}
 				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(status)}); err != nil {

@@ -368,6 +368,9 @@ func (s *Service) Purge(ctx context.Context) (int64, error) {
 			if err == nil {
 				_, err = s.q.DeleteStaleUserTokens(ctx)
 			}
+			if err == nil {
+				_, err = s.q.PurgeAPITokens(ctx)
+			}
 			return total, err
 		}
 	}
