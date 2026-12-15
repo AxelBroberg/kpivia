@@ -68,8 +68,9 @@ func newEnv(t *testing.T) *env {
 	db := pgtest.New(t)
 	rec := &memRecorder{}
 	az := authz.NewService(db.Pool, subject, rec)
+	checker := authz.NewAuthorizer(db.Pool, subject, rec)
 	svc := content.New(content.Deps{
-		DB: db.Pool, Checker: authz.NewAuthorizer(db.Pool, subject, rec), Grants: az, Audit: rec,
+		DB: db.Pool, Checker: checker, Scoper: checker, Grants: az, Audit: rec,
 		Actor: func(ctx context.Context) audit.Actor {
 			s, ok := subject(ctx)
 			if !ok {

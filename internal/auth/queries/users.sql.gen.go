@@ -131,7 +131,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users ORDER BY lower(display_name), email
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users WHERE kind = 'user' ORDER BY lower(display_name), email
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {

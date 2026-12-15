@@ -2,7 +2,12 @@ package mail
 
 import (
 	"bufio"
+	"encoding/base64"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
+	"net/mail"
 	"strings"
 	"sync"
 	"testing"
@@ -117,5 +122,50 @@ func TestStartTLSRequired(t *testing.T) {
 	s, _ := NewSMTP(Config{Host: host, Port: p, From: "noreply@example.com", TLS: TLSStartTLS})
 	if err := s.Send(t.Context(), Message{To: "a@example.com", Subject: "x"}); err == nil || !strings.Contains(err.Error(), "STARTTLS") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestAttachments(t *testing.T) {
+	s, _ := NewSMTP(Config{Host: "localhost", Port: 25, From: "noreply@example.com", TLS: TLSNone})
+	to, _ := mail.ParseAddress("a@example.com")
+	raw, err := s.render(to, Message{To: "a@example.com", Subject: "Report", Text: "hi", Attachments: []Attachment{
+		{Name: "r.csv", ContentType: "text/csv", Data: []byte("a,b\n1,2\n")},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := mail.ReadMessage(strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mt, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil || mt != "multipart/mixed" {
+		t.Fatalf("content type %q, %v", mt, err)
+	}
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	var names []string
+	for {
+		p, err := mr.NextPart()
+		if err != nil {
+			break
+		}
+		names = append(names, p.FileName())
+		if p.FileName() != "" {
+			dec, _ := io.ReadAll(base64.NewDecoder(base64.StdEncoding, p))
+			if string(dec) != "a,b\n1,2\n" {
+				t.Errorf("attachment = %q", dec)
+			}
+		}
+	}
+	if len(names) != 2 || names[1] != "r.csv" {
+		t.Errorf("parts = %v", names)
+	}
+	for _, bad := range []string{"", "a\r\nX: y", "../x", `a"b`} {
+		if _, err := s.render(to, Message{To: "a@example.com", Subject: "x", Attachments: []Attachment{{Name: bad, ContentType: "text/csv"}}}); err == nil {
+			t.Errorf("attachment name %q accepted", bad)
+		}
+	}
+	if _, err := s.render(to, Message{To: "a@example.com", Subject: "x", Attachments: []Attachment{{Name: "a.csv", ContentType: "text/csv\r\nX: y"}}}); err == nil {
+		t.Error("content type with CRLF accepted")
 	}
 }

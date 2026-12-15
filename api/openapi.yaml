@@ -31,6 +31,8 @@ tags:
     description: Sign-in, sessions, first-run setup, invites and password resets.
   - name: users
     description: User administration.
+  - name: tokens
+    description: API tokens and service accounts for integrations and scripts.
   - name: datasources
     description: Databases and files Kpivia reads from. Secrets are write-only.
   - name: queries
@@ -555,6 +557,276 @@ paths:
         "204":
           description: All sessions of the user ended.
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens:
+    get:
+      operationId: listMyAPITokens
+      summary: List your API tokens
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Your unrevoked tokens, newest first. Secrets are never returned.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/APIToken"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createMyAPIToken
+      summary: Create an API token for yourself
+      description: |
+        The token acts as you, limited to `scopes` when given. Its secret is in
+        the response only; Kpivia stores just a hash. Needs a browser session:
+        API tokens cannot create tokens.
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAPITokenRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The token, with its secret shown this once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAPIToken"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens/scopes:
+    get:
+      operationId: listTokenScopes
+      summary: List the permissions a token can be limited to
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Every permission, by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Scope"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens/{tokenId}:
+    delete:
+      operationId: revokeAPIToken
+      summary: Revoke an API token
+      description: Your own tokens; others' tokens need tokens.manage.
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Revoked. It stops working immediately.
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts:
+    get:
+      operationId: listServiceAccounts
+      summary: List service accounts
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: All service accounts, ordered by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceAccount"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createServiceAccount
+      summary: Create a service account
+      description: |
+        A non-human identity for integrations. It cannot sign in and acts only
+        through its API tokens. Assign it roles like a user.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceAccountRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The new service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts/{serviceAccountId}:
+    get:
+      operationId: getServiceAccount
+      summary: Get a service account
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateServiceAccount
+      summary: Rename, disable or enable a service account
+      description: A disabled service account's tokens stop working until it is enabled again.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceAccountRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The updated service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteServiceAccount
+      summary: Delete a service account and its tokens
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts/{serviceAccountId}/tokens:
+    get:
+      operationId: listServiceAccountTokens
+      summary: List a service account's API tokens
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Unrevoked tokens, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/APIToken"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createServiceAccountToken
+      summary: Create an API token for a service account
+      description: The secret is in the response only. Needs a browser session.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAPITokenRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The token, with its secret shown this once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAPIToken"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2208,6 +2480,65 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/search:
+    get:
+      operationId: searchContent
+      summary: Search collections and questions
+      description: |
+        Finds what you may open by name and description, best match first.
+        Words match by prefix and similar spellings still match. Only content
+        you can view is returned; the filter is part of the database query.
+        An empty `q` lists the most recently changed content.
+      tags: [content]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: types
+          in: query
+          required: false
+          description: Limit results to these types.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              type: string
+              enum: [collection, question]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Matches, best first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SearchResult"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     CollectionId:
@@ -2268,6 +2599,20 @@ components:
       schema:
         type: string
         format: uuid
+    TokenId:
+      name: tokenId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ServiceAccountId:
+      name: serviceAccountId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     session:
       type: apiKey
@@ -2300,6 +2645,30 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    SearchResult:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [collection, question]
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+          description: The collection holding it (the parent, for a collection).
+        collectionName:
+          type: string
+          description: Its name, empty at the root or when it is not visible.
+        updatedAt:
+          type: string
+          format: date-time
+      required: [type, id, name, description, collectionId, collectionName, updatedAt]
     Collection:
       type: object
       properties:
@@ -2819,10 +3188,10 @@ components:
           $ref: "#/components/schemas/User"
         csrfToken:
           type: string
-          description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE.
+          description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token.
         authMethod:
           type: string
-          enum: [password, oidc, passkey]
+          enum: [password, oidc, passkey, api_token]
         authenticatedAt:
           type: string
           format: date-time
@@ -2885,6 +3254,98 @@ components:
           type: string
           format: uri
       required: [url]
+    APIToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          description: The first characters of the token, to recognise it.
+          example: kpv_Ab3dEf9h
+        scopes:
+          type: array
+          description: Permissions the token is limited to. Absent - all permissions of its owner.
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+      required: [id, name, prefix, expiresAt, createdAt]
+    NewAPIToken:
+      allOf:
+        - $ref: "#/components/schemas/APIToken"
+        - type: object
+          properties:
+            token:
+              type: string
+              description: Send as "Authorization - Bearer <token>". Shown only now.
+          required: [token]
+    CreateAPITokenRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        scopes:
+          type: array
+          description: Limit the token to these permissions (see listTokenScopes). Omit for all of the owner's permissions.
+          maxItems: 64
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: Defaults to 90 days from now; at most KPIVIA_AUTH_TOKEN_MAX_LIFETIME (365 days by default).
+      required: [name]
+    Scope:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required: [name, description]
+    ServiceAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        disabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, disabled, createdAt]
+    CreateServiceAccountRequest:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/DisplayName"
+      required: [name]
+    UpdateServiceAccountRequest:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/DisplayName"
+        disabled:
+          type: boolean
+
     QueryRequest:
       type: object
       properties:

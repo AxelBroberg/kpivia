@@ -233,7 +233,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		})
 		uploads.Register(a.jobRegistry, a.Uploads)
 		a.Content = content.New(content.Deps{
-			DB: a.DB, Checker: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
+			DB: a.DB, Checker: a.Authz, Scoper: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
 		})
 	}
 

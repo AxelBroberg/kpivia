@@ -240,6 +240,9 @@ export function createAxisFormatter(
         style: 'currency',
         currency: opts.currency ?? 'USD',
         notation: 'compact',
+        // Explicit minimum: the default (2 for currencies) is clamped to the
+        // maximum differently by different ICU versions ("€260K" vs "€260.0K").
+        minimumFractionDigits: 0,
         maximumFractionDigits: 1,
       }).format(v)
   }

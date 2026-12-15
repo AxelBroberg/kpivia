@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Languages } from 'lucide-react'
+import { FileQuestion, Folder, Languages } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { type SearchResult, searchQueryOptions } from '@/api/content'
 import {
   CommandDialog,
   CommandEmpty,
@@ -26,6 +29,27 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { setTheme } = useTheme()
+  const [input, setInput] = useState('')
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(input.trim())
+    }, 200)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [input])
+  // Content search runs on the server, which filters by what you may see.
+  const found = useQuery({ ...searchQueryOptions(term), enabled: open && term.length >= 2 })
+  const results: SearchResult[] = term.length >= 2 ? (found.data ?? []) : []
+
+  const openResult = (r: SearchResult) => {
+    run(() =>
+      r.type === 'collection'
+        ? navigate({ to: '/collections', search: { c: r.id } })
+        : navigate({ to: '/questions/$questionId', params: { questionId: r.id } }),
+    )
+  }
 
   const run = (action: () => unknown) => {
     onOpenChange(false)
@@ -39,9 +63,38 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
       title={t('command.title')}
       description={t('command.description')}
     >
-      <CommandInput placeholder={t('command.placeholder')} />
+      <CommandInput placeholder={t('command.placeholder')} value={input} onValueChange={setInput} />
       <CommandList label={t('command.results')}>
         <CommandEmpty>{t('command.empty')}</CommandEmpty>
+        {results.length > 0 && (
+          <CommandGroup heading={t('command.content')}>
+            {results.map((r) => {
+              const Icon = r.type === 'collection' ? Folder : FileQuestion
+              return (
+                <CommandItem
+                  key={r.id}
+                  // Server results already match; keep cmdk's own filter from hiding them.
+                  value={`content ${input} ${r.name} ${r.id}`}
+                  onSelect={() => {
+                    openResult(r)
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  <span className="truncate">{r.name}</span>
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                    {r.collectionName
+                      ? t('command.collectionIn', { name: r.collectionName })
+                      : t(
+                          r.type === 'collection'
+                            ? 'command.typeCollection'
+                            : 'command.typeQuestion',
+                        )}
+                  </span>
+                </CommandItem>
+              )
+            })}
+          </CommandGroup>
+        )}
         <CommandGroup heading={t('command.navigation')}>
           {navItems.map(({ to, labelKey, icon: Icon }) => (
             <CommandItem
