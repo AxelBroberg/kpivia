@@ -64,5 +64,5 @@ give attackers a second place to guess.
 - Losing every factor and every recovery code needs an administrator
   (`users.manage`) or, for the last administrator, database access
   (documented in `docs/operations/authentication.md`).
-- Attestation is accepted as `none`/self-declared: Kpivia does not restrict
+- Attestation is not used for trust decisions: Kpivia does not restrict
   which authenticator models may be registered.
