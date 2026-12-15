@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -79,23 +78,6 @@ func semanticProblem(err error) (problem.Details, bool) {
 		return mk(http.StatusUnprocessableEntity, "invalid_query", err.Error()), true
 	}
 	return problem.Details{}, false
-}
-
-// convert re-encodes in as JSON into Out, rejecting unknown fields and
-// keeping numbers exact.
-func convert[Out any](in any) (Out, error) {
-	var out Out
-	b, err := json.Marshal(in)
-	if err != nil {
-		return out, err
-	}
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.UseNumber()
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&out); err != nil {
-		return out, &badRequestError{msg: "invalid definition: " + err.Error()}
-	}
-	return out, nil
 }
 
 // toAPI re-encodes a domain value as its API type.
@@ -180,7 +162,7 @@ func (s *Server) CreateSemanticModel(ctx context.Context, r gen.CreateSemanticMo
 	if err != nil {
 		return nil, err
 	}
-	m, err := convert[*semantic.Model](r.Body)
+	m, err := modelFromAPI(r.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +197,7 @@ func (s *Server) UpdateSemanticModel(ctx context.Context, r gen.UpdateSemanticMo
 	if err != nil {
 		return nil, err
 	}
-	m, err := convert[*semantic.Model](r.Body.Model)
+	m, err := modelFromAPI(&r.Body.Model)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +257,7 @@ func (s *Server) ValidateSemanticModel(ctx context.Context, r gen.ValidateSemant
 	if err != nil {
 		return nil, err
 	}
-	m, err := convert[*semantic.Model](r.Body.Model)
+	m, err := modelFromAPI(&r.Body.Model)
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +279,7 @@ func (s *Server) CompileSemanticQuery(ctx context.Context, r gen.CompileSemantic
 	if !ok {
 		return nil, &badRequestError{msg: fmt.Sprintf("unknown dialect %q", r.Body.Dialect)}
 	}
-	q, err := convert[*semantic.Query](r.Body.Query)
+	q, err := queryFromAPI(r.Body.Query)
 	if err != nil {
 		return nil, err
 	}
@@ -306,7 +288,7 @@ func (s *Server) CompileSemanticQuery(ctx context.Context, r gen.CompileSemantic
 		return nil, err
 	}
 	if r.Body.Draft != nil {
-		draft, err := convert[*semantic.Model](r.Body.Draft)
+		draft, err := modelFromAPI(r.Body.Draft)
 		if err != nil {
 			return nil, err
 		}
@@ -395,7 +377,7 @@ func (s *Server) SaveDataPolicies(ctx context.Context, r gen.SaveDataPoliciesReq
 	if err != nil {
 		return nil, err
 	}
-	ps, err := convert[*semantic.PolicySet](r.Body.Policies)
+	ps, err := policiesFromAPI(r.Body.Policies)
 	if err != nil {
 		return nil, err
 	}
