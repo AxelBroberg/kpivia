@@ -32,6 +32,7 @@ type Model struct {
 
 	Dimensions []*Dimension `json:"dimensions,omitempty" yaml:"dimensions,omitempty"`
 	Measures   []*Measure   `json:"measures,omitempty" yaml:"measures,omitempty"`
+	Metrics    []*Metric    `json:"metrics,omitempty" yaml:"metrics,omitempty"`
 	Joins      []*Join      `json:"joins,omitempty" yaml:"joins,omitempty"`
 	Segments   []*Segment   `json:"segments,omitempty" yaml:"segments,omitempty"`
 
@@ -97,6 +98,65 @@ type Measure struct {
 	Format  string    `json:"format,omitempty" yaml:"format,omitempty"`
 	Hidden  bool      `json:"hidden,omitempty" yaml:"hidden,omitempty"`
 }
+
+// Metric is a calculation over measures (#31): a ratio, an arithmetic
+// expression, a running total or a period-over-period comparison. Metrics
+// never contain raw SQL.
+type Metric struct {
+	Name        string     `json:"name" yaml:"name"`
+	Label       string     `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	Type        MetricType `json:"type" yaml:"type"`
+
+	// Ratio: Numerator / Denominator, NULL when the denominator is 0.
+	// References are measures or metrics, local ("revenue") or qualified
+	// with a joined model ("customers.customer_count").
+	Numerator   string `json:"numerator,omitempty" yaml:"numerator,omitempty"`
+	Denominator string `json:"denominator,omitempty" yaml:"denominator,omitempty"`
+
+	// Derived: arithmetic over ${references} and numbers with + - * / and
+	// parentheses, e.g. "${revenue} - ${cost}". Division is NULL-safe.
+	Expr string `json:"expr,omitempty" yaml:"expr,omitempty"`
+
+	// Cumulative and period-over-period: the measure (of this model) and
+	// the time dimension it runs along. The query must select that
+	// dimension with a grain.
+	Measure       string `json:"measure,omitempty" yaml:"measure,omitempty"`
+	TimeDimension string `json:"time_dimension,omitempty" yaml:"time_dimension,omitempty"`
+
+	// Period-over-period: compare with the value Offset periods of Grain
+	// earlier (Offset 1, Grain year is year over year).
+	Grain      TimeGrain  `json:"grain,omitempty" yaml:"grain,omitempty"`
+	Offset     int        `json:"offset,omitempty" yaml:"offset,omitempty"`
+	Comparison Comparison `json:"comparison,omitempty" yaml:"comparison,omitempty"`
+
+	Format string `json:"format,omitempty" yaml:"format,omitempty"`
+	Hidden bool   `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+}
+
+// MetricType is the kind of metric.
+type MetricType string
+
+// Metric types.
+const (
+	MetricRatio            MetricType = "ratio"
+	MetricDerived          MetricType = "derived"
+	MetricCumulative       MetricType = "cumulative"
+	MetricPeriodOverPeriod MetricType = "period_over_period"
+)
+
+// MetricTypes lists every metric type.
+var MetricTypes = []MetricType{MetricRatio, MetricDerived, MetricCumulative, MetricPeriodOverPeriod}
+
+// Comparison is how a period-over-period metric compares periods.
+type Comparison string
+
+// Comparisons. ComparisonRatio is the relative change (current / previous - 1).
+const (
+	ComparisonPrevious   Comparison = "previous"
+	ComparisonDifference Comparison = "difference"
+	ComparisonRatio      Comparison = "ratio"
+)
 
 // Join links a model to another model. Joins are declared on the model that
 // holds the foreign key, usually the "many" side.
@@ -237,6 +297,16 @@ func (m *Model) Dimension(name string) *Dimension {
 // Measure returns the measure with the given name, or nil.
 func (m *Model) Measure(name string) *Measure {
 	for _, x := range m.Measures {
+		if x.Name == name {
+			return x
+		}
+	}
+	return nil
+}
+
+// Metric returns the metric with the given name, or nil.
+func (m *Model) Metric(name string) *Metric {
+	for _, x := range m.Metrics {
 		if x.Name == name {
 			return x
 		}

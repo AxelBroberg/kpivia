@@ -112,6 +112,37 @@ var invalid = []struct {
 	{"bad pii", func(p *semantic.Project) { p.Models[1].Dimensions[1].PII = "secret" }, "models[1].dimensions[1].pii", "unknown PII kind"},
 	{"bad identifier", func(p *semantic.Project) { p.Models[0].Dimensions[1].Column = "a\x00b" }, "models[0].dimensions[1].column", "control character"},
 	{"version", func(p *semantic.Project) { p.Version = 2 }, "version", "unsupported version 2"},
+	{"metric type", func(p *semantic.Project) { p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "ratoi"}} }, "models[0].metrics[0].type", `did you mean "ratio"?`},
+	{"ratio refs", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "ratio", Numerator: "revenu", Denominator: "order_count"}}
+	}, "models[0].metrics[0]", `unknown measure or metric "revenu" in model "orders" (did you mean "revenue"?)`},
+	{"ratio unjoined", func(p *semantic.Project) {
+		p.Models[0].Joins = nil
+		p.Models[0].Segments = nil
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "ratio", Numerator: "revenue", Denominator: "customers.customer_count"}}
+	}, "models[0].metrics[0]", `not joined`},
+	{"derived syntax", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "derived", Expr: "${revenue}; DROP TABLE x"}}
+	}, "models[0].metrics[0].expr", `unexpected ";"`},
+	{"derived raw sql", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "derived", Expr: "abs(${revenue})"}}
+	}, "models[0].metrics[0].expr", `unexpected "a"`},
+	{"metric cycle", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "a", Type: "derived", Expr: "${b} + 1"}, {Name: "b", Type: "derived", Expr: "${a} * 2"}}
+	}, "models[0].metrics[0]", `references itself`},
+	{"cumulative avg", func(p *semantic.Project) {
+		p.Models[0].Measures = append(p.Models[0].Measures, &semantic.Measure{Name: "avg_amount", Agg: "avg", Column: "amount"})
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "cumulative", Measure: "avg_amount", TimeDimension: "ordered_at"}}
+	}, "models[0].metrics[0].measure", "needs a sum, count, min or max"},
+	{"pop time dim", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "period_over_period", Measure: "revenue", TimeDimension: "status", Grain: "year"}}
+	}, "models[0].metrics[0].time_dimension", "not a date or timestamp"},
+	{"pop grain", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "m", Type: "period_over_period", Measure: "revenue", TimeDimension: "ordered_at"}}
+	}, "models[0].metrics[0].grain", "grain is required"},
+	{"metric name clash", func(p *semantic.Project) {
+		p.Models[0].Metrics = []*semantic.Metric{{Name: "revenue", Type: "derived", Expr: "1"}}
+	}, "models[0].metrics[0].name", "already used by a measure"},
 }
 
 func TestValidateRejects(t *testing.T) {
