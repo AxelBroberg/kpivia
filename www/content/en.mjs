@@ -71,6 +71,7 @@ export default {
     done: 'Preview only: nothing was sent.',
   },
   landing: {
+    labels: ['Why Kpivia', 'How it works', 'Comparison', 'Voices'],
     badge: 'Open source · Self-hosted · GDPR-ready',
     h1a: 'Answers from your data.', h1b: 'On your terms.',
     sub: 'A modern BI platform that runs on your own infrastructure. One definition for every KPI, dashboards people enjoy using, and nothing leaves your servers.',

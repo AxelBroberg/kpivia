@@ -71,6 +71,7 @@ export default {
     done: 'Endast förhandsvisning: inget skickades.',
   },
   landing: {
+    labels: ['Varför Kpivia', 'Så fungerar det', 'Jämförelse', 'Röster'],
     badge: 'Öppen källkod · Egenhostad · GDPR-redo',
     h1a: 'Svar från din data.', h1b: 'På dina villkor.',
     sub: 'En modern BI-plattform som körs i din egen infrastruktur. En definition per nyckeltal, dashboards som folk gillar att använda och inget lämnar dina servrar.',
