@@ -32,6 +32,11 @@ func TestRun(t *testing.T) {
 		{[]string{"keys", "spin"}, 1, "", `unknown action "spin"`},
 		{[]string{"keys", "generate", "-id", "k1"}, 0, "k1:", ""},
 		{[]string{"keys", "generate", "-id", "bad id"}, 1, "", "may only contain"},
+		{[]string{"validate"}, 1, "Usage: kpivia validate", "expected at least one file"},
+		{[]string{"validate", "../../internal/semantic/testdata/shop"}, 0, "ok: 2 models valid (0 warnings)", ""},
+		{[]string{"validate", "-json", "../../internal/semantic/testdata/shop"}, 0, `"valid": true`, ""},
+		{[]string{"validate", "testdata/invalid.yaml"}, 1, `testdata/invalid.yaml:7: error: models[0].dimensions[0].type: unknown type "strng" (did you mean "string"?)`, "1 errors, 0 warnings"},
+		{[]string{"validate", "no/such/dir"}, 1, "no such file", ""},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
