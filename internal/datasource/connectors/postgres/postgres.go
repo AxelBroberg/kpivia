@@ -1,5 +1,5 @@
 // Package postgres connects Kpivia to PostgreSQL and compatible engines
-// (Amazon Redshift's PostgreSQL protocol, Supabase, Neon, TimescaleDB,
+// (Supabase, Neon, TimescaleDB,
 // CockroachDB) through pgx.
 //
 // Every query runs in its own READ ONLY transaction that is rolled back
@@ -35,13 +35,35 @@ const (
 )
 
 // Connector implements datasource.Connector for PostgreSQL.
-type Connector struct{}
+type Connector struct{ v *Variant }
 
 // New returns the PostgreSQL connector.
 func New() Connector { return Connector{} }
 
+// Variant adapts the connector to an engine that speaks the PostgreSQL wire
+// protocol but differs in its session settings or system catalogues (Amazon
+// Redshift). Other connectors build on it with NewVariant.
+type Variant struct {
+	// Info replaces the connector description.
+	Info datasource.Info
+	// OmitRuntimeParams lists startup parameters the engine rejects. The
+	// read-only transaction per query still applies.
+	OmitRuntimeParams []string
+	// Introspect replaces the catalogue queries. It runs on the pool and
+	// must only issue read-only statements.
+	Introspect func(ctx context.Context, db *sql.DB, scope datasource.Scope) (*datasource.Schema, error)
+	// MapType replaces the result column type mapping when set.
+	MapType func(*sql.ColumnType) sqlexec.ColumnType
+}
+
+// NewVariant returns a connector for a PostgreSQL-protocol engine.
+func NewVariant(v Variant) Connector { return Connector{v: &v} }
+
 // Info implements datasource.Connector.
-func (Connector) Info() datasource.Info {
+func (c Connector) Info() datasource.Info {
+	if c.v != nil {
+		return c.v.Info
+	}
 	return datasource.Info{
 		Kind:        Kind,
 		DisplayName: "PostgreSQL",
@@ -64,12 +86,20 @@ func (c Connector) Open(_ context.Context, cfg datasource.Config, env datasource
 	if err != nil {
 		return nil, err
 	}
+	if c.v != nil {
+		for _, k := range c.v.OmitRuntimeParams {
+			delete(cc.RuntimeParams, k)
+		}
+		if cfg.Port == 0 {
+			cc.Port = uint16(c.v.Info.DefaultPort) // #nosec G115 -- small constant
+		}
+	}
 	db := stdlib.OpenDB(*cc)
 	l := cfg.Limits.WithDefaults()
 	db.SetMaxOpenConns(l.MaxOpenConns)
 	db.SetMaxIdleConns(l.MaxIdleConns)
 	db.SetConnMaxLifetime(l.ConnMaxLifetime)
-	return &conn{db: db}, nil
+	return &conn{db: db, v: c.v}, nil
 }
 
 // connConfig builds the pgx configuration from cfg alone. It starts from a
@@ -121,14 +151,21 @@ func connConfig(cfg datasource.Config, env datasource.Env) (*pgx.ConnConfig, err
 	return cc, nil
 }
 
-type conn struct{ db *sql.DB }
+type conn struct {
+	db *sql.DB
+	v  *Variant
+}
 
 func (c *conn) Ping(ctx context.Context) error { return c.db.PingContext(ctx) }
 
 func (c *conn) Close() error { return c.db.Close() }
 
 func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.ResultStream, error) {
-	return sqlexec.QueryInTx(ctx, c.db, q, true, sqlexec.Options{MapType: mapType})
+	mt := mapType
+	if c.v != nil && c.v.MapType != nil {
+		mt = c.v.MapType
+	}
+	return sqlexec.QueryInTx(ctx, c.db, q, true, sqlexec.Options{MapType: mt})
 }
 
 func mapType(ct *sql.ColumnType) sqlexec.ColumnType {
@@ -206,6 +243,9 @@ ORDER BY 1, 2, 3, 7`
 type tableKey struct{ schema, name string }
 
 func (c *conn) Introspect(ctx context.Context, scope datasource.Scope) (*datasource.Schema, error) {
+	if c.v != nil && c.v.Introspect != nil {
+		return c.v.Introspect(ctx, c.db, scope)
+	}
 	tx, err := c.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return nil, err
