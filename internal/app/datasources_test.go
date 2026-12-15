@@ -78,7 +78,7 @@ func TestIntegrationDataSourcesAPI(t *testing.T) {
 	}
 
 	code, m, _ := do(http.MethodGet, "/api/v1/datasource-kinds", "")
-	if code != http.StatusOK || len(m["items"].([]any)) != 8 {
+	if code != http.StatusOK || len(m["items"].([]any)) != 10 {
 		t.Fatalf("kinds: %d %v", code, m)
 	}
 
