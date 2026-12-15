@@ -25,6 +25,7 @@ STRIDE is applied per component and kept in `docs/threat-model.md` (living docum
 | XSS in dashboards (markdown, custom HTML) | Sanitised markdown (no raw HTML by default), strict CSP with nonces, Trusted Types |
 | SSRF via connectors/webhooks | Allow/deny lists for destination hosts, block link-local/metadata IPs by default, egress policy docs |
 | Supply chain compromise | Pinned and reviewed dependencies, Renovate, `govulncheck`/OSV scanning, signed releases, SLSA provenance, reproducible builds |
+| Malicious uploaded files (zip bombs, oversized files, path tricks, file reads from SQL) | Size cap enforced while streaming, xlsx decompression limit, server-chosen file names inside the source folder, loads run in a DuckDB sandbox (allowed directories limited to the staging folder, external access off, configuration locked), uploads sources queried read-only |
 | Tampering with audit logs | Hash-chained append-only table, DB role without UPDATE/DELETE, periodic anchoring and SIEM export |
 
 ## 3. Identity and access

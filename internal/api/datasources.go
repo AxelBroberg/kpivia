@@ -13,6 +13,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 )
 
 var errNoDataSources = clientError(http.StatusServiceUnavailable, "Data sources need the metadata database.")
@@ -102,7 +103,11 @@ func (s *Server) CreateDataSource(ctx context.Context, req gen.CreateDataSourceR
 	if req.Body.Kind == nil || *req.Body.Kind == "" {
 		return nil, clientError(http.StatusUnprocessableEntity, "kind is required")
 	}
-	src, err := svc.Create(ctx, fromAPIInput(*req.Body))
+	in := fromAPIInput(*req.Body)
+	if uploads.IsUploads(in.Kind) && in.Database == "" {
+		in.Database = uploads.DefaultFolder()
+	}
+	src, err := svc.Create(ctx, in)
 	if err != nil {
 		return nil, dataSourceError(err)
 	}

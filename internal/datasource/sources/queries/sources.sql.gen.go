@@ -179,6 +179,19 @@ func (q *Queries) ListSources(ctx context.Context) ([]DataSource, error) {
 	return items, nil
 }
 
+const touchSource = `-- name: TouchSource :execrows
+UPDATE data_sources SET version = version + 1, updated_at = now() WHERE id = $1
+`
+
+// Bumps the version so every server process reopens the source.
+func (q *Queries) TouchSource(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, touchSource, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateSource = `-- name: UpdateSource :one
 UPDATE data_sources SET
     name = $1, description = $2, host = $3, port = $4,

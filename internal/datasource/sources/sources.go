@@ -844,3 +844,17 @@ func mapDBError(err error) error {
 	}
 	return err
 }
+
+// Touch marks a data source's content as changed within tx (for example
+// after files were uploaded into it): its version is bumped, so every
+// server process reopens it.
+func (s *Service) Touch(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	n, err := queries.New(tx).TouchSource(ctx, id)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

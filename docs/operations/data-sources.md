@@ -12,6 +12,7 @@ database's own permissions are the strongest guarantee.
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
 | DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
+| Uploaded files | `uploads` | as DuckDB; only the upload API writes, to a fresh copy | interrupt |
 
 ## Recommended grants
 
@@ -89,11 +90,40 @@ queries wait up to 30 seconds, then fail as busy).
 | `KPIVIA_DATA_DIR` | unset | Directory for file-based sources (SQLite, uploads). Unset disables them. |
 | `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
 | `KPIVIA_DATASOURCE_EGRESS_DENY` | unset | Further CIDRs or IPs data sources may not reach. |
+| `KPIVIA_UPLOAD_MAX_MB` | 1024 | Largest file accepted by an upload (1 to 102400). |
+| `KPIVIA_UPLOAD_TIMEOUT` | 10m | How long a client may take to send one upload. |
 
 Secrets (passwords, TLS client keys, SSH credentials, secret options) are
 encrypted with the server's key encryption keys (`KPIVIA_ENCRYPTION_KEYS`,
 see [encryption](encryption.md)) and are never returned by the API: the API
 reports only whether each secret is set. `kpivia keys rotate` re-wraps them.
+
+## Uploaded files
+
+An `uploads` data source holds tables loaded from CSV (also `.tsv` and
+`.txt`), Excel (`.xlsx`, first sheet) and Parquet files. Its files live in a
+folder under `KPIVIA_DATA_DIR`; leave `database` empty when creating the
+source and Kpivia picks a fresh folder.
+
+- `POST /api/v1/datasources/{id}/uploads/preview` shows the detected columns
+  and the first rows of a file without loading it.
+- `POST /api/v1/datasources/{id}/uploads` loads a file (multipart form with
+  `table`, optional `mode` and `retentionDays`, then `file`). `create` fails if
+  the table exists, `replace` swaps it, `append` adds rows by column name.
+- `GET` lists the tables and `DELETE .../uploads/{table}` drops one.
+
+Listing needs view access to the source; loading and dropping need edit
+access. Each load writes to a copy of the source's DuckDB file and switches
+over only when it succeeds, so running queries keep reading the old copy and a
+failed load changes nothing. Loads into one source run one at a time. Tables
+with `retentionDays` are dropped by an hourly job after they expire. Every
+load and drop is audited (`upload.load`, `upload.drop`; expiry drops are recorded with the system as actor) and
+refreshes the source's catalogue.
+
+Files are parsed inside a DuckDB sandbox that can read only the staging
+folder. Uploads larger than `KPIVIA_UPLOAD_MAX_MB` are refused while they
+stream in, and Excel files are refused if they unpack to more than four times
+that size.
 
 ## Running queries
 

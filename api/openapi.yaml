@@ -720,6 +720,132 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/uploads:
+    parameters:
+      - $ref: "#/components/parameters/DataSourceId"
+    get:
+      operationId: listUploads
+      summary: List uploaded tables
+      description: Tables loaded from files into an uploads data source. Needs a view grant on the source.
+      tags: [datasources]
+      x-kpivia-permission: datasources.read
+      responses:
+        "200":
+          description: Tables, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UploadTable"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: uploadFile
+      summary: Load a file into a table
+      description: |
+        Loads a CSV (.csv, .tsv, .txt), Excel (.xlsx, first sheet) or Parquet
+        file into a table of an uploads data source; column types are
+        inferred. Send the form fields before the file. `create` fails if the
+        table exists, `replace` swaps its contents and columns, `append` adds
+        rows matching columns by name. Needs an edit grant on the source.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadForm"
+      responses:
+        "201":
+          description: The loaded table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/uploads/preview:
+    parameters:
+      - $ref: "#/components/parameters/DataSourceId"
+    post:
+      operationId: previewUpload
+      summary: Preview a file
+      description: Infers the columns of a file and returns its first rows without loading it.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required: [file]
+      responses:
+        "200":
+          description: Inferred columns and the first rows.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadPreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/uploads/{table}:
+    parameters:
+      - $ref: "#/components/parameters/DataSourceId"
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 63
+    delete:
+      operationId: dropUpload
+      summary: Delete an uploaded table
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/datasources/{dataSourceId}/test:
     post:
       operationId: testDataSource
@@ -2015,6 +2141,78 @@ components:
           format: int64
       required: [enabled, ttlSeconds, memoryEntries, memoryBytes, memoryLimitBytes, diskEnabled,
         diskEntries, diskBytes, diskLimitBytes, hits, misses]
+    UploadForm:
+      type: object
+      properties:
+        table:
+          type: string
+          pattern: "^[a-z_][a-z0-9_]{0,62}$"
+          description: Lowercase letters, digits and underscores.
+        mode:
+          type: string
+          enum: [create, replace, append]
+          default: create
+        retentionDays:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: Drop the table this many days after the load; 0 or absent keeps it.
+        file:
+          type: string
+          format: binary
+      required: [table, file]
+    UploadTable:
+      type: object
+      properties:
+        name:
+          type: string
+        fileName:
+          type: string
+          description: Name of the file last loaded into the table.
+        format:
+          type: string
+          enum: [csv, xlsx, parquet]
+        rowCount:
+          type: integer
+          format: int64
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: When retention drops the table; absent if kept.
+      required: [name, fileName, format, rowCount, createdBy, createdAt, updatedAt]
+    UploadPreview:
+      type: object
+      properties:
+        format:
+          type: string
+          enum: [csv, xlsx, parquet]
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+                description: Inferred DuckDB type, such as BIGINT, DOUBLE, DATE or VARCHAR.
+            required: [name, type]
+        rows:
+          type: array
+          description: The first rows, values as text (null for empty cells).
+          items:
+            type: array
+            items:
+              type: [string, "null"]
+      required: [format, columns, rows]
     DataSourceKind:
       type: object
       properties:
