@@ -12,15 +12,19 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 )
 
-const auditUsage = `Usage: kpivia audit verify [-json]
+const auditUsage = `Usage:
+  kpivia audit verify [-json]
+  kpivia audit export [-after SEQ] [-to SEQ] [-personal=false]
 
-Checks the integrity of the audit log: recomputes the hash chain of every
+verify checks the integrity of the audit log: recomputes the hash chain of every
 event, checks that no event is missing and that the chain head matches the
 last event, and checks stored personal data against its digest. Exits with
 status 1 and lists the problems if the log was tampered with.
@@ -29,10 +33,15 @@ Run it against a read-only role if you like; it only reads. Record the
 printed head hash somewhere outside the database (or rely on SIEM export):
 a later run whose chain no longer contains that hash proves a rewrite.
 
-Connects with KPIVIA_DATABASE_URL.
+export writes events as JSON Lines to standard output, for a SIEM import
+or an archive: events after sequence number -after (default 0, the
+start) up to -to (default: the end). -personal=false leaves out actor
+names, client IPs and user agents.
+
+Both connect with KPIVIA_DATABASE_URL.
 `
 
-var errNoAuditSubcommand = errors.New("audit: expected subcommand verify")
+var errNoAuditSubcommand = errors.New("audit: expected subcommand verify or export")
 
 // errAuditTampered makes the command fail after printing its report.
 var errAuditTampered = errors.New("audit log integrity check failed")
@@ -41,23 +50,52 @@ func auditCmd(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("audit", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { _, _ = fmt.Fprint(stderr, auditUsage) }
-	asJSON := fs.Bool("json", false, "print the report as JSON")
 	if len(args) == 0 {
 		fs.Usage()
 		return errNoAuditSubcommand
 	}
 	sub, rest := args[0], args[1:] // #nosec G602 -- len(args) > 0 checked above
-	if sub != "verify" {
+	switch sub {
+	case "verify":
+		asJSON := fs.Bool("json", false, "print the report as JSON")
+		if err := parseNoArgs(fs, rest); err != nil {
+			return err
+		}
+		return withAuditDB(stderr, func(ctx context.Context, pool *pgxpool.Pool) error {
+			return auditVerify(ctx, pool, stdout, *asJSON)
+		})
+	case "export":
+		after := fs.Int64("after", 0, "export events after this sequence number")
+		to := fs.Int64("to", 0, "export events up to this sequence number (0: all)")
+		personal := fs.Bool("personal", true, "include actor names, client IPs and user agents")
+		if err := parseNoArgs(fs, rest); err != nil {
+			return err
+		}
+		if *after < 0 || *to < 0 || (*to > 0 && *to <= *after) {
+			return errors.New("audit export: -to must be greater than -after")
+		}
+		return withAuditDB(stderr, func(ctx context.Context, pool *pgxpool.Pool) error {
+			_, err := audit.WriteJSONL(ctx, pool, stdout, *after, *to, *personal)
+			return err
+		})
+	default:
 		fs.Usage()
 		return errNoAuditSubcommand
 	}
-	if err := fs.Parse(rest); err != nil {
+}
+
+func parseNoArgs(fs *flag.FlagSet, args []string) error {
+	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("audit verify: unexpected arguments %q", fs.Args())
+		return fmt.Errorf("audit: unexpected arguments %q", fs.Args())
 	}
+	return nil
+}
 
+// withAuditDB connects to the database for a read-only audit command.
+func withAuditDB(stderr io.Writer, fn func(context.Context, *pgxpool.Pool) error) error {
 	cfg, err := config.FromEnv()
 	if err != nil {
 		return err
@@ -65,7 +103,7 @@ func auditCmd(args []string, stdout, stderr io.Writer) error {
 	if cfg.Database.URL == "" {
 		return database.ErrNoURL
 	}
-	// A verification may read millions of rows: no statement timeout.
+	// Reading millions of rows takes time: no statement timeout.
 	cfg.Database.StatementTimeout = 0
 	logger := logging.New(stderr, cfg.Log)
 
@@ -76,12 +114,15 @@ func auditCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	defer pool.Close()
+	return fn(ctx, pool)
+}
 
+func auditVerify(ctx context.Context, pool *pgxpool.Pool, stdout io.Writer, asJSON bool) error {
 	rep, err := audit.Verify(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("audit verify: %w", err)
 	}
-	if err := printAuditReport(stdout, rep, *asJSON); err != nil {
+	if err := printAuditReport(stdout, rep, asJSON); err != nil {
 		return err
 	}
 	if !rep.OK() {
