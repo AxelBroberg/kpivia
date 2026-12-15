@@ -13,6 +13,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// Hashed API tokens of users and service accounts (internal/auth).
+type ApiToken struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	Prefix     string
+	TokenHash  []byte
+	Scopes     []string
+	ExpiresAt  time.Time
+	CreatedBy  pgtype.UUID
+	CreatedAt  time.Time
+	LastUsedAt pgtype.Timestamptz
+	LastUsedIp *netip.Addr
+	RevokedAt  pgtype.Timestamptz
+}
+
 type AuditChainHead struct {
 	Singleton bool
 	Seq       int64

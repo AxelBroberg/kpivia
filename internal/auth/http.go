@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -107,8 +108,10 @@ func (w *sinkWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 //   - unsafe methods (anything but GET, HEAD, OPTIONS) with a valid session
 //     must send the session's CSRF token in X-CSRF-Token, else 403.
 //
-// Requests that authenticate otherwise (API tokens) are handled by
-// authenticators placed before it that set the principal themselves.
+// Requests with "Authorization: Bearer kpv_…" authenticate with an API
+// token instead: an invalid token is a 401 (never a fallback to the
+// cookie), and no CSRF token is needed because browsers do not attach
+// bearer tokens on their own.
 func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +120,22 @@ func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 			ctx := context.WithValue(r.Context(), sinkKey{}, sink)
 
 			if _, already := PrincipalFrom(ctx); !already {
-				if ck, err := r.Cookie(c.Name()); err == nil && ck.Value != "" {
+				if secret, ok := bearerToken(r); ok {
+					p, err := svc.AuthenticateToken(ctx, secret)
+					switch {
+					case err == nil:
+						ctx = WithPrincipal(ctx, p)
+						ctx = logging.NewContext(ctx, logging.FromContext(ctx).With("user_id", p.User.ID.String(), "token_id", p.TokenID.String()))
+					case errors.Is(err, ErrUnauthenticated):
+						sw.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+						problem.Error(sw, r, http.StatusUnauthorized, "The API token is invalid, expired or revoked.")
+						return
+					default:
+						logging.FromContext(ctx).ErrorContext(ctx, "token lookup failed", "error", err)
+						problem.Error(sw, r, http.StatusServiceUnavailable, "")
+						return
+					}
+				} else if ck, err := r.Cookie(c.Name()); err == nil && ck.Value != "" {
 					p, err := svc.Authenticate(ctx, ck.Value)
 					switch {
 					case err == nil:
@@ -140,6 +158,17 @@ func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 			sw.flush()
 		})
 	}
+}
+
+// bearerToken returns the API token of an "Authorization: Bearer" header.
+func bearerToken(r *http.Request) (string, bool) {
+	h := r.Header.Get("Authorization")
+	scheme, token, ok := strings.Cut(h, " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return "", false
+	}
+	token = strings.TrimSpace(token)
+	return token, token != ""
 }
 
 func safeMethod(m string) bool {

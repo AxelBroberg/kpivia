@@ -410,6 +410,131 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List your API tokens */
+    get: operations['listMyAPITokens']
+    put?: never
+    /**
+     * Create an API token for yourself
+     * @description The token acts as you, limited to `scopes` when given. Its secret is in
+     *     the response only; Kpivia stores just a hash. Needs a browser session:
+     *     API tokens cannot create tokens.
+     */
+    post: operations['createMyAPIToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/tokens/scopes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List the permissions a token can be limited to */
+    get: operations['listTokenScopes']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/tokens/{tokenId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Revoke an API token
+     * @description Your own tokens; others' tokens need tokens.manage.
+     */
+    delete: operations['revokeAPIToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/service-accounts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List service accounts */
+    get: operations['listServiceAccounts']
+    put?: never
+    /**
+     * Create a service account
+     * @description A non-human identity for integrations. It cannot sign in and acts only
+     *     through its API tokens. Assign it roles like a user.
+     */
+    post: operations['createServiceAccount']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/service-accounts/{serviceAccountId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get a service account */
+    get: operations['getServiceAccount']
+    put?: never
+    post?: never
+    /** Delete a service account and its tokens */
+    delete: operations['deleteServiceAccount']
+    options?: never
+    head?: never
+    /**
+     * Rename, disable or enable a service account
+     * @description A disabled service account's tokens stop working until it is enabled again.
+     */
+    patch: operations['updateServiceAccount']
+    trace?: never
+  }
+  '/api/v1/service-accounts/{serviceAccountId}/tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List a service account's API tokens */
+    get: operations['listServiceAccountTokens']
+    put?: never
+    /**
+     * Create an API token for a service account
+     * @description The secret is in the response only. Needs a browser session.
+     */
+    post: operations['createServiceAccountToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -621,10 +746,10 @@ export interface components {
     }
     Session: {
       user: components['schemas']['User']
-      /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. */
+      /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token. */
       csrfToken: string
       /** @enum {string} */
-      authMethod: 'password' | 'oidc' | 'passkey'
+      authMethod: 'password' | 'oidc' | 'passkey' | 'api_token'
       /** Format: date-time */
       authenticatedAt: string
     }
@@ -663,6 +788,58 @@ export interface components {
       /** Format: uri */
       url: string
     }
+    APIToken: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /**
+       * @description The first characters of the token, to recognise it.
+       * @example kpv_Ab3dEf9h
+       */
+      prefix: string
+      /** @description Permissions the token is limited to. Absent - all permissions of its owner. */
+      scopes?: string[]
+      /** Format: date-time */
+      expiresAt: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      lastUsedAt?: string
+      lastUsedIp?: string
+    }
+    NewAPIToken: components['schemas']['APIToken'] & {
+      /** @description Send as "Authorization - Bearer <token>". Shown only now. */
+      token: string
+    }
+    CreateAPITokenRequest: {
+      name: string
+      /** @description Limit the token to these permissions (see listTokenScopes). Omit for all of the owner's permissions. */
+      scopes?: string[]
+      /**
+       * Format: date-time
+       * @description Defaults to 90 days from now; at most KPIVIA_AUTH_TOKEN_MAX_LIFETIME (365 days by default).
+       */
+      expiresAt?: string
+    }
+    Scope: {
+      name: string
+      description: string
+    }
+    ServiceAccount: {
+      /** Format: uuid */
+      id: string
+      name: string
+      disabled: boolean
+      /** Format: date-time */
+      createdAt: string
+    }
+    CreateServiceAccountRequest: {
+      name: components['schemas']['DisplayName']
+    }
+    UpdateServiceAccountRequest: {
+      name?: components['schemas']['DisplayName']
+      disabled?: boolean
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -689,6 +866,8 @@ export interface components {
   parameters: {
     UserId: string
     SessionId: string
+    TokenId: string
+    ServiceAccountId: string
   }
   requestBodies: never
   headers: never
@@ -1243,6 +1422,293 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listMyAPITokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Your unrevoked tokens, newest first. Secrets are never returned. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['APIToken'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createMyAPIToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAPITokenRequest']
+      }
+    }
+    responses: {
+      /** @description The token, with its secret shown this once. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewAPIToken']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listTokenScopes: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Every permission, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Scope'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeAPIToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tokenId: components['parameters']['TokenId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Revoked. It stops working immediately. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listServiceAccounts: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All service accounts, ordered by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ServiceAccount'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createServiceAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateServiceAccountRequest']
+      }
+    }
+    responses: {
+      /** @description The new service account. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ServiceAccount']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getServiceAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        serviceAccountId: components['parameters']['ServiceAccountId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The service account. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ServiceAccount']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteServiceAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        serviceAccountId: components['parameters']['ServiceAccountId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateServiceAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        serviceAccountId: components['parameters']['ServiceAccountId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateServiceAccountRequest']
+      }
+    }
+    responses: {
+      /** @description The updated service account. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ServiceAccount']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listServiceAccountTokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        serviceAccountId: components['parameters']['ServiceAccountId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Unrevoked tokens, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['APIToken'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createServiceAccountToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        serviceAccountId: components['parameters']['ServiceAccountId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAPITokenRequest']
+      }
+    }
+    responses: {
+      /** @description The token, with its secret shown this once. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewAPIToken']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

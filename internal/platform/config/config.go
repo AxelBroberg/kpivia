@@ -47,6 +47,8 @@
 //	KPIVIA_AUTH_HIBP                  false             check new passwords against Have I Been Pwned (k-anonymity; sends a 5-character hash prefix)
 //	KPIVIA_AUTH_BREACHED_PASSWORDS_FILE (unset)         local Pwned Passwords SHA-1 file (sorted) checked offline
 //	KPIVIA_AUTH_LOCKOUT_THRESHOLD     5                 failed sign-ins before an account is temporarily locked (backoff doubles)
+//	KPIVIA_AUTH_TOKEN_DEFAULT_LIFETIME 2160h            lifetime of API tokens created without an expiry (90 days)
+//	KPIVIA_AUTH_TOKEN_MAX_LIFETIME    8760h             longest allowed API token lifetime (365 days)
 //	KPIVIA_SMTP_HOST                  (unset)           SMTP server for invites and password resets; unset disables email
 //	KPIVIA_SMTP_PORT                  587               SMTP port
 //	KPIVIA_SMTP_TLS                   starttls          starttls, tls (implicit, port 465) or none
@@ -108,6 +110,8 @@ type Auth struct {
 	HIBP                  bool
 	BreachedPasswordsFile string
 	LockoutThreshold      int
+	TokenDefaultLifetime  time.Duration
+	TokenMaxLifetime      time.Duration
 }
 
 // SMTP configures outgoing email. Password is a secret: never log it.
@@ -313,6 +317,9 @@ func Default() Config {
 			CookieSecure:       true,
 			PasswordMinLength:  12,
 			LockoutThreshold:   5,
+			// API tokens always expire; see internal/auth.
+			TokenDefaultLifetime: 90 * 24 * time.Hour,
+			TokenMaxLifetime:     365 * 24 * time.Hour,
 		},
 		SMTP: SMTP{Port: 587, TLS: "starttls"},
 	}
@@ -370,6 +377,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("AUTH_HIBP", &cfg.Auth.HIBP)
 	p.string("AUTH_BREACHED_PASSWORDS_FILE", &cfg.Auth.BreachedPasswordsFile)
 	p.int("AUTH_LOCKOUT_THRESHOLD", &cfg.Auth.LockoutThreshold)
+	p.duration("AUTH_TOKEN_DEFAULT_LIFETIME", &cfg.Auth.TokenDefaultLifetime)
+	p.duration("AUTH_TOKEN_MAX_LIFETIME", &cfg.Auth.TokenMaxLifetime)
 	p.string("SMTP_HOST", &cfg.SMTP.Host)
 	p.int("SMTP_PORT", &cfg.SMTP.Port)
 	p.string("SMTP_TLS", &cfg.SMTP.TLS)
@@ -488,6 +497,9 @@ func (c Config) Validate() error {
 	}
 	if n := c.Auth.LockoutThreshold; n < 3 || n > 100 {
 		add("AUTH_LOCKOUT_THRESHOLD", "must be between 3 and 100, got %d", n)
+	}
+	if a := c.Auth; a.TokenMaxLifetime < time.Hour || a.TokenDefaultLifetime < time.Hour || a.TokenDefaultLifetime > a.TokenMaxLifetime {
+		add("AUTH_TOKEN_DEFAULT_LIFETIME", "API token lifetimes must be at least 1h, and the default must not exceed KPIVIA_AUTH_TOKEN_MAX_LIFETIME")
 	}
 	if c.SMTP.Enabled() {
 		switch c.SMTP.TLS {
