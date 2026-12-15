@@ -1,0 +1,123 @@
+{{- include "kpivia.requireSecrets" . }}
+{{- $roles := dict "web" .Values.web }}
+{{- if .Values.worker.enabled }}{{- $_ := set $roles "worker" .Values.worker }}{{- end }}
+{{- range $role, $cfg := $roles }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kpivia.fullname" $ }}-{{ $role }}
+  labels:
+    {{- include "kpivia.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  {{- if not $cfg.autoscaling.enabled }}
+  replicas: {{ $cfg.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      {{- include "kpivia.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $role }}
+  template:
+    metadata:
+      labels:
+        {{- include "kpivia.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $role }}
+        {{- with $cfg.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      {{- with $cfg.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "kpivia.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext: {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kpivia
+          image: {{ include "kpivia.image" $ | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          args: [serve]
+          securityContext: {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          env:
+            {{- include "kpivia.serverEnv" $ | nindent 12 }}
+            - name: KPIVIA_ROLES
+              value: {{ $role }}
+          {{- with $.Values.secrets.extraEnvFromSecrets }}
+          envFrom:
+            {{- range . }}
+            - secretRef: { name: {{ . }} }
+            {{- end }}
+          {{- end }}
+          ports:
+            - { name: http, containerPort: 8080, protocol: TCP }
+            {{- with $.Values.config.metricsPort }}
+            - { name: metrics, containerPort: {{ . }}, protocol: TCP }
+            {{- end }}
+          # The worker serves the same health endpoints on its HTTP listener.
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          resources: {{- toYaml $cfg.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: encryption-keys, mountPath: /run/secrets/kpivia, readOnly: true }
+            {{- if $.Values.data.enabled }}
+            - { name: data, mountPath: {{ $.Values.data.dir }} }
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: {{ $.Values.tmpSizeLimit }} }
+        - name: encryption-keys
+          secret:
+            secretName: {{ $.Values.secrets.encryptionKeys.existingSecret }}
+            defaultMode: 0440
+            items:
+              - { key: {{ $.Values.secrets.encryptionKeys.key }}, path: {{ $.Values.secrets.encryptionKeys.key }} }
+        {{- if $.Values.data.enabled }}
+        - name: data
+          {{- if or $.Values.data.persistence.existingClaim $.Values.data.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-data" (include "kpivia.fullname" $)) $.Values.data.persistence.existingClaim }}
+          {{- else }}
+          emptyDir: { sizeLimit: {{ $.Values.data.emptyDirSizeLimit }} }
+          {{- end }}
+        {{- end }}
+      {{- with $cfg.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $cfg.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $cfg.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- else }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "kpivia.selectorLabels" $ | nindent 20 }}
+                    app.kubernetes.io/component: {{ $role }}
+      {{- end }}
+      {{- with $cfg.topologySpreadConstraints }}
+      topologySpreadConstraints: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

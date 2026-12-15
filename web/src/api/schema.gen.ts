@@ -620,6 +620,81 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasources/{dataSourceId}/uploads': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    /**
+     * List uploaded tables
+     * @description Tables loaded from files into an uploads data source. Needs a view grant on the source.
+     */
+    get: operations['listUploads']
+    put?: never
+    /**
+     * Load a file into a table
+     * @description Loads a CSV (.csv, .tsv, .txt), Excel (.xlsx, first sheet) or Parquet
+     *     file into a table of an uploads data source; column types are
+     *     inferred. Send the form fields before the file. `create` fails if the
+     *     table exists, `replace` swaps its contents and columns, `append` adds
+     *     rows matching columns by name. Needs an edit grant on the source.
+     */
+    post: operations['uploadFile']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/uploads/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview a file
+     * @description Infers the columns of a file and returns its first rows without loading it.
+     */
+    post: operations['previewUpload']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/uploads/{table}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+        table: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete an uploaded table */
+    delete: operations['dropUpload']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/datasources/{dataSourceId}/test': {
     parameters: {
       query?: never
@@ -1473,6 +1548,49 @@ export interface components {
       hits: number
       /** Format: int64 */
       misses: number
+    }
+    UploadForm: {
+      /** @description Lowercase letters, digits and underscores. */
+      table: string
+      /**
+       * @default create
+       * @enum {string}
+       */
+      mode: 'create' | 'replace' | 'append'
+      /** @description Drop the table this many days after the load; 0 or absent keeps it. */
+      retentionDays?: number
+      /** Format: binary */
+      file: string
+    }
+    UploadTable: {
+      name: string
+      /** @description Name of the file last loaded into the table. */
+      fileName: string
+      /** @enum {string} */
+      format: 'csv' | 'xlsx' | 'parquet'
+      /** Format: int64 */
+      rowCount: number
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+      /**
+       * Format: date-time
+       * @description When retention drops the table; absent if kept.
+       */
+      expiresAt?: string
+    }
+    UploadPreview: {
+      /** @enum {string} */
+      format: 'csv' | 'xlsx' | 'parquet'
+      columns: {
+        name: string
+        /** @description Inferred DuckDB type, such as BIGINT, DOUBLE, DATE or VARCHAR. */
+        type: string
+      }[]
+      /** @description The first rows, values as text (null for empty cells). */
+      rows: (string | null)[][]
     }
     DataSourceKind: {
       /** @example postgres */
@@ -2863,6 +2981,128 @@ export interface operations {
       path: {
         /** @description Data source ID. */
         dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listUploads: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Tables, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['UploadTable'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  uploadFile: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['UploadForm']
+      }
+    }
+    responses: {
+      /** @description The loaded table. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UploadTable']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      413: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  previewUpload: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description Inferred columns and the first rows. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UploadPreview']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      413: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  dropUpload: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+        table: string
       }
       cookie?: never
     }

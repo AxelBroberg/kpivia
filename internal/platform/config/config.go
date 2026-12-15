@@ -65,6 +65,8 @@
 //	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
 //	KPIVIA_QUERY_CACHE_DISK_MB        2048              size limit of the Parquet tier
 //	KPIVIA_QUERY_CACHE_MAX_ENTRY_MB   64                largest single result that is cached (1 to 1024)
+//	KPIVIA_UPLOAD_MAX_MB              1024              largest file accepted for upload into an uploads data source (1 to 102400)
+//	KPIVIA_UPLOAD_TIMEOUT             10m               how long a client may take to send one upload
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET (unset)          HMAC-SHA256 signing secret, at least 32 characters; required with the URL
 //	KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR   (unset)           syslog receiver: tcp+tls://host:port, tcp://host:port or udp://host:port
@@ -190,6 +192,10 @@ type DataSource struct {
 	// Link-local and cloud metadata addresses are always forbidden.
 	EgressAllow []string
 	EgressDeny  []string
+	// UploadMaxMB bounds an uploaded file.
+	UploadMaxMB int
+	// UploadTimeout bounds how long one upload request may take to send.
+	UploadTimeout time.Duration
 }
 
 // Audit configures retention of the audit log.
@@ -428,6 +434,10 @@ func Default() Config {
 			DiskMB:     2048,
 			MaxEntryMB: 64,
 		},
+		DataSource: DataSource{
+			UploadMaxMB:   1024,
+			UploadTimeout: 10 * time.Minute,
+		},
 		Audit: Audit{
 			RetentionDays:         365,
 			PseudonymiseAfterDays: 180,
@@ -507,6 +517,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("QUERY_CACHE_DIR", &cfg.QueryCache.Dir)
 	p.int("QUERY_CACHE_DISK_MB", &cfg.QueryCache.DiskMB)
 	p.int("QUERY_CACHE_MAX_ENTRY_MB", &cfg.QueryCache.MaxEntryMB)
+	p.int("UPLOAD_MAX_MB", &cfg.DataSource.UploadMaxMB)
+	p.duration("UPLOAD_TIMEOUT", &cfg.DataSource.UploadTimeout)
 
 	p.string("AUDIT_EXPORT_WEBHOOK_URL", &cfg.AuditExport.WebhookURL)
 	p.string("AUDIT_EXPORT_WEBHOOK_SECRET", &cfg.AuditExport.WebhookSecret)
@@ -567,6 +579,12 @@ func (c Config) Validate() error {
 	}
 	if c.QueryCache.Dir != "" && !filepath.IsAbs(c.QueryCache.Dir) {
 		add("QUERY_CACHE_DIR", "must be an absolute path")
+	}
+	if c.DataSource.UploadMaxMB < 1 || c.DataSource.UploadMaxMB > 102400 {
+		add("UPLOAD_MAX_MB", "must be between 1 and 102400, got %d", c.DataSource.UploadMaxMB)
+	}
+	if c.DataSource.UploadTimeout < time.Second || c.DataSource.UploadTimeout > 24*time.Hour {
+		add("UPLOAD_TIMEOUT", "must be between 1s and 24h, got %s", c.DataSource.UploadTimeout)
 	}
 
 	switch c.Log.Format {

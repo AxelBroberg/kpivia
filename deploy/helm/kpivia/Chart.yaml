@@ -1,0 +1,12 @@
+apiVersion: v2
+name: kpivia
+description: Self-hosted business intelligence platform
+type: application
+# The chart is versioned with the repository; release-please does not bump it.
+version: 0.1.0
+appVersion: "latest"
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/AxelBroberg/kpivia
+sources:
+  - https://github.com/AxelBroberg/kpivia
+license: AGPL-3.0-only
