@@ -1,0 +1,85 @@
+# Fixture for compiler tests. Tables are created by compile_live_test.go.
+version: 1
+models:
+  - name: customers
+    data_source: dw
+    table: { schema: shop, name: customers }
+    primary_key: [id]
+    dimensions:
+      - { name: id, type: integer }
+      - { name: name, type: string, pii: name }
+      - { name: country, type: string }
+      - { name: signup_date, type: date, column: created_on }
+    measures:
+      - { name: customer_count, agg: count }
+    segments:
+      - name: nordic
+        filters:
+          - { dimension: country, op: in, values: [SE, NO, DK, FI] }
+
+  - name: orders
+    data_source: dw
+    table: { schema: shop, name: orders }
+    primary_key: [id]
+    dimensions:
+      - { name: id, type: integer }
+      - { name: status, type: string }
+      - { name: ordered_at, type: timestamptz }
+      - { name: amount, type: decimal }
+      - { name: big, type: boolean, expr: "${amount} >= 100" }
+    measures:
+      - { name: order_count, agg: count }
+      - { name: revenue, agg: sum, column: amount }
+      - { name: avg_amount, agg: avg, column: amount }
+      - { name: max_amount, agg: max, column: amount }
+      - name: completed_revenue
+        agg: sum
+        column: amount
+        filters: [{ dimension: status, op: eq, values: [completed] }]
+      - name: completed_count
+        agg: count
+        filters: [{ dimension: status, op: eq, values: [completed] }]
+      - { name: buyers, agg: count_distinct, column: customer_id }
+    metrics:
+      - { name: aov, type: ratio, numerator: revenue, denominator: order_count }
+      - { name: revenue_per_customer, type: ratio, numerator: revenue, denominator: customers.customer_count }
+      - { name: net_revenue, type: derived, expr: "${revenue} * 0.8 - ${completed_count} / 2" }
+      - { name: aov_doubled, type: derived, expr: "2 * ${aov}" }
+      - { name: revenue_running, type: cumulative, measure: revenue, time_dimension: ordered_at }
+      - name: revenue_mom
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: month
+        comparison: ratio
+      - name: revenue_prev_year
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: year
+        comparison: previous
+      - name: revenue_yoy_diff
+        type: period_over_period
+        measure: revenue
+        time_dimension: ordered_at
+        grain: year
+        offset: 1
+        comparison: difference
+    joins:
+      - model: customers
+        relationship: many_to_one
+        on: [{ from: customer_id, to: id }]
+
+  - name: order_items
+    data_source: dw
+    table: { schema: shop, name: order_items }
+    primary_key: [id]
+    dimensions:
+      - { name: product, type: string }
+    measures:
+      - { name: quantity, agg: sum, column: quantity }
+      - { name: line_count, agg: count }
+    joins:
+      - model: orders
+        relationship: many_to_one
+        on: [{ from: order_id, to: id }]

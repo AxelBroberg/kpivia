@@ -150,6 +150,7 @@ func (v *validator) project() {
 		}
 	}
 	v.joinGraph()
+	v.metricCycles()
 }
 
 func versionProblem(version int) string {
@@ -241,6 +242,15 @@ func (v *validator) model(path string, m *Model) {
 		v.measure(p, m, x)
 		checkCol(p+".column", x.Column)
 	}
+	for i, x := range m.Metrics {
+		p := fmt.Sprintf("%s.metrics[%d]", path, i)
+		if x == nil {
+			v.errorf(p, "empty metric")
+			continue
+		}
+		claim(p+".name", "metric", x.Name)
+		v.metric(p, m, x)
+	}
 	for i, s := range m.Segments {
 		p := fmt.Sprintf("%s.segments[%d]", path, i)
 		if s == nil {
@@ -267,7 +277,7 @@ func (v *validator) model(path string, m *Model) {
 		joined[j.Model] = true
 		v.join(p, m, j, checkCol)
 	}
-	if len(m.Dimensions) == 0 && len(m.Measures) == 0 {
+	if len(m.Dimensions) == 0 && len(m.Measures) == 0 && len(m.Metrics) == 0 {
 		v.warnf(path, "model %q declares no dimensions or measures", m.Name)
 	}
 }
@@ -428,6 +438,178 @@ func (v *validator) measure(path string, m *Model, x *Measure) {
 	if len(x.Format) > 200 {
 		v.errorf(path+".format", "format is longer than 200 characters")
 	}
+}
+
+func (v *validator) metric(path string, m *Model, x *Metric) {
+	v.name(path+".name", "metric", x.Name)
+	switch x.Type {
+	case "":
+		v.errorf(path+".type", "metric type is required: one of %s", joinQuoted(MetricTypes))
+		return
+	case MetricRatio:
+		if x.Numerator == "" || x.Denominator == "" {
+			v.errorf(path, "a ratio needs numerator and denominator")
+		}
+	case MetricDerived:
+		if x.Expr == "" {
+			v.errorf(path+".expr", "a derived metric needs expr")
+			return
+		}
+		if _, err := parseMetricExpr(x.Expr); err != nil {
+			v.errorf(path+".expr", "%v", err)
+			return
+		}
+	case MetricCumulative, MetricPeriodOverPeriod:
+		meas := m.Measure(x.Measure)
+		switch {
+		case x.Measure == "":
+			v.errorf(path+".measure", "measure is required")
+		case meas == nil:
+			v.errorf(path+".measure", "unknown measure %q in model %q%s", x.Measure, m.Name, suggest(x.Measure, fieldNames(m.Measures)))
+		case x.Type == MetricCumulative:
+			if _, ok := cumulativeAgg(meas.Agg); !ok {
+				v.errorf(path+".measure", "a running total needs a sum, count, min or max measure; %q is %s", meas.Name, meas.Agg)
+			}
+		}
+		td := m.Dimension(x.TimeDimension)
+		switch {
+		case x.TimeDimension == "":
+			v.errorf(path+".time_dimension", "time_dimension is required")
+		case td == nil:
+			v.errorf(path+".time_dimension", "unknown dimension %q in model %q%s", x.TimeDimension, m.Name, suggest(x.TimeDimension, fieldNames(m.Dimensions)))
+		case !td.Type.Temporal():
+			v.errorf(path+".time_dimension", "%q is %s, not a date or timestamp", td.Name, td.Type)
+		}
+		if x.Type == MetricPeriodOverPeriod {
+			if !x.Grain.Valid() {
+				v.errorf(path+".grain", "grain is required: one of %s", joinQuoted(TimeGrains))
+			}
+			if x.Offset < 0 || x.Offset > 1000 {
+				v.errorf(path+".offset", "offset must be between 1 and 1000 (default 1)")
+			}
+			switch x.Comparison {
+			case "", ComparisonPrevious, ComparisonDifference, ComparisonRatio:
+			default:
+				v.errorf(path+".comparison", "unknown comparison %q: use previous, difference or ratio", x.Comparison)
+			}
+		}
+		return
+	default:
+		v.errorf(path+".type", "unknown metric type %q%s; use one of %s", x.Type, suggest(string(x.Type), stringsOf(MetricTypes)), joinQuoted(MetricTypes))
+		return
+	}
+	deps, _ := metricDeps(x)
+	for _, ref := range deps {
+		if ref == "" {
+			continue
+		}
+		if _, _, err := v.resolveCalc(m, ref); err != nil {
+			v.errorf(path, "%v", err)
+		}
+	}
+	if len(x.Format) > 200 {
+		v.errorf(path+".format", "format is longer than 200 characters")
+	}
+}
+
+// resolveCalc resolves a measure or metric reference written in model m.
+func (v *validator) resolveCalc(m *Model, ref string) (*Model, string, error) {
+	owner, name := m, ref
+	if mod, field, ok := strings.Cut(ref, "."); ok {
+		owner, name = v.p.Model(mod), field
+		if owner == nil {
+			return nil, "", fmt.Errorf("unknown model %q%s", mod, suggest(mod, v.modelNames()))
+		}
+		if owner != m && !v.reachable(m.Name, owner.Name) {
+			return nil, "", fmt.Errorf("model %q is not joined to %q", mod, m.Name)
+		}
+	}
+	if owner.Measure(name) == nil && owner.Metric(name) == nil {
+		names := append(fieldNames(owner.Measures), fieldNames(owner.Metrics)...)
+		return nil, "", fmt.Errorf("unknown measure or metric %q in model %q%s", name, owner.Name, suggest(name, names))
+	}
+	return owner, name, nil
+}
+
+// metricCycles reports metrics that (indirectly) reference themselves.
+func (v *validator) metricCycles() {
+	const (
+		visiting = 1
+		done     = 2
+	)
+	state := map[string]int{}
+	var visit func(m *Model, x *Metric) bool
+	visit = func(m *Model, x *Metric) bool {
+		key := m.Name + "." + x.Name
+		switch state[key] {
+		case visiting:
+			return true
+		case done:
+			return false
+		}
+		state[key] = visiting
+		deps, _ := metricDeps(x)
+		for _, ref := range deps {
+			owner, name, err := v.resolveCalc(m, ref)
+			if err != nil {
+				continue
+			}
+			if dep := owner.Metric(name); dep != nil && visit(owner, dep) {
+				return true
+			}
+		}
+		state[key] = done
+		return false
+	}
+	for i, m := range v.p.Models {
+		if m == nil {
+			continue
+		}
+		for k, x := range m.Metrics {
+			if x == nil {
+				continue
+			}
+			for key := range state {
+				if state[key] == visiting {
+					delete(state, key)
+				}
+			}
+			if visit(m, x) {
+				v.errorf(fmt.Sprintf("models[%d].metrics[%d]", i, k), "metric %q references itself", x.Name)
+			}
+		}
+	}
+}
+
+type named interface{ fieldName() string }
+
+func (d *Dimension) fieldName() string {
+	if d == nil {
+		return ""
+	}
+	return d.Name
+}
+
+func (x *Measure) fieldName() string {
+	if x == nil {
+		return ""
+	}
+	return x.Name
+}
+
+func (x *Metric) fieldName() string {
+	if x == nil {
+		return ""
+	}
+	return x.Name
+}
+
+func fieldNames[T named](xs []T) []string {
+	out := make([]string, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, x.fieldName())
+	}
+	return out
 }
 
 func (v *validator) join(path string, m *Model, j *Join, checkCol func(string, string)) {

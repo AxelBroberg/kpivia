@@ -67,6 +67,8 @@ type App struct {
 	// WithFirstUserHook).
 	authHasher    *passwords.Hasher
 	firstUserHook auth.FirstUserHook
+	// auditMaintainer applies audit retention; nil without a database.
+	auditMaintainer *audit.Maintainer
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
 	telemetryOpts []telemetry.Option
 }
@@ -162,6 +164,13 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 	}
 
+	if a.DB != nil {
+		day := 24 * time.Hour
+		a.auditMaintainer = audit.NewMaintainer(a.DB, a.Audit, audit.RetentionPolicy{
+			PseudonymiseAfter: time.Duration(cfg.Audit.PseudonymiseAfterDays) * day,
+			DeleteAfter:       time.Duration(cfg.Audit.RetentionDays) * day,
+		}, logger)
+	}
 	if a.DB != nil && cfg.AuditExport.Enabled() {
 		exp, err := newAuditExporter(cfg.AuditExport, a.DB, logger)
 		if err != nil {
@@ -235,6 +244,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.Auth != nil {
 		servers = append(servers, a.Auth.Run)
+	}
+	if a.auditMaintainer != nil {
+		servers = append(servers, a.auditMaintainer.Run)
 	}
 	errc := make(chan error, len(servers))
 	for _, run := range servers {
