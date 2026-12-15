@@ -133,6 +133,75 @@ export interface components {
        */
       buildTime: string
     }
+    /**
+     * @description Columnar query result, the input of every visualisation. Values are
+     *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+     *     lossless: `integer` values outside the IEEE 754 safe range
+     *     (±2^53−1) and every `decimal` value are strings; `date` is
+     *     `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+     *     `HH:MM:SS[.fff]`; SQL NULL is `null`.
+     */
+    QueryResult: {
+      /** @description Identifier of the execution, for cancellation, cache and audit display. */
+      queryId?: string
+      columns: components['schemas']['ResultColumn'][]
+      /** @description One array per column, each with `rowCount` cells. */
+      data: components['schemas']['ResultCell'][][]
+      /** Format: int64 */
+      rowCount: number
+      /** @description True when the engine stopped at a row limit. */
+      truncated: boolean
+      /**
+       * Format: int64
+       * @description Execution time on the server in milliseconds.
+       */
+      durationMs?: number
+    }
+    /** @description One value; see QueryResult for the encoding per column type. */
+    ResultCell: string | number | boolean | null
+    ResultColumn: {
+      name: string
+      type: components['schemas']['ResultColumnType']
+      /**
+       * @description The database's own type name, for display only.
+       * @example numeric(12,2)
+       */
+      dbType?: string
+      /** @description Human-readable label; clients fall back to `name`. */
+      label?: string
+      /**
+       * @description IANA time zone that `timestamp` values were converted to for display.
+       * @example Europe/Stockholm
+       */
+      timezone?: string
+      semantic?: components['schemas']['ColumnSemantic']
+    }
+    /** @enum {string} */
+    ResultColumnType:
+      | 'string'
+      | 'integer'
+      | 'decimal'
+      | 'float'
+      | 'boolean'
+      | 'date'
+      | 'timestamp'
+      | 'time'
+      | 'json'
+      | 'unknown'
+    /** @description Hints from the semantic layer about what a column means. */
+    ColumnSemantic: {
+      /** @enum {string} */
+      role?: 'dimension' | 'measure'
+      /** @enum {string} */
+      unit?: 'currency' | 'percent' | 'duration'
+      /**
+       * @description ISO 4217 code when `unit` is `currency`.
+       * @example EUR
+       */
+      currency?: string
+      /** @description Format hint from the model, for example `0.0%`. */
+      format?: string
+    }
   }
   responses: {
     /** @description An error, described as RFC 9457 problem details. */
