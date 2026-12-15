@@ -1,0 +1,67 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { defineConfig } from "vitepress";
+
+// The site is built from ../docs (the single source of truth, readable on
+// GitHub too) and ../api/openapi.yaml (rendered by Redocly into /api/).
+const docs = join(import.meta.dirname, "..", "..", "docs");
+
+// Sidebar entries for every Markdown file of a docs folder, titled by the
+// file's first "# " heading, so new pages appear without editing this file.
+function section(dir: string, text: string, first: string[] = [], overview = false) {
+  const files = readdirSync(join(docs, dir)).filter((f) => f.endsWith(".md") && f !== "README.md");
+  files.sort((a, b) => {
+    const ia = first.indexOf(basename(a, ".md"));
+    const ib = first.indexOf(basename(b, ".md"));
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  const items = files.map((f) => {
+    const title = readFileSync(join(docs, dir, f), "utf8").match(/^# (.+)$/m)?.[1] ?? basename(f, ".md");
+    return { text: title, link: `/${dir}/${basename(f, ".md")}` };
+  });
+  if (overview) items.unshift({ text: "Overview", link: `/${dir}/` });
+  return { text, collapsed: false, items };
+}
+
+const base = process.env.DOCS_BASE ?? "/";
+
+export default defineConfig({
+  title: "Kpivia",
+  description: "Documentation for Kpivia, the self-hosted business intelligence platform",
+  srcDir: "../docs",
+  base,
+  cleanUrls: true,
+  lastUpdated: false,
+  // Pages link to repository files outside docs/ (code, workflows, SECURITY.md);
+  // those links work on GitHub and are not part of the site.
+  ignoreDeadLinks: [/\.\.\/\.\.\//, /^\/api\//],
+  // GitHub shows README.md as a folder page; the site serves it as index.
+  rewrites: { "compliance/README.md": "compliance/index.md", "adr/README.md": "adr/index.md" },
+  themeConfig: {
+    nav: [
+      { text: "Install", link: "/operations/install" },
+      { text: "Administration", link: "/operations/authentication" },
+      { text: "Compliance", link: "/compliance/" },
+      { text: "API reference", link: "/api/", target: "_self" },
+      { text: "GitHub", link: "https://github.com/AxelBroberg/kpivia" },
+    ],
+    sidebar: [
+      { text: "Overview", items: [
+        { text: "Welcome", link: "/" },
+        { text: "Architecture", link: "/architecture" },
+        { text: "Security and compliance design", link: "/security-compliance" },
+        { text: "Roadmap", link: "/roadmap" },
+      ] },
+      section("operations", "Operations", ["install", "kubernetes", "authentication", "permissions"]),
+      section("semantic", "Semantic layer", ["models", "queries", "policies"]),
+      section("compliance", "Compliance pack", ["hardening"], true),
+      section("adr", "Architecture decisions", [], true),
+    ],
+    search: { provider: "local" },
+    editLink: {
+      pattern: "https://github.com/AxelBroberg/kpivia/edit/main/docs/:path",
+      text: "Edit this page on GitHub",
+    },
+    footer: { message: "Released under the AGPL-3.0-only licence.", copyright: "Kpivia" },
+  },
+});

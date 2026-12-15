@@ -1,0 +1,19 @@
+{
+  "name": "kpivia-docs",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Documentation site for Kpivia (built from ../docs and ../api/openapi.yaml). Not part of the server.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vitepress dev",
+    "api": "redocly build-docs ../api/openapi.yaml --output public/api/index.html",
+    "build": "pnpm api && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.91.0",
+    "vitepress": "1.6.4"
+  }
+}
