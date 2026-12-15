@@ -71,6 +71,9 @@ type Config struct {
 	StagingTimeout time.Duration
 	// Encryption is one of the Encryption constants; empty means required.
 	Encryption string
+	// ExtensionDir is where DuckDB finds bundled extensions (httpfs). Nothing
+	// is ever downloaded at runtime.
+	ExtensionDir string
 }
 
 // Generation describes one generation.
@@ -142,6 +145,36 @@ func New(cfg Config, pool *pgxpool.Pool, keys *crypto.Service, rec audit.TxRecor
 		return nil, err
 	}
 	return m, nil
+}
+
+// CheckEncryption verifies, without a database, that the configured encryption
+// mode works in this build: it writes and reads an encrypted scratch database
+// in a temporary directory. `kpivia extracts check` runs it, for example as
+// an image smoke test.
+func CheckEncryption(ctx context.Context, cfg Config) error {
+	if !available {
+		return ErrUnavailable
+	}
+	if cfg.Encryption == "" {
+		cfg.Encryption = EncryptionRequired
+	}
+	dir, err := os.MkdirTemp("", "kpivia-extract-check-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if cfg.MemoryLimitMB <= 0 {
+		cfg.MemoryLimitMB = 256
+	}
+	if cfg.Threads <= 0 {
+		cfg.Threads = 1
+	}
+	return (&Manager{cfg: cfg, root: root}).selfCheck(ctx)
 }
 
 // Close releases the directory handle.

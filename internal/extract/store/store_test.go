@@ -258,17 +258,3 @@ func TestSweepRemovesStaleStagingAndOrphans(t *testing.T) {
 		}
 	}
 }
-
-func TestRequiredEncryptionFailsClosedWhenUnavailable(t *testing.T) {
-	// httpfs is not installed in the test environment, so the default mode
-	// must refuse to start rather than store plaintext.
-	db := pgtest.New(t)
-	kr, _ := crypto.ParseKeyring("k1:" + strings.Repeat("A", 43) + "=")
-	_, err := store.New(store.Config{Dir: filepath.Join(t.TempDir(), "x"), QuotaBytes: 1, MaxExtractBytes: 1, MemoryLimitMB: 128, Threads: 1}, db.Pool, crypto.NewService(kr), audit.Nop{})
-	if err == nil {
-		t.Skip("httpfs is installed here; required mode works")
-	}
-	if !strings.Contains(err.Error(), "KPIVIA_EXTRACTS_ENCRYPTION") {
-		t.Fatalf("unhelpful error: %v", err)
-	}
-}

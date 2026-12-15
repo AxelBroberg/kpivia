@@ -72,6 +72,10 @@ jobs:
             go.sum
             tools/go.sum
       - name: make test-integration
+        env:
+          # CI has network access: the extract tests install httpfs once and
+          # exercise the default `required` encryption mode (and wrong keys).
+          KPIVIA_TEST_HTTPFS: "1"
         run: |
           if make -n test-integration >/dev/null 2>&1; then
             make test-integration

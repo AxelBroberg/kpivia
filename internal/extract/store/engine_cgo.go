@@ -39,6 +39,9 @@ func (m *Manager) openInstance(ctx context.Context, files []attachment) (*sql.DB
 	q.Set("memory_limit", strconv.Itoa(m.cfg.MemoryLimitMB)+"MB")
 	q.Set("threads", strconv.Itoa(m.cfg.Threads))
 	q.Set("temp_directory", tmp)
+	if m.cfg.ExtensionDir != "" {
+		q.Set("extension_directory", m.cfg.ExtensionDir)
+	}
 	c, err := duckdb.NewConnector("?"+q.Encode(), nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("open duckdb: %w", err)
@@ -59,8 +62,10 @@ func (m *Manager) openInstance(ctx context.Context, files []attachment) (*sql.DB
 		stmts = append(stmts, "SET force_mbedtls_unsafe = 'true'")
 	case EncryptionVolume:
 	default:
-		stmts = append(stmts, "LOAD httpfs") // OpenSSL crypto; must be installed offline
+		// OpenSSL crypto from the bundled extension; never downloaded.
+		stmts = append(stmts, "LOAD httpfs")
 	}
+	stmts = append(stmts, "SET custom_extension_repository = ''")
 	for _, f := range files {
 		opts := ""
 		if len(f.key) > 0 {
@@ -85,6 +90,9 @@ func (m *Manager) openInstance(ctx context.Context, files []attachment) (*sql.DB
 	for _, s := range stmts {
 		if _, err := conn.ExecContext(ctx, s); err != nil {
 			closeAll()
+			if s == "LOAD httpfs" {
+				err = fmt.Errorf("the bundled httpfs extension could not be loaded from extension directory %q: %w", m.cfg.ExtensionDir, err)
+			}
 			return nil, nil, fmt.Errorf("configure extract engine: %w", redact(err, files))
 		}
 	}
@@ -104,7 +112,7 @@ func (m *Manager) selfCheck(ctx context.Context) error {
 	key := []byte("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
 	db, done, err := m.openInstance(ctx, []attachment{{file: name, key: key, alias: "chk"}})
 	if err != nil {
-		return fmt.Errorf("extract encryption %q is unavailable (%w); install the DuckDB httpfs extension for the service user, or set KPIVIA_EXTRACTS_ENCRYPTION=mbedtls or volume to accept the stated trade-off (see docs/operations/extracts.md)", m.cfg.Encryption, err)
+		return fmt.Errorf("extract encryption %q is unavailable: %w; the container image bundles httpfs, other installs must provide it in KPIVIA_EXTRACTS_EXTENSION_DIR, or set KPIVIA_EXTRACTS_ENCRYPTION=mbedtls or volume to accept the stated trade-off (docs/operations/extracts.md)", m.cfg.Encryption, err)
 	}
 	defer done()
 	if _, err := db.ExecContext(ctx, "CREATE TABLE chk.t AS SELECT 1 AS x"); err != nil {

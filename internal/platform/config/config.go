@@ -76,6 +76,7 @@
 //	KPIVIA_EXTRACTS_MIN_FREE_MB       1024              free disk space that must remain after a refresh
 //	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
 //	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
+//	KPIVIA_EXTRACTS_EXTENSION_DIR     (unset)           directory of bundled DuckDB extensions (httpfs); the container image sets it
 //	KPIVIA_UPLOAD_MAX_MB              1024              largest file accepted for upload into an uploads data source (1 to 102400)
 //	KPIVIA_UPLOAD_TIMEOUT             10m               how long a client may take to send one upload
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
@@ -187,6 +188,9 @@ type Extracts struct {
 	// encryption; the administrator accepts volume-level encryption and
 	// erasure by deletion only).
 	Encryption string
+	// ExtensionDir holds the bundled DuckDB extensions (httpfs, for
+	// Encryption "required"). Empty uses DuckDB's default location.
+	ExtensionDir string
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -592,6 +596,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.int("EXTRACTS_MIN_FREE_MB", &cfg.Extracts.MinFreeMB)
 	p.duration("EXTRACTS_GRACE", &cfg.Extracts.Grace)
 	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
+	p.string("EXTRACTS_EXTENSION_DIR", &cfg.Extracts.ExtensionDir)
 	p.int("UPLOAD_MAX_MB", &cfg.DataSource.UploadMaxMB)
 	p.duration("UPLOAD_TIMEOUT", &cfg.DataSource.UploadTimeout)
 
@@ -678,6 +683,9 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.Grace < 0 || c.Extracts.Grace > 24*time.Hour {
 		add("EXTRACTS_GRACE", "must be between 0 and 24h, got %s", c.Extracts.Grace)
+	}
+	if c.Extracts.ExtensionDir != "" && !filepath.IsAbs(c.Extracts.ExtensionDir) {
+		add("EXTRACTS_EXTENSION_DIR", "must be an absolute path")
 	}
 	switch c.Extracts.Encryption {
 	case "required", "mbedtls", "volume":

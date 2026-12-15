@@ -41,8 +41,15 @@ Dashboards on slow sources become fast, and sources see one scheduled read inste
 
 DuckDB 1.4 only writes natively encrypted files when its OpenSSL-backed crypto is loaded (the `httpfs` extension); the built-in mbedTLS is read-only unless `force_mbedtls_unsafe` is set, because it is not hardened against side channels. The store therefore has three modes, selected with `KPIVIA_EXTRACTS_ENCRYPTION`, and checks the chosen one at startup by writing an encrypted scratch database, so a misconfiguration stops the server instead of silently storing plaintext:
 
-- `required` (default): native encryption with OpenSSL. Needs the `httpfs` extension installed for the service user (the container image will bundle it). Fails closed if it cannot be loaded.
+- `required` (default): native encryption with OpenSSL, provided by the `httpfs` extension. The container image bundles it (see below). Fails closed if it cannot be loaded.
 - `mbedtls`: native encryption with the built-in mbedTLS. The administrator accepts the missing side-channel hardening. Cryptographic erasure still works.
 - `volume`: no file encryption; the administrator accepts volume-level encryption. Erasure is by deleting the file only, so backups of the volume keep the data until they expire.
 
 The generation row records the mode, and it is shown in the audit trail.
+
+Air-gapped installs must not download extensions at runtime, so `httpfs` is bundled rather than installed on demand:
+
+- The image build fetches `httpfs` for the target platform and the exact DuckDB version (`ARG DUCKDB_VERSION` in the Dockerfile, checked against the embedded engine by a test) into `/usr/local/lib/kpivia/duckdb-extensions` and sets `KPIVIA_EXTRACTS_EXTENSION_DIR` to it. DuckDB verifies the extension's signature when loading and unsigned extensions stay disabled; the build log prints its SHA-256. Compose and Helm use this image, so offline installs need no extra step.
+- At runtime the extension directory is set explicitly, autoinstall and autoload are off, the custom extension repository is cleared, and the engine is locked down after attaching a generation. Startup loads only the bundled `httpfs` and, if it is missing, fails with a message naming the directory.
+- CI installs `httpfs` in the integration job and tests the `required` path (encrypted write and read, no plaintext in the file, no access without or with a wrong key). The image smoke test runs `kpivia extracts check` against the built image with a read-only root file system.
+- `mbedtls` and `volume` remain explicit opt-outs, with the caveats above.

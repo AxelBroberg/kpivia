@@ -40,6 +40,7 @@ Commands:
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
+  extracts  Check extract storage: extracts check.
   validate  Check semantic model YAML files: validate <file or directory>...
   version   Print build information.
   help      Show this help.
@@ -66,6 +67,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
 		err = keys(rest, stdout, stderr)
+	case "extracts":
+		err = extractsCmd(rest, stdout, stderr)
 	case "validate":
 		err = validate(rest, stdout)
 	case "version", "--version", "-version":

@@ -22,6 +22,7 @@ The directory must be on a local volume (single replica) or a shared ReadWriteMa
 | `KPIVIA_EXTRACTS_MIN_FREE_MB` | `1024` | Free disk space that must remain after a reservation. |
 | `KPIVIA_EXTRACTS_GRACE` | `10m` | How long a retired generation stays readable. |
 | `KPIVIA_EXTRACTS_ENCRYPTION` | `required` | `required`, `mbedtls` or `volume`; see below. |
+| `KPIVIA_EXTRACTS_EXTENSION_DIR` | unset (image: `/usr/local/lib/kpivia/duckdb-extensions`) | Directory of bundled DuckDB extensions. Nothing is downloaded at runtime. |
 
 A refresh is refused before it starts when its estimated size does not fit a quota or the free-disk guard. DuckDB instances are locked down after attaching the generation: no external file or network access, no configuration or extension changes.
 
@@ -29,7 +30,7 @@ A refresh is refused before it starts when its estimated size does not fit a quo
 
 Every generation has its own random 256-bit key, wrapped by the key ring (`KPIVIA_ENCRYPTION_KEYS`) and bound to the generation id. Modes:
 
-- `required`: native DuckDB encryption using OpenSSL. Install the extension once as the service user: `duckdb -c "INSTALL httpfs"` (offline hosts copy the extension file into DuckDB's extension directory). The server refuses to start if it cannot be loaded.
+- `required`: native DuckDB encryption using OpenSSL, provided by the `httpfs` extension. The container image bundles `httpfs` for its DuckDB version and sets `KPIVIA_EXTRACTS_EXTENSION_DIR`, so Compose, Helm and air-gapped installs need no extra step. For other installs place `<dir>/<duckdb version>/<platform>/httpfs.duckdb_extension` in the extension directory. The server refuses to start if it cannot be loaded, naming the directory. Check a deployment with `kpivia extracts check`.
 - `mbedtls`: native encryption with DuckDB's built-in mbedTLS, which DuckDB does not consider hardened against side channels. Choose it explicitly if you cannot install `httpfs`.
 - `volume`: files are not encrypted by Kpivia. Use only on an encrypted volume. Retirement deletes the files but there is no cryptographic erasure, so volume snapshots and backups keep the data until they expire.
 
