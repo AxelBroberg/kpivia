@@ -9,6 +9,7 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
+| Amazon Athena | `athena` | statements must be queries (checked by Kpivia); the IAM policy and workgroup are the real protection | `StopQueryExecution` |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
@@ -60,6 +61,25 @@ KPIVIA_TEST_SNOWFLAKE_DATABASE=... \
 ```
 
 OAuth and external browser sign-in are not supported yet.
+
+## Amazon Athena
+
+Kpivia talks to Athena through its HTTP API signed with AWS Signature
+Version 4, so it adds no AWS SDK dependencies. Set the **region** option,
+enter the access key ID as the username and the secret access key as the
+password, and set the Athena database (Glue database) as the database. Use
+the `workgroup` option to pick a workgroup and `output_location` (`s3://...`)
+when the workgroup has no result location. Temporary credentials need the
+secret `session_token` option; role assumption through STS is not supported
+yet. Athena engine version 3 is Trino, so the connector uses the `trino`
+dialect. Athena has no read-only session: give the IAM user only
+`athena:StartQueryExecution`, `GetQueryExecution`, `GetQueryResults` and
+`StopQueryExecution`, read access to the data in S3 and the Glue catalog,
+and write access only to the result location. Set
+`BytesScannedCutoffPerQuery` on the workgroup to cap the cost of a query.
+
+Athena cannot run in CI; the connector is unit-tested against a fake API
+and the SigV4 signer against the published AWS test vector.
 
 ## Recommended grants
 
