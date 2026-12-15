@@ -1,0 +1,157 @@
+# Dependency and secret scanning. Findings are uploaded as SARIF to the
+# Security tab (code scanning); the jobs also fail on findings so that pull
+# requests are blocked. Branch protection requires the aggregate `security-ok`.
+#
+# Code scanning and dependency review on a private repository need GitHub Code
+# Security (Advanced Security). Without it, set the repository variable
+# NO_CODE_SECURITY to "true": the SARIF uploads and dependency review are then
+# skipped while the scanners still gate pull requests.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1" # Mondays 04:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTOOLCHAIN: local
+  # Renovate updates this (customManagers in renovate.json).
+  GITLEAKS_VERSION: v8.30.1
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # SARIF upload
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: govulncheck (SARIF)
+        # SARIF output always exits 0; the next step is the gate.
+        run: go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.sarif
+      - name: govulncheck
+        # Fails only on vulnerabilities in code that is actually reachable.
+        run: go tool -modfile=tools/go.mod govulncheck ./...
+      - name: Upload SARIF
+        if: ${{ !cancelled() && vars.NO_CODE_SECURITY != 'true' && hashFiles('govulncheck.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: govulncheck.sarif
+          category: govulncheck
+
+  osv-scanner-pr:
+    name: OSV-Scanner (new vulnerabilities)
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read # required by the SARIF upload in private repositories
+      contents: read
+      security-events: write # SARIF upload
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      upload-sarif: ${{ vars.NO_CODE_SECURITY != 'true' }}
+      runs-on: ubuntu-24.04
+
+  osv-scanner:
+    name: OSV-Scanner
+    if: github.event_name != 'pull_request'
+    permissions:
+      actions: read # required by the SARIF upload in private repositories
+      contents: read
+      security-events: write # SARIF upload
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      upload-sarif: ${{ vars.NO_CODE_SECURITY != 'true' }}
+      runs-on: ubuntu-24.04
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # SARIF upload
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # scan the full history
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # Cache keys are derived from go.sum, which does not cover gitleaks.
+          cache: false
+      - name: Install gitleaks
+        # Built from source: the Go checksum database verifies the module (MIT
+        # licensed), unlike gitleaks-action, which needs a licence key for orgs.
+        run: go install "github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION}"
+      - name: gitleaks
+        run: |
+          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner \
+            --report-format sarif --report-path gitleaks.sarif .
+      - name: Upload SARIF
+        if: ${{ !cancelled() && vars.NO_CODE_SECURITY != 'true' && hashFiles('gitleaks.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request' && vars.NO_CODE_SECURITY != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Strong copyleft licences are not allowed in dependencies. Edit this
+          # list (SPDX identifiers) to change the policy; use
+          # allow-dependencies-licenses for reviewed per-package exceptions.
+          deny-licenses: >-
+            GPL-1.0-only, GPL-1.0-or-later,
+            GPL-2.0-only, GPL-2.0-or-later,
+            GPL-3.0-only, GPL-3.0-or-later,
+            AGPL-1.0-only, AGPL-1.0-or-later,
+            AGPL-3.0-only, AGPL-3.0-or-later,
+            SSPL-1.0, OSL-3.0, EUPL-1.1, EUPL-1.2, CPAL-1.0, RPL-1.5
+          comment-summary-in-pr: never
+
+  security-ok:
+    name: security-ok
+    if: always()
+    needs: [govulncheck, osv-scanner-pr, osv-scanner, gitleaks, dependency-review]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: All jobs succeeded
+        # Skipped jobs (those that do not apply to this event) count as passing.
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Required jobs did not succeed:"
+            echo "$failed"
+            exit 1
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"

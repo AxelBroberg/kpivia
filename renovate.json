@@ -1,0 +1,69 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommits", "schedule:weekly"],
+  "description": "Dependency updates for Kpivia: weekly, grouped per ecosystem, never automerged.",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "platformAutomerge": false,
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 10,
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 4am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Go modules (server and tools/go.mod): one PR for non-major updates.",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "Go modules"
+    },
+    {
+      "description": "Go toolchain and go directive updates stay separate from module updates.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang", "toolchain"],
+      "groupName": "Go toolchain"
+    },
+    {
+      "description": "npm packages in web/: one PR for non-major updates.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "npm packages"
+    },
+    {
+      "description": "GitHub Actions (pinned to commit SHAs): one PR for all updates, majors included.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "CI tool versions pinned outside the package managers (Makefile, workflows).",
+      "matchManagers": ["custom.regex"],
+      "groupName": "CI tools"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Redocly CLI image in the Makefile (REDOCLY_IMAGE).",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": [
+        "REDOCLY_IMAGE \\?= (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "gitleaks version in the security workflow (installed with go install).",
+      "managerFilePatterns": ["/^\\.github/workflows/security\\.yml$/"],
+      "matchStrings": ["GITLEAKS_VERSION: (?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "github.com/zricethezav/gitleaks/v8",
+      "datasourceTemplate": "go"
+    }
+  ]
+}
