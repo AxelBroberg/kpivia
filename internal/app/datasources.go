@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
-
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/clickhouse"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/duckdb"
@@ -14,14 +15,16 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mysql"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/postgres"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/sqlite"
+	uploadsconn "github.com/AxelBroberg/kpivia/internal/datasource/connectors/uploads"
 	"github.com/AxelBroberg/kpivia/internal/datasource/netguard"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/query"
 )
 
 // Connectors returns every built-in connector.
 func Connectors() *datasource.Registry {
-	return datasource.NewRegistry(postgres.New(), mysql.New(), mssql.New(), clickhouse.New(), duckdb.New(), sqlite.New())
+	return datasource.NewRegistry(postgres.New(), mysql.New(), mssql.New(), clickhouse.New(), duckdb.New(), sqlite.New(), uploadsconn.New())
 }
 
 func newDataSources(a *App) (*sources.Service, error) {
@@ -72,4 +75,18 @@ func (a *App) principal(ctx context.Context) query.Principal {
 		key = s.UserID.String()
 	}
 	return query.Principal{Key: key, Actor: a.actor(ctx)}
+}
+
+// uploadsChanged refreshes what depends on a source's tables after an
+// upload, a drop or an expiry: cached results and the catalogue.
+func (a *App) uploadsChanged(ctx context.Context, id uuid.UUID) {
+	if a.Queries != nil {
+		a.Queries.InvalidateCache(ctx, id)
+	}
+	if a.Catalog == nil {
+		return
+	}
+	if _, err := a.Catalog.RequestSync(ctx, id); err != nil {
+		logging.FromContext(ctx).WarnContext(ctx, "queue schema sync after upload", "error", err)
+	}
 }

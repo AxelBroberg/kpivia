@@ -1,0 +1,88 @@
+# Load tests (k6) against a freshly built image and PostgreSQL. Manual and
+# nightly, never on pull requests: the scenarios take minutes and the numbers
+# depend on the runner. Budgets come from docs/architecture.md section 7 and
+# are enforced as k6 thresholds (a missed budget fails the job).
+name: Load test
+
+on:
+  schedule:
+    - cron: "41 2 * * *" # nightly 02:41 UTC
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario to run
+        type: choice
+        default: all
+        options: [all, smoke, api, dashboard, login]
+      duration:
+        description: Duration of each scenario (k6 syntax)
+        default: 2m
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+env:
+  # Renovate updates this (see renovate.json).
+  K6_IMAGE: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+  PG_PASSWORD: load-test-only
+
+jobs:
+  k6:
+    name: k6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --build-arg VERSION=load -t kpivia:load .
+      - name: Start PostgreSQL and Kpivia
+        run: |
+          set -eu
+          docker network create kpivia-load
+          docker run -d --name postgres --network kpivia-load \
+            -e POSTGRES_USER=kpivia -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB=kpivia \
+            postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          for i in $(seq 1 60); do docker exec postgres pg_isready -U kpivia -d kpivia && break; sleep 1; done
+          docker run --rm --network kpivia-load -e KPIVIA_DATABASE_SSLMODE=disable \
+            -e KPIVIA_DATABASE_URL="postgres://kpivia:${PG_PASSWORD}@postgres:5432/kpivia" \
+            kpivia:load migrate up
+          docker run --rm kpivia:load keys generate > "$RUNNER_TEMP/keys"
+          chmod 644 "$RUNNER_TEMP/keys"
+          # Plain HTTP on the runner: cookies must not be marked Secure.
+          docker run -d --name kpivia --network kpivia-load -p 8080:8080 \
+            -v "$RUNNER_TEMP/keys:/run/secrets/keys:ro" \
+            -e KPIVIA_DATABASE_SSLMODE=disable \
+            -e KPIVIA_DATABASE_URL="postgres://kpivia:${PG_PASSWORD}@postgres:5432/kpivia" \
+            -e KPIVIA_ENCRYPTION_KEYS_FILE=/run/secrets/keys \
+            -e KPIVIA_AUTH_COOKIE_SECURE=false \
+            -e KPIVIA_LOG_LEVEL=warn \
+            kpivia:load serve
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8080/readyz && break; sleep 1; done
+      - name: Run k6
+        env:
+          SCENARIO: ${{ inputs.scenario || 'all' }}
+          DURATION: ${{ inputs.duration || '2m' }}
+        run: |
+          set -eu
+          if [ "$SCENARIO" = all ]; then scenarios="smoke api dashboard login"; else scenarios="$SCENARIO"; fi
+          status=0
+          for s in $scenarios; do
+            echo "::group::$s"
+            docker run --rm --network host -v "$PWD/test/load:/scripts:ro" \
+              -e BASE_URL=http://127.0.0.1:8080 \
+              -e ADMIN_PASSWORD="Load-test-pass-${GITHUB_RUN_ID}" \
+              -e SOURCE_PASSWORD="$PG_PASSWORD" \
+              -e DURATION="$DURATION" \
+              "$K6_IMAGE" run --summary-export "/tmp/$s.json" "/scripts/$s.js" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Server logs
+        if: always()
+        run: docker logs kpivia 2>&1 | tail -n 100 || true

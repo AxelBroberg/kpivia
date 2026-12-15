@@ -30,6 +30,13 @@ func (Connector) Open(_ context.Context, cfg datasource.Config, env datasource.E
 	if fi, err := os.Stat(path); err != nil || !fi.Mode().IsRegular() {
 		return nil, fmt.Errorf("%w: database file %q is not a regular file", datasource.ErrInvalidConfig, cfg.Database)
 	}
+	return OpenFile(path, cfg)
+}
+
+// OpenFile opens a DuckDB file that the caller has already confined to the
+// data directory, with the same read-only hardening as Open. Other
+// connectors that store their data as DuckDB files (uploads) use it.
+func OpenFile(path string, cfg datasource.Config) (datasource.Conn, error) {
 	dsn, err := buildDSN(path, cfg.Options)
 	if err != nil {
 		return nil, err
