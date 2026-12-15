@@ -40,3 +40,10 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   }
   return result.data
 }
+
+/** Checks an openapi-fetch result that has no body (204), throwing ApiError on failure. */
+export function expectOk(result: { error?: unknown; response: Response }): void {
+  if (result.error !== undefined || !result.response.ok) {
+    throw new ApiError(result.response.status, isProblem(result.error) ? result.error : undefined)
+  }
+}
