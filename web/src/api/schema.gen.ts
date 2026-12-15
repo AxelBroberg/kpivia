@@ -797,6 +797,32 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/users/{userId}/attributes': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a user's attributes
+     * @description Attributes that row-level data policies compare against, for example `region`.
+     */
+    get: operations['getUserAttributes']
+    /**
+     * Replace a user's attributes
+     * @description Replaces all attributes of the user. The audit log records the keys, not the values.
+     */
+    put: operations['setUserAttributes']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/groups/{groupId}/members': {
     parameters: {
       query?: never
@@ -1495,6 +1521,20 @@ export interface components {
         seq: number
         reason: string
       }[]
+    }
+    UserAttributes: {
+      /**
+       * @description Attribute keys (lowercase letters, digits and underscores) mapped to 1 to 100 values each.
+       * @example {
+       *       "region": [
+       *         "EU",
+       *         "US"
+       *       ]
+       *     }
+       */
+      attributes: {
+        [key: string]: string[]
+      }
     }
   }
   responses: {
@@ -2756,6 +2796,63 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getUserAttributes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The user's attributes. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserAttributes']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setUserAttributes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserAttributes']
+      }
+    }
+    responses: {
+      /** @description The user's attributes after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserAttributes']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

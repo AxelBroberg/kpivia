@@ -36,3 +36,7 @@ The API under `/api/v1/roles`, `/api/v1/groups` and `/api/v1/permissions` lists 
 - Every API operation declares the permission it needs as `x-kpivia-permission` in [`api/openapi.yaml`](../../api/openapi.yaml): `public`, `authenticated` or a permission above. `make generate` fails if an operation declares none, and the server checks the declared permission before anything else of the operation runs, request body parsing included. A permission matrix test calls every operation anonymously, without the permission and with it.
 - Service code checks resource levels itself (`authz.RequireResource`), so access does not depend on which handler is used.
 - Denials of signed-in users and every change to roles, groups and grants are written to the [audit log](audit.md).
+
+## User attributes
+
+Administrators can give users attributes, for example `region = EU, US`, with `PUT /api/v1/users/{userId}/attributes` (`users.manage`). Row-level data policies compare query rows against them. Keys are lowercase letters, digits and underscores; a user has at most 50 attributes with 1 to 100 values each. The audit log records which keys changed, not the values. Administrators are not restricted by data policies unless they use an API token with scopes.

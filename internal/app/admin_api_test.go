@@ -178,3 +178,34 @@ func TestIntegrationAdminAPI(t *testing.T) {
 		t.Errorf("delete role = %d", code)
 	}
 }
+
+func TestIntegrationUserAttributesAPI(t *testing.T) {
+	db := pgtest.New(t)
+	a, err := New(config.Default(), slog.New(slog.DiscardHandler), WithDatabase(db.Pool), WithSubjectFunc(testSubject))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := adminClient{t, testSubjects(a.Handler())}
+	admin, alice := db.NewUser(t), db.NewUser(t)
+	if err := a.AuthzService.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(admin)); err != nil {
+		t.Fatal(err)
+	}
+	path := "/api/v1/users/" + alice.String() + "/attributes"
+	if code, _ := c.do(alice, http.MethodPut, path, `{"attributes":{"region":["EU"]}}`); code != http.StatusForbidden {
+		t.Errorf("self-service attributes = %d", code)
+	}
+	code, body := c.do(admin, http.MethodPut, path, `{"attributes":{"region":["EU","US"]}}`)
+	if code != http.StatusOK || len(body["attributes"].(map[string]any)["region"].([]any)) != 2 {
+		t.Errorf("set = %d %v", code, body)
+	}
+	if code, _ := c.do(admin, http.MethodPut, path, `{"attributes":{"Bad Key":["x"]}}`); code != http.StatusBadRequest {
+		t.Errorf("bad key = %d", code)
+	}
+	if code, _ := c.do(admin, http.MethodGet, "/api/v1/users/"+uuid.NewString()+"/attributes", ""); code != http.StatusNotFound {
+		t.Errorf("missing user = %d", code)
+	}
+	code, body = c.do(admin, http.MethodGet, path, "")
+	if code != http.StatusOK || body["attributes"].(map[string]any)["region"] == nil {
+		t.Errorf("get = %d %v", code, body)
+	}
+}
