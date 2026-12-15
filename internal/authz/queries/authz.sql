@@ -97,3 +97,21 @@ DO UPDATE SET level = EXCLUDED.level, updated_at = now();
 DELETE FROM resource_grants
 WHERE resource_type = @resource_type AND resource_id = @resource_id
   AND principal_type = @principal_type AND principal_id = @principal_id;
+
+-- name: ListGroups :many
+SELECT g.id, g.name, g.description,
+       (SELECT count(*) FROM group_members m WHERE m.group_id = g.id)::bigint AS member_count
+FROM groups g
+ORDER BY lower(g.name);
+
+-- name: GroupExists :one
+SELECT EXISTS (SELECT 1 FROM groups WHERE id = @id);
+
+-- name: ListGroupMembers :many
+SELECT user_id FROM group_members WHERE group_id = @group_id ORDER BY created_at, user_id;
+
+-- name: ListRoleAssignments :many
+SELECT principal_type, principal_id
+FROM role_assignments
+WHERE role_id = @role_id
+ORDER BY principal_type, created_at;

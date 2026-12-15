@@ -20,10 +20,14 @@ func (checkerFunc) RequireResource(context.Context, authz.Level, authz.Resource)
 
 func TestAuthorizeMiddleware(t *testing.T) {
 	ops := map[string]gen.Operation{
-		"Public":  {Permission: "public"},
-		"Signed":  {Permission: "authenticated"},
-		"Manage":  {Permission: "users.manage"},
-		"Unknown": {Permission: "nope.nope"},
+		"Public":  {Method: "GET", Path: "/public", Permission: "public"},
+		"Signed":  {Method: "GET", Path: "/signed", Permission: "authenticated"},
+		"Manage":  {Method: "POST", Path: "/users/{id}", Permission: "users.manage"},
+		"Unknown": {Method: "GET", Path: "/unknown", Permission: "nope.nope"},
+	}
+	patterns := map[string]string{
+		"Public": "GET /public", "Signed": "GET /signed", "Manage": "POST /users/{id}",
+		"Unknown": "GET /unknown", "NotInSpec": "GET /elsewhere",
 	}
 	var asked []authz.Permission
 	allowManage := checkerFunc(func(p authz.Permission) error {
@@ -33,30 +37,32 @@ func TestAuthorizeMiddleware(t *testing.T) {
 		}
 		return authz.ErrDenied
 	})
-	next := func(context.Context, http.ResponseWriter, *http.Request, any) (any, error) { return "ok", nil }
-	run := func(c authz.Checker, op string) error {
-		h := authorizeOps(c, ops)(next, op)
-		_, err := h(t.Context(), httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil), nil)
-		return err
+	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	run := func(c authz.Checker, op string) int {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Pattern = patterns[op]
+		rec := httptest.NewRecorder()
+		authorizeOps(c, ops)(next).ServeHTTP(rec, req)
+		return rec.Code
 	}
 
 	tests := []struct {
 		checker authz.Checker
 		op      string
-		want    error
+		want    int
 	}{
-		{allowManage, "Public", nil},
-		{allowManage, "Signed", nil},
-		{allowManage, "Manage", nil},
-		{allowManage, "Unknown", authz.ErrDenied},
-		{allowManage, "NotInSpec", authz.ErrDenied},
-		{nil, "Public", nil},
-		{nil, "Signed", authz.ErrUnauthenticated},
-		{nil, "Manage", authz.ErrUnauthenticated},
+		{allowManage, "Public", http.StatusTeapot},
+		{allowManage, "Signed", http.StatusTeapot},
+		{allowManage, "Manage", http.StatusTeapot},
+		{allowManage, "Unknown", http.StatusForbidden},
+		{allowManage, "NotInSpec", http.StatusForbidden},
+		{nil, "Public", http.StatusTeapot},
+		{nil, "Signed", http.StatusUnauthorized},
+		{nil, "Manage", http.StatusUnauthorized},
 	}
 	for _, tt := range tests {
-		if err := run(tt.checker, tt.op); !errors.Is(err, tt.want) {
-			t.Errorf("%s: err = %v, want %v", tt.op, err, tt.want)
+		if got := run(tt.checker, tt.op); got != tt.want {
+			t.Errorf("%s: status %d, want %d", tt.op, got, tt.want)
 		}
 	}
 	for _, p := range asked {

@@ -65,3 +65,24 @@ SELECT audit_prune(@cutoff::timestamptz)::bigint AS removed;
 DELETE FROM audit_event_personal p
 USING audit_events e
 WHERE e.seq = p.seq AND e.occurred_at < @cutoff::timestamptz;
+
+-- name: SearchEvents :many
+-- Filtered page of events for the admin API. An action ending in a dot
+-- matches as a prefix ("auth." matches "auth.login").
+SELECT e.seq, e.id, e.occurred_at, e.actor_type, e.actor_id, e.action,
+       e.target_type, e.target_id, e.outcome, e.request_id, e.trace_id,
+       e.details, e.personal_digest, e.prev_hash, e.hash,
+       p.actor_name, p.client_ip, p.user_agent
+FROM audit_events e
+LEFT JOIN audit_event_personal p ON p.seq = e.seq
+WHERE e.seq > @after_seq
+  AND (@action::text = '' OR e.action = @action::text
+       OR (right(@action::text, 1) = '.' AND starts_with(e.action, @action::text)))
+  AND (@actor_id::text = '' OR e.actor_id = @actor_id::text)
+  AND (@target_type::text = '' OR e.target_type = @target_type::text)
+  AND (@target_id::text = '' OR e.target_id = @target_id::text)
+  AND (@outcome::text = '' OR e.outcome = @outcome::text)
+  AND (sqlc.narg('since')::timestamptz IS NULL OR e.occurred_at >= sqlc.narg('since')::timestamptz)
+  AND (sqlc.narg('until')::timestamptz IS NULL OR e.occurred_at < sqlc.narg('until')::timestamptz)
+ORDER BY e.seq
+LIMIT @max_events;

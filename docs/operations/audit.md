@@ -36,6 +36,10 @@ KPIVIA_DATABASE_URL=postgres://... kpivia audit verify -json  # for monitoring
 
 The command reads the whole log in one consistent snapshot, exits with status 0 if the chain is intact and 1 if it found problems, and lists the first 100 problems with their sequence numbers. It only reads, so it can run with a read-only role. Run it on a schedule (for example daily from cron or a Kubernetes CronJob) and alert on a non-zero exit.
 
+## Reading the log in Kpivia
+
+Users with the `audit.read` permission (the Admin and Auditor roles) can page through events with `GET /api/v1/audit/events`, filtered by action (exact, or a prefix such as `auth.`), actor, target, outcome and time range, and run the chain check with `GET /api/v1/audit/verification`. Responses use the same JSON form as the SIEM export below.
+
 ## Exporting to a SIEM
 
 Kpivia forwards audit events to any combination of three sinks. All are off by default; nothing leaves the host until you configure one.
