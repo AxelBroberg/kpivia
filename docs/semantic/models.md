@@ -10,6 +10,8 @@ models/orders.yaml:14: error: models[0].dimensions[1].type: unknown type "strng"
 kpivia: models are invalid: 1 errors, 0 warnings
 ```
 
+Models can also be generated from a dbt project's semantic layer with `kpivia import-dbt`; see [dbt.md](dbt.md).
+
 Flags: `-json` prints a machine-readable report; `-strict` also fails on warnings. Files are `*.yaml` or `*.yml`; directories are walked (hidden ones skipped). Models from all files form one project, so joins can cross files.
 
 ## Format
@@ -111,3 +113,7 @@ Warnings point at likely mistakes: joins where measures could be double counted 
 ## Storage
 
 Each model is one row in `semantic_models` (definition as JSON); every saved version is kept in `semantic_model_versions`. Writes validate the whole project in a transaction under an advisory lock and use optimistic concurrency (the caller passes the version it edited).
+
+## HTTP API
+
+`/api/v1/semantic/models` lists (`query.builder`) and creates (`models.manage`) models; `/api/v1/semantic/models/{id}` reads, replaces (with the `version` last read) and deletes them; `/versions` lists the history. Saving a model with raw SQL (a `sql` source or any `expr`) also needs `query.sql`. Validation errors are a 422 problem with code `invalid_model` and an `issues` array whose paths are relative to the model (`dimensions[1].type`); issues in other models are prefixed with their name. `POST /api/v1/semantic/validate` checks a draft without saving it, and `POST /api/v1/semantic/compile` returns the SQL and parameters a query compiles to, optionally against an unsaved draft (the editor's live preview; it runs nothing and applies no data policies). Every change is recorded in the audit log (`semantic.model.create`, `.update`, `.delete`).

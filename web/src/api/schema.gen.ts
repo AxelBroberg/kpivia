@@ -1441,6 +1441,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/dashboards': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a dashboard
+     * @description A dashboard is a grid of cards (saved questions and text) arranged on tabs. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createDashboard']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /** Get a dashboard */
+    get: operations['getDashboard']
+    /**
+     * Save a new version of a dashboard
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateDashboard']
+    post?: never
+    /**
+     * Delete a dashboard and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteDashboard']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move a dashboard to another collection
+     * @description Needs `edit` on the dashboard and on the destination. Moving creates no version.
+     */
+    post: operations['moveDashboard']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /** List the version history of a dashboard */
+    get: operations['listDashboardVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of a dashboard */
+    get: operations['getDashboardVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreDashboardVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of a dashboard */
+    get: operations['diffDashboardVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a dashboard
+     * @description Access also comes from the dashboard's collection. Needs `manage` on the dashboard.
+     */
+    get: operations['listDashboardAccess']
+    /**
+     * Grant or revoke access to a dashboard
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
+     */
+    put: operations['setDashboardAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -1632,6 +1808,345 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/semantic/models': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List semantic models
+     * @description Every model of the semantic layer with its current definition, ordered by name. Query builders need them to offer fields.
+     */
+    get: operations['listSemanticModels']
+    put?: never
+    /**
+     * Create a semantic model
+     * @description Validates the model together with every stored model and the data
+     *     policies, then stores it as version 1. Validation errors are returned
+     *     as a 422 problem with code `invalid_model` and an `issues` array of
+     *     SemanticIssue.
+     */
+    post: operations['createSemanticModel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/models/{modelId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get a semantic model */
+    get: operations['getSemanticModel']
+    /**
+     * Replace a semantic model
+     * @description Replaces the definition if the model is still at `version` (409
+     *     otherwise), keeping the previous definition in the version history.
+     *     Validation works as for creation.
+     */
+    put: operations['updateSemanticModel']
+    post?: never
+    /**
+     * Delete a semantic model
+     * @description Deletes the model if it is still at `version`. Fails with 422 while other models or data policies refer to it.
+     */
+    delete: operations['deleteSemanticModel']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/models/{modelId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List the versions of a semantic model */
+    get: operations['listSemanticModelVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/validate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Validate a draft model
+     * @description Checks a draft model as if it were saved (replacing the stored model
+     *     `replaces`, if given) without storing anything, for live feedback
+     *     in the model editor.
+     */
+    post: operations['validateSemanticModel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/compile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview the SQL of a semantic query
+     * @description Compiles a query to SQL for a dialect without running it, optionally
+     *     against a draft model that replaces the stored model of the same
+     *     name (live SQL preview). The preview is compiled without data
+     *     policies; it returns SQL text and parameter values, never data.
+     */
+    post: operations['compileSemanticQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/policies': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the data policies
+     * @description The row- and column-level data policies (version 0 and empty before they are first saved).
+     */
+    get: operations['getDataPolicies']
+    /**
+     * Replace the data policies
+     * @description Validates the policies against the stored models and replaces them
+     *     if they are still at `version` (0 for the first save; 409
+     *     otherwise). Validation errors are a 422 problem with code
+     *     `invalid_policies` and an `issues` array.
+     */
+    put: operations['saveDataPolicies']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List alerts
+     * @description Your alerts. With `all=true` and `schedules.admin`, everyone's.
+     */
+    get: operations['listAlerts']
+    put?: never
+    /**
+     * Create an alert
+     * @description The question is evaluated on the schedule once per recipient, as that recipient; recipients who cannot see the question are never notified.
+     */
+    post: operations['createAlert']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get an alert
+     * @description Owner or `schedules.admin`; others get 404. `state` is your own state only.
+     */
+    get: operations['getAlert']
+    /**
+     * Replace an alert's settings
+     * @description The target question cannot change.
+     */
+    put: operations['updateAlert']
+    post?: never
+    /**
+     * Delete an alert
+     * @description Removes it with its history.
+     */
+    delete: operations['deleteAlert']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/snooze': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Snooze or unsnooze an alert
+     * @description Evaluation continues; notices are held back until `until`. A null `until` clears the snooze.
+     */
+    put: operations['snoozeAlert']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/evaluate': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Evaluate an alert now
+     * @description Queues an immediate evaluation.
+     */
+    post: operations['evaluateAlert']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    /**
+     * List alert history
+     * @description State changes and notices. States are shown only for your own events.
+     */
+    get: operations['listAlertHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List cache refresh and materialisation jobs
+     * @description Administrators only.
+     */
+    get: operations['listRefreshJobs']
+    put?: never
+    /**
+     * Create a refresh job
+     * @description `cache_warm` re-runs a question for the listed users, each evaluated as that user, so their cached result stays fresh. `materialise` runs the question as you and replaces a table in an uploads data source; everyone with access to that data source can read it. Needs `datasources.manage` too.
+     */
+    post: operations['createRefreshJob']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs/{jobId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a refresh job
+     * @description Administrators only.
+     */
+    get: operations['getRefreshJob']
+    /**
+     * Replace a refresh job's settings
+     * @description The kind and target cannot change.
+     */
+    put: operations['updateRefreshJob']
+    post?: never
+    /**
+     * Delete a refresh job
+     * @description A materialised table stays until its retention ends.
+     */
+    delete: operations['deleteRefreshJob']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs/{jobId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a refresh job now
+     * @description Queues an immediate run.
+     */
+    post: operations['runRefreshJob']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1681,7 +2196,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question'
+      kind: 'question' | 'dashboard'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -1739,6 +2254,62 @@ export interface components {
       definition: components['schemas']['QuestionDefinition']
       /** @description Shown in the version history. */
       comment?: string
+    }
+    /**
+     * @description A grid of cards on tabs; never data. The grid has 12 columns. A
+     *     `question` card shows a saved question (the viewer's own data
+     *     permissions apply when it runs); a `text` card holds Markdown that is
+     *     rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+     */
+    DashboardDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      tabs: components['schemas']['DashboardTab'][]
+      cards: components['schemas']['DashboardCard'][]
+    } & {
+      [key: string]: unknown
+    }
+    DashboardTab: {
+      id: string
+      name: string
+    }
+    DashboardCard: {
+      id: string
+      /** @description The id of the tab the card is on. */
+      tab: string
+      /** @enum {string} */
+      type: 'question' | 'text'
+      title?: string
+      /** Format: uuid */
+      questionId?: string
+      markdown?: string
+      x: number
+      y: number
+      w: number
+      h: number
+    }
+    Dashboard: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['DashboardDefinition']
+    }
+    DashboardCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['DashboardDefinition']
+      comment?: string
+    }
+    DashboardUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['DashboardDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    DashboardVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['DashboardDefinition']
     }
     ContentMove: {
       /**
@@ -2527,6 +3098,273 @@ export interface components {
         [key: string]: string[]
       }
     }
+    /** @description Lowercase identifier. */
+    SemanticName: string
+    /** @enum {string} */
+    SemanticDataType:
+      'string' | 'integer' | 'decimal' | 'float' | 'boolean' | 'date' | 'timestamp' | 'timestamptz'
+    /** @enum {string} */
+    SemanticTimeGrain: 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'
+    /** @enum {string} */
+    SemanticAggregation: 'count' | 'count_distinct' | 'sum' | 'avg' | 'min' | 'max' | 'median'
+    /** @enum {string} */
+    SemanticFilterOp:
+      | 'eq'
+      | 'neq'
+      | 'in'
+      | 'not_in'
+      | 'gt'
+      | 'gte'
+      | 'lt'
+      | 'lte'
+      | 'between'
+      | 'contains'
+      | 'not_contains'
+      | 'starts_with'
+      | 'is_null'
+      | 'not_null'
+    /** @enum {string} */
+    SemanticPIIKind: 'name' | 'email' | 'phone' | 'address' | 'national_id' | 'ip_address' | 'other'
+    /** @description A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339). */
+    SemanticValue: string | number | boolean
+    SemanticFilter: {
+      /** @description A dimension of the model, or model.dimension of a joined model. */
+      dimension: string
+      op: components['schemas']['SemanticFilterOp']
+      values?: components['schemas']['SemanticValue'][]
+    }
+    SemanticDimension: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      type: components['schemas']['SemanticDataType']
+      /** @description Source column; defaults to the name when neither column nor expr is set. */
+      column?: string
+      /** @description SQL expression over source columns, written as ${column}. */
+      expr?: string
+      time_grains?: components['schemas']['SemanticTimeGrain'][]
+      format?: string
+      hidden?: boolean
+      pii?: components['schemas']['SemanticPIIKind']
+    }
+    SemanticMeasure: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      agg: components['schemas']['SemanticAggregation']
+      column?: string
+      expr?: string
+      filters?: components['schemas']['SemanticFilter'][]
+      format?: string
+      hidden?: boolean
+    }
+    /** @description See docs/semantic/models.md for which fields each type uses. */
+    SemanticMetric: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      /** @enum {string} */
+      type: 'ratio' | 'derived' | 'cumulative' | 'period_over_period'
+      numerator?: string
+      denominator?: string
+      expr?: string
+      measure?: string
+      time_dimension?: string
+      grain?: components['schemas']['SemanticTimeGrain']
+      /** Format: int32 */
+      offset?: number
+      /** @enum {string} */
+      comparison?: 'previous' | 'difference' | 'ratio'
+      format?: string
+      hidden?: boolean
+    }
+    SemanticJoin: {
+      model: components['schemas']['SemanticName']
+      /** @enum {string} */
+      relationship: 'many_to_one' | 'one_to_one' | 'one_to_many' | 'many_to_many'
+      on: {
+        from: string
+        to: string
+      }[]
+      /** @enum {string} */
+      type?: 'left' | 'inner'
+    }
+    SemanticSegment: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      filters: components['schemas']['SemanticFilter'][]
+    }
+    /**
+     * @description A semantic model, in the same form as a model in a YAML model file
+     *     (docs/semantic/models.md), hence snake_case members. Set either
+     *     `table` or `sql`.
+     */
+    SemanticModelDefinition: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      data_source: string
+      table?: {
+        catalog?: string
+        schema?: string
+        name: string
+      }
+      /** @description A SELECT statement used as the model's source. */
+      sql?: string
+      primary_key?: string[]
+      dimensions?: components['schemas']['SemanticDimension'][]
+      measures?: components['schemas']['SemanticMeasure'][]
+      metrics?: components['schemas']['SemanticMetric'][]
+      joins?: components['schemas']['SemanticJoin'][]
+      segments?: components['schemas']['SemanticSegment'][]
+      owner?: string
+      certified?: boolean
+      tags?: string[]
+    }
+    SemanticModel: {
+      /** Format: uuid */
+      id: string
+      /** Format: int32 */
+      version: number
+      model: components['schemas']['SemanticModelDefinition']
+      /** Format: uuid */
+      createdBy?: string
+      /** Format: uuid */
+      updatedBy?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+      /** @description Validation warnings, returned by create and update only. */
+      warnings?: components['schemas']['SemanticIssue'][]
+    }
+    SemanticModelVersion: {
+      /** Format: int32 */
+      version: number
+      model: components['schemas']['SemanticModelDefinition']
+      /** Format: uuid */
+      createdBy?: string
+      /** Format: date-time */
+      createdAt: string
+    }
+    UpdateSemanticModelRequest: {
+      /**
+       * Format: int32
+       * @description The version the caller last read.
+       */
+      version: number
+      model: components['schemas']['SemanticModelDefinition']
+    }
+    SemanticIssue: {
+      /** @enum {string} */
+      severity: 'error' | 'warning'
+      /** @description Field path, for example "dimensions[2].type". */
+      path: string
+      message: string
+    }
+    ValidateSemanticModelRequest: {
+      model: components['schemas']['SemanticModelDefinition']
+      /**
+       * Format: uuid
+       * @description The stored model the draft would replace, when editing.
+       */
+      replaces?: string
+    }
+    SemanticValidation: {
+      /** @description True when there are no errors (warnings allowed). */
+      valid: boolean
+      issues: components['schemas']['SemanticIssue'][]
+    }
+    /** @description A semantic query (docs/semantic/queries.md); fields are model.field. */
+    SemanticQuery: {
+      measures?: string[]
+      dimensions?: {
+        field: string
+        grain?: components['schemas']['SemanticTimeGrain']
+      }[]
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      sort?: {
+        field: string
+        grain?: components['schemas']['SemanticTimeGrain']
+        desc?: boolean
+      }[]
+      /** Format: int64 */
+      limit?: number
+      /** Format: int64 */
+      offset?: number
+      /** @description IANA time zone for time grains; default UTC. */
+      time_zone?: string
+    }
+    /** @enum {string} */
+    SemanticDialect: 'postgres' | 'mysql' | 'mssql' | 'sqlite' | 'duckdb' | 'clickhouse'
+    CompileSemanticQueryRequest: {
+      query: components['schemas']['SemanticQuery']
+      dialect: components['schemas']['SemanticDialect']
+      draft?: components['schemas']['SemanticModelDefinition']
+    }
+    CompiledSemanticQuery: {
+      sql: string
+      /** @description Bound parameter values in order, encoded as in QueryResult. */
+      parameters: components['schemas']['ResultCell'][]
+      columns: {
+        name: string
+        field: string
+        grain?: components['schemas']['SemanticTimeGrain']
+        /** @enum {string} */
+        kind: 'dimension' | 'measure' | 'metric'
+        type: string
+      }[]
+    }
+    /** @description Row and column policies (docs/semantic/policies.md), in the same form as a policy file. */
+    DataPolicyDefinition: {
+      row_policies?: {
+        name: components['schemas']['SemanticName']
+        description?: string
+        model: components['schemas']['SemanticName']
+        groups?: string[]
+        exempt_groups?: string[]
+        filters: {
+          dimension: string
+          op: components['schemas']['SemanticFilterOp']
+          values?: components['schemas']['SemanticValue'][]
+          user_attribute?: string
+        }[]
+      }[]
+      column_policies?: {
+        name: components['schemas']['SemanticName']
+        description?: string
+        model?: components['schemas']['SemanticName']
+        dimensions?: string[]
+        pii?: components['schemas']['SemanticPIIKind'][]
+        /** @enum {string} */
+        action: 'mask' | 'deny'
+        groups?: string[]
+        exempt_groups?: string[]
+      }[]
+    }
+    DataPolicies: {
+      /** Format: int32 */
+      version: number
+      policies: components['schemas']['DataPolicyDefinition']
+      /** Format: uuid */
+      updatedBy?: string
+      /** Format: date-time */
+      updatedAt?: string
+    }
+    SaveDataPoliciesRequest: {
+      /**
+       * Format: int32
+       * @description The version the caller last read (0 for the first save).
+       */
+      version: number
+      policies: components['schemas']['DataPolicyDefinition']
+    }
     ResourceGrant: {
       principal: components['schemas']['Principal']
       /** @enum {string} */
@@ -2654,6 +3492,168 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
+    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind. */
+    AlertCondition: {
+      /** @enum {string} */
+      kind: 'threshold' | 'change' | 'missing'
+      column?: string
+      /**
+       * @default first
+       * @enum {string}
+       */
+      aggregate: 'first' | 'sum' | 'min' | 'max' | 'avg' | 'count'
+      /** @enum {string} */
+      op?: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq'
+      /** Format: double */
+      value?: number
+      /** @enum {string} */
+      direction?: 'increase' | 'decrease' | 'any'
+      /** Format: double */
+      percent?: number
+    }
+    AlertInput: {
+      name: string
+      /**
+       * Format: uuid
+       * @description The saved question. Ignored on update.
+       */
+      targetId: string
+      condition: components['schemas']['AlertCondition']
+      /** @description Five-field cron expression; evaluations must be at least 5 minutes apart. */
+      cron: string
+      /** @example Europe/Stockholm */
+      timezone: string
+      /**
+       * @description Minutes between repeated notices while firing; 0 notifies once per change.
+       * @default 0
+       */
+      repeatMinutes: number
+      /** @default true */
+      notifyOnRecovery: boolean
+      /**
+       * @description Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
+       * @default false
+       */
+      sendAsOwner: boolean
+      /** @default true */
+      enabled: boolean
+      recipients: components['schemas']['SubscriptionRecipient'][]
+    }
+    Alert: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      /** @enum {string} */
+      targetKind: 'question'
+      /** Format: uuid */
+      targetId: string
+      condition: components['schemas']['AlertCondition']
+      cron: string
+      timezone: string
+      repeatMinutes: number
+      notifyOnRecovery: boolean
+      sendAsOwner: boolean
+      enabled: boolean
+      /** Format: date-time */
+      snoozedUntil: string | null
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      /**
+       * @description Your own state; empty before the first evaluation or when you are not a recipient.
+       * @enum {string}
+       */
+      state: '' | 'ok' | 'firing' | 'no_data'
+      recipients: components['schemas']['SubscriptionRecipient'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SnoozeInput: {
+      /**
+       * Format: date-time
+       * @description At most 30 days ahead; null clears the snooze.
+       */
+      until: string | null
+    }
+    AlertEvent: {
+      /** Format: uuid */
+      id: string
+      recipient: string
+      own: boolean
+      /** @description Only for your own events. */
+      from: string
+      /** @description Only for your own events. */
+      to: string
+      /** @enum {string} */
+      notice: 'sent' | 'suppressed' | 'failed' | 'none'
+      /** Format: date-time */
+      at: string
+    }
+    RefreshJobInput: {
+      name: string
+      /** @enum {string} */
+      kind: 'cache_warm' | 'materialise'
+      /**
+       * Format: uuid
+       * @description The saved question. Ignored on update.
+       */
+      targetId: string
+      cron: string
+      timezone: string
+      /** @default true */
+      enabled: boolean
+      /** @description cache_warm. Users whose cached result is refreshed, each evaluated as that user. */
+      warmUserIds?: string[]
+      /** @description cache_warm. Lifetime of the refreshed result; 0 uses the server default. */
+      cacheTtlMinutes?: number
+      /**
+       * Format: uuid
+       * @description materialise. An uploads data source.
+       */
+      destSourceId?: string
+      /** @description materialise. Lowercase letters, digits and underscores. */
+      destTable?: string
+      /** @description materialise. Days the table is kept after its last refresh; 0 keeps it. */
+      retentionDays?: number
+    }
+    RefreshJob: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      /** @enum {string} */
+      kind: 'cache_warm' | 'materialise'
+      /** Format: uuid */
+      targetId: string
+      cron: string
+      timezone: string
+      enabled: boolean
+      warmUserIds: string[]
+      cacheTtlMinutes: number
+      /** Format: uuid */
+      destSourceId: string | null
+      destTable: string
+      retentionDays: number
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      /** @enum {string} */
+      lastStatus: '' | 'ok' | 'partial' | 'failed'
+      lastDetail: string
+      /** Format: int64 */
+      lastRows: number | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -2678,15 +3678,19 @@ export interface components {
     }
   }
   parameters: {
+    AlertId: string
+    RefreshJobId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
     QuestionId: string
+    DashboardId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
     GroupId: string
     UserId: string
+    ModelId: string
     SessionId: string
     /** @description Data source ID. */
     DataSourceId: string
@@ -4831,7 +5835,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question'
+        kind?: 'question' | 'dashboard'
       }
       header?: never
       path?: never
@@ -5157,6 +6161,329 @@ export interface operations {
       header?: never
       path: {
         questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createDashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardCreate']
+      }
+    }
+    responses: {
+      /** @description The saved dashboard (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The dashboard. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateDashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardUpdate']
+      }
+    }
+    responses: {
+      /** @description The dashboard; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteDashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveDashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved dashboard. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDashboardVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDashboardVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreDashboardVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The dashboard, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffDashboardVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDashboardAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this dashboard itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDashboardAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
       }
       cookie?: never
     }
@@ -5545,6 +6872,682 @@ export interface operations {
     responses: {
       /** @description Deleted. */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSemanticModels: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All models. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSemanticModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SemanticModelDefinition']
+      }
+    }
+    responses: {
+      /** @description The stored model, with any validation warnings. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSemanticModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        modelId: components['parameters']['ModelId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The model. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSemanticModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        modelId: components['parameters']['ModelId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateSemanticModelRequest']
+      }
+    }
+    responses: {
+      /** @description The stored model, with any validation warnings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSemanticModel: {
+    parameters: {
+      query?: {
+        /** @description The version the caller last read (required). */
+        version?: number
+      }
+      header?: never
+      path: {
+        modelId: components['parameters']['ModelId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSemanticModelVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        modelId: components['parameters']['ModelId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Every saved definition, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModelVersion'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  validateSemanticModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ValidateSemanticModelRequest']
+      }
+    }
+    responses: {
+      /** @description The validation result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticValidation']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  compileSemanticQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompileSemanticQueryRequest']
+      }
+    }
+    responses: {
+      /** @description The compiled query. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CompiledSemanticQuery']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataPolicies: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The policies. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataPolicies']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  saveDataPolicies: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveDataPoliciesRequest']
+      }
+    }
+    responses: {
+      /** @description The stored policies. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataPolicies']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAlerts: {
+    parameters: {
+      query?: {
+        all?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Alerts. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Alert'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AlertInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AlertInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  snoozeAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SnoozeInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  evaluateAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAlertHistory: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Events, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AlertEvent'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listRefreshJobs: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Jobs. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['RefreshJob'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshJobInput']
+      }
+    }
+    responses: {
+      /** @description The job. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The job. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshJobInput']
+      }
+    }
+    responses: {
+      /** @description The job. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
         headers: {
           [name: string]: unknown
         }

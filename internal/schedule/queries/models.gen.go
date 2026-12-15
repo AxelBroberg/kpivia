@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Alert struct {
+	ID               uuid.UUID
+	OwnerID          uuid.UUID
+	Name             string
+	TargetKind       string
+	TargetID         uuid.UUID
+	Condition        []byte
+	Cron             string
+	Timezone         string
+	RepeatMinutes    int32
+	NotifyOnRecovery bool
+	SendAsOwner      bool
+	Enabled          bool
+	SnoozedUntil     pgtype.Timestamptz
+	NextRunAt        pgtype.Timestamptz
+	LastRunAt        pgtype.Timestamptz
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type AlertEvent struct {
+	ID          uuid.UUID
+	AlertID     uuid.UUID
+	RecipientID uuid.UUID
+	FromState   string
+	ToState     string
+	Notice      string
+	CreatedAt   time.Time
+}
+
+type AlertState struct {
+	AlertID       uuid.UUID
+	RecipientID   uuid.UUID
+	State         string
+	Since         time.Time
+	LastValue     *float64
+	EvaluatedAt   time.Time
+	NotifiedState string
+	NotifiedAt    pgtype.Timestamptz
+}
+
 type DeliveryChannel struct {
 	ID        uuid.UUID
 	Name      string
@@ -19,6 +60,30 @@ type DeliveryChannel struct {
 	CreatedBy string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type RefreshJob struct {
+	ID              uuid.UUID
+	OwnerID         uuid.UUID
+	Name            string
+	Kind            string
+	TargetKind      string
+	TargetID        uuid.UUID
+	Cron            string
+	Timezone        string
+	Enabled         bool
+	WarmUserIds     []uuid.UUID
+	CacheTtlMinutes int32
+	DestSourceID    *uuid.UUID
+	DestTable       string
+	RetentionDays   int32
+	NextRunAt       pgtype.Timestamptz
+	LastRunAt       pgtype.Timestamptz
+	LastStatus      string
+	LastDetail      string
+	LastRows        *int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 type ReportDelivery struct {
