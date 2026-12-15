@@ -11,8 +11,6 @@ import (
 	"time"
 
 	gomysql "github.com/go-sql-driver/mysql"
-	"github.com/testcontainers/testcontainers-go"
-	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/conformance"
@@ -20,24 +18,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/conntest"
 )
 
-var server = &conntest.Server{
-	EnvVar: "KPIVIA_TEST_MYSQL_DSN",
-	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcmysql.Run(ctx, "mysql:8.4", tcmysql.WithUsername("root"), tcmysql.WithPassword("kpivia"))
-		if err != nil {
-			return "", c, err
-		}
-		host, err := c.Host(ctx)
-		if err != nil {
-			return "", c, err
-		}
-		port, err := c.MappedPort(ctx, "3306/tcp")
-		if err != nil {
-			return "", c, err
-		}
-		return fmt.Sprintf("root:kpivia@tcp(%s)/", net.JoinHostPort(host, port.Port())), c, nil
-	},
-}
+var server = conntest.MySQL
 
 func TestMain(m *testing.M) {
 	code := m.Run()
