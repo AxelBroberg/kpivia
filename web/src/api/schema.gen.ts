@@ -66,10 +66,346 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasource-kinds': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List connector kinds
+     * @description Describes every available connector, its capabilities and options.
+     */
+    get: operations['listDataSourceKinds']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List data sources */
+    get: operations['listDataSources']
+    put?: never
+    /** Create a data source */
+    post: operations['createDataSource']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test unsaved connection settings
+     * @description Opens a connection with the given settings and pings the source. Nothing is stored.
+     */
+    post: operations['testDataSourceSettings']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    /** Get a data source */
+    get: operations['getDataSource']
+    /**
+     * Update a data source
+     * @description Replaces the settings. Secret fields left out keep their stored value;
+     *     an empty string clears them. The kind cannot change. `version` must be
+     *     the version that was read, or the request fails with 409.
+     */
+    put: operations['updateDataSource']
+    post?: never
+    /** Delete a data source */
+    delete: operations['deleteDataSource']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test a data source
+     * @description Tests the stored settings, or, with a body, the given settings using stored secrets for fields left out.
+     */
+    post: operations['testDataSource']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/queries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a SQL query
+     * @description Runs a read-only SQL statement on a data source and returns the result
+     *     as a columnar QueryResult. With `stream=true` the result is streamed as
+     *     server-sent events instead: one `columns` event, `rows` events carrying
+     *     column-major chunks (`{"offset": n, "data": [[...], ...]}`), then `done`
+     *     (`{"rowCount", "truncated", "durationMs", "queryId"}`) or `error` (a
+     *     problem object). Disconnecting cancels the query at the source.
+     */
+    post: operations['runQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/queries/{queryId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel a running query
+     * @description Stops one of the caller's running queries at the source.
+     */
+    post: operations['cancelQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/query-history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List the caller's recent queries */
+    get: operations['listQueryHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    QueryRequest: {
+      /** Format: uuid */
+      dataSourceId: string
+      /** @description One read-only statement in the data source's dialect. */
+      sql: string
+      /**
+       * Format: int64
+       * @description Row limit below the data source's own; 0 or absent uses the source's.
+       */
+      maxRows?: number
+      /**
+       * Format: uuid
+       * @description Client-chosen ID, so the query can be cancelled before its result arrives.
+       */
+      queryId?: string
+    }
+    QueryHistoryEntry: {
+      /** Format: uuid */
+      id: string
+      /**
+       * Format: uuid
+       * @description Absent when the data source was deleted.
+       */
+      dataSourceId?: string
+      sql: string
+      /** @enum {string} */
+      status: 'success' | 'failure' | 'cancelled' | 'timeout'
+      /** Format: int64 */
+      rowCount: number
+      truncated: boolean
+      /** Format: int64 */
+      durationMs: number
+      error?: string
+      /** Format: date-time */
+      startedAt: string
+    }
+    DataSourceKind: {
+      /** @example postgres */
+      kind: string
+      /** @example PostgreSQL */
+      displayName: string
+      /** @description SQL dialect used to compile queries for this connector. */
+      dialect: string
+      /** @description Port used when none is set; 0 for file-based connectors. */
+      defaultPort: number
+      capabilities: components['schemas']['ConnectorCapabilities']
+      options: components['schemas']['ConnectorOption'][]
+    }
+    ConnectorCapabilities: {
+      /** @description Connects to a server (host, port, TLS) rather than a local file. */
+      network: boolean
+      tls: boolean
+      sshTunnel: boolean
+      /** @description The engine itself rejects writes from Kpivia's sessions. */
+      readOnly: boolean
+      /** @description Cancelling a query stops it on the source. */
+      cancel: boolean
+      schemas: boolean
+      foreignKeys: boolean
+    }
+    ConnectorOption: {
+      key: string
+      description: string
+      /** @description Secret options are write-only, like passwords. */
+      secret: boolean
+    }
+    /**
+     * @description `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
+     *     chain; `require` encrypts without verifying; `disable` sends plaintext.
+     * @enum {string}
+     */
+    TLSMode: 'disable' | 'require' | 'verify-ca' | 'verify-full'
+    /** @description Per-source safety limits; 0 or absent means the server default. */
+    DataSourceLimits: {
+      maxOpenConns?: number
+      maxConcurrentQueries?: number
+      /** Format: int64 */
+      statementTimeoutMs?: number
+      /** Format: int64 */
+      maxRows?: number
+      /** Format: int64 */
+      queueTimeoutMs?: number
+      /** Format: int64 */
+      connectTimeoutMs?: number
+    }
+    DataSourceSSH: {
+      host: string
+      port?: number
+      user: string
+      /** @description The bastion's public key in authorized_keys format; required. */
+      hostKey: string
+      readonly hasPrivateKey?: boolean
+      readonly hasPassword?: boolean
+    }
+    DataSourceSSHInput: {
+      host: string
+      port?: number
+      user: string
+      hostKey: string
+      /** @description PEM or OpenSSH private key. Omit to keep the stored one. */
+      privateKey?: string
+      passphrase?: string
+      password?: string
+    }
+    DataSource: {
+      /** Format: uuid */
+      id: string
+      name: string
+      description: string
+      kind: string
+      host: string
+      port: number
+      /** @description Database name, or for file-based connectors the file path relative to the data directory. */
+      database: string
+      username: string
+      hasPassword: boolean
+      tlsMode: components['schemas']['TLSMode']
+      tlsServerName: string
+      tlsCaCert: string
+      tlsClientCert: string
+      hasTlsClientKey: boolean
+      /** @description Non-secret connector options. */
+      options: {
+        [key: string]: string
+      }
+      /** @description Keys of secret options that are set. */
+      secretOptions: string[]
+      ssh?: components['schemas']['DataSourceSSH']
+      limits: components['schemas']['DataSourceLimits']
+      /** @description Incremented on every change; send it back when updating. */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    DataSourceInput: {
+      name?: string
+      description?: string
+      /** @description Connector kind (see listDataSourceKinds); required on create, ignored on update. */
+      kind?: string
+      host?: string
+      port?: number
+      database?: string
+      username?: string
+      /** @description Omit to keep the stored password; an empty string clears it. */
+      password?: string
+      tlsMode?: components['schemas']['TLSMode']
+      tlsServerName?: string
+      tlsCaCert?: string
+      tlsClientCert?: string
+      tlsClientKey?: string
+      options?: {
+        [key: string]: string
+      }
+      ssh?: components['schemas']['DataSourceSSHInput']
+      limits?: components['schemas']['DataSourceLimits']
+    }
+    DataSourceUpdate: components['schemas']['DataSourceInput'] & {
+      /** @description The version that was read. */
+      version: number
+    }
+    ConnectionTestResult: {
+      ok: boolean
+      /** Format: int64 */
+      latencyMs: number
+      /** @description Why the connection failed; absent when ok. */
+      error?: string
+    }
     /** @description RFC 9457 problem details. Additional extension members may be present. */
     Problem: {
       /**
@@ -214,7 +550,10 @@ export interface components {
       }
     }
   }
-  parameters: never
+  parameters: {
+    /** @description Data source ID. */
+    DataSourceId: string
+  }
   requestBodies: never
   headers: never
   pathItems: never
@@ -290,6 +629,307 @@ export interface operations {
           'application/json': components['schemas']['VersionInfo']
         }
       }
+      default: components['responses']['Problem']
+    }
+  }
+  listDataSourceKinds: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Connector kinds, sorted by kind. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DataSourceKind'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDataSources: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Data sources, sorted by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DataSource'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataSourceInput']
+      }
+    }
+    responses: {
+      /** @description The created data source. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataSource']
+        }
+      }
+      400: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testDataSourceSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataSourceInput']
+      }
+    }
+    responses: {
+      /** @description The test result (also when the connection failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ConnectionTestResult']
+        }
+      }
+      400: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The data source. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataSource']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataSourceUpdate']
+      }
+    }
+    responses: {
+      /** @description The updated data source. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataSource']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['DataSourceInput']
+      }
+    }
+    responses: {
+      /** @description The test result (also when the connection failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ConnectionTestResult']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runQuery: {
+    parameters: {
+      query?: {
+        /** @description Stream the result as server-sent events. */
+        stream?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QueryRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+          'text/event-stream': string
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  cancelQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        queryId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cancellation was requested. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listQueryHistory: {
+    parameters: {
+      query?: {
+        dataSourceId?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Executions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['QueryHistoryEntry'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

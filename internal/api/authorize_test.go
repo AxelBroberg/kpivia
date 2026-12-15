@@ -2,10 +2,12 @@ package api_test
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/AxelBroberg/kpivia/internal/api"
@@ -51,8 +53,18 @@ func call(h http.Handler, op gen.Operation) int {
 	// Path parameters get a well-formed UUID; handlers that reach the
 	// database are not the subject here, only the gate in front of them.
 	path := pathParam.ReplaceAllString(op.Path, "01940000-0000-7000-8000-0000000000ff")
+	// Operations with a request body get an empty JSON object, so that the
+	// strict handler's body decoding does not answer before the gate does.
+	var body io.Reader
+	if op.Method == http.MethodPost || op.Method == http.MethodPut || op.Method == http.MethodPatch {
+		body = strings.NewReader("{}")
+	}
+	req := httptest.NewRequest(op.Method, path, body)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(op.Method, path, nil))
+	h.ServeHTTP(rec, req)
 	return rec.Code
 }
 

@@ -14,7 +14,18 @@ type Operation struct {
 // operationId with an upper-case first letter, as passed to strict middleware),
 // to its method, path and permission.
 var Operations = map[string]Operation{
-	"GetHealthz": {Method: "GET", Path: "/healthz", Permission: "public"},
-	"GetReadyz":  {Method: "GET", Path: "/readyz", Permission: "public"},
-	"GetVersion": {Method: "GET", Path: "/api/v1/version", Permission: "public"},
+	"CancelQuery":            {Method: "POST", Path: "/api/v1/queries/{queryId}/cancel", Permission: "query.sql"},
+	"CreateDataSource":       {Method: "POST", Path: "/api/v1/datasources", Permission: "datasources.manage"},
+	"DeleteDataSource":       {Method: "DELETE", Path: "/api/v1/datasources/{dataSourceId}", Permission: "datasources.manage"},
+	"GetDataSource":          {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}", Permission: "datasources.read"},
+	"GetHealthz":             {Method: "GET", Path: "/healthz", Permission: "public"},
+	"GetReadyz":              {Method: "GET", Path: "/readyz", Permission: "public"},
+	"GetVersion":             {Method: "GET", Path: "/api/v1/version", Permission: "public"},
+	"ListDataSourceKinds":    {Method: "GET", Path: "/api/v1/datasource-kinds", Permission: "datasources.read"},
+	"ListDataSources":        {Method: "GET", Path: "/api/v1/datasources", Permission: "datasources.read"},
+	"ListQueryHistory":       {Method: "GET", Path: "/api/v1/query-history", Permission: "query.sql"},
+	"RunQuery":               {Method: "POST", Path: "/api/v1/queries", Permission: "query.sql"},
+	"TestDataSource":         {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/test", Permission: "datasources.manage"},
+	"TestDataSourceSettings": {Method: "POST", Path: "/api/v1/datasources/test", Permission: "datasources.manage"},
+	"UpdateDataSource":       {Method: "PUT", Path: "/api/v1/datasources/{dataSourceId}", Permission: "datasources.manage"},
 }

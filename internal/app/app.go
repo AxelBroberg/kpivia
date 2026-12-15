@@ -20,10 +20,12 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
+	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -43,6 +45,11 @@ type App struct {
 	// Audit records security-relevant events. Modules receive it in New:
 	// an audit.Store when a database is configured, else audit.Nop.
 	Audit audit.Recorder
+	// DataSources manages data sources and their connection pools; nil
+	// without a database.
+	DataSources *sources.Service
+	// Queries runs SQL against data sources; nil without a database.
+	Queries *query.Engine
 	// Authz checks permissions and AuthzService changes roles, groups and
 	// grants; both are nil without a database (the API then allows only
 	// public operations).
@@ -93,7 +100,9 @@ func WithCrypto(svc *crypto.Service) Option {
 // internal/crypto, so that `kpivia keys rotate` re-wraps them all. Modules
 // that store secrets append their fields here.
 func EncryptedFields() []crypto.Field {
-	return nil
+	return []crypto.Field{
+		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
+	}
 }
 
 // WithTelemetry supplies telemetry created by the caller, so that modules
@@ -150,6 +159,16 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 	}
 
+	if a.DB != nil {
+		svc, err := newDataSources(a)
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, err
+		}
+		a.DataSources = svc
+		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{})
+	}
+
 	if a.DB != nil && cfg.AuditExport.Enabled() {
 		exp, err := newAuditExporter(cfg.AuditExport, a.DB, logger)
 		if err != nil {
@@ -175,7 +194,13 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
-	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness}
+	deps := api.Deps{
+		Logger:      a.Logger,
+		Readiness:   a.Readiness,
+		DataSources: a.DataSources,
+		Queries:     a.Queries,
+		Principal:   a.principal,
+	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
 	}
@@ -212,6 +237,12 @@ func (a *App) Run(ctx context.Context) error {
 		if err := <-errc; err != nil {
 			errs = append(errs, err)
 			cancel() // one server failed: stop the other
+		}
+	}
+
+	if a.DataSources != nil {
+		if err := a.DataSources.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("close data sources: %w", err))
 		}
 	}
 

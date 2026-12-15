@@ -58,6 +58,29 @@ type AuditExportCursor struct {
 	UpdatedAt time.Time
 }
 
+type DataSource struct {
+	ID            uuid.UUID
+	Name          string
+	Description   string
+	Kind          string
+	Host          string
+	Port          int32
+	DatabaseName  string
+	Username      string
+	TlsMode       string
+	TlsServerName string
+	TlsCaCert     string
+	TlsClientCert string
+	Options       []byte
+	Ssh           []byte
+	Limits        []byte
+	Secrets       []byte
+	Version       int32
+	CreatedBy     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type Group struct {
 	ID          uuid.UUID
 	Name        string
@@ -77,6 +100,21 @@ type KpiviaInstance struct {
 	Singleton  bool
 	InstanceID uuid.UUID
 	CreatedAt  time.Time
+}
+
+type QueryHistory struct {
+	ID           uuid.UUID
+	Principal    string
+	DataSourceID pgtype.UUID
+	SqlText      string
+	SqlHash      string
+	Status       string
+	RowCount     int64
+	Truncated    bool
+	DurationMs   int64
+	Error        string
+	StartedAt    time.Time
+	CreatedAt    time.Time
 }
 
 type ResourceGrant struct {
