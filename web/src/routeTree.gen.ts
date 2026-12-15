@@ -29,11 +29,8 @@ import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
-<<<<<<< HEAD
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
-=======
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
->>>>>>> origin/main
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -135,15 +132,14 @@ const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   path: '/data-sources/$dataSourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
-<<<<<<< HEAD
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models_/$modelId',
   path: '/models/$modelId',
-=======
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   id: '/questions/$questionId',
   path: '/questions/$questionId',
->>>>>>> origin/main
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -168,11 +164,8 @@ export interface FileRoutesByFullPath {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
-<<<<<<< HEAD
   '/models/$modelId': typeof ModelsModelIdRoute
-=======
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
->>>>>>> origin/main
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -195,11 +188,8 @@ export interface FileRoutesByTo {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
-<<<<<<< HEAD
   '/models/$modelId': typeof ModelsModelIdRoute
-=======
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
->>>>>>> origin/main
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -223,11 +213,8 @@ export interface FileRoutesById {
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
-<<<<<<< HEAD
   '/models_/$modelId': typeof ModelsModelIdRoute
-=======
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
->>>>>>> origin/main
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -252,11 +239,8 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
-<<<<<<< HEAD
     | '/models/$modelId'
-=======
     | '/questions/$questionId'
->>>>>>> origin/main
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -279,11 +263,8 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
-<<<<<<< HEAD
     | '/models/$modelId'
-=======
     | '/questions/$questionId'
->>>>>>> origin/main
   id:
     | '__root__'
     | '/'
@@ -306,11 +287,8 @@ export interface FileRouteTypes {
     | '/admin_/service-accounts'
     | '/admin_/users'
     | '/data-sources_/$dataSourceId'
-<<<<<<< HEAD
     | '/models_/$modelId'
-=======
     | '/questions/$questionId'
->>>>>>> origin/main
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -334,11 +312,8 @@ export interface RootRouteChildren {
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
-<<<<<<< HEAD
   ModelsModelIdRoute: typeof ModelsModelIdRoute
-=======
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
->>>>>>> origin/main
 }
 
 declare module '@tanstack/react-router' {
@@ -483,19 +458,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-<<<<<<< HEAD
     '/models_/$modelId': {
       id: '/models_/$modelId'
       path: '/models/$modelId'
       fullPath: '/models/$modelId'
       preLoaderRoute: typeof ModelsModelIdRouteImport
-=======
+      parentRoute: typeof rootRouteImport
+    }
     '/questions/$questionId': {
       id: '/questions/$questionId'
       path: '/questions/$questionId'
       fullPath: '/questions/$questionId'
       preLoaderRoute: typeof QuestionsQuestionIdRouteImport
->>>>>>> origin/main
       parentRoute: typeof rootRouteImport
     }
   }
@@ -522,11 +496,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
-<<<<<<< HEAD
   ModelsModelIdRoute: ModelsModelIdRoute,
-=======
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
->>>>>>> origin/main
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
