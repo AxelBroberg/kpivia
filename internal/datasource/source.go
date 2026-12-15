@@ -237,8 +237,13 @@ func (l *limitedStream) RecordBatch() arrow.RecordBatch { return l.ResultStream.
 
 func (l *limitedStream) Close() error {
 	l.once.Do(func() {
+		// Cancel first so an unfinished query stops at the source instead
+		// of being drained; the resulting cancellation errors are expected.
 		l.cancel()
 		l.err = l.ResultStream.Close()
+		if errors.Is(l.err, context.Canceled) {
+			l.err = nil
+		}
 		l.release()
 	})
 	return l.err
