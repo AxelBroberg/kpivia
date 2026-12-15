@@ -5,6 +5,8 @@
 //	kpivia serve     start the HTTP server (configured via KPIVIA_* variables)
 //	kpivia migrate   apply, roll back or list database migrations
 //	kpivia audit     verify the integrity of the audit log
+//	kpivia keys      generate and rotate encryption keys
+//	kpivia validate  check semantic model YAML files
 //	kpivia version   print build information
 package main
 
@@ -20,6 +22,7 @@ import (
 	"syscall"
 
 	"github.com/AxelBroberg/kpivia/internal/app"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
@@ -36,6 +39,8 @@ Commands:
   serve     Start the HTTP server. Configure it with KPIVIA_* environment variables.
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
+  keys      Manage encryption keys: keys generate|rotate.
+  validate  Check semantic model YAML files: validate <file or directory>...
   version   Print build information.
   help      Show this help.
 `
@@ -59,6 +64,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = migrate(rest, stdout, stderr)
 	case "audit":
 		err = auditCmd(rest, stdout, stderr)
+	case "keys":
+		err = keys(rest, stdout, stderr)
+	case "validate":
+		err = validate(rest, stdout)
 	case "version", "--version", "-version":
 		err = version(rest, stdout)
 	case "help", "-h", "-help", "--help":
@@ -107,6 +116,10 @@ func serve(args []string, stderr io.Writer) error {
 	if cfg.Database.URL == "" {
 		return database.ErrNoURL
 	}
+	keyring, err := crypto.LoadKeyring(cfg.Encryption.Keys, cfg.Encryption.KeysFile)
+	if err != nil {
+		return err
+	}
 	// Telemetry comes first so that the database pool traces its queries
 	// with the same providers; the App takes it over in app.New.
 	tel, err := telemetry.New(ctx, cfg.Telemetry, logger)
@@ -131,7 +144,8 @@ func serve(args []string, stderr io.Writer) error {
 	}
 
 	telOwned = true
-	a, err := app.New(cfg, logger, app.WithTelemetry(tel), app.WithDatabase(pool))
+	a, err := app.New(cfg, logger, app.WithTelemetry(tel), app.WithDatabase(pool),
+		app.WithCrypto(crypto.NewService(keyring)))
 	if err != nil {
 		return err
 	}

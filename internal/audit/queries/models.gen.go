@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuditChainHead struct {
@@ -48,9 +49,82 @@ type AuditEventPersonal struct {
 	CreatedAt time.Time
 }
 
+// Last audit event delivered to each export sink.
+type AuditExportCursor struct {
+	Sink      string
+	Seq       int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Group struct {
+	ID          uuid.UUID
+	Name        string
+	Description string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type GroupMember struct {
+	GroupID   uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
 // One row identifying this Kpivia installation.
 type KpiviaInstance struct {
 	Singleton  bool
 	InstanceID uuid.UUID
+	CreatedAt  time.Time
+}
+
+type ResourceGrant struct {
+	ResourceType  string
+	ResourceID    uuid.UUID
+	PrincipalType string
+	PrincipalID   uuid.UUID
+	Level         string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+// Built-in and custom roles; see internal/authz.
+type Role struct {
+	ID          uuid.UUID
+	Key         string
+	Name        string
+	Description string
+	BuiltIn     bool
+	Permissions []string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type RoleAssignment struct {
+	RoleID        uuid.UUID
+	PrincipalType string
+	PrincipalID   uuid.UUID
+	CreatedAt     time.Time
+}
+
+// Current definition of each semantic model (internal/semantic).
+type SemanticModel struct {
+	ID         uuid.UUID
+	Name       string
+	DataSource string
+	Definition []byte
+	Version    int32
+	CreatedBy  pgtype.UUID
+	UpdatedBy  pgtype.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// Every saved version of each semantic model.
+type SemanticModelVersion struct {
+	ModelID    uuid.UUID
+	Version    int32
+	Definition []byte
+	CreatedBy  pgtype.UUID
 	CreatedAt  time.Time
 }

@@ -1,0 +1,132 @@
+package authz
+
+import (
+	"maps"
+	"slices"
+)
+
+// Permission is an instance-wide capability, named "<area>.<verb>". API
+// operations declare the one they need in api/openapi.yaml
+// (x-kpivia-permission).
+type Permission string
+
+// Pseudo-permissions for API operations that need no role.
+const (
+	// Public operations need no authentication (health probes, sign-in).
+	Public Permission = "public"
+	// Authenticated operations need a signed-in subject but no role
+	// permission (for example reading one's own profile).
+	Authenticated Permission = "authenticated"
+)
+
+// Permissions. Add new ones here, to the role table below and to
+// docs/security-compliance.md when they change who can do what.
+const (
+	UsersRead         Permission = "users.read"
+	UsersManage       Permission = "users.manage"
+	GroupsManage      Permission = "groups.manage"
+	RolesManage       Permission = "roles.manage"
+	TokensManage      Permission = "tokens.manage"
+	SettingsManage    Permission = "settings.manage"
+	AuditRead         Permission = "audit.read"
+	DataSourcesRead   Permission = "datasources.read"
+	DataSourcesManage Permission = "datasources.manage"
+	QueryBuilder      Permission = "query.builder"
+	QuerySQL          Permission = "query.sql"
+	ModelsManage      Permission = "models.manage"
+	ContentRead       Permission = "content.read"
+	ContentCreate     Permission = "content.create"
+	ExportDownload    Permission = "export.download"
+)
+
+var descriptions = map[Permission]string{
+	UsersRead:         "List users and their groups and roles.",
+	UsersManage:       "Invite, edit, disable and delete users.",
+	GroupsManage:      "Create groups and manage their members.",
+	RolesManage:       "Create custom roles and assign roles to users and groups.",
+	TokensManage:      "Manage service accounts and API tokens of others.",
+	SettingsManage:    "Change instance settings such as SSO and MFA policy.",
+	AuditRead:         "Read and export the audit log.",
+	DataSourcesRead:   "See data sources and their schemas.",
+	DataSourcesManage: "Add, change and remove data sources.",
+	QueryBuilder:      "Run queries with the visual query builder.",
+	QuerySQL:          "Run native SQL queries.",
+	ModelsManage:      "Create and edit semantic models and metrics.",
+	ContentRead:       "Open dashboards and questions (subject to collection grants).",
+	ContentCreate:     "Create dashboards, questions and collections.",
+	ExportDownload:    "Download query results and export dashboards.",
+}
+
+// All returns every permission (excluding Public and Authenticated) in a
+// stable order.
+func All() []Permission { return slices.Sorted(maps.Keys(descriptions)) }
+
+// Valid reports whether p is a known permission.
+func Valid(p Permission) bool {
+	_, ok := descriptions[p]
+	return ok
+}
+
+// Description returns a one-line explanation of p.
+func Description(p Permission) string { return descriptions[p] }
+
+// Built-in role keys.
+const (
+	RoleViewer  = "viewer"
+	RoleAnalyst = "analyst"
+	RoleEditor  = "editor"
+	RoleAdmin   = "admin"
+	RoleAuditor = "auditor"
+)
+
+// builtIn maps built-in roles to their permissions. Each role builds on the
+// one before it, except Auditor, which is separate: it can read the audit
+// log and the user list but change nothing (separation of duties).
+var builtIn = func() map[string][]Permission {
+	viewer := []Permission{ContentRead}
+	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead)
+	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage)
+	return map[string][]Permission{
+		RoleViewer:  viewer,
+		RoleAnalyst: analyst,
+		RoleEditor:  editor,
+		RoleAdmin:   All(),
+		RoleAuditor: {AuditRead, UsersRead},
+	}
+}()
+
+// BuiltInPermissions returns the permissions of a built-in role, or nil.
+func BuiltInPermissions(role string) []Permission { return slices.Clone(builtIn[role]) }
+
+// Level is an access level on a single resource. Higher levels include the
+// lower ones.
+type Level int
+
+// Levels.
+const (
+	LevelNone Level = iota
+	// LevelView allows reading the resource.
+	LevelView
+	// LevelEdit allows changing it.
+	LevelEdit
+	// LevelManage allows changing it, deleting it and sharing it.
+	LevelManage
+)
+
+var levelNames = []string{"none", "view", "edit", "manage"}
+
+func (l Level) String() string {
+	if l < 0 || int(l) >= len(levelNames) {
+		return "invalid"
+	}
+	return levelNames[l]
+}
+
+// ParseLevel parses "view", "edit" or "manage".
+func ParseLevel(s string) (Level, bool) {
+	i := slices.Index(levelNames, s)
+	if i <= 0 {
+		return LevelNone, false
+	}
+	return Level(i), true
+}

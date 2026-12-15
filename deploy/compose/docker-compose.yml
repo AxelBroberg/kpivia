@@ -1,6 +1,8 @@
 # Kpivia with PostgreSQL. Quick start (see docs/operations/install.md):
 #
 #   cp .env.example .env    # then set POSTGRES_PASSWORD
+#   mkdir -m 700 secrets && docker run --rm ghcr.io/axelbroberg/kpivia:latest keys generate > secrets/encryption-keys
+#   chmod 644 secrets/encryption-keys   # the server runs as uid 65532
 #   docker compose up -d --wait   # migrate runs first, then kpivia starts
 #   curl -fsS http://127.0.0.1:8080/readyz
 #
@@ -57,6 +59,10 @@ services:
       # Prometheus /metrics, off unless set (e.g. ":9464"). The port is not
       # published: only containers on the backend network can scrape it.
       KPIVIA_METRICS_ADDR: ${KPIVIA_METRICS_ADDR:-}
+      KPIVIA_ENCRYPTION_KEYS_FILE: /run/secrets/encryption_keys
+    # Keyring protecting secrets stored in the database (mounted read-only).
+    # Back it up separately from the database: docs/operations/encryption.md.
+    secrets: [encryption_keys]
     ports:
       # Loopback only by default: put a TLS-terminating reverse proxy in front,
       # or set KPIVIA_BIND=0.0.0.0 to expose the port directly.
@@ -100,6 +106,10 @@ services:
 
 volumes:
   postgres-data:
+
+secrets:
+  encryption_keys:
+    file: ${KPIVIA_ENCRYPTION_KEYS_PATH:-./secrets/encryption-keys}
 
 networks:
   frontend:
