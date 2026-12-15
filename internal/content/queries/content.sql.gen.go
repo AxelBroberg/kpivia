@@ -550,6 +550,120 @@ func (q *Queries) MoveItem(ctx context.Context, arg MoveItemParams) (MoveItemRow
 	return i, err
 }
 
+const searchContent = `-- name: SearchContent :many
+WITH RECURSIVE principals AS (
+    SELECT 'user'::text AS ptype, $2::uuid AS pid
+    UNION ALL
+    SELECT 'group'::text, gm.group_id FROM group_members gm WHERE gm.user_id = $2::uuid
+), reach AS (
+    SELECT g.resource_id AS id
+    FROM resource_grants g
+    JOIN principals p ON p.ptype = g.principal_type AND p.pid = g.principal_id
+    WHERE g.resource_type = 'collection'
+    UNION
+    SELECT c.id FROM collections c JOIN reach r ON c.parent_id = r.id
+), hits AS (
+    SELECT 'collection'::text AS type, c.id, c.name, c.description,
+           (CASE WHEN $3::boolean OR c.parent_id IN (SELECT id FROM reach) THEN c.parent_id ELSE '00000000-0000-0000-0000-000000000000'::uuid END)::uuid AS collection_id,
+           (CASE WHEN $3::boolean OR c.parent_id IN (SELECT id FROM reach) THEN coalesce(pc.name, '') ELSE '' END)::text AS collection_name,
+           c.updated_at,
+           (CASE WHEN $4::text = '' THEN 0::real ELSE
+               ts_rank(to_tsvector('simple', c.name || ' ' || c.description), to_tsquery('simple', $4::text)) * 2
+               + word_similarity($5::text, c.name) END) AS score
+    FROM collections c
+    LEFT JOIN collections pc ON pc.id = c.parent_id
+    WHERE ($3::boolean OR c.id IN (SELECT id FROM reach))
+      AND (cardinality($6::text[]) = 0 OR 'collection' = ANY ($6::text[]))
+      AND ($4::text = ''
+           OR to_tsvector('simple', c.name || ' ' || c.description) @@ to_tsquery('simple', $4::text)
+           OR word_similarity($5::text, c.name) >= 0.4)
+    UNION ALL
+    SELECT i.kind, i.id, i.name, i.description,
+           (CASE WHEN $3::boolean OR i.collection_id IN (SELECT id FROM reach) THEN i.collection_id ELSE '00000000-0000-0000-0000-000000000000'::uuid END)::uuid,
+           (CASE WHEN $3::boolean OR i.collection_id IN (SELECT id FROM reach) THEN coalesce(pc.name, '') ELSE '' END)::text,
+           i.updated_at,
+           (CASE WHEN $4::text = '' THEN 0::real ELSE
+               ts_rank(i.search, to_tsquery('simple', $4::text)) * 2 + word_similarity($5::text, i.name) END)
+    FROM content_items i
+    LEFT JOIN collections pc ON pc.id = i.collection_id
+    WHERE ($3::boolean
+           OR i.collection_id IN (SELECT id FROM reach)
+           OR EXISTS (
+               SELECT 1 FROM resource_grants g
+               JOIN principals p ON p.ptype = g.principal_type AND p.pid = g.principal_id
+               WHERE g.resource_type = i.kind AND g.resource_id = i.id))
+      AND (cardinality($6::text[]) = 0 OR i.kind = ANY ($6::text[]))
+      AND ($4::text = ''
+           OR i.search @@ to_tsquery('simple', $4::text)
+           OR word_similarity($5::text, i.name) >= 0.4)
+)
+SELECT type, id, name, description, collection_id, collection_name, updated_at
+FROM hits
+ORDER BY score DESC, updated_at DESC, id
+LIMIT $1::int
+`
+
+type SearchContentParams struct {
+	RowLimit int32
+	UserID   uuid.UUID
+	SeeAll   bool
+	Tsquery  string
+	Term     string
+	Types    []string
+}
+
+type SearchContentRow struct {
+	Type           string
+	ID             uuid.UUID
+	Name           string
+	Description    string
+	CollectionID   uuid.UUID
+	CollectionName string
+	UpdatedAt      time.Time
+}
+
+// Collections and items matching a text query that the caller may view. The
+// permission filter is part of the statement: a collection is visible when
+// the user (or one of their groups) holds a grant on it or on an ancestor,
+// an item when its collection is visible or it has a grant of its own. The
+// containing collection is returned only when the caller can see it too
+// (the nil UUID and an empty name mean none).
+// @see_all is set for subjects that see everything (admins).
+func (q *Queries) SearchContent(ctx context.Context, arg SearchContentParams) ([]SearchContentRow, error) {
+	rows, err := q.db.Query(ctx, searchContent,
+		arg.RowLimit,
+		arg.UserID,
+		arg.SeeAll,
+		arg.Tsquery,
+		arg.Term,
+		arg.Types,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchContentRow{}
+	for rows.Next() {
+		var i SearchContentRow
+		if err := rows.Scan(
+			&i.Type,
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.CollectionID,
+			&i.CollectionName,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateCollection = `-- name: UpdateCollection :one
 UPDATE collections
 SET parent_id = $1, name = $2, description = $3, updated_at = now()
