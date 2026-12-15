@@ -25,6 +25,7 @@ export const en = {
     explore: 'Explore',
     dashboards: 'Dashboards',
     collections: 'Collections',
+    charts: 'Charts',
     dataSources: 'Data sources',
     admin: 'Admin',
   },
@@ -195,6 +196,14 @@ export const en = {
     forbidden: 'You need the users.read permission to see users.',
   },
   pages: {
+    charts: {
+      title: 'Charts',
+      description: 'Every visualisation in the library, drawn from synthetic sample data.',
+      patterns: 'Patterns',
+      autoTitle: 'Picked automatically',
+      autoDescription:
+        'No chart type or settings given: the chart follows the shape of the result.',
+    },
     explore: {
       title: 'Explore',
       description: 'Ask questions of your data with a visual query builder or SQL.',

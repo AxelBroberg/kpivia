@@ -27,6 +27,7 @@ export const sv: Resources = {
     explore: 'Utforska',
     dashboards: 'Instrumentpaneler',
     collections: 'Samlingar',
+    charts: 'Diagram',
     dataSources: 'Datakällor',
     admin: 'Administration',
   },
@@ -197,6 +198,14 @@ export const sv: Resources = {
     forbidden: 'Du behöver behörigheten users.read för att se användare.',
   },
   pages: {
+    charts: {
+      title: 'Diagram',
+      description: 'Alla visualiseringar i biblioteket, ritade med syntetiska exempeldata.',
+      patterns: 'Mönster',
+      autoTitle: 'Valt automatiskt',
+      autoDescription:
+        'Ingen diagramtyp eller inställning angiven: diagrammet följer resultatets form.',
+    },
     explore: {
       title: 'Utforska',
       description: 'Ställ frågor till dina data med en visuell frågebyggare eller SQL.',
