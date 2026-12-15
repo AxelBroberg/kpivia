@@ -1,0 +1,11 @@
+{
+  "name": "kpivia-www",
+  "private": true,
+  "type": "module",
+  "description": "Static marketing site for Kpivia (no runtime dependencies)",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "preview": "node preview.mjs"
+  }
+}

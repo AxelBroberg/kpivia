@@ -1,0 +1,162 @@
+// Dependency-free static site generator. `node build.mjs` writes dist/;
+// `--check` builds and validates (internal links, hreflang, no inline code).
+import { mkdirSync, rmSync, writeFileSync, cpSync, readFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { config } from './config.mjs';
+import { matrix } from './content/matrix.mjs';
+import en from './content/en.mjs';
+import sv from './content/sv.mjs';
+
+const langs = { en, sv };
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const base = config.basePath.replace(/\/?$/, '/');
+const pages = ['index', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms'];
+const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
+
+// Strict CSP: no inline script/style, no third-party origins, no framing.
+const csp = "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'";
+
+function layout(t, page, title, body) {
+  const url = (l) => href(l, page);
+  const link = (p, label) => `<a href="${href(t.lang, p)}"${p === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+  return `<!doctype html>
+<html lang="${t.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="description" content="${esc(t.meta.tagline)}">
+<title>${esc(title)} · ${config.productName}</title>
+<link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${base}style.css">
+<link rel="alternate" hreflang="en" href="${url('en')}">
+<link rel="alternate" hreflang="sv" href="${url('sv')}">
+<link rel="alternate" hreflang="x-default" href="${url('en')}">
+</head>
+<body>
+<a class="skip" href="#main">${esc(t.skip)}</a>
+<div class="banner" role="note">${esc(t.draftBanner)}</div>
+<header class="wrap bar">
+<a class="logo" href="${href(t.lang, 'index')}">${config.productName}</a>
+<nav aria-label="Main">${link('features', t.nav.features)}${link('pricing', t.nav.pricing)}${link('demo', t.nav.demo)}${link('contact', t.nav.contact)}
+<a href="${url(t.other)}" hreflang="${t.other}" lang="${t.other}">${esc(t.footer.lang)}</a></nav>
+</header>
+<main id="main" class="wrap">
+${body}
+</main>
+<footer class="wrap foot">
+<span>${esc(t.meta.tagline)}</span>
+<nav aria-label="${esc(t.footer.legal)}">${link('privacy', t.footer.privacy)}${link('cookies', t.footer.cookies)}${link('terms', t.footer.terms)}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
+</footer>
+<script src="${base}site.js" defer></script>
+</body>
+</html>
+`;
+}
+
+const cards = (items) => `<div class="grid">${items.map(([h, p]) => `<section class="card"><h3>${esc(h)}</h3><p>${esc(p)}</p></section>`).join('')}</div>`;
+
+const render = {
+  index: (t) => {
+    const h = t.home;
+    return `<section class="hero"><h1>${esc(h.title)}</h1><p class="lead">${esc(h.lead)}</p>
+<p><a class="btn" href="${href(t.lang, 'demo')}">${esc(h.cta1)}</a> <a class="btn ghost" href="${href(t.lang, 'contact')}">${esc(h.cta2)}</a></p></section>
+${cards(h.pillars)}
+<section><h2>${esc(h.openTitle)}</h2><p>${esc(h.open)}</p></section>`;
+  },
+  features: (t) => {
+    const f = t.features;
+    const items = matrix.map((m) => {
+      const [h, p] = f.items[m.id];
+      const tag = m.status === 'available' ? f.available : f.planned;
+      return `<section class="card"><h3>${esc(h)} <span class="tag ${m.status}">${esc(tag)}</span></h3><p>${esc(p)}</p></section>`;
+    });
+    return `<h1>${esc(f.title)}</h1><p class="lead">${esc(f.lead)}</p><div class="grid">${items.join('')}</div>`;
+  },
+  pricing: (t) => {
+    const p = t.pricing;
+    const show = config.showPlaceholderPrices;
+    const plan = (id) => {
+      const [name, price, desc] = p.plans[id];
+      const extra = show && id !== 'community'
+        ? `<p class="placeholder"><strong>${esc(p.placeholderNote)}</strong> ${esc(p[id](config.placeholderPrices[id]))}</p>` : '';
+      return `<section class="card"><h3>${esc(name)}</h3><p class="price">${esc(price)}</p><p>${esc(desc)}</p>${extra}</section>`;
+    };
+    const tiers = ['community', 'business', 'enterprise'];
+    const rows = matrix.map((m) => `<tr><th scope="row">${esc(t.features.items[m.id][0])}${m.status === 'planned' ? ` <span class="tag planned">${esc(t.features.planned)}</span>` : ''}</th>${tiers.map((x) => {
+      const on = m.tiers.includes(x);
+      return `<td><span aria-label="${esc(on ? p.yes : p.no)}">${on ? '✓' : '–'}</span></td>`;
+    }).join('')}</tr>`).join('');
+    return `<h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p>
+<div class="grid">${tiers.map(plan).join('')}</div>
+<h2>${esc(p.matrix)}</h2>
+<div class="scroll"><table><thead><tr><th scope="col">${esc(p.feature)}</th>${tiers.map((x) => `<th scope="col">${esc(p.plans[x][0])}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+<h2>${esc(p.faqTitle)}</h2>${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+  },
+  demo: (t) => {
+    const d = t.demo;
+    const action = config.demoUrl
+      ? `<p><a class="btn" href="${esc(config.demoUrl)}" rel="noopener noreferrer">${esc(d.open)}</a></p>`
+      : `<p class="notice">${esc(d.soon)}</p><p><a class="btn" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a></p>`;
+    return `<h1>${esc(d.title)}</h1><p class="lead">${esc(d.lead)}</p>${action}`;
+  },
+  contact: (t) => {
+    const c = t.contact;
+    return `<h1>${esc(c.title)}</h1><p class="lead">${esc(c.lead)}</p><p class="notice">${esc(c.notice)}</p>
+<form id="contact-form" novalidate>
+<label>${esc(c.name)}<input name="name" autocomplete="name" required></label>
+<label>${esc(c.email)}<input name="email" type="email" autocomplete="email" required></label>
+<label>${esc(c.company)}<input name="company" autocomplete="organization"></label>
+<label>${esc(c.topic)}<select name="topic">${c.topics.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+<label>${esc(c.message)}<textarea name="message" rows="5"></textarea></label>
+<label class="check"><input type="checkbox" name="consent" required> <span>${esc(c.consent)} <a href="${href(t.lang, 'privacy')}">${esc(t.footer.privacy)}</a></span></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">${esc(c.send)}</button>
+<p id="form-status" role="status" data-done="${esc(c.done)}"></p>
+</form>`;
+  },
+};
+for (const k of ['privacy', 'cookies', 'terms']) {
+  render[k] = (t) => {
+    const l = t.legal[k];
+    return `<h1>${esc(l.title)}</h1><p class="notice">${esc(t.legal.draft)}</p>${l.sections.map(([h, p]) => `<h2>${esc(h)}</h2><p>${esc(p)}</p>`).join('')}`;
+  };
+}
+
+const out = 'dist';
+rmSync(out, { recursive: true, force: true });
+const write = (rel, data) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), data); };
+cpSync('static', out, { recursive: true });
+for (const [lang, t] of Object.entries(langs)) {
+  for (const p of pages) {
+    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.legal[p].title);
+    write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
+  }
+}
+write('index.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="robots" content="noindex"><title>${config.productName}</title><link rel="stylesheet" href="${base}style.css">
+<link rel="alternate" hreflang="en" href="${base}en/"><link rel="alternate" hreflang="sv" href="${base}sv/"></head>
+<body><main class="wrap hero"><h1>${config.productName}</h1><p><a class="btn" href="${base}en/" hreflang="en" lang="en">English</a> <a class="btn" href="${base}sv/" hreflang="sv" lang="sv">Svenska</a></p></main></body></html>
+`);
+write('404.html', readFileSync('dist/index.html', 'utf8'));
+
+if (process.argv.includes('--check')) {
+  let bad = 0;
+  const fail = (m) => { console.error('FAIL', m); bad++; };
+  const files = [...pages.flatMap((p) => ['en', 'sv'].map((l) => `${l}/${p}.html`)), 'index.html'];
+  for (const f of files) {
+    const html = readFileSync(join(out, f), 'utf8');
+    if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
+    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
+    for (const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
+      if (/^(https?:|mailto:)/.test(m[1])) continue;
+      let p = m[1].startsWith(base) ? m[1].slice(base.length) : m[1];
+      if (p === '' || p.endsWith('/')) p += 'index.html';
+      if (!existsSync(join(out, p))) fail(`${f}: broken link ${m[1]}`);
+    }
+  }
+  if (bad) process.exit(1);
+  console.log(`ok: ${files.length} pages checked`);
+}
