@@ -124,7 +124,7 @@ func TestWritesAreRolledBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	src, err := datasource.Open(t.Context(), mssql.New(), datasource.Config{
-		Host: base.Hostname(), Port: port, Username: base.User.Username(), Password: pw,
+		Host: base.Hostname(), Port: port, Database: "master", Username: base.User.Username(), Password: pw,
 		TLS: datasource.TLSConfig{Mode: datasource.TLSDisable},
 	}, datasource.OpenOptions{})
 	if err != nil {

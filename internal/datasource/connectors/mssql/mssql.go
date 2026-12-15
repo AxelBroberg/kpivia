@@ -83,7 +83,10 @@ func (Connector) Open(_ context.Context, cfg datasource.Config, env datasource.E
 	q := url.Values{}
 	q.Set("database", cfg.Database)
 	q.Set("app name", "kpivia")
-	q.Set("ApplicationIntent", "ReadOnly")
+	if cfg.Database != "" {
+		// The driver requires a database with ReadOnly intent.
+		q.Set("ApplicationIntent", "ReadOnly")
+	}
 	q.Set("dial timeout", strconv.Itoa(int(l.ConnectTimeout.Seconds())))
 	q.Set("protocol", "tcp")
 	mode := cfg.TLS.EffectiveMode()
