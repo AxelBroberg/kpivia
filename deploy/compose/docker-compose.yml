@@ -1,6 +1,6 @@
 # Kpivia with PostgreSQL. Quick start (see docs/operations/install.md):
 #
-#   cp .env.example .env    # then set POSTGRES_PASSWORD
+#   cp .env.example .env    # then set POSTGRES_PASSWORD and KPIVIA_ENCRYPTION_KEYS
 #   docker compose up -d --wait   # migrate runs first, then kpivia starts
 #   curl -fsS http://127.0.0.1:8080/readyz
 #
@@ -20,6 +20,9 @@ x-kpivia: &kpivia
     # not published on the host and that network has no outside access), so
     # TLS would add no protection. Use verify-full with an external database.
     KPIVIA_DATABASE_URL: postgres://${POSTGRES_USER:-kpivia}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-kpivia}?sslmode=disable
+    # Keyring protecting secrets stored in the database; back it up
+    # separately from the database (docs/operations/encryption.md).
+    KPIVIA_ENCRYPTION_KEYS: ${KPIVIA_ENCRYPTION_KEYS:?set KPIVIA_ENCRYPTION_KEYS in .env}
   # Hardening: non-root (set by the image), immutable root filesystem, no
   # Linux capabilities, no privilege escalation.
   user: "65532:65532"

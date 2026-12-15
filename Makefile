@@ -113,8 +113,10 @@ docker: ## Build the container image (IMAGE, default kpivia:dev)
 .PHONY: compose-up
 compose-up: docker ## Build the image and start Kpivia + PostgreSQL with docker compose
 	@test -f deploy/compose/.env || { \
-	  sed "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$(openssl rand -hex 32)/" deploy/compose/.env.example > deploy/compose/.env; \
-	  echo "Created deploy/compose/.env with a random POSTGRES_PASSWORD"; }
+	  sed -e "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$(openssl rand -hex 32)/" \
+	      -e "s|^KPIVIA_ENCRYPTION_KEYS=$$|KPIVIA_ENCRYPTION_KEYS=k1:$$(openssl rand -base64 32)|" \
+	      deploy/compose/.env.example > deploy/compose/.env; \
+	  echo "Created deploy/compose/.env with a random POSTGRES_PASSWORD and encryption key"; }
 	KPIVIA_IMAGE=$(IMAGE) $(COMPOSE) up -d --wait
 	@echo "Kpivia: http://127.0.0.1:$${KPIVIA_PORT:-8080}  (stop with: $(COMPOSE) down)"
 
