@@ -33,6 +33,7 @@ make dev        # Go server with live reload on :8080 + Vite on http://localhost
 make build      # web UI, then bin/kpivia with the UI embedded
 make test       # go test -race ./... and Vitest
 make lint       # go vet, golangci-lint, tsc, ESLint, Prettier check
+make lint-api   # lint api/openapi.yaml with Redocly CLI (Docker)
 make generate   # regenerate Go server and TypeScript client from api/openapi.yaml
 make fmt        # format Go and web sources
 ```
