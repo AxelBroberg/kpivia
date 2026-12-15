@@ -1,0 +1,50 @@
+# Go native fuzzing. A short run on pull requests that change Go code (every
+# Fuzz target for 20 s), a longer one weekly. Targets are discovered by
+# scripts/fuzz.sh. A crashing input fails the job and is printed in the log;
+# commit it under testdata/fuzz/ as a regression test.
+name: Fuzz
+
+on:
+  pull_request:
+    paths:
+      - "**.go"
+      - go.mod
+      - scripts/fuzz.sh
+      - .github/workflows/fuzz.yml
+  schedule:
+    - cron: "11 3 * * 0" # Sundays 03:11 UTC
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: Time per fuzz target (Go duration)
+        default: 2m
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  fuzz:
+    name: Fuzz targets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: Fuzz
+        env:
+          FUZZTIME: ${{ github.event_name == 'pull_request' && '20s' || inputs.fuzztime || '3m' }}
+        run: scripts/fuzz.sh "$FUZZTIME"

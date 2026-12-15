@@ -12,14 +12,17 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -35,6 +38,10 @@ type Deps struct {
 	DataSources *sources.Service
 	// Catalog keeps the data source catalogue; nil without a database.
 	Catalog *catalog.Service
+	// Uploads loads files into uploads data sources; nil without a database.
+	Uploads *uploads.Service
+	// UploadTimeout bounds how long an upload may take to arrive.
+	UploadTimeout time.Duration
 	// Queries runs SQL against data sources; nil without a database.
 	Queries *query.Engine
 	// Principal identifies the caller of a query; defaults to anonymous.
@@ -48,6 +55,9 @@ type Deps struct {
 	Cookies auth.Cookies
 	// AuthzService manages roles and groups; nil without a database.
 	AuthzService *authz.Service
+	// Content manages collections and saved questions; nil without a
+	// database (those operations then return 503).
+	Content *content.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 }
@@ -74,7 +84,7 @@ func Register(mux *http.ServeMux, s *Server) {
 	gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
 		BaseRouter:       mux,
 		ErrorHandlerFunc: requestError,
-		Middlewares:      []gen.MiddlewareFunc{authorize(s.deps.Authz)},
+		Middlewares:      []gen.MiddlewareFunc{authorize(s.deps.Authz), uploadDeadline(s.deps.UploadTimeout)},
 	})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		problem.Error(w, r, http.StatusNotFound, "No API operation matches this path.")

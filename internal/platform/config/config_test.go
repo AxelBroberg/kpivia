@@ -284,3 +284,22 @@ func TestQueryCacheConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestUploadConfig(t *testing.T) {
+	cfg, err := Load(env(map[string]string{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DataSource.UploadMaxMB != 1024 || cfg.DataSource.UploadTimeout != 10*time.Minute {
+		t.Fatalf("defaults: %+v", cfg.DataSource)
+	}
+	for _, bad := range []map[string]string{
+		{"KPIVIA_UPLOAD_MAX_MB": "0"},
+		{"KPIVIA_UPLOAD_MAX_MB": "200000"},
+		{"KPIVIA_UPLOAD_TIMEOUT": "0s"},
+	} {
+		if _, err := Load(env(bad)); err == nil {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+}

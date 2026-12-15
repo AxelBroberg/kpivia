@@ -12,3 +12,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0006](0006-openapi-first.md) | OpenAPI-first HTTP API | Accepted |
 | [0007](0007-data-policies-in-the-compiler.md) | Row- and column-level security enforced by the semantic compiler | Accepted |
 | [0008](0008-query-result-cache.md) | Query result cache partitioned by policy context | Accepted |
+| [0009](0009-content-model.md) | Content items, collections and versions | Accepted |

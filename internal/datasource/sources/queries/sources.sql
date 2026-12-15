@@ -29,3 +29,7 @@ RETURNING *;
 
 -- name: DeleteSource :execrows
 DELETE FROM data_sources WHERE id = @id;
+
+-- name: TouchSource :execrows
+-- Bumps the version so every server process reopens the source.
+UPDATE data_sources SET version = version + 1, updated_at = now() WHERE id = @id;

@@ -1,0 +1,81 @@
+# Helm chart checks: lint and render on every change to the chart, and a real
+# install on a kind cluster using a locally built image. The ubuntu runner
+# image ships helm, kind and kubectl, so no third-party actions are needed.
+# Not part of the required `ci-ok` aggregate: it only runs when the chart, the
+# Dockerfile or this workflow change.
+name: Helm
+
+on:
+  pull_request:
+    paths:
+      - deploy/helm/**
+      - Dockerfile
+      - .github/workflows/helm.yml
+  push:
+    branches: [main]
+    paths:
+      - deploy/helm/**
+      - Dockerfile
+      - .github/workflows/helm.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  chart:
+    name: Lint and kind install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: helm lint and template
+        run: |
+          set -eu
+          args="--set secrets.database.existingSecret=db --set secrets.encryptionKeys.existingSecret=keys"
+          helm lint deploy/helm/kpivia $args --strict
+          helm template kpivia deploy/helm/kpivia $args --kube-version 1.31.0 >/dev/null
+          helm template kpivia deploy/helm/kpivia $args --kube-version 1.31.0 \
+            --set ingress.enabled=true --set config.metricsPort=9464 \
+            --set data.persistence.enabled=true >/dev/null
+          # A missing secret reference must fail rendering.
+          if helm template kpivia deploy/helm/kpivia --kube-version 1.31.0 >/dev/null 2>&1; then
+            echo "::error::chart rendered without secrets.database.existingSecret"; exit 1
+          fi
+      - name: Build image
+        run: docker build --build-arg VERSION=ci -t kpivia:ci .
+      - name: Create kind cluster
+        run: kind create cluster --wait 120s
+      - name: Install
+        run: |
+          set -eu
+          kind load docker-image kpivia:ci
+          kubectl apply -f deploy/helm/ci/postgres.yaml
+          kubectl rollout status deployment/postgres --timeout=180s
+          docker run --rm kpivia:ci keys generate > keyring
+          kubectl create secret generic kpivia-keys --from-file=encryption-keys=keyring
+          kubectl create secret generic kpivia-db \
+            --from-literal=database-url='postgres://kpivia:ci-only-password@postgres:5432/kpivia?sslmode=disable'
+          helm install kpivia deploy/helm/kpivia -f deploy/helm/ci/values.yaml --wait --timeout 5m
+      - name: Check readiness through the Service
+        run: |
+          set -eu
+          kubectl port-forward svc/kpivia 8080:80 &
+          pf=$!
+          trap 'kill $pf' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/readyz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/readyz
+          kubectl get pods -o wide
+      - name: Upgrade (runs the migrate hook again)
+        run: helm upgrade kpivia deploy/helm/kpivia -f deploy/helm/ci/values.yaml --wait --timeout 5m
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all,jobs,events -A | tail -n 80 || true
+          kubectl logs -l app.kubernetes.io/name=kpivia --all-containers --tail=80 || true

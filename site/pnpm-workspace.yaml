@@ -1,0 +1,9 @@
+# pnpm settings for the docs site (not a multi-package workspace).
+minimumReleaseAge: 4320 # minutes: ignore versions published in the last 3 days
+permissions:
+  esbuild:
+    build: false
+overrides:
+  # vite 5.x (VitePress 1.x's default) bundles a launch-editor with
+  # GHSA-587h-7wmj-h5pm; 6.4.6 carries the fix and works with VitePress 1.x.
+  vite: 6.4.6

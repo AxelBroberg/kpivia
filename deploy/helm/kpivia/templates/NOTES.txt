@@ -1,0 +1,14 @@
+Kpivia {{ include "kpivia.image" . }} is installed as release "{{ .Release.Name }}".
+{{- if .Values.ingress.enabled }}
+
+Open https://{{ (first .Values.ingress.hosts).host }} and finish the first-run setup.
+{{- else }}
+
+Reach it from your machine with:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "kpivia.fullname" . }} 8080:{{ .Values.service.port }}
+Then open http://localhost:8080. Cookies are marked Secure by default, so put TLS
+in front (ingress or load balancer) for real use.
+{{- end }}
+
+Back up the database and, separately, the encryption keyring Secret
+"{{ .Values.secrets.encryptionKeys.existingSecret }}".
