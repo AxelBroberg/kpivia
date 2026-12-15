@@ -158,7 +158,38 @@ func TestIntegrationDataSourcesAPI(t *testing.T) {
 		t.Fatalf("cancel unknown: %d", code)
 	}
 	// An editor holds query.sql but needs a grant on the source.
+	// Catalogue: creating the source queued a sync; run it here (no
+	// workers in this test), then browse and override.
+	code, m, raw = do(http.MethodPost, "/api/v1/datasources/"+shop+"/sync", "")
+	if code != http.StatusAccepted || m["status"] != "queued" {
+		t.Fatalf("sync request: %d %s", code, raw)
+	}
+	if err := a.Catalog.Sync(t.Context(), uuid.MustParse(shop)); err != nil {
+		t.Fatal(err)
+	}
+	code, m, raw = do(http.MethodGet, "/api/v1/datasources/"+shop+"/catalog", "")
+	if code != http.StatusOK || m["sync"].(map[string]any)["status"] != "succeeded" || len(m["tables"].([]any)) != 1 {
+		t.Fatalf("catalog: %d %s", code, raw)
+	}
+	colID := m["tables"].([]any)[0].(map[string]any)["columns"].([]any)[0].(map[string]any)["id"].(string)
+	code, m, raw = do(http.MethodPut, "/api/v1/catalog/columns/"+colID, `{"semanticType":"amount","pii":null}`)
+	if code != http.StatusOK || m["semanticType"] != "amount" || m["overridden"] != true {
+		t.Fatalf("override: %d %s", code, raw)
+	}
+	code, _, raw = do(http.MethodPut, "/api/v1/catalog/columns/"+colID, `{"semanticType":"Bad Type","pii":null}`)
+	if code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid override: %d %s", code, raw)
+	}
+	code, _, _ = do(http.MethodGet, "/api/v1/datasources/"+uuid.NewString()+"/catalog", "")
+	if code != http.StatusNotFound {
+		t.Fatalf("catalog of unknown source: %d", code)
+	}
+
 	current = editor
+	code, _, raw = do(http.MethodGet, "/api/v1/datasources/"+shop+"/catalog", "")
+	if code != http.StatusForbidden {
+		t.Fatalf("editor browses catalogue without grant: %d %s", code, raw)
+	}
 	code, _, raw = do(http.MethodPost, "/api/v1/queries", `{"dataSourceId":"`+shop+`","sql":"SELECT 1"}`)
 	if code != http.StatusForbidden {
 		t.Fatalf("editor without grant: %d %s", code, raw)
