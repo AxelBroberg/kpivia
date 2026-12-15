@@ -3,8 +3,9 @@
 // the change) inside one transaction, so the stored project is always valid,
 // and keeps the previous definition as a version for history and rollback.
 //
-// The store does not check permissions or record audit events; the API layer
-// does both before and after calling it.
+// The store does not check permissions; the API layer does. With WithAudit,
+// every change records an audit event in the same transaction, so a change
+// is never stored unaudited.
 package store
 
 import (
@@ -13,6 +14,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/queries"
 )
@@ -57,13 +62,44 @@ type Version struct {
 
 // Store reads and writes semantic models.
 type Store struct {
-	pool *pgxpool.Pool
-	opts semantic.ValidateOptions
+	pool  *pgxpool.Pool
+	opts  semantic.ValidateOptions
+	audit audit.TxRecorder
+	actor func(context.Context) audit.Actor
+}
+
+// Option configures a Store.
+type Option func(*Store)
+
+// WithAudit records an audit event for every change, in the change's
+// transaction. actor identifies who made it.
+func WithAudit(rec audit.TxRecorder, actor func(context.Context) audit.Actor) Option {
+	return func(s *Store) { s.audit, s.actor = rec, actor }
 }
 
 // New returns a store using pool. opts are applied whenever a write is validated.
-func New(pool *pgxpool.Pool, opts semantic.ValidateOptions) *Store {
-	return &Store{pool: pool, opts: opts}
+func New(pool *pgxpool.Pool, opts semantic.ValidateOptions, options ...Option) *Store {
+	s := &Store{pool: pool, opts: opts}
+	for _, o := range options {
+		o(s)
+	}
+	return s
+}
+
+// record writes an audit event in tx, if auditing is configured.
+func (s *Store) record(ctx context.Context, tx pgx.Tx, action string, target audit.Target, details map[string]any) error {
+	if s.audit == nil {
+		return nil
+	}
+	actor := audit.Actor{Type: audit.ActorSystem}
+	if s.actor != nil {
+		actor = s.actor(ctx)
+	}
+	return s.audit.RecordTx(ctx, tx, audit.Event{Actor: actor, Action: action, Target: target, Outcome: audit.Success, Details: details})
+}
+
+func modelTarget(id uuid.UUID) audit.Target {
+	return audit.Target{Type: "semantic_model", ID: id.String()}
 }
 
 // List returns every model, ordered by name.
@@ -119,7 +155,7 @@ func (s *Store) Versions(ctx context.Context, id uuid.UUID) ([]Version, error) {
 // the stored model; errors are returned as *semantic.ValidationError.
 func (s *Store) Create(ctx context.Context, m *semantic.Model, actor *uuid.UUID) (Model, semantic.Issues, error) {
 	var out Model
-	issues, err := s.write(ctx, func(ctx context.Context, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
+	issues, err := s.write(ctx, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
 		return project(all, m), func() error {
 			def, err := json.Marshal(m)
 			if err != nil {
@@ -136,6 +172,9 @@ func (s *Store) Create(ctx context.Context, m *semantic.Model, actor *uuid.UUID)
 			if err := q.InsertModelVersion(ctx, queries.InsertModelVersionParams{ModelID: id, Version: row.Version, Definition: def, Actor: pgUUID(actor)}); err != nil {
 				return err
 			}
+			if err := s.record(ctx, tx, "semantic.model.create", modelTarget(id), map[string]any{"name": m.Name, "version": row.Version}); err != nil {
+				return err
+			}
 			out, err = fromRow(row)
 			return err
 		}
@@ -147,7 +186,7 @@ func (s *Store) Create(ctx context.Context, m *semantic.Model, actor *uuid.UUID)
 // expectedVersion (optimistic concurrency).
 func (s *Store) Update(ctx context.Context, id uuid.UUID, expectedVersion int, m *semantic.Model, actor *uuid.UUID) (Model, semantic.Issues, error) {
 	var out Model
-	issues, err := s.write(ctx, func(ctx context.Context, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
+	issues, err := s.write(ctx, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
 		others := make([]Model, 0, len(all))
 		found := false
 		for _, x := range all {
@@ -175,6 +214,9 @@ func (s *Store) Update(ctx context.Context, id uuid.UUID, expectedVersion int, m
 			if err := q.InsertModelVersion(ctx, queries.InsertModelVersionParams{ModelID: id, Version: row.Version, Definition: def, Actor: pgUUID(actor)}); err != nil {
 				return err
 			}
+			if err := s.record(ctx, tx, "semantic.model.update", modelTarget(id), map[string]any{"name": m.Name, "version": row.Version}); err != nil {
+				return err
+			}
 			out, err = fromRow(row)
 			return err
 		}
@@ -185,7 +227,7 @@ func (s *Store) Update(ctx context.Context, id uuid.UUID, expectedVersion int, m
 // Delete removes model id at expectedVersion. It fails validation if other
 // models still join to it or filter on it.
 func (s *Store) Delete(ctx context.Context, id uuid.UUID, expectedVersion int) (semantic.Issues, error) {
-	return s.write(ctx, func(ctx context.Context, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
+	return s.write(ctx, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
 		others := make([]Model, 0, len(all))
 		found := false
 		for _, x := range all {
@@ -206,7 +248,7 @@ func (s *Store) Delete(ctx context.Context, id uuid.UUID, expectedVersion int) (
 			if n == 0 {
 				return ErrConflict
 			}
-			return nil
+			return s.record(ctx, tx, "semantic.model.delete", modelTarget(id), map[string]any{"version": expectedVersion})
 		}
 	})
 }
@@ -214,7 +256,7 @@ func (s *Store) Delete(ctx context.Context, id uuid.UUID, expectedVersion int) (
 // write runs a validated change in a transaction. plan receives all current
 // models and returns the project as it would be after the change (nil to
 // skip validation) and the function that applies it.
-func (s *Store) write(ctx context.Context, plan func(context.Context, *queries.Queries, []Model) (*semantic.Project, func() error)) (semantic.Issues, error) {
+func (s *Store) write(ctx context.Context, plan func(context.Context, pgx.Tx, *queries.Queries, []Model) (*semantic.Project, func() error)) (semantic.Issues, error) {
 	var issues semantic.Issues
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := queries.New(tx)
@@ -225,25 +267,81 @@ func (s *Store) write(ctx context.Context, plan func(context.Context, *queries.Q
 		if err != nil {
 			return err
 		}
-		p, apply := plan(ctx, q, all)
+		p, apply := plan(ctx, tx, q, all)
 		if p != nil {
-			issues = semantic.Validate(p, s.opts)
-			if err := issues.Err(); err != nil {
-				return err
-			}
-			// Models must not change under the policies: a policy on a
-			// removed model or dimension would silently stop protecting.
 			pol, err := policies(ctx, q)
 			if err != nil {
 				return err
 			}
-			if err := semantic.ValidatePolicies(p, pol.Set).Err(); err != nil {
+			// Create and Update append the written model; Delete does not.
+			draft := len(p.Models) > 0 && !slices.ContainsFunc(all, func(x Model) bool { return x.Model == p.Models[len(p.Models)-1] })
+			issues = s.check(p, pol.Set, draft)
+			if err := issues.Err(); err != nil {
 				return err
 			}
 		}
 		return apply()
 	})
 	return issues, err
+}
+
+// check validates project p and policies ps. With draft, the last model of
+// p is the one being written, and its issues get paths relative to the
+// model ("dimensions[1].type"); issues of other models are prefixed with
+// the model's name ("orders: joins[0].model"), and policy issues with
+// "data_policies.". Models must not change under the policies: a policy on
+// a removed model or dimension would silently stop protecting.
+func (s *Store) check(p *semantic.Project, ps *semantic.PolicySet, draft bool) semantic.Issues {
+	issues := semantic.Validate(p, s.opts)
+	for i := range issues {
+		path := issues[i].Path
+		rest, ok := strings.CutPrefix(path, "models[")
+		if !ok {
+			continue
+		}
+		idx, tail, ok := strings.Cut(rest, "]")
+		n, err := strconv.Atoi(idx)
+		if !ok || err != nil || n < 0 || n >= len(p.Models) {
+			continue
+		}
+		tail = strings.TrimPrefix(tail, ".")
+		switch {
+		case draft && n == len(p.Models)-1:
+			issues[i].Path = tail
+		default:
+			issues[i].Path = p.Models[n].Name + ": " + tail
+		}
+	}
+	if issues.HasErrors() {
+		return issues
+	}
+	for _, is := range semantic.ValidatePolicies(p, ps) {
+		is.Path = "data_policies." + is.Path
+		issues = append(issues, is)
+	}
+	return issues
+}
+
+// Check validates draft as if it were saved, replacing the stored model
+// replaces (if not nil), without storing anything.
+func (s *Store) Check(ctx context.Context, draft *semantic.Model, replaces *uuid.UUID) (semantic.Issues, error) {
+	q := queries.New(s.pool)
+	all, err := list(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	pol, err := policies(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	others := make([]Model, 0, len(all))
+	for _, x := range all {
+		if replaces != nil && x.ID == *replaces {
+			continue
+		}
+		others = append(others, x)
+	}
+	return s.check(project(others, draft), pol.Set, true), nil
 }
 
 func list(ctx context.Context, q *queries.Queries) ([]Model, error) {
