@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // Row- and column-level security (#32). Administrators define policies
@@ -107,17 +108,20 @@ func appliesTo(groups, exempt []string, p *Principal) bool {
 	if p.Unrestricted {
 		return false
 	}
-	for _, g := range p.Groups {
-		if slices.Contains(exempt, g) {
-			return false
-		}
+	if inAnyGroup(exempt, p) {
+		return false
 	}
-	if len(groups) == 0 {
-		return true
-	}
+	return len(groups) == 0 || inAnyGroup(groups, p)
+}
+
+// inAnyGroup reports whether p is in one of groups. Group names compare
+// case-insensitively, as they are unique case-insensitively.
+func inAnyGroup(groups []string, p *Principal) bool {
 	for _, g := range p.Groups {
-		if slices.Contains(groups, g) {
-			return true
+		for _, x := range groups {
+			if strings.EqualFold(g, x) {
+				return true
+			}
 		}
 	}
 	return false

@@ -233,6 +233,7 @@ func TestRestricts(t *testing.T) {
 		{salesNordic, true},
 		{&semantic.Principal{Groups: []string{"finance"}}, true},             // mask_emails, no_names
 		{&semantic.Principal{Groups: []string{"finance", "support"}}, false}, // exempt from all
+		{&semantic.Principal{Groups: []string{"Finance", "SUPPORT"}}, false}, // group names ignore case
 		{&semantic.Principal{Unrestricted: true}, false},
 	}
 	for _, c := range cases {
