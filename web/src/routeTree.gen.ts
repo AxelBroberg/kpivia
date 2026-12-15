@@ -27,6 +27,7 @@ import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
+import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -118,6 +119,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
+  id: '/data-sources_/$dataSourceId',
+  path: '/data-sources/$dataSourceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
+  '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/data-sources/$dataSourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/data-sources/$dataSourceId'
   id:
     | '__root__'
     | '/'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/admin_/roles'
     | '/admin_/service-accounts'
     | '/admin_/users'
+    | '/data-sources_/$dataSourceId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -262,6 +274,7 @@ export interface RootRouteChildren {
   AdminRolesRoute: typeof AdminRolesRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -392,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/data-sources_/$dataSourceId': {
+      id: '/data-sources_/$dataSourceId'
+      path: '/data-sources/$dataSourceId'
+      fullPath: '/data-sources/$dataSourceId'
+      preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -414,6 +434,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRolesRoute: AdminRolesRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

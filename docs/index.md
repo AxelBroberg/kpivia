@@ -1,0 +1,32 @@
+# Kpivia documentation
+
+Kpivia is a self-hosted business intelligence platform: connect your databases, model your metrics once in a semantic layer, explore and build dashboards, and keep control of your data and your audit trail.
+
+## Install and run
+
+- [Install with Docker Compose](operations/install.md) and verify the signed release.
+- [Deploy on Kubernetes](operations/kubernetes.md) with the Helm chart.
+- [Database](operations/database.md), [encryption keys](operations/encryption.md), [jobs](operations/jobs.md) and [observability](operations/observability.md).
+- [Performance and load testing](operations/performance.md).
+
+## Administer
+
+- [Sign-in, sessions and users](operations/authentication.md)
+- [Roles and permissions](operations/permissions.md)
+- [Data sources](operations/data-sources.md)
+- [Audit log](operations/audit.md)
+
+## Model and query
+
+- [Semantic models](semantic/models.md), [queries](semantic/queries.md) and [data policies](semantic/policies.md).
+
+## Security and compliance
+
+- [Security and compliance design](security-compliance.md)
+- [Compliance pack](compliance/README.md): hardening guide and ISO 27001, NIS2, GDPR and CRA mappings.
+- [Report a vulnerability](https://github.com/AxelBroberg/kpivia/blob/main/SECURITY.md)
+
+## Reference
+
+- [REST API reference](/api/index.html) generated from the OpenAPI document.
+- [Architecture](architecture.md), [roadmap](roadmap.md) and [architecture decision records](adr/README.md).
