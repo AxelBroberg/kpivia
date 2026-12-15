@@ -45,6 +45,9 @@ type Options struct {
 	// example SQLite expressions, which have no declared type) from the Go
 	// type of the first row's values.
 	InferUnknown bool
+	// Normalise, if set, rewrites driver values before conversion; for
+	// example to render driver-specific types as text.
+	Normalise func(ct *sql.ColumnType, v any) any
 	// OnClose runs once when the stream is closed, after the rows; use it
 	// to release a dedicated connection or roll back a transaction.
 	OnClose func() error
@@ -99,12 +102,14 @@ func NewStream(rows *sql.Rows, q datasource.Query, opts Options) (*Stream, error
 		fields[i].Nullable = nullable || !ok
 	}
 	st := &Stream{
-		rows:     rows,
-		types:    types,
-		alloc:    alloc,
-		maxRows:  q.MaxRows,
-		onClose:  opts.OnClose,
-		scanDest: makeScanDest(len(cts)),
+		rows:      rows,
+		cts:       cts,
+		normalise: opts.Normalise,
+		types:     types,
+		alloc:     alloc,
+		maxRows:   q.MaxRows,
+		onClose:   opts.OnClose,
+		scanDest:  makeScanDest(len(cts)),
 	}
 	if opts.InferUnknown && hasUnknown(types) {
 		if err := st.peek(fields); err != nil {
@@ -185,6 +190,8 @@ type Stream struct {
 
 	read      int64
 	pending   bool // scanDest holds a peeked row not yet emitted
+	cts       []*sql.ColumnType
+	normalise func(ct *sql.ColumnType, v any) any
 	cur       arrow.RecordBatch
 	err       error
 	done      bool
@@ -237,7 +244,11 @@ func (s *Stream) Next() bool {
 			break
 		}
 		for i, d := range s.scanDest {
-			if err := appendValue(b.Field(i), s.types[i], *(d.(*any))); err != nil {
+			v := *(d.(*any))
+			if s.normalise != nil && v != nil {
+				v = s.normalise(s.cts[i], v)
+			}
+			if err := appendValue(b.Field(i), s.types[i], v); err != nil {
 				s.finish(fmt.Errorf("column %q row %d: %w", s.schema.Field(i).Name, s.read+1, err))
 				return false
 			}
