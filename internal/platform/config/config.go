@@ -33,6 +33,14 @@
 //	KPIVIA_DATABASE_CONNECT_TIMEOUT   5s                timeout of a single connection attempt
 //	KPIVIA_DATABASE_STARTUP_TIMEOUT   30s               how long serve retries the initial connection (0: one attempt)
 //	KPIVIA_DATABASE_AUTO_MIGRATE      false             apply pending migrations when serve starts
+//	KPIVIA_TELEMETRY_TRACES_EXPORTER  none              none or otlp; otlp sends spans to OTEL_EXPORTER_OTLP_*
+//	KPIVIA_TELEMETRY_METRICS_EXPORTER none              none or otlp; otlp pushes metrics to OTEL_EXPORTER_OTLP_*
+//	KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT false          continue incoming W3C traceparent instead of starting a new trace
+//	KPIVIA_METRICS_ADDR               (unset)           Prometheus /metrics listen address (host:port); unset disables it
+//
+// Exporter details (endpoint, protocol, headers, TLS, sampler, resource
+// attributes) use the standard OTEL_* variables; see
+// docs/operations/observability.md.
 package config
 
 import (
@@ -51,9 +59,10 @@ const Prefix = "KPIVIA_"
 
 // Config is the complete runtime configuration.
 type Config struct {
-	Log      Log
-	HTTP     HTTP
-	Database Database
+	Log       Log
+	HTTP      HTTP
+	Database  Database
+	Telemetry Telemetry
 }
 
 // Log configures structured logging.
@@ -123,6 +132,29 @@ func (d Database) LogValue() slog.Value {
 	)
 }
 
+// Telemetry configures OpenTelemetry traces and metrics. Nothing leaves the
+// host unless an exporter is enabled explicitly.
+type Telemetry struct {
+	TracesExporter  Exporter
+	MetricsExporter Exporter
+	// TrustTraceContext continues traces started by the caller (W3C
+	// traceparent). Off by default: the server is assumed to face untrusted
+	// clients, so incoming trace context is only linked, not adopted.
+	TrustTraceContext bool
+	// MetricsAddr is the listen address of the Prometheus /metrics endpoint.
+	// Empty disables it. It is never served on the public HTTP address.
+	MetricsAddr string
+}
+
+// Exporter selects where a telemetry signal is sent.
+type Exporter string
+
+// Supported exporters.
+const (
+	ExporterNone Exporter = "none"
+	ExporterOTLP Exporter = "otlp"
+)
+
 // Default returns the configuration used when no variables are set.
 func Default() Config {
 	return Config{
@@ -149,6 +181,10 @@ func Default() Config {
 			StatementTimeout: 30 * time.Second,
 			ConnectTimeout:   5 * time.Second,
 			StartupTimeout:   30 * time.Second,
+		},
+		Telemetry: Telemetry{
+			TracesExporter:  ExporterNone,
+			MetricsExporter: ExporterNone,
 		},
 	}
 }
@@ -191,6 +227,10 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.duration("DATABASE_CONNECT_TIMEOUT", &cfg.Database.ConnectTimeout)
 	p.duration("DATABASE_STARTUP_TIMEOUT", &cfg.Database.StartupTimeout)
 	p.bool("DATABASE_AUTO_MIGRATE", &cfg.Database.AutoMigrate)
+	p.string("TELEMETRY_TRACES_EXPORTER", (*string)(&cfg.Telemetry.TracesExporter))
+	p.string("TELEMETRY_METRICS_EXPORTER", (*string)(&cfg.Telemetry.MetricsExporter))
+	p.bool("TELEMETRY_TRUST_TRACE_CONTEXT", &cfg.Telemetry.TrustTraceContext)
+	p.string("METRICS_ADDR", &cfg.Telemetry.MetricsAddr)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -211,10 +251,8 @@ func (c Config) Validate() error {
 		add("LOG_FORMAT", "must be %q or %q, got %q", LogFormatJSON, LogFormatText, c.Log.Format)
 	}
 
-	if _, port, err := net.SplitHostPort(c.HTTP.Addr); err != nil {
-		add("HTTP_ADDR", "must be host:port: %v", err)
-	} else if n, err := strconv.Atoi(port); err != nil || n < 0 || n > 65535 {
-		add("HTTP_ADDR", "invalid port %q", port)
+	if err := validateAddr(c.HTTP.Addr); err != nil {
+		add("HTTP_ADDR", "%v", err)
 	}
 
 	positive := []struct {
@@ -253,6 +291,27 @@ func (c Config) Validate() error {
 			if _, err := os.Stat(f.path); err != nil {
 				add(f.name, "cannot read file: %v", err)
 			}
+		}
+	}
+
+	for _, e := range []struct {
+		name string
+		v    Exporter
+	}{
+		{"TELEMETRY_TRACES_EXPORTER", c.Telemetry.TracesExporter},
+		{"TELEMETRY_METRICS_EXPORTER", c.Telemetry.MetricsExporter},
+	} {
+		switch e.v {
+		case ExporterNone, ExporterOTLP:
+		default:
+			add(e.name, "must be %q or %q, got %q", ExporterNone, ExporterOTLP, e.v)
+		}
+	}
+	if addr := c.Telemetry.MetricsAddr; addr != "" {
+		if err := validateAddr(addr); err != nil {
+			add("METRICS_ADDR", "%v", err)
+		} else if addr == c.HTTP.Addr {
+			add("METRICS_ADDR", "must differ from HTTP_ADDR: metrics are not served on the public port")
 		}
 	}
 
@@ -303,6 +362,18 @@ func (d Database) validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// validateAddr checks that addr is a host:port listen address.
+func validateAddr(addr string) error {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("must be host:port: %w", err)
+	}
+	if n, err := strconv.Atoi(port); err != nil || n < 0 || n > 65535 {
+		return fmt.Errorf("invalid port %q", port)
+	}
+	return nil
 }
 
 // parser reads prefixed variables and accumulates parse errors.

@@ -23,6 +23,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 )
 
 const usage = `Kpivia, self-hosted business intelligence.
@@ -102,7 +103,21 @@ func serve(args []string, stderr io.Writer) error {
 	if cfg.Database.URL == "" {
 		return database.ErrNoURL
 	}
-	pool, err := database.Connect(ctx, cfg.Database, logger)
+	// Telemetry comes first so that the database pool traces its queries
+	// with the same providers; the App takes it over in app.New.
+	tel, err := telemetry.New(ctx, cfg.Telemetry, logger)
+	if err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
+	telOwned := false
+	defer func() {
+		if !telOwned {
+			_ = tel.Shutdown(context.WithoutCancel(ctx))
+		}
+	}()
+
+	pool, err := database.Connect(ctx, cfg.Database, logger,
+		database.WithTelemetry(tel.TracerProvider(), tel.MeterProvider()))
 	if err != nil {
 		return err
 	}
@@ -111,7 +126,8 @@ func serve(args []string, stderr io.Writer) error {
 		return err
 	}
 
-	a, err := app.New(cfg, logger, app.WithDatabase(pool))
+	telOwned = true
+	a, err := app.New(cfg, logger, app.WithTelemetry(tel), app.WithDatabase(pool))
 	if err != nil {
 		return err
 	}

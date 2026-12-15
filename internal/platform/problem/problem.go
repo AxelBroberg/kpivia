@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/AxelBroberg/kpivia/internal/platform/requestid"
 )
 
@@ -25,6 +27,8 @@ type Details struct {
 	Detail    string `json:"detail,omitempty"`
 	Instance  string `json:"instance,omitempty"`
 	RequestID string `json:"requestId,omitempty"`
+	// TraceID is the OpenTelemetry trace ID of the request, if it is traced.
+	TraceID string `json:"traceId,omitempty"`
 }
 
 // New returns problem details for the given HTTP status with the standard
@@ -38,8 +42,9 @@ func New(status int, detail string) Details {
 	}
 }
 
-// Write writes p as the response. If p.RequestID is empty, the request ID of
-// r (set by the request ID middleware) is added. Write never adds internal
+// Write writes p as the response. If p.RequestID or p.TraceID is empty, the
+// request ID of r (set by the request ID middleware) and the trace ID of its
+// active span are added. Write never adds internal
 // error details: callers must put only client-safe text in Detail.
 func Write(w http.ResponseWriter, r *http.Request, p Details) {
 	if p.Type == "" {
@@ -50,6 +55,11 @@ func Write(w http.ResponseWriter, r *http.Request, p Details) {
 	}
 	if p.RequestID == "" && r != nil {
 		p.RequestID = requestid.FromContext(r.Context())
+	}
+	if p.TraceID == "" && r != nil {
+		if sc := trace.SpanContextFromContext(r.Context()); sc.IsValid() {
+			p.TraceID = sc.TraceID().String()
+		}
 	}
 	h := w.Header()
 	h.Set("Content-Type", ContentType)

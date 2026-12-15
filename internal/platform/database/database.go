@@ -31,9 +31,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/exaring/otelpgx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 )
@@ -50,8 +53,34 @@ const ApplicationName = "kpivia"
 var ErrNoURL = errors.New("KPIVIA_DATABASE_URL is not set; Kpivia requires a PostgreSQL database " +
 	"(for example postgres://kpivia@db.example.com:5432/kpivia)")
 
+// Option customises PoolConfig and Connect.
+type Option func(*options)
+
+type options struct {
+	tracerProvider trace.TracerProvider
+	meterProvider  metric.MeterProvider
+}
+
+// WithTelemetry instruments the pool with OpenTelemetry (otelpgx): every
+// query, batch, copy, connect and pool acquire made within a traced context
+// gets a child span, query durations are recorded as metrics, and Connect
+// registers pool statistics (connections in use, idle, waits). Spans are
+// only created under an existing span, for example an HTTP request, so traces
+// run from HTTP to the database. Span names carry only the SQL operation;
+// the parameterised statement is recorded, query arguments never are.
+func WithTelemetry(tp trace.TracerProvider, mp metric.MeterProvider) Option {
+	return func(o *options) {
+		o.tracerProvider = tp
+		o.meterProvider = mp
+	}
+}
+
 // PoolConfig builds a pgxpool configuration from cfg. It does not connect.
-func PoolConfig(cfg config.Database) (*pgxpool.Config, error) {
+func PoolConfig(cfg config.Database, opts ...Option) (*pgxpool.Config, error) {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
 	dsn, err := applySSLMode(cfg.URL, cfg.SSLMode, "KPIVIA_DATABASE_URL")
 	if err != nil {
 		return nil, err
@@ -70,8 +99,12 @@ func PoolConfig(cfg config.Database) (*pgxpool.Config, error) {
 	if cfg.StatementTimeout > 0 {
 		pc.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.StatementTimeout.Milliseconds(), 10)
 	}
-	// TODO(observability): set pc.ConnConfig.Tracer to an OpenTelemetry pgx
-	// tracer (for example github.com/exaring/otelpgx) once telemetry lands.
+	if o.tracerProvider != nil {
+		pc.ConnConfig.Tracer = otelpgx.NewTracer(
+			otelpgx.WithTracerProvider(o.tracerProvider),
+			otelpgx.WithMeterProvider(o.meterProvider),
+		)
+	}
 	return pc, nil
 }
 
@@ -104,11 +137,15 @@ func configureConn(cc *pgx.ConnConfig, cfg config.Database) {
 
 // Connect opens a connection pool and waits until the database answers (see
 // Wait). The returned error names the target but never the password.
-func Connect(ctx context.Context, cfg config.Database, logger *slog.Logger) (*pgxpool.Pool, error) {
+func Connect(ctx context.Context, cfg config.Database, logger *slog.Logger, opts ...Option) (*pgxpool.Pool, error) {
 	if cfg.URL == "" {
 		return nil, ErrNoURL
 	}
-	pc, err := PoolConfig(cfg)
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	pc, err := PoolConfig(cfg, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -116,6 +153,12 @@ func Connect(ctx context.Context, cfg config.Database, logger *slog.Logger) (*pg
 	pool, err := pgxpool.NewWithConfig(ctx, pc)
 	if err != nil {
 		return nil, fmt.Errorf("database %s: %w", target, err)
+	}
+	if o.meterProvider != nil {
+		if err := otelpgx.RecordStats(pool, otelpgx.WithStatsMeterProvider(o.meterProvider)); err != nil {
+			pool.Close()
+			return nil, fmt.Errorf("database pool metrics: %w", err)
+		}
 	}
 
 	err = Wait(ctx, cfg, logger, target, func(ctx context.Context) error { return pool.Ping(ctx) })

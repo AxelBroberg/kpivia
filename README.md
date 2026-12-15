@@ -63,6 +63,8 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 
 The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. `KPIVIA_DATABASE_URL` is required; see [docs/operations/database.md](docs/operations/database.md). It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.
 
+Telemetry is off by default: nothing leaves the host until you enable an OpenTelemetry exporter (`KPIVIA_TELEMETRY_TRACES_EXPORTER=otlp`) or the Prometheus endpoint (`KPIVIA_METRICS_ADDR`). See [docs/operations/observability.md](docs/operations/observability.md).
+
 ## License
 
 Kpivia is licensed under the [GNU Affero General Public License v3.0](LICENSE).

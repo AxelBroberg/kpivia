@@ -8,9 +8,11 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
+	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -28,9 +31,17 @@ type App struct {
 	Readiness *health.Registry
 	// DB is the metadata database pool; nil only in tests that do not need it.
 	DB *pgxpool.Pool
+	// Telemetry provides tracer and meter providers for module
+	// instrumentation (for example pgx tracing).
+	Telemetry *telemetry.Telemetry
 
 	server *httpserver.Server
+	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
+	telemetryOpts []telemetry.Option
 }
+
+// telemetryShutdownTimeout bounds the final flush of spans and metrics.
+const telemetryShutdownTimeout = 10 * time.Second
 
 // Option configures New.
 type Option func(*App)
@@ -40,6 +51,20 @@ type Option func(*App)
 // owns the pool and closes it after Run returns.
 func WithDatabase(pool *pgxpool.Pool) Option {
 	return func(a *App) { a.DB = pool }
+}
+
+// WithTelemetry supplies telemetry created by the caller, so that modules
+// built before New (the database pool) can share its providers. The App takes
+// ownership: Run, or New on failure, shuts it down.
+func WithTelemetry(tel *telemetry.Telemetry) Option {
+	return func(a *App) { a.Telemetry = tel }
+}
+
+// WithTelemetryOptions passes options to telemetry.New when New creates the
+// telemetry itself (no WithTelemetry); tests use it to record spans and
+// metrics.
+func WithTelemetryOptions(opts ...telemetry.Option) Option {
+	return func(a *App) { a.telemetryOpts = append(a.telemetryOpts, opts...) }
 }
 
 // New builds the application from cfg.
@@ -52,15 +77,24 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	for _, opt := range opts {
 		opt(a)
 	}
+	if a.Telemetry == nil {
+		tel, err := telemetry.New(context.Background(), cfg.Telemetry, logger, a.telemetryOpts...)
+		if err != nil {
+			return nil, fmt.Errorf("telemetry: %w", err)
+		}
+		a.Telemetry = tel
+	}
+	tel := a.Telemetry
 	if a.DB != nil {
 		a.Readiness.Register("database", a.DB.Ping)
 	}
 
 	h, err := a.routes()
 	if err != nil {
+		_ = tel.Shutdown(context.Background())
 		return nil, err
 	}
-	a.server = httpserver.New(cfg.HTTP, logger, h)
+	a.server = httpserver.New(cfg.HTTP, logger, h, tel.HTTPMiddleware())
 	return a, nil
 }
 
@@ -81,13 +115,36 @@ func (a *App) routes() (http.Handler, error) {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return mux, nil
+	return telemetry.RouteMiddleware(mux), nil
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.
 func (a *App) Handler() http.Handler { return a.server.Handler() }
 
-// Run serves until ctx is cancelled, then shuts down gracefully.
+// Run serves the public HTTP server and, if configured, the metrics
+// endpoint until ctx is cancelled or one of them fails. It then shuts both
+// down gracefully and flushes telemetry.
 func (a *App) Run(ctx context.Context) error {
-	return a.server.Run(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
+	errc := make(chan error, len(servers))
+	for _, run := range servers {
+		go func() { errc <- run(ctx) }()
+	}
+	var errs []error
+	for range servers {
+		if err := <-errc; err != nil {
+			errs = append(errs, err)
+			cancel() // one server failed: stop the other
+		}
+	}
+
+	flushCtx, cancelFlush := context.WithTimeout(context.WithoutCancel(ctx), telemetryShutdownTimeout)
+	defer cancelFlush()
+	if err := a.Telemetry.Shutdown(flushCtx); err != nil {
+		errs = append(errs, fmt.Errorf("telemetry shutdown: %w", err))
+	}
+	return errors.Join(errs...)
 }

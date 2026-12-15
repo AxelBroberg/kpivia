@@ -120,6 +120,10 @@ components:
         requestId:
           type: string
           description: Request ID of this occurrence, also returned in the X-Request-ID header.
+        traceId:
+          type: string
+          description: OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced.
+          pattern: "^[0-9a-f]{32}$"
       required: [type, title, status]
     Liveness:
       type: object

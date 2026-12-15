@@ -90,6 +90,31 @@ func TestDatabaseLogValueRedacts(t *testing.T) {
 	}
 }
 
+func TestLoadTelemetry(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tel := cfg.Telemetry; tel.TracesExporter != ExporterNone || tel.MetricsExporter != ExporterNone ||
+		tel.MetricsAddr != "" || tel.TrustTraceContext {
+		t.Errorf("telemetry must be off by default, got %+v", tel)
+	}
+
+	cfg, err = Load(env(map[string]string{
+		"KPIVIA_TELEMETRY_TRACES_EXPORTER":     "otlp",
+		"KPIVIA_TELEMETRY_METRICS_EXPORTER":    "otlp",
+		"KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT": "true",
+		"KPIVIA_METRICS_ADDR":                  ":9464",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Telemetry{TracesExporter: ExporterOTLP, MetricsExporter: ExporterOTLP, TrustTraceContext: true, MetricsAddr: ":9464"}
+	if cfg.Telemetry != want {
+		t.Errorf("telemetry = %+v, want %+v", cfg.Telemetry, want)
+	}
+}
+
 func TestLoadInvalid(t *testing.T) {
 	tests := []struct {
 		name string
@@ -111,6 +136,10 @@ func TestLoadInvalid(t *testing.T) {
 		{"min > max", map[string]string{"KPIVIA_DATABASE_MAX_CONNS": "2", "KPIVIA_DATABASE_MIN_CONNS": "3"}, []string{"KPIVIA_DATABASE_MIN_CONNS"}},
 		{"negative startup", map[string]string{"KPIVIA_DATABASE_STARTUP_TIMEOUT": "-1s"}, []string{"KPIVIA_DATABASE_STARTUP_TIMEOUT"}},
 		{"zero connect timeout", map[string]string{"KPIVIA_DATABASE_CONNECT_TIMEOUT": "0s"}, []string{"KPIVIA_DATABASE_CONNECT_TIMEOUT"}},
+		{"bad exporter", map[string]string{"KPIVIA_TELEMETRY_TRACES_EXPORTER": "jaeger"}, []string{"KPIVIA_TELEMETRY_TRACES_EXPORTER"}},
+		{"bad telemetry bool", map[string]string{"KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT": "maybe"}, []string{"KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT"}},
+		{"bad metrics addr", map[string]string{"KPIVIA_METRICS_ADDR": "9464"}, []string{"KPIVIA_METRICS_ADDR"}},
+		{"metrics on public port", map[string]string{"KPIVIA_METRICS_ADDR": "127.0.0.1:8080"}, []string{"KPIVIA_METRICS_ADDR: must differ"}},
 		{"tls half", map[string]string{"KPIVIA_TLS_CERT_FILE": "/nonexistent/cert.pem"}, []string{"must be set together", "KPIVIA_TLS_CERT_FILE: cannot read"}},
 		{
 			"multiple errors reported together",
