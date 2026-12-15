@@ -1,0 +1,258 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/datasource"
+	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+)
+
+var errNoDataSources = clientError(http.StatusServiceUnavailable, "Data sources need the metadata database.")
+
+func (s *Server) dataSources() (*sources.Service, error) {
+	if s.deps.DataSources == nil {
+		return nil, errNoDataSources
+	}
+	return s.deps.DataSources, nil
+}
+
+// dataSourceError maps service errors onto problem responses.
+func dataSourceError(err error) error {
+	switch {
+	case errors.Is(err, sources.ErrNotFound):
+		return errNotFound
+	case errors.Is(err, sources.ErrConflict):
+		return clientError(http.StatusConflict, err.Error())
+	case errors.Is(err, sources.ErrInvalid):
+		return clientError(http.StatusUnprocessableEntity, err.Error())
+	}
+	return err
+}
+
+// ListDataSourceKinds implements gen.StrictServerInterface.
+func (s *Server) ListDataSourceKinds(context.Context, gen.ListDataSourceKindsRequestObject) (gen.ListDataSourceKindsResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	infos := svc.Kinds()
+	items := make([]gen.DataSourceKind, 0, len(infos))
+	for _, info := range infos {
+		opts := make([]gen.ConnectorOption, 0, len(info.Options))
+		for _, o := range info.Options {
+			opts = append(opts, gen.ConnectorOption{Key: o.Key, Description: o.Description, Secret: o.Secret})
+		}
+		c := info.Capabilities
+		items = append(items, gen.DataSourceKind{
+			Kind: string(info.Kind), DisplayName: info.DisplayName, Dialect: info.Dialect,
+			DefaultPort: info.DefaultPort, Options: opts,
+			Capabilities: gen.ConnectorCapabilities{
+				Network: c.Network, Tls: c.TLS, SshTunnel: c.SSHTunnel, ReadOnly: c.ReadOnly,
+				Cancel: c.Cancel, Schemas: c.Schemas, ForeignKeys: c.ForeignKeys,
+			},
+		})
+	}
+	return gen.ListDataSourceKinds200JSONResponse{Items: items}, nil
+}
+
+// ListDataSources implements gen.StrictServerInterface.
+func (s *Server) ListDataSources(ctx context.Context, _ gen.ListDataSourcesRequestObject) (gen.ListDataSourcesResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	list, err := svc.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]gen.DataSource, 0, len(list))
+	for _, src := range list {
+		items = append(items, toAPIDataSource(src))
+	}
+	return gen.ListDataSources200JSONResponse{Items: items}, nil
+}
+
+// GetDataSource implements gen.StrictServerInterface.
+func (s *Server) GetDataSource(ctx context.Context, req gen.GetDataSourceRequestObject) (gen.GetDataSourceResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	src, err := svc.Get(ctx, req.DataSourceId)
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.GetDataSource200JSONResponse(toAPIDataSource(src)), nil
+}
+
+// CreateDataSource implements gen.StrictServerInterface.
+func (s *Server) CreateDataSource(ctx context.Context, req gen.CreateDataSourceRequestObject) (gen.CreateDataSourceResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body.Kind == nil || *req.Body.Kind == "" {
+		return nil, clientError(http.StatusUnprocessableEntity, "kind is required")
+	}
+	src, err := svc.Create(ctx, fromAPIInput(*req.Body))
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.CreateDataSource201JSONResponse(toAPIDataSource(src)), nil
+}
+
+// UpdateDataSource implements gen.StrictServerInterface.
+func (s *Server) UpdateDataSource(ctx context.Context, req gen.UpdateDataSourceRequestObject) (gen.UpdateDataSourceResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	// DataSourceUpdate is DataSourceInput plus a version.
+	raw, err := json.Marshal(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	var in gen.DataSourceInput
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return nil, err
+	}
+	src, err := svc.Update(ctx, req.DataSourceId, req.Body.Version, fromAPIInput(in))
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.UpdateDataSource200JSONResponse(toAPIDataSource(src)), nil
+}
+
+// DeleteDataSource implements gen.StrictServerInterface.
+func (s *Server) DeleteDataSource(ctx context.Context, req gen.DeleteDataSourceRequestObject) (gen.DeleteDataSourceResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.Delete(ctx, req.DataSourceId); err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.DeleteDataSource204Response{}, nil
+}
+
+// TestDataSourceSettings implements gen.StrictServerInterface.
+func (s *Server) TestDataSourceSettings(ctx context.Context, req gen.TestDataSourceSettingsRequestObject) (gen.TestDataSourceSettingsResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	res, err := svc.Test(ctx, nil, fromAPIInput(*req.Body))
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.TestDataSourceSettings200JSONResponse(toAPITestResult(res)), nil
+}
+
+// TestDataSource implements gen.StrictServerInterface.
+func (s *Server) TestDataSource(ctx context.Context, req gen.TestDataSourceRequestObject) (gen.TestDataSourceResponseObject, error) {
+	svc, err := s.dataSources()
+	if err != nil {
+		return nil, err
+	}
+	var res sources.TestResult
+	if req.Body == nil {
+		res, err = svc.TestStored(ctx, req.DataSourceId)
+	} else {
+		id := req.DataSourceId
+		res, err = svc.Test(ctx, &id, fromAPIInput(*req.Body))
+	}
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
+	return gen.TestDataSource200JSONResponse(toAPITestResult(res)), nil
+}
+
+func toAPITestResult(r sources.TestResult) gen.ConnectionTestResult {
+	out := gen.ConnectionTestResult{Ok: r.OK, LatencyMs: r.Latency.Milliseconds()}
+	if r.Error != "" {
+		out.Error = &r.Error
+	}
+	return out
+}
+
+func deref[T any](p *T) T {
+	var zero T
+	if p == nil {
+		return zero
+	}
+	return *p
+}
+
+func ms(p *int64) time.Duration { return time.Duration(deref(p)) * time.Millisecond }
+
+func fromAPIInput(in gen.DataSourceInput) sources.Input {
+	out := sources.Input{
+		Name: deref(in.Name), Description: deref(in.Description), Kind: datasource.Kind(deref(in.Kind)),
+		Host: deref(in.Host), Port: deref(in.Port), Database: deref(in.Database), Username: deref(in.Username),
+		Password: in.Password,
+		TLS: sources.TLSInput{
+			Mode: datasource.TLSMode(deref(in.TlsMode)), ServerName: deref(in.TlsServerName),
+			CACertPEM: deref(in.TlsCaCert), ClientCertPEM: deref(in.TlsClientCert), ClientKeyPEM: in.TlsClientKey,
+		},
+		Options: deref(in.Options),
+	}
+	if l := in.Limits; l != nil {
+		out.Limits = datasource.Limits{
+			MaxOpenConns: deref(l.MaxOpenConns), MaxConcurrentQueries: deref(l.MaxConcurrentQueries),
+			StatementTimeout: ms(l.StatementTimeoutMs), MaxRows: deref(l.MaxRows),
+			QueueTimeout: ms(l.QueueTimeoutMs), ConnectTimeout: ms(l.ConnectTimeoutMs),
+		}
+	}
+	if s := in.Ssh; s != nil {
+		out.SSH = &sources.SSHInput{
+			Host: s.Host, Port: deref(s.Port), User: s.User, HostKey: s.HostKey,
+			PrivateKeyPEM: s.PrivateKey, Passphrase: s.Passphrase, Password: s.Password,
+		}
+	}
+	return out
+}
+
+func ptrIfNonZero[T comparable](v T) *T {
+	var zero T
+	if v == zero {
+		return nil
+	}
+	return &v
+}
+
+func toAPIDataSource(s sources.Source) gen.DataSource {
+	secretOptions := slices.Clone(s.SecretOptions)
+	if secretOptions == nil {
+		secretOptions = []string{}
+	}
+	slices.Sort(secretOptions)
+	out := gen.DataSource{
+		Id: s.ID, Name: s.Name, Description: s.Description, Kind: string(s.Kind),
+		Host: s.Host, Port: s.Port, Database: s.Database, Username: s.Username, HasPassword: s.HasPassword,
+		TlsMode: gen.TLSMode(s.TLS.Mode), TlsServerName: s.TLS.ServerName, TlsCaCert: s.TLS.CACertPEM,
+		TlsClientCert: s.TLS.ClientCertPEM, HasTlsClientKey: s.TLS.HasClientKey,
+		Options: s.Options, SecretOptions: secretOptions, Version: s.Version,
+		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+		Limits: gen.DataSourceLimits{
+			MaxOpenConns:         ptrIfNonZero(s.Limits.MaxOpenConns),
+			MaxConcurrentQueries: ptrIfNonZero(s.Limits.MaxConcurrentQueries),
+			StatementTimeoutMs:   ptrIfNonZero(s.Limits.StatementTimeout.Milliseconds()),
+			MaxRows:              ptrIfNonZero(s.Limits.MaxRows),
+			QueueTimeoutMs:       ptrIfNonZero(s.Limits.QueueTimeout.Milliseconds()),
+			ConnectTimeoutMs:     ptrIfNonZero(s.Limits.ConnectTimeout.Milliseconds()),
+		},
+	}
+	if s.SSH != nil {
+		out.Ssh = &gen.DataSourceSSH{
+			Host: s.SSH.Host, Port: ptrIfNonZero(s.SSH.Port), User: s.SSH.User, HostKey: s.SSH.HostKey,
+			HasPrivateKey: &s.SSH.HasPrivateKey, HasPassword: &s.SSH.HasPassword,
+		}
+	}
+	return out
+}

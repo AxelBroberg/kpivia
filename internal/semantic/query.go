@@ -67,6 +67,10 @@ type CompileOptions struct {
 	// MaxRows caps Query.Limit; a query without a limit gets MaxRows.
 	// Zero means DefaultMaxRows.
 	MaxRows int64
+	// Policies are the row and column policies to enforce for Principal.
+	// When Policies is set, Principal is required (fail closed).
+	Policies  *PolicySet
+	Principal *Principal
 }
 
 // DefaultMaxRows is the row cap when CompileOptions.MaxRows is zero.

@@ -34,6 +34,7 @@ const (
 	QueryBuilder      Permission = "query.builder"
 	QuerySQL          Permission = "query.sql"
 	ModelsManage      Permission = "models.manage"
+	PoliciesManage    Permission = "policies.manage"
 	ContentRead       Permission = "content.read"
 	ContentCreate     Permission = "content.create"
 	ExportDownload    Permission = "export.download"
@@ -52,6 +53,7 @@ var descriptions = map[Permission]string{
 	QueryBuilder:      "Run queries with the visual query builder.",
 	QuerySQL:          "Run native SQL queries.",
 	ModelsManage:      "Create and edit semantic models and metrics.",
+	PoliciesManage:    "Define row- and column-level data policies (who sees which rows and columns).",
 	ContentRead:       "Open dashboards and questions (subject to collection grants).",
 	ContentCreate:     "Create dashboards, questions and collections.",
 	ExportDownload:    "Download query results and export dashboards.",

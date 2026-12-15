@@ -81,3 +81,38 @@ Each source has a bounded connection pool, a statement timeout (default
 2 minutes), a row limit (default 100,000, results beyond it are marked
 truncated) and a maximum number of concurrent queries (default 5; further
 queries wait up to 30 seconds, then fail as busy).
+
+## Server settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_DATA_DIR` | unset | Directory for file-based sources (SQLite, uploads). Unset disables them. |
+| `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
+| `KPIVIA_DATASOURCE_EGRESS_DENY` | unset | Further CIDRs or IPs data sources may not reach. |
+
+Secrets (passwords, TLS client keys, SSH credentials, secret options) are
+encrypted with the server's key encryption keys (`KPIVIA_ENCRYPTION_KEYS`,
+see [encryption](encryption.md)) and are never returned by the API: the API
+reports only whether each secret is set. `kpivia keys rotate` re-wraps them.
+
+## Running queries
+
+`POST /api/v1/queries` runs native SQL against a data source and returns
+the columnar `QueryResult`; with `?stream=true` it streams server-sent
+events instead (`columns`, then `rows` batches with their offset, then
+`done` or `error`). A client may name the query with its own `queryId` and
+stop it early with `POST /api/v1/queries/{queryId}/cancel`.
+
+- **Who may run SQL**: the caller needs the `query.sql` permission and at
+  least a view grant on the data source itself (resource type
+  `datasource`, directly or through a group). Admins have access to every
+  source. Native SQL is not row-level secured, so grant it sparingly.
+- **Limits**: on top of the source's own limits, each user runs at most 4
+  queries at once; a fifth waits up to 30 seconds, then fails with 429.
+  Statements are capped at 1 MiB.
+- **History and audit**: every execution, including rejected and failed
+  ones, is written to the caller's query history
+  (`GET /api/v1/query-history`, visible only to that caller) and emits a
+  `query.execute` audit event with the statement's SHA-256 fingerprint,
+  status, row count and duration. The audit event never contains the SQL
+  text; the history does, so treat it as personal data under retention.

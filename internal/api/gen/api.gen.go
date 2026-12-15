@@ -8,7 +8,9 @@ package gen
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -34,6 +36,45 @@ func (e CheckStatus) Valid() bool {
 	}
 }
 
+// Defines values for ColumnSemanticRole.
+const (
+	Dimension ColumnSemanticRole = "dimension"
+	Measure   ColumnSemanticRole = "measure"
+)
+
+// Valid indicates whether the value is a known member of the ColumnSemanticRole enum.
+func (e ColumnSemanticRole) Valid() bool {
+	switch e {
+	case Dimension:
+		return true
+	case Measure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ColumnSemanticUnit.
+const (
+	Currency ColumnSemanticUnit = "currency"
+	Duration ColumnSemanticUnit = "duration"
+	Percent  ColumnSemanticUnit = "percent"
+)
+
+// Valid indicates whether the value is a known member of the ColumnSemanticUnit enum.
+func (e ColumnSemanticUnit) Valid() bool {
+	switch e {
+	case Currency:
+		return true
+	case Duration:
+		return true
+	case Percent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	LivenessStatusOk LivenessStatus = "ok"
@@ -43,6 +84,72 @@ const (
 func (e LivenessStatus) Valid() bool {
 	switch e {
 	case LivenessStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QueryHistoryEntryStatus.
+const (
+	Cancelled QueryHistoryEntryStatus = "cancelled"
+	Failure   QueryHistoryEntryStatus = "failure"
+	Success   QueryHistoryEntryStatus = "success"
+	Timeout   QueryHistoryEntryStatus = "timeout"
+)
+
+// Valid indicates whether the value is a known member of the QueryHistoryEntryStatus enum.
+func (e QueryHistoryEntryStatus) Valid() bool {
+	switch e {
+	case Cancelled:
+		return true
+	case Failure:
+		return true
+	case Success:
+		return true
+	case Timeout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResultColumnType.
+const (
+	Boolean   ResultColumnType = "boolean"
+	Date      ResultColumnType = "date"
+	Decimal   ResultColumnType = "decimal"
+	Float     ResultColumnType = "float"
+	Integer   ResultColumnType = "integer"
+	Json      ResultColumnType = "json"
+	String    ResultColumnType = "string"
+	Time      ResultColumnType = "time"
+	Timestamp ResultColumnType = "timestamp"
+	Unknown   ResultColumnType = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ResultColumnType enum.
+func (e ResultColumnType) Valid() bool {
+	switch e {
+	case Boolean:
+		return true
+	case Date:
+		return true
+	case Decimal:
+		return true
+	case Float:
+		return true
+	case Integer:
+		return true
+	case Json:
+		return true
+	case String:
+		return true
+	case Time:
+		return true
+	case Timestamp:
+		return true
+	case Unknown:
 		return true
 	default:
 		return false
@@ -64,6 +171,30 @@ func (e SessionAuthMethod) Valid() bool {
 	case SessionAuthMethodPasskey:
 		return true
 	case SessionAuthMethodPassword:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TLSMode.
+const (
+	Disable    TLSMode = "disable"
+	Require    TLSMode = "require"
+	VerifyCa   TLSMode = "verify-ca"
+	VerifyFull TLSMode = "verify-full"
+)
+
+// Valid indicates whether the value is a known member of the TLSMode enum.
+func (e TLSMode) Valid() bool {
+	switch e {
+	case Disable:
+		return true
+	case Require:
+		return true
+	case VerifyCa:
+		return true
+	case VerifyFull:
 		return true
 	default:
 		return false
@@ -141,6 +272,210 @@ type CheckResult struct {
 
 // CheckStatus defines model for CheckStatus.
 type CheckStatus string
+
+// ColumnSemantic Hints from the semantic layer about what a column means.
+type ColumnSemantic struct {
+	// Currency ISO 4217 code when `unit` is `currency`.
+	//
+	// Example: EUR
+	Currency *string `json:"currency,omitempty"`
+
+	// Format Format hint from the model, for example `0.0%`.
+	Format *string             `json:"format,omitempty"`
+	Role   *ColumnSemanticRole `json:"role,omitempty"`
+	Unit   *ColumnSemanticUnit `json:"unit,omitempty"`
+}
+
+// ColumnSemanticRole defines model for ColumnSemantic.Role.
+type ColumnSemanticRole string
+
+// ColumnSemanticUnit defines model for ColumnSemantic.Unit.
+type ColumnSemanticUnit string
+
+// ConnectionTestResult defines model for ConnectionTestResult.
+type ConnectionTestResult struct {
+	// Error Why the connection failed; absent when ok.
+	Error     *string `json:"error,omitempty"`
+	LatencyMs int64   `json:"latencyMs"`
+	Ok        bool    `json:"ok"`
+}
+
+// ConnectorCapabilities defines model for ConnectorCapabilities.
+type ConnectorCapabilities struct {
+	// Cancel Cancelling a query stops it on the source.
+	Cancel      bool `json:"cancel"`
+	ForeignKeys bool `json:"foreignKeys"`
+
+	// Network Connects to a server (host, port, TLS) rather than a local file.
+	Network bool `json:"network"`
+
+	// ReadOnly The engine itself rejects writes from Kpivia's sessions.
+	ReadOnly  bool `json:"readOnly"`
+	Schemas   bool `json:"schemas"`
+	SshTunnel bool `json:"sshTunnel"`
+	Tls       bool `json:"tls"`
+}
+
+// ConnectorOption defines model for ConnectorOption.
+type ConnectorOption struct {
+	Description string `json:"description"`
+	Key         string `json:"key"`
+
+	// Secret Secret options are write-only, like passwords.
+	Secret bool `json:"secret"`
+}
+
+// DataSource defines model for DataSource.
+type DataSource struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Database Database name, or for file-based connectors the file path relative to the data directory.
+	Database        string             `json:"database"`
+	Description     string             `json:"description"`
+	HasPassword     bool               `json:"hasPassword"`
+	HasTlsClientKey bool               `json:"hasTlsClientKey"`
+	Host            string             `json:"host"`
+	Id              openapi_types.UUID `json:"id"`
+	Kind            string             `json:"kind"`
+
+	// Limits Per-source safety limits; 0 or absent means the server default.
+	Limits DataSourceLimits `json:"limits"`
+	Name   string           `json:"name"`
+
+	// Options Non-secret connector options.
+	Options map[string]string `json:"options"`
+	Port    int               `json:"port"`
+
+	// SecretOptions Keys of secret options that are set.
+	SecretOptions []string       `json:"secretOptions"`
+	Ssh           *DataSourceSSH `json:"ssh,omitempty"`
+	TlsCaCert     string         `json:"tlsCaCert"`
+	TlsClientCert string         `json:"tlsClientCert"`
+
+	// TlsMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
+	// chain; `require` encrypts without verifying; `disable` sends plaintext.
+	TlsMode       TLSMode   `json:"tlsMode"`
+	TlsServerName string    `json:"tlsServerName"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+	Username      string    `json:"username"`
+
+	// Version Incremented on every change; send it back when updating.
+	Version int `json:"version"`
+}
+
+// DataSourceInput defines model for DataSourceInput.
+type DataSourceInput struct {
+	Database    *string `json:"database,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Host        *string `json:"host,omitempty"`
+
+	// Kind Connector kind (see listDataSourceKinds); required on create, ignored on update.
+	Kind *string `json:"kind,omitempty"`
+
+	// Limits Per-source safety limits; 0 or absent means the server default.
+	Limits  *DataSourceLimits  `json:"limits,omitempty"`
+	Name    *string            `json:"name,omitempty"`
+	Options *map[string]string `json:"options,omitempty"`
+
+	// Password Omit to keep the stored password; an empty string clears it.
+	Password      *string             `json:"password,omitempty"`
+	Port          *int                `json:"port,omitempty"`
+	Ssh           *DataSourceSSHInput `json:"ssh,omitempty"`
+	TlsCaCert     *string             `json:"tlsCaCert,omitempty"`
+	TlsClientCert *string             `json:"tlsClientCert,omitempty"`
+	TlsClientKey  *string             `json:"tlsClientKey,omitempty"`
+
+	// TlsMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
+	// chain; `require` encrypts without verifying; `disable` sends plaintext.
+	TlsMode       *TLSMode `json:"tlsMode,omitempty"`
+	TlsServerName *string  `json:"tlsServerName,omitempty"`
+	Username      *string  `json:"username,omitempty"`
+}
+
+// DataSourceKind defines model for DataSourceKind.
+type DataSourceKind struct {
+	Capabilities ConnectorCapabilities `json:"capabilities"`
+
+	// DefaultPort Port used when none is set; 0 for file-based connectors.
+	DefaultPort int `json:"defaultPort"`
+
+	// Dialect SQL dialect used to compile queries for this connector.
+	Dialect string `json:"dialect"`
+
+	// DisplayName Example: PostgreSQL
+	DisplayName string `json:"displayName"`
+
+	// Kind Example: postgres
+	Kind    string            `json:"kind"`
+	Options []ConnectorOption `json:"options"`
+}
+
+// DataSourceLimits Per-source safety limits; 0 or absent means the server default.
+type DataSourceLimits struct {
+	ConnectTimeoutMs     *int64 `json:"connectTimeoutMs,omitempty"`
+	MaxConcurrentQueries *int   `json:"maxConcurrentQueries,omitempty"`
+	MaxOpenConns         *int   `json:"maxOpenConns,omitempty"`
+	MaxRows              *int64 `json:"maxRows,omitempty"`
+	QueueTimeoutMs       *int64 `json:"queueTimeoutMs,omitempty"`
+	StatementTimeoutMs   *int64 `json:"statementTimeoutMs,omitempty"`
+}
+
+// DataSourceSSH defines model for DataSourceSSH.
+type DataSourceSSH struct {
+	HasPassword   *bool  `json:"hasPassword,omitempty"`
+	HasPrivateKey *bool  `json:"hasPrivateKey,omitempty"`
+	Host          string `json:"host"`
+
+	// HostKey The bastion's public key in authorized_keys format; required.
+	HostKey string `json:"hostKey"`
+	Port    *int   `json:"port,omitempty"`
+	User    string `json:"user"`
+}
+
+// DataSourceSSHInput defines model for DataSourceSSHInput.
+type DataSourceSSHInput struct {
+	Host       string  `json:"host"`
+	HostKey    string  `json:"hostKey"`
+	Passphrase *string `json:"passphrase,omitempty"`
+	Password   *string `json:"password,omitempty"`
+	Port       *int    `json:"port,omitempty"`
+
+	// PrivateKey PEM or OpenSSH private key. Omit to keep the stored one.
+	PrivateKey *string `json:"privateKey,omitempty"`
+	User       string  `json:"user"`
+}
+
+// DataSourceUpdate defines model for DataSourceUpdate.
+type DataSourceUpdate struct {
+	Database    *string `json:"database,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Host        *string `json:"host,omitempty"`
+
+	// Kind Connector kind (see listDataSourceKinds); required on create, ignored on update.
+	Kind *string `json:"kind,omitempty"`
+
+	// Limits Per-source safety limits; 0 or absent means the server default.
+	Limits  *DataSourceLimits  `json:"limits,omitempty"`
+	Name    string             `json:"name"`
+	Options *map[string]string `json:"options,omitempty"`
+
+	// Password Omit to keep the stored password; an empty string clears it.
+	Password      *string             `json:"password,omitempty"`
+	Port          *int                `json:"port,omitempty"`
+	Ssh           *DataSourceSSHInput `json:"ssh,omitempty"`
+	TlsCaCert     *string             `json:"tlsCaCert,omitempty"`
+	TlsClientCert *string             `json:"tlsClientCert,omitempty"`
+	TlsClientKey  *string             `json:"tlsClientKey,omitempty"`
+
+	// TlsMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
+	// chain; `require` encrypts without verifying; `disable` sends plaintext.
+	TlsMode       *TLSMode `json:"tlsMode,omitempty"`
+	TlsServerName *string  `json:"tlsServerName,omitempty"`
+	Username      *string  `json:"username,omitempty"`
+
+	// Version The version that was read.
+	Version int `json:"version"`
+}
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
@@ -242,11 +577,92 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// QueryHistoryEntry defines model for QueryHistoryEntry.
+type QueryHistoryEntry struct {
+	// DataSourceId Absent when the data source was deleted.
+	DataSourceId *openapi_types.UUID     `json:"dataSourceId,omitempty"`
+	DurationMs   int64                   `json:"durationMs"`
+	Error        *string                 `json:"error,omitempty"`
+	Id           openapi_types.UUID      `json:"id"`
+	RowCount     int64                   `json:"rowCount"`
+	Sql          string                  `json:"sql"`
+	StartedAt    time.Time               `json:"startedAt"`
+	Status       QueryHistoryEntryStatus `json:"status"`
+	Truncated    bool                    `json:"truncated"`
+}
+
+// QueryHistoryEntryStatus defines model for QueryHistoryEntry.Status.
+type QueryHistoryEntryStatus string
+
+// QueryRequest defines model for QueryRequest.
+type QueryRequest struct {
+	DataSourceId openapi_types.UUID `json:"dataSourceId"`
+
+	// MaxRows Row limit below the data source's own; 0 or absent uses the source's.
+	MaxRows *int64 `json:"maxRows,omitempty"`
+
+	// QueryId Client-chosen ID, so the query can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+
+	// Sql One read-only statement in the data source's dialect.
+	Sql string `json:"sql"`
+}
+
+// QueryResult Columnar query result, the input of every visualisation. Values are
+// column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+// lossless: `integer` values outside the IEEE 754 safe range
+// (±2^53−1) and every `decimal` value are strings; `date` is
+// `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+// `HH:MM:SS[.fff]`; SQL NULL is `null`.
+type QueryResult struct {
+	Columns []ResultColumn `json:"columns"`
+
+	// Data One array per column, each with `rowCount` cells.
+	Data [][]*ResultCell `json:"data"`
+
+	// DurationMs Execution time on the server in milliseconds.
+	DurationMs *int64 `json:"durationMs,omitempty"`
+
+	// QueryId Identifier of the execution, for cancellation, cache and audit display.
+	QueryId  *string `json:"queryId,omitempty"`
+	RowCount int64   `json:"rowCount"`
+
+	// Truncated True when the engine stopped at a row limit.
+	Truncated bool `json:"truncated"`
+}
+
 // Readiness defines model for Readiness.
 type Readiness struct {
 	Checks []CheckResult `json:"checks"`
 	Status CheckStatus   `json:"status"`
 }
+
+// ResultCell One value; see QueryResult for the encoding per column type.
+type ResultCell = any
+
+// ResultColumn defines model for ResultColumn.
+type ResultColumn struct {
+	// DbType The database's own type name, for display only.
+	//
+	// Example: numeric(12,2)
+	DbType *string `json:"dbType,omitempty"`
+
+	// Label Human-readable label; clients fall back to `name`.
+	Label *string `json:"label,omitempty"`
+	Name  string  `json:"name"`
+
+	// Semantic Hints from the semantic layer about what a column means.
+	Semantic *ColumnSemantic `json:"semantic,omitempty"`
+
+	// Timezone IANA time zone that `timestamp` values were converted to for display.
+	//
+	// Example: Europe/Stockholm
+	Timezone *string          `json:"timezone,omitempty"`
+	Type     ResultColumnType `json:"type"`
+}
+
+// ResultColumnType defines model for ResultColumnType.
+type ResultColumnType string
 
 // Session defines model for Session.
 type Session struct {
@@ -292,6 +708,10 @@ type SetupStatus struct {
 	// Required True while no user exists.
 	Required bool `json:"required"`
 }
+
+// TLSMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
+// chain; `require` encrypts without verifying; `disable` sends plaintext.
+type TLSMode string
 
 // Token Single-use token from an emailed or shared link.
 type Token = string
@@ -346,6 +766,9 @@ type VersionInfo struct {
 	Version string `json:"version"`
 }
 
+// DataSourceId defines model for DataSourceId.
+type DataSourceId = openapi_types.UUID
+
 // SessionId defines model for SessionId.
 type SessionId = openapi_types.UUID
 
@@ -354,6 +777,18 @@ type UserId = openapi_types.UUID
 
 // SessionCreated defines model for SessionCreated.
 type SessionCreated = Session
+
+// RunQueryParams defines parameters for RunQuery.
+type RunQueryParams struct {
+	// Stream Stream the result as server-sent events.
+	Stream *bool `form:"stream,omitempty" json:"stream,omitempty"`
+}
+
+// ListQueryHistoryParams defines parameters for ListQueryHistory.
+type ListQueryHistoryParams struct {
+	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
@@ -375,6 +810,21 @@ type ConfirmPasswordResetJSONRequestBody = PasswordResetConfirm
 
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
+
+// CreateDataSourceJSONRequestBody defines body for CreateDataSource for application/json ContentType.
+type CreateDataSourceJSONRequestBody = DataSourceInput
+
+// TestDataSourceSettingsJSONRequestBody defines body for TestDataSourceSettings for application/json ContentType.
+type TestDataSourceSettingsJSONRequestBody = DataSourceInput
+
+// UpdateDataSourceJSONRequestBody defines body for UpdateDataSource for application/json ContentType.
+type UpdateDataSourceJSONRequestBody = DataSourceUpdate
+
+// TestDataSourceJSONRequestBody defines body for TestDataSource for application/json ContentType.
+type TestDataSourceJSONRequestBody = DataSourceInput
+
+// RunQueryJSONRequestBody defines body for RunQuery for application/json ContentType.
+type RunQueryJSONRequestBody = QueryRequest
 
 // InviteUserJSONRequestBody defines body for InviteUser for application/json ContentType.
 type InviteUserJSONRequestBody = InviteUserRequest
@@ -423,6 +873,39 @@ type ServerInterface interface {
 	// CompleteSetup Create the first administrator
 	// (POST /api/v1/auth/setup)
 	CompleteSetup(w http.ResponseWriter, r *http.Request)
+	// ListDataSourceKinds List connector kinds
+	// (GET /api/v1/datasource-kinds)
+	ListDataSourceKinds(w http.ResponseWriter, r *http.Request)
+	// ListDataSources List data sources
+	// (GET /api/v1/datasources)
+	ListDataSources(w http.ResponseWriter, r *http.Request)
+	// CreateDataSource Create a data source
+	// (POST /api/v1/datasources)
+	CreateDataSource(w http.ResponseWriter, r *http.Request)
+	// TestDataSourceSettings Test unsaved connection settings
+	// (POST /api/v1/datasources/test)
+	TestDataSourceSettings(w http.ResponseWriter, r *http.Request)
+	// DeleteDataSource Delete a data source
+	// (DELETE /api/v1/datasources/{dataSourceId})
+	DeleteDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// GetDataSource Get a data source
+	// (GET /api/v1/datasources/{dataSourceId})
+	GetDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// UpdateDataSource Update a data source
+	// (PUT /api/v1/datasources/{dataSourceId})
+	UpdateDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// TestDataSource Test a data source
+	// (POST /api/v1/datasources/{dataSourceId}/test)
+	TestDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// RunQuery Run a SQL query
+	// (POST /api/v1/queries)
+	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
+	// CancelQuery Cancel a running query
+	// (POST /api/v1/queries/{queryId}/cancel)
+	CancelQuery(w http.ResponseWriter, r *http.Request, queryId openapi_types.UUID)
+	// ListQueryHistory List the caller's recent queries
+	// (GET /api/v1/query-history)
+	ListQueryHistory(w http.ResponseWriter, r *http.Request, params ListQueryHistoryParams)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -649,6 +1132,271 @@ func (siw *ServerInterfaceWrapper) CompleteSetup(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataSourceKinds operation middleware
+func (siw *ServerInterfaceWrapper) ListDataSourceKinds(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataSourceKinds(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataSources operation middleware
+func (siw *ServerInterfaceWrapper) ListDataSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDataSource operation middleware
+func (siw *ServerInterfaceWrapper) CreateDataSource(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDataSource(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestDataSourceSettings operation middleware
+func (siw *ServerInterfaceWrapper) TestDataSourceSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestDataSourceSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDataSource operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDataSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataSource operation middleware
+func (siw *ServerInterfaceWrapper) GetDataSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDataSource operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDataSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestDataSource operation middleware
+func (siw *ServerInterfaceWrapper) TestDataSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunQuery operation middleware
+func (siw *ServerInterfaceWrapper) RunQuery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RunQueryParams
+
+	// ------------- Optional query parameter "stream" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stream", r.URL.Query(), &params.Stream, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stream"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stream", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunQuery(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelQuery operation middleware
+func (siw *ServerInterfaceWrapper) CancelQuery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "queryId" -------------
+	var queryId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "queryId", r.PathValue("queryId"), &queryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelQuery(w, r, queryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListQueryHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListQueryHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListQueryHistoryParams
+
+	// ------------- Optional query parameter "dataSourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "dataSourceId", r.URL.Query(), &params.DataSourceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "dataSourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListQueryHistory(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1001,6 +1749,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/users/{userId}/invite", wrapper.ResendInvite)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/users/{userId}/password-reset-link", wrapper.CreatePasswordResetLink)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/users/{userId}/sessions", wrapper.RevokeUserSessions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasource-kinds", wrapper.ListDataSourceKinds)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources", wrapper.ListDataSources)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources", wrapper.CreateDataSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/test", wrapper.TestDataSourceSettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.DeleteDataSource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.GetDataSource)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}", wrapper.UpdateDataSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/test", wrapper.TestDataSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries", wrapper.RunQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries/{queryId}/cancel", wrapper.CancelQuery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/query-history", wrapper.ListQueryHistory)
 
 	return m
 }
@@ -1869,6 +2628,873 @@ func (response CompleteSetupdefaultApplicationProblemPlusJSONResponse) VisitComp
 	return err
 }
 
+type ListDataSourceKindsRequestObject struct {
+}
+
+type ListDataSourceKindsResponseObject interface {
+	VisitListDataSourceKindsResponse(w http.ResponseWriter) error
+}
+
+type ListDataSourceKinds200JSONResponse struct {
+	Items []DataSourceKind `json:"items"`
+}
+
+func (response ListDataSourceKinds200JSONResponse) VisitListDataSourceKindsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceKinds400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDataSourceKinds400ApplicationProblemPlusJSONResponse) VisitListDataSourceKindsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceKindsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDataSourceKindsdefaultApplicationProblemPlusJSONResponse) VisitListDataSourceKindsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourcesRequestObject struct {
+}
+
+type ListDataSourcesResponseObject interface {
+	VisitListDataSourcesResponse(w http.ResponseWriter) error
+}
+
+type ListDataSources200JSONResponse struct {
+	Items []DataSource `json:"items"`
+}
+
+func (response ListDataSources200JSONResponse) VisitListDataSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSources400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDataSources400ApplicationProblemPlusJSONResponse) VisitListDataSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourcesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDataSourcesdefaultApplicationProblemPlusJSONResponse) VisitListDataSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDataSourceRequestObject struct {
+	Body *CreateDataSourceJSONRequestBody
+}
+
+type CreateDataSourceResponseObject interface {
+	VisitCreateDataSourceResponse(w http.ResponseWriter) error
+}
+
+type CreateDataSource201JSONResponse DataSource
+
+func (response CreateDataSource201JSONResponse) VisitCreateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDataSource400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDataSource400ApplicationProblemPlusJSONResponse) VisitCreateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDataSource409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDataSource409ApplicationProblemPlusJSONResponse) VisitCreateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDataSource422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDataSource422ApplicationProblemPlusJSONResponse) VisitCreateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDataSourcedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateDataSourcedefaultApplicationProblemPlusJSONResponse) VisitCreateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourceSettingsRequestObject struct {
+	Body *TestDataSourceSettingsJSONRequestBody
+}
+
+type TestDataSourceSettingsResponseObject interface {
+	VisitTestDataSourceSettingsResponse(w http.ResponseWriter) error
+}
+
+type TestDataSourceSettings200JSONResponse ConnectionTestResult
+
+func (response TestDataSourceSettings200JSONResponse) VisitTestDataSourceSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourceSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response TestDataSourceSettings400ApplicationProblemPlusJSONResponse) VisitTestDataSourceSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourceSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response TestDataSourceSettings422ApplicationProblemPlusJSONResponse) VisitTestDataSourceSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourceSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response TestDataSourceSettingsdefaultApplicationProblemPlusJSONResponse) VisitTestDataSourceSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDataSourceRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+}
+
+type DeleteDataSourceResponseObject interface {
+	VisitDeleteDataSourceResponse(w http.ResponseWriter) error
+}
+
+type DeleteDataSource204Response struct {
+}
+
+func (response DeleteDataSource204Response) VisitDeleteDataSourceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDataSource400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDataSource400ApplicationProblemPlusJSONResponse) VisitDeleteDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDataSource404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDataSource404ApplicationProblemPlusJSONResponse) VisitDeleteDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDataSourcedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteDataSourcedefaultApplicationProblemPlusJSONResponse) VisitDeleteDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataSourceRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+}
+
+type GetDataSourceResponseObject interface {
+	VisitGetDataSourceResponse(w http.ResponseWriter) error
+}
+
+type GetDataSource200JSONResponse DataSource
+
+func (response GetDataSource200JSONResponse) VisitGetDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataSource400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDataSource400ApplicationProblemPlusJSONResponse) VisitGetDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataSource404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDataSource404ApplicationProblemPlusJSONResponse) VisitGetDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataSourcedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDataSourcedefaultApplicationProblemPlusJSONResponse) VisitGetDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSourceRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Body         *UpdateDataSourceJSONRequestBody
+}
+
+type UpdateDataSourceResponseObject interface {
+	VisitUpdateDataSourceResponse(w http.ResponseWriter) error
+}
+
+type UpdateDataSource200JSONResponse DataSource
+
+func (response UpdateDataSource200JSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSource400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDataSource400ApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSource404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDataSource404ApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSource409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDataSource409ApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSource422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDataSource422ApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDataSourcedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateDataSourcedefaultApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourceRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Body         *TestDataSourceJSONRequestBody
+}
+
+type TestDataSourceResponseObject interface {
+	VisitTestDataSourceResponse(w http.ResponseWriter) error
+}
+
+type TestDataSource200JSONResponse ConnectionTestResult
+
+func (response TestDataSource200JSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSource400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response TestDataSource400ApplicationProblemPlusJSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSource404ApplicationProblemPlusJSONResponse Problem
+
+func (response TestDataSource404ApplicationProblemPlusJSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSource422ApplicationProblemPlusJSONResponse Problem
+
+func (response TestDataSource422ApplicationProblemPlusJSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestDataSourcedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response TestDataSourcedefaultApplicationProblemPlusJSONResponse) VisitTestDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQueryRequestObject struct {
+	Params RunQueryParams
+	Body   *RunQueryJSONRequestBody
+}
+
+type RunQueryResponseObject interface {
+	VisitRunQueryResponse(w http.ResponseWriter) error
+}
+
+type RunQuery200JSONResponse QueryResult
+
+func (response RunQuery200JSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery200TexteventStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response RunQuery200TexteventStreamResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type RunQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunQuery400ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuery404ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuery409ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuery422ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuery429ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuery504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuery504ApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunQuerydefaultApplicationProblemPlusJSONResponse) VisitRunQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelQueryRequestObject struct {
+	QueryId openapi_types.UUID `json:"queryId"`
+}
+
+type CancelQueryResponseObject interface {
+	VisitCancelQueryResponse(w http.ResponseWriter) error
+}
+
+type CancelQuery204Response struct {
+}
+
+func (response CancelQuery204Response) VisitCancelQueryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CancelQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CancelQuery400ApplicationProblemPlusJSONResponse) VisitCancelQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelQuery404ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelQuery404ApplicationProblemPlusJSONResponse) VisitCancelQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CancelQuerydefaultApplicationProblemPlusJSONResponse) VisitCancelQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryHistoryRequestObject struct {
+	Params ListQueryHistoryParams
+}
+
+type ListQueryHistoryResponseObject interface {
+	VisitListQueryHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListQueryHistory200JSONResponse struct {
+	Items []QueryHistoryEntry `json:"items"`
+}
+
+func (response ListQueryHistory200JSONResponse) VisitListQueryHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryHistory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListQueryHistory400ApplicationProblemPlusJSONResponse) VisitListQueryHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryHistorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListQueryHistorydefaultApplicationProblemPlusJSONResponse) VisitListQueryHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -2655,6 +4281,39 @@ type StrictServerInterface interface {
 	// CompleteSetup Create the first administrator
 	// (POST /api/v1/auth/setup)
 	CompleteSetup(ctx context.Context, request CompleteSetupRequestObject) (CompleteSetupResponseObject, error)
+	// ListDataSourceKinds List connector kinds
+	// (GET /api/v1/datasource-kinds)
+	ListDataSourceKinds(ctx context.Context, request ListDataSourceKindsRequestObject) (ListDataSourceKindsResponseObject, error)
+	// ListDataSources List data sources
+	// (GET /api/v1/datasources)
+	ListDataSources(ctx context.Context, request ListDataSourcesRequestObject) (ListDataSourcesResponseObject, error)
+	// CreateDataSource Create a data source
+	// (POST /api/v1/datasources)
+	CreateDataSource(ctx context.Context, request CreateDataSourceRequestObject) (CreateDataSourceResponseObject, error)
+	// TestDataSourceSettings Test unsaved connection settings
+	// (POST /api/v1/datasources/test)
+	TestDataSourceSettings(ctx context.Context, request TestDataSourceSettingsRequestObject) (TestDataSourceSettingsResponseObject, error)
+	// DeleteDataSource Delete a data source
+	// (DELETE /api/v1/datasources/{dataSourceId})
+	DeleteDataSource(ctx context.Context, request DeleteDataSourceRequestObject) (DeleteDataSourceResponseObject, error)
+	// GetDataSource Get a data source
+	// (GET /api/v1/datasources/{dataSourceId})
+	GetDataSource(ctx context.Context, request GetDataSourceRequestObject) (GetDataSourceResponseObject, error)
+	// UpdateDataSource Update a data source
+	// (PUT /api/v1/datasources/{dataSourceId})
+	UpdateDataSource(ctx context.Context, request UpdateDataSourceRequestObject) (UpdateDataSourceResponseObject, error)
+	// TestDataSource Test a data source
+	// (POST /api/v1/datasources/{dataSourceId}/test)
+	TestDataSource(ctx context.Context, request TestDataSourceRequestObject) (TestDataSourceResponseObject, error)
+	// RunQuery Run a SQL query
+	// (POST /api/v1/queries)
+	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
+	// CancelQuery Cancel a running query
+	// (POST /api/v1/queries/{queryId}/cancel)
+	CancelQuery(ctx context.Context, request CancelQueryRequestObject) (CancelQueryResponseObject, error)
+	// ListQueryHistory List the caller's recent queries
+	// (GET /api/v1/query-history)
+	ListQueryHistory(ctx context.Context, request ListQueryHistoryRequestObject) (ListQueryHistoryResponseObject, error)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -3085,6 +4744,322 @@ func (sh *strictHandler) CompleteSetup(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteSetupResponseObject); ok {
 		if err := validResponse.VisitCompleteSetupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDataSourceKinds operation middleware
+func (sh *strictHandler) ListDataSourceKinds(w http.ResponseWriter, r *http.Request) {
+	var request ListDataSourceKindsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDataSourceKinds(ctx, request.(ListDataSourceKindsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDataSourceKinds")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDataSourceKindsResponseObject); ok {
+		if err := validResponse.VisitListDataSourceKindsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDataSources operation middleware
+func (sh *strictHandler) ListDataSources(w http.ResponseWriter, r *http.Request) {
+	var request ListDataSourcesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDataSources(ctx, request.(ListDataSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDataSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDataSourcesResponseObject); ok {
+		if err := validResponse.VisitListDataSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDataSource operation middleware
+func (sh *strictHandler) CreateDataSource(w http.ResponseWriter, r *http.Request) {
+	var request CreateDataSourceRequestObject
+
+	var body CreateDataSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDataSource(ctx, request.(CreateDataSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDataSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDataSourceResponseObject); ok {
+		if err := validResponse.VisitCreateDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestDataSourceSettings operation middleware
+func (sh *strictHandler) TestDataSourceSettings(w http.ResponseWriter, r *http.Request) {
+	var request TestDataSourceSettingsRequestObject
+
+	var body TestDataSourceSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestDataSourceSettings(ctx, request.(TestDataSourceSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestDataSourceSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestDataSourceSettingsResponseObject); ok {
+		if err := validResponse.VisitTestDataSourceSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDataSource operation middleware
+func (sh *strictHandler) DeleteDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request DeleteDataSourceRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDataSource(ctx, request.(DeleteDataSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDataSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDataSourceResponseObject); ok {
+		if err := validResponse.VisitDeleteDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDataSource operation middleware
+func (sh *strictHandler) GetDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request GetDataSourceRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDataSource(ctx, request.(GetDataSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDataSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDataSourceResponseObject); ok {
+		if err := validResponse.VisitGetDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDataSource operation middleware
+func (sh *strictHandler) UpdateDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request UpdateDataSourceRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	var body UpdateDataSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDataSource(ctx, request.(UpdateDataSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDataSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDataSourceResponseObject); ok {
+		if err := validResponse.VisitUpdateDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestDataSource operation middleware
+func (sh *strictHandler) TestDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request TestDataSourceRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	var body TestDataSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestDataSource(ctx, request.(TestDataSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestDataSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestDataSourceResponseObject); ok {
+		if err := validResponse.VisitTestDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunQuery operation middleware
+func (sh *strictHandler) RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams) {
+	var request RunQueryRequestObject
+
+	request.Params = params
+
+	var body RunQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunQuery(ctx, request.(RunQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunQueryResponseObject); ok {
+		if err := validResponse.VisitRunQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelQuery operation middleware
+func (sh *strictHandler) CancelQuery(w http.ResponseWriter, r *http.Request, queryId openapi_types.UUID) {
+	var request CancelQueryRequestObject
+
+	request.QueryId = queryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelQuery(ctx, request.(CancelQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelQueryResponseObject); ok {
+		if err := validResponse.VisitCancelQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListQueryHistory operation middleware
+func (sh *strictHandler) ListQueryHistory(w http.ResponseWriter, r *http.Request, params ListQueryHistoryParams) {
+	var request ListQueryHistoryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListQueryHistory(ctx, request.(ListQueryHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListQueryHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListQueryHistoryResponseObject); ok {
+		if err := validResponse.VisitListQueryHistoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

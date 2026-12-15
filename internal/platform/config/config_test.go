@@ -181,6 +181,27 @@ func TestLoadInvalid(t *testing.T) {
 	}
 }
 
+func TestDataSourceConfig(t *testing.T) {
+	env := map[string]string{
+		"KPIVIA_DATA_DIR":                "/var/lib/kpivia",
+		"KPIVIA_DATASOURCE_EGRESS_ALLOW": "10.0.0.0/8, 192.168.1.5",
+		"KPIVIA_DATASOURCE_EGRESS_DENY":  "10.9.0.0/16,",
+	}
+	cfg, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DataSource.DataDir != "/var/lib/kpivia" ||
+		len(cfg.DataSource.EgressAllow) != 2 || cfg.DataSource.EgressAllow[1] != "192.168.1.5" ||
+		len(cfg.DataSource.EgressDeny) != 1 {
+		t.Fatalf("DataSource = %+v", cfg.DataSource)
+	}
+	env["KPIVIA_DATASOURCE_EGRESS_DENY"] = "not-a-cidr"
+	if _, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok }); err == nil {
+		t.Fatal("invalid CIDR accepted")
+	}
+}
+
 func TestLoadAuth(t *testing.T) {
 	pw := t.TempDir() + "/smtp"
 	if err := os.WriteFile(pw, []byte("hunter2\n"), 0o600); err != nil {
