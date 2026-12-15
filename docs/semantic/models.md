@@ -10,6 +10,8 @@ models/orders.yaml:14: error: models[0].dimensions[1].type: unknown type "strng"
 kpivia: models are invalid: 1 errors, 0 warnings
 ```
 
+Models can also be generated from a dbt project's semantic layer with `kpivia import-dbt`; see [dbt.md](dbt.md).
+
 Flags: `-json` prints a machine-readable report; `-strict` also fails on warnings. Files are `*.yaml` or `*.yml`; directories are walked (hidden ones skipped). Models from all files form one project, so joins can cross files.
 
 ## Format

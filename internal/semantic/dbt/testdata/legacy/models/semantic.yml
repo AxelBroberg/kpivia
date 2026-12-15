@@ -1,0 +1,112 @@
+# The bike rental project in the legacy semantic_models spec.
+semantic_models:
+  - name: rentals
+    description: One row per rental.
+    model: ref('fct_rentals')
+    defaults:
+      agg_time_dimension: started_at
+    entities:
+      - name: rental
+        type: primary
+        expr: rental_id
+      - name: station
+        type: foreign
+        expr: station_id
+      - name: rider
+        type: foreign
+        expr: rider_id
+    dimensions:
+      - name: started_at
+        type: time
+        type_params:
+          time_granularity: day
+      - name: plan
+        type: categorical
+      - name: electric
+        type: categorical
+        expr: is_electric
+    measures:
+      - name: rental_count
+        agg: sum
+        expr: 1
+      - name: electric_count
+        agg: sum_boolean
+        expr: is_electric
+      - name: price
+        agg: sum
+        expr: price_cents
+      - name: max_minutes
+        agg: max
+        expr: ride_minutes
+        create_metric: true
+  - name: stations
+    model: "{{ ref('bikes', 'dim_stations') }}"
+    entities:
+      - name: station
+        type: primary
+        expr: station_id
+    dimensions:
+      - name: district
+        type: categorical
+  - name: riders
+    model: ref('dim_riders')
+    entities:
+      - name: rider
+        type: primary
+        expr: rider_id
+      - name: station
+        type: foreign
+        expr: home_station_id
+    dimensions:
+      - name: signup_channel
+        type: categorical
+
+metrics:
+  - name: rentals
+    label: Rentals
+    type: simple
+    type_params:
+      measure: rental_count
+  - name: member_rentals
+    type: simple
+    type_params:
+      measure:
+        name: rental_count
+        filter: "{{ Dimension('rental__plan') }} = 'member'"
+  - name: electric_rentals
+    type: simple
+    type_params:
+      measure: electric_count
+  - name: referred_rentals
+    type: simple
+    type_params:
+      measure: rental_count
+    filter:
+      - "{{ Dimension('rider__signup_channel') }} = 'referral'"
+  - name: downtown_rider_rentals
+    type: simple
+    type_params:
+      measure: rental_count
+    filter: "{{ Dimension('rider__station__district') }} = 'Downtown'"
+  - name: member_share
+    type: ratio
+    type_params:
+      numerator: member_rentals
+      denominator: rentals
+  - name: rentals_month_to_date
+    type: cumulative
+    type_params:
+      measure: rental_count
+      grain_to_date: month
+  - name: rentals_running
+    type: cumulative
+    type_params:
+      measure:
+        name: rental_count
+  - name: signup_conversion
+    type: conversion
+    type_params:
+      conversion_type_params:
+        base_measure: rental_count
+        conversion_measure: rental_count
+        entity: rider

@@ -1,0 +1,129 @@
+# note: models/marts/rentals.yml: models[0]: measure "p90_minutes" skipped: percentile 0.9 is not supported (only the continuous median)
+# note: models/marts/rentals.yml: models[0]: measure "open_docks" skipped: semi-additive measures (non_additive_dimension) are not supported
+# note: models/marts/rentals.yml: models[0]: entity "rider_id": no semantic model has it as a key, so no join was created
+# note: models/marts/rentals.yml: models[0].metrics[8]: metric "odd_rentals" skipped: unsupported filter value "upper" (only literals are supported)
+# note: models/marts/rentals.yml: metrics[4]: metric "revenue_7d" skipped: windows and grain_to_date are not supported; only all-time running totals are
+# note: models/marts/rentals.yml: metrics[6]: metric "missing_input" skipped: it references metrics that were not imported (no_such_metric)
+version: 1
+models:
+  - name: rentals
+    description: One row per rental.
+    data_source: warehouse
+    table:
+      name: fct_rentals
+    primary_key:
+      - rental_id
+    dimensions:
+      - name: started_at
+        type: timestamp
+        time_grains:
+          - hour
+          - day
+          - week
+          - month
+          - quarter
+          - year
+      - name: minutes
+        label: Ride minutes
+        type: integer
+        column: ride_minutes
+      - name: is_electric
+        type: boolean
+      - name: plan
+        type: string
+      - name: long_ride
+        type: string
+        expr: case when ${ride_minutes} > 60 then 'yes' else 'no' end
+    measures:
+      - name: rentals
+        label: Rentals
+        agg: count
+      - name: electric_rentals
+        agg: count
+        column: rental_id
+        filters:
+          - dimension: is_electric
+            op: eq
+            values:
+              - true
+          - dimension: plan
+            op: in
+            values:
+              - member
+              - day pass
+      - name: revenue
+        agg: sum
+        expr: ${price_cents} / 100.0
+      - name: median_minutes
+        agg: median
+        column: ride_minutes
+      - name: riders
+        agg: count_distinct
+        column: rider_id
+      - name: downtown_rentals
+        agg: count
+        filters:
+          - dimension: stations.district
+            op: eq
+            values:
+              - Downtown
+    metrics:
+      - name: electric_share
+        label: Electric share
+        type: ratio
+        numerator: electric_rentals
+        denominator: rentals
+      - name: revenue_per_rider
+        type: derived
+        expr: ${revenue} / ${riders}
+      - name: revenue_1_week_ago
+        description: revenue 1 week earlier (from a dbt offset_window).
+        type: period_over_period
+        measure: revenue
+        time_dimension: started_at
+        grain: week
+        offset: 1
+        comparison: previous
+        hidden: true
+      - name: revenue_growth_wow
+        type: derived
+        expr: (${revenue} - ${revenue_1_week_ago}) / ${revenue_1_week_ago}
+      - name: revenue_to_date
+        type: cumulative
+        measure: revenue
+        time_dimension: started_at
+      - name: rentals_per_dock
+        type: derived
+        expr: ${rentals} / ${stations.docks}
+    joins:
+      - model: stations
+        relationship: many_to_one
+        "on":
+          - from: station_id
+            to: station_id
+    tags:
+      - dbt
+  - name: stations
+    description: Docking stations.
+    data_source: warehouse
+    table:
+      name: stations
+    primary_key:
+      - station_id
+    dimensions:
+      - name: district
+        type: string
+      - name: opened_on
+        type: date
+        time_grains:
+          - day
+          - week
+          - month
+          - quarter
+          - year
+    measures:
+      - name: docks
+        agg: sum
+        column: dock_count
+    tags:
+      - dbt
