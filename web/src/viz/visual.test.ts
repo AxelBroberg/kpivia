@@ -3,6 +3,9 @@
  * SVG in both themes and compared with the committed snapshot in
  * `__visual__/`. Open those files to review a change; update them with
  * `pnpm test -u` after checking the diff.
+ *
+ * Labels come from `Intl`, whose output depends on the ICU data bundled with
+ * Node, so generate snapshots with the Node version in `/.nvmrc` (as CI does).
  */
 import { describe, expect, it } from 'vitest'
 
