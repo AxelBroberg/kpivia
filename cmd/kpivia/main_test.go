@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
 
@@ -24,6 +25,8 @@ func TestRun(t *testing.T) {
 		{[]string{"serve", "extra"}, 1, "", "unexpected arguments"},
 		{[]string{"migrate"}, 1, "", "expected one of up, down or status"},
 		{[]string{"migrate", "sideways"}, 1, "", `unknown action "sideways"`},
+		{[]string{"audit"}, 1, "", "expected subcommand verify"},
+		{[]string{"audit", "verify", "extra"}, 1, "", "unexpected arguments"},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -115,5 +118,51 @@ func TestIntegrationMigrateCommand(t *testing.T) {
 		if !strings.Contains(stdout.String(), s.want) {
 			t.Errorf("migrate %s: stdout %q lacks %q", s.action, stdout.String(), s.want)
 		}
+	}
+}
+
+func TestIntegrationAuditVerifyCommand(t *testing.T) {
+	db := pgtest.New(t)
+	t.Setenv("KPIVIA_DATABASE_URL", db.URL)
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+	rec := audit.NewStore(db.Pool)
+	for range 3 {
+		if err := rec.Record(t.Context(), audit.Event{
+			Actor: audit.Actor{Type: audit.ActorSystem}, Action: "test.event", Outcome: audit.Success,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"audit", "verify"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "audit log: OK") || !strings.Contains(stdout.String(), "events: 3") {
+		t.Errorf("stdout %q", stdout.String())
+	}
+
+	// Tamper with an event, bypassing the append-only triggers.
+	if _, err := db.Pool.Exec(t.Context(), `
+		BEGIN;
+		SET LOCAL session_replication_role = replica;
+		UPDATE audit_events SET outcome = 'failure' WHERE seq = 2;
+		COMMIT;`); err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"audit", "verify", "-json"}, &stdout, &stderr); code != 1 {
+		t.Fatalf("exit %d, want 1", code)
+	}
+	var rep struct {
+		OK           bool `json:"ok"`
+		ProblemCount int  `json:"problemCount"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
+		t.Fatalf("%v: %s", err, stdout.String())
+	}
+	if rep.OK || rep.ProblemCount == 0 || !strings.Contains(stderr.String(), "integrity check failed") {
+		t.Errorf("report %+v, stderr %q", rep, stderr.String())
 	}
 }

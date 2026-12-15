@@ -10,6 +10,44 @@ import (
 	"github.com/google/uuid"
 )
 
+type AuditChainHead struct {
+	Singleton bool
+	Seq       int64
+	Hash      []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// Append-only, hash-chained audit trail; see internal/audit.
+type AuditEvent struct {
+	Seq            int64
+	ID             uuid.UUID
+	OccurredAt     time.Time
+	ActorType      string
+	ActorID        string
+	Action         string
+	TargetType     string
+	TargetID       string
+	Outcome        string
+	RequestID      string
+	TraceID        string
+	Details        string
+	PersonalDigest string
+	PrevHash       []byte
+	Hash           []byte
+	CreatedAt      time.Time
+}
+
+// Personal data of audit events; rows are deleted to pseudonymise, never updated.
+type AuditEventPersonal struct {
+	Seq       int64
+	Salt      []byte
+	ActorName string
+	ClientIp  string
+	UserAgent string
+	CreatedAt time.Time
+}
+
 // One row identifying this Kpivia installation.
 type KpiviaInstance struct {
 	Singleton  bool

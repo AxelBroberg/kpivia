@@ -10,6 +10,11 @@
 // skip unless KPIVIA_INTEGRATION=1 is set, which `make test-integration`
 // does. When the variable is set and Docker is unavailable, tests fail.
 //
+// Where Docker is not available (some sandboxes), set KPIVIA_TEST_DATABASE_URL
+// to a superuser DSN of an existing PostgreSQL server's maintenance database,
+// for example postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable;
+// the tests then create and drop their databases there instead.
+//
 // Use it from a package's tests like this:
 //
 //	func TestMain(m *testing.M) { pgtest.Main(m) }
@@ -46,6 +51,9 @@ const Image = "postgres:18"
 
 // EnvVar enables integration tests when set to a non-empty value.
 const EnvVar = "KPIVIA_INTEGRATION"
+
+// ServerEnvVar optionally names an existing server to use instead of Docker.
+const ServerEnvVar = "KPIVIA_TEST_DATABASE_URL"
 
 const templateDB = "kpivia_template"
 
@@ -96,7 +104,10 @@ func Skip(t testing.TB) {
 // TestMain in every package that uses New.
 func Main(m *testing.M) {
 	code := m.Run()
-	if srv != nil {
+	if srv != nil && srv.container == nil {
+		srv.dropTemplate()
+	}
+	if srv != nil && srv.container != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		if err := testcontainers.TerminateContainer(srv.container, testcontainers.StopContext(ctx)); err != nil {
 			fmt.Fprintf(os.Stderr, "pgtest: terminate container: %v\n", err)
@@ -110,7 +121,7 @@ func Main(m *testing.M) {
 // test unless integration tests are enabled.
 func New(t testing.TB) *DB {
 	t.Helper()
-	return newDB(t, templateDB)
+	return newDB(t, templateName())
 }
 
 // NewEmpty returns a fresh database without any migrations, for testing the
@@ -164,6 +175,14 @@ func start(t testing.TB) *server {
 func startServer() (*server, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
+	if dsn := os.Getenv(ServerEnvVar); dsn != "" {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			return nil, fmt.Errorf("%s: invalid URL", ServerEnvVar)
+		}
+		s := &server{baseURL: u}
+		return s, s.prepareTemplate(ctx)
+	}
 	c, err := tcpostgres.Run(ctx, Image,
 		tcpostgres.WithDatabase("postgres"),
 		tcpostgres.WithUsername("postgres"),
@@ -198,12 +217,18 @@ func (s *server) prepareTemplate(ctx context.Context) error {
 		return err
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+templateDB); err != nil {
+	// A shared server may hold a template from an earlier run, possibly
+	// with other migrations; each test binary builds its own.
+	tmpl := templateName()
+	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+tmpl); err != nil {
+		return err
+	}
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+tmpl); err != nil {
 		return err
 	}
 
 	cfg := config.Default().Database
-	cfg.URL = s.url(templateDB)
+	cfg.URL = s.url(tmpl)
 	cc, err := database.MigrationConnConfig(cfg)
 	if err != nil {
 		return err
@@ -219,9 +244,13 @@ func (s *server) prepareTemplate(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("migrate template: %w", err)
 	}
-	_, err = admin.Exec(ctx, "ALTER DATABASE "+templateDB+" WITH IS_TEMPLATE true ALLOW_CONNECTIONS false")
+	_, err = admin.Exec(ctx, "ALTER DATABASE "+tmpl+" WITH IS_TEMPLATE true ALLOW_CONNECTIONS false")
 	return err
 }
+
+// templateName is per process, so that packages tested in parallel against
+// one shared server do not collide.
+func templateName() string { return fmt.Sprintf("%s_%d", templateDB, os.Getpid()) }
 
 func (s *server) url(dbName string) string {
 	u := *s.baseURL
@@ -236,4 +265,24 @@ func (s *server) connect(t testing.TB, dbName string) *pgx.Conn {
 		t.Fatalf("pgtest: connect: %v", err)
 	}
 	return c
+}
+
+// dropTemplate removes this process's template from a shared server.
+func (s *server) dropTemplate() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	admin, err := pgx.Connect(ctx, s.url("postgres"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "pgtest: drop template: %v\n", err)
+		return
+	}
+	defer func() { _ = admin.Close(context.Background()) }()
+	tmpl := templateName()
+	_, err = admin.Exec(ctx, "ALTER DATABASE "+tmpl+" WITH IS_TEMPLATE false")
+	if err == nil {
+		_, err = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+tmpl)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "pgtest: drop template: %v\n", err)
+	}
 }

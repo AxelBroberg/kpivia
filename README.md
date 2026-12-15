@@ -11,6 +11,7 @@ Kpivia is a modern, self-hosted business intelligence platform: connect your dat
 - [Security and compliance design](docs/security-compliance.md) (ISO/IEC 27001, NIS2, GDPR, CRA)
 - [Roadmap](docs/roadmap.md)
 - [Operations: metadata database](docs/operations/database.md)
+- [Operations: audit log](docs/operations/audit.md)
 - [Architecture decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
