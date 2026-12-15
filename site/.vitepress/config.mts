@@ -37,6 +37,22 @@ export default defineConfig({
   ignoreDeadLinks: [/\.\.\/\.\.\//, /^\/api\//],
   // GitHub shows README.md as a folder page; the site serves it as index.
   rewrites: { "compliance/README.md": "compliance/index.md", "adr/README.md": "adr/index.md" },
+  vite: {
+    publicDir: join(import.meta.dirname, "..", "public"), // generated API reference
+    // docs/ lives outside this package, so Markdown pages cannot find vue by
+    // walking up from their own folder; point them at the copy installed here.
+    resolve: {
+      alias: [{ find: /^vue(\/|$)/, replacement: join(import.meta.dirname, "..", "node_modules", "vue") + "$1" }],
+    },
+  },
+  markdown: {
+    config(md) {
+      // Inline code such as `{{user.attributes.region}}` must not be treated
+      // as a Vue interpolation.
+      const code = md.renderer.rules.code_inline!;
+      md.renderer.rules.code_inline = (...args) => code(...args).replace("<code", "<code v-pre");
+    },
+  },
   themeConfig: {
     nav: [
       { text: "Install", link: "/operations/install" },
