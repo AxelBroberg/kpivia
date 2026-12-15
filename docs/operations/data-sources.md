@@ -116,3 +116,22 @@ stop it early with `POST /api/v1/queries/{queryId}/cancel`.
   `query.execute` audit event with the statement's SHA-256 fingerprint,
   status, row count and duration. The audit event never contains the SQL
   text; the history does, so treat it as personal data under retention.
+
+## Catalogue and personal data
+
+Kpivia reads each source's tables, views, columns and keys into its
+catalogue (`GET /api/v1/datasources/{id}/catalog`). A schema sync runs in
+the background when a source is created or changed, daily for every
+source, and on request (`POST /api/v1/datasources/{id}/sync`, needs
+`datasources.manage`). Browsing the catalogue needs `datasources.read` and
+a view grant on the source.
+
+Each column gets a semantic type (for example `email`, `person_name`,
+`national_id`, `ip_address`, `identifier`, `time`) and a personal-data
+flag, inferred from table and column names and types only: schema sync
+never reads row data. Columns that likely hold personal data or special
+categories (GDPR Art. 9, such as health or ethnicity) are flagged, and so
+are credentials such as password hashes and tokens. The rules are
+conservative and name-based, so review the flags. An admin can override
+both per column (`PUT /api/v1/catalog/columns/{id}`). Overrides survive
+later syncs, and changes are audited (`catalog.column.update`).
