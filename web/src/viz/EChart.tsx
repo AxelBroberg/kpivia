@@ -11,6 +11,23 @@ export interface EChartProps {
   className?: string
 }
 
+let canvasSupport: boolean | undefined
+
+/** Whether 2D canvas works here; it does not in jsdom or some locked-down browsers. */
+function canvasWorks(): boolean {
+  if (canvasSupport === undefined) {
+    try {
+      canvasSupport =
+        typeof HTMLCanvasElement !== 'undefined' &&
+        !/jsdom/i.test(navigator.userAgent) &&
+        document.createElement('canvas').getContext('2d') !== null
+    } catch {
+      canvasSupport = false
+    }
+  }
+  return canvasSupport
+}
+
 /** Mounts one ECharts instance, keeps it sized to its box and disposes it on unmount. */
 export default function EChart({ option, height, renderer = 'canvas', className }: EChartProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -19,7 +36,11 @@ export default function EChart({ option, height, renderer = 'canvas', className 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const instance = init(el, undefined, { renderer, height })
+    // Fall back to SVG where canvas is unavailable.
+    const instance = init(el, undefined, {
+      renderer: renderer === 'canvas' && !canvasWorks() ? 'svg' : renderer,
+      height,
+    })
     chart.current = instance
     const observer =
       typeof ResizeObserver === 'undefined'
