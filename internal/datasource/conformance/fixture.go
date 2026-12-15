@@ -12,6 +12,9 @@ type Dialect struct {
 	Qualifier string
 	// Type names for each logical type.
 	Integer, Float, Decimal, String, Boolean, Date, Timestamp string
+	// StringPrefix is prepended to string literals (SQL Server needs N
+	// for Unicode literals).
+	StringPrefix string
 	// True and False are boolean literals.
 	True, False string
 	// TableSuffix is appended to CREATE TABLE (ClickHouse needs an engine).
@@ -56,8 +59,8 @@ func (d Dialect) Statements() []string {
 			"(1, 1, 12.34, '2024-02-29 12:34:56.789', %s), (2, 1, NULL, NULL, NULL), (3, 3, 1000.00, '2024-03-01 00:00:00', %s)",
 			q(TableOrders), d.True, d.False),
 		fmt.Sprintf("INSERT INTO %s (i, f, d, s, b, dt, ts, n) VALUES "+
-			"(42, 1.5, 12.34, 'héllo, wörld', %s, '2024-02-29', '2024-02-29 12:34:56.789', NULL)",
-			q(TableTypes), d.True),
+			"(42, 1.5, 12.34, %s'héllo, wörld', %s, '2024-02-29', '2024-02-29 12:34:56.789', NULL)",
+			q(TableTypes), d.StringPrefix, d.True),
 	}
 	batch := d.InsertBatch
 	if batch <= 0 {

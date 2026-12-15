@@ -229,6 +229,15 @@ type limitedStream struct {
 	release func()
 	once    sync.Once
 	err     error
+	done    bool // Next returned false: the statement has ended
+}
+
+func (l *limitedStream) Next() bool {
+	if l.ResultStream.Next() {
+		return true
+	}
+	l.done = true
+	return false
 }
 
 func (l *limitedStream) Err() error { return mapTimeout(l.ctx, l.ResultStream.Err()) }
@@ -237,12 +246,20 @@ func (l *limitedStream) RecordBatch() arrow.RecordBatch { return l.ResultStream.
 
 func (l *limitedStream) Close() error {
 	l.once.Do(func() {
-		// Cancel first so an unfinished query stops at the source instead
-		// of being drained; the resulting cancellation errors are expected.
-		l.cancel()
-		l.err = l.ResultStream.Close()
-		if errors.Is(l.err, context.Canceled) {
-			l.err = nil
+		if l.done {
+			// The statement has ended: close normally, so drivers can
+			// return a clean connection to the pool.
+			l.err = l.ResultStream.Close()
+			l.cancel()
+		} else {
+			// Cancel first so an unfinished query stops at the source
+			// instead of being drained; the resulting cancellation errors
+			// are expected.
+			l.cancel()
+			l.err = l.ResultStream.Close()
+			if errors.Is(l.err, context.Canceled) {
+				l.err = nil
+			}
 		}
 		l.release()
 	})

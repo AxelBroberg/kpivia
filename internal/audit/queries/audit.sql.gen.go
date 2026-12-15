@@ -28,6 +28,31 @@ func (q *Queries) AdvanceChainHead(ctx context.Context, arg AdvanceChainHeadPara
 	return err
 }
 
+const advanceExportCursor = `-- name: AdvanceExportCursor :exec
+UPDATE audit_export_cursors SET seq = $1, updated_at = now()
+WHERE sink = $2
+`
+
+type AdvanceExportCursorParams struct {
+	Seq  int64
+	Sink string
+}
+
+func (q *Queries) AdvanceExportCursor(ctx context.Context, arg AdvanceExportCursorParams) error {
+	_, err := q.db.Exec(ctx, advanceExportCursor, arg.Seq, arg.Sink)
+	return err
+}
+
+const ensureExportCursor = `-- name: EnsureExportCursor :exec
+INSERT INTO audit_export_cursors (sink) VALUES ($1)
+ON CONFLICT (sink) DO NOTHING
+`
+
+func (q *Queries) EnsureExportCursor(ctx context.Context, sink string) error {
+	_, err := q.db.Exec(ctx, ensureExportCursor, sink)
+	return err
+}
+
 const getChainHead = `-- name: GetChainHead :one
 SELECT seq, hash
 FROM audit_chain_head
@@ -119,6 +144,101 @@ func (q *Queries) InsertPersonal(ctx context.Context, arg InsertPersonalParams) 
 	return err
 }
 
+const latestCheckpoint = `-- name: LatestCheckpoint :one
+SELECT seq, hash FROM audit_checkpoints ORDER BY seq DESC LIMIT 1
+`
+
+type LatestCheckpointRow struct {
+	Seq  int64
+	Hash []byte
+}
+
+func (q *Queries) LatestCheckpoint(ctx context.Context) (LatestCheckpointRow, error) {
+	row := q.db.QueryRow(ctx, latestCheckpoint)
+	var i LatestCheckpointRow
+	err := row.Scan(&i.Seq, &i.Hash)
+	return i, err
+}
+
+const listEventsAfter = `-- name: ListEventsAfter :many
+SELECT e.seq, e.id, e.occurred_at, e.actor_type, e.actor_id, e.action,
+       e.target_type, e.target_id, e.outcome, e.request_id, e.trace_id,
+       e.details, e.personal_digest, e.prev_hash, e.hash,
+       p.actor_name, p.client_ip, p.user_agent
+FROM audit_events e
+LEFT JOIN audit_event_personal p ON p.seq = e.seq
+WHERE e.seq > $1 AND ($2::bigint = 0 OR e.seq <= $2::bigint)
+ORDER BY e.seq
+LIMIT $3
+`
+
+type ListEventsAfterParams struct {
+	AfterSeq  int64
+	ToSeq     int64
+	MaxEvents int32
+}
+
+type ListEventsAfterRow struct {
+	Seq            int64
+	ID             uuid.UUID
+	OccurredAt     time.Time
+	ActorType      string
+	ActorID        string
+	Action         string
+	TargetType     string
+	TargetID       string
+	Outcome        string
+	RequestID      string
+	TraceID        string
+	Details        string
+	PersonalDigest string
+	PrevHash       []byte
+	Hash           []byte
+	ActorName      *string
+	ClientIp       *string
+	UserAgent      *string
+}
+
+// Events after a sequence number, with personal data where it still exists.
+func (q *Queries) ListEventsAfter(ctx context.Context, arg ListEventsAfterParams) ([]ListEventsAfterRow, error) {
+	rows, err := q.db.Query(ctx, listEventsAfter, arg.AfterSeq, arg.ToSeq, arg.MaxEvents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEventsAfterRow{}
+	for rows.Next() {
+		var i ListEventsAfterRow
+		if err := rows.Scan(
+			&i.Seq,
+			&i.ID,
+			&i.OccurredAt,
+			&i.ActorType,
+			&i.ActorID,
+			&i.Action,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Outcome,
+			&i.RequestID,
+			&i.TraceID,
+			&i.Details,
+			&i.PersonalDigest,
+			&i.PrevHash,
+			&i.Hash,
+			&i.ActorName,
+			&i.ClientIp,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockChainHead = `-- name: LockChainHead :one
 SELECT seq, hash
 FROM audit_chain_head
@@ -137,4 +257,44 @@ func (q *Queries) LockChainHead(ctx context.Context) (LockChainHeadRow, error) {
 	var i LockChainHeadRow
 	err := row.Scan(&i.Seq, &i.Hash)
 	return i, err
+}
+
+const lockExportCursor = `-- name: LockExportCursor :one
+SELECT seq FROM audit_export_cursors
+WHERE sink = $1
+FOR UPDATE SKIP LOCKED
+`
+
+// Skips the row if another replica is exporting to this sink right now.
+func (q *Queries) LockExportCursor(ctx context.Context, sink string) (int64, error) {
+	row := q.db.QueryRow(ctx, lockExportCursor, sink)
+	var seq int64
+	err := row.Scan(&seq)
+	return seq, err
+}
+
+const prune = `-- name: Prune :one
+SELECT audit_prune($1::timestamptz)::bigint AS removed
+`
+
+func (q *Queries) Prune(ctx context.Context, cutoff time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, prune, cutoff)
+	var removed int64
+	err := row.Scan(&removed)
+	return removed, err
+}
+
+const pseudonymise = `-- name: Pseudonymise :execrows
+DELETE FROM audit_event_personal p
+USING audit_events e
+WHERE e.seq = p.seq AND e.occurred_at < $1::timestamptz
+`
+
+// Removes personal data of events that occurred before the cutoff.
+func (q *Queries) Pseudonymise(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, pseudonymise, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

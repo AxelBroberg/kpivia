@@ -1,5 +1,8 @@
 # sqlc configuration. Run `make generate` after changing migrations or queries.
 # Schema comes from the goose migrations; generated code is committed.
+# Every package sets omit_unused_structs so its models.gen.go only contains the
+# tables its own queries use; otherwise every new migration changes every package
+# and parallel branches conflict. Copy that option into new entries.
 version: "2"
 sql:
   - engine: postgresql
@@ -11,6 +14,7 @@ sql:
         out: internal/platform/database/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
@@ -31,6 +35,7 @@ sql:
         out: internal/audit/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
@@ -42,3 +47,49 @@ sql:
             go_type: github.com/google/uuid.UUID
           - db_type: timestamptz
             go_type: time.Time
+  - engine: postgresql
+    schema: migrations
+    queries: internal/authz/queries
+    gen:
+      go:
+        package: queries
+        out: internal/authz/queries
+        sql_package: pgx/v5
+        emit_interface: true
+        omit_unused_structs: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        output_querier_file_name: querier.gen.go
+        output_files_suffix: .gen
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
+  - engine: postgresql
+    schema: migrations
+    queries: internal/semantic/queries
+    gen:
+      go:
+        package: queries
+        out: internal/semantic/queries
+        sql_package: pgx/v5
+        emit_interface: true
+        omit_unused_structs: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        output_querier_file_name: querier.gen.go
+        output_files_suffix: .gen
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - column: semantic_models.definition
+            go_type: encoding/json.RawMessage
+          - column: semantic_model_versions.definition
+            go_type: encoding/json.RawMessage

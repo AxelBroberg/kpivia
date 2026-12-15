@@ -12,6 +12,7 @@ Kpivia is a modern, self-hosted business intelligence platform: connect your dat
 - [Roadmap](docs/roadmap.md)
 - [Operations: metadata database](docs/operations/database.md)
 - [Operations: audit log](docs/operations/audit.md)
+- [Operations: roles and permissions](docs/operations/permissions.md)
 - [Architecture decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 

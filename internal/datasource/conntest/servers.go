@@ -1,0 +1,97 @@
+package conntest
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/url"
+
+	"github.com/testcontainers/testcontainers-go"
+	tcmssql "github.com/testcontainers/testcontainers-go/modules/mssql"
+	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+)
+
+// The shared servers below are used by the connector integration tests and
+// by other packages that need a live engine (for example the semantic
+// layer's dialect tests). Each is started at most once per test binary;
+// call Terminate from TestMain.
+
+// Postgres is PostgreSQL 18. Addr returns a URL with sslmode=disable for
+// the postgres superuser.
+var Postgres = &Server{
+	EnvVar: "KPIVIA_TEST_POSTGRES_URL",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := tcpostgres.Run(ctx, "postgres:18",
+			tcpostgres.WithDatabase("postgres"), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword("postgres"),
+			tcpostgres.BasicWaitStrategies())
+		if err != nil {
+			return "", c, err
+		}
+		u, err := c.ConnectionString(ctx, "sslmode=disable")
+		return u, c, err
+	},
+}
+
+// MySQL is MySQL 8.4 with its time zone tables loaded. Addr returns a
+// go-sql-driver DSN (user:pass@tcp(host:port)/) for root.
+var MySQL = &Server{
+	EnvVar: "KPIVIA_TEST_MYSQL_DSN",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := tcmysql.Run(ctx, "mysql:8.4", tcmysql.WithUsername("root"), tcmysql.WithPassword(mysqlPassword))
+		if err != nil {
+			return "", c, err
+		}
+		// Named time zones (CONVERT_TZ with 'Europe/Stockholm') need the
+		// tz tables, which the image leaves empty.
+		code, _, err := c.Exec(ctx, []string{"sh", "-c",
+			"mysql_tzinfo_to_sql /usr/share/zoneinfo 2>/dev/null | mysql -uroot -p" + mysqlPassword + " mysql"})
+		if err != nil {
+			return "", c, err
+		}
+		if code != 0 {
+			return "", c, fmt.Errorf("load mysql time zones: exit %d", code)
+		}
+		addr, err := hostPort(ctx, c, "3306/tcp")
+		if err != nil {
+			return "", c, err
+		}
+		return fmt.Sprintf("root:%s@tcp(%s)/", mysqlPassword, addr), c, nil
+	},
+}
+
+const mysqlPassword = "kpivia"
+
+// MSSQLPassword is the sa password of the MSSQL container.
+const MSSQLPassword = "Kpivia-Test-1234"
+
+// MSSQL is SQL Server 2022. Addr returns a sqlserver:// URL for sa without
+// a database or query string.
+var MSSQL = &Server{
+	EnvVar: "KPIVIA_TEST_MSSQL_URL",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := tcmssql.Run(ctx, "mcr.microsoft.com/mssql/server:2022-latest",
+			tcmssql.WithAcceptEULA(), tcmssql.WithPassword(MSSQLPassword))
+		if err != nil {
+			return "", c, err
+		}
+		addr, err := hostPort(ctx, c, "1433/tcp")
+		if err != nil {
+			return "", c, err
+		}
+		u := url.URL{Scheme: "sqlserver", User: url.UserPassword("sa", MSSQLPassword), Host: addr}
+		return u.String(), c, nil
+	},
+}
+
+func hostPort(ctx context.Context, c testcontainers.Container, port string) (string, error) {
+	host, err := c.Host(ctx)
+	if err != nil {
+		return "", err
+	}
+	p, err := c.MappedPort(ctx, port)
+	if err != nil {
+		return "", err
+	}
+	return net.JoinHostPort(host, p.Port()), nil
+}

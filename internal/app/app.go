@@ -18,6 +18,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
@@ -42,8 +43,20 @@ type App struct {
 	// Audit records security-relevant events. Modules receive it in New:
 	// an audit.Store when a database is configured, else audit.Nop.
 	Audit audit.Recorder
+	// Authz checks permissions and AuthzService changes roles, groups and
+	// grants; both are nil without a database (the API then allows only
+	// public operations).
+	Authz        *authz.Authorizer
+	AuthzService *authz.Service
+	// subject identifies the signed-in caller; see WithSubjectFunc.
+	subject authz.SubjectFunc
 
 	server *httpserver.Server
+	// auditExporter forwards the audit log to SIEM sinks; nil when none is
+	// configured.
+	auditExporter *audit.Exporter
+	// auditMaintainer applies audit retention; nil without a database.
+	auditMaintainer *audit.Maintainer
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
 	telemetryOpts []telemetry.Option
 }
@@ -65,6 +78,12 @@ func WithDatabase(pool *pgxpool.Pool) Option {
 // tests. By default New uses an audit.Store on the database.
 func WithAuditRecorder(r audit.Recorder) Option {
 	return func(a *App) { a.Audit = r }
+}
+
+// WithSubjectFunc tells authorisation who the signed-in caller is (the
+// identity module's current user). Without it nobody is signed in.
+func WithSubjectFunc(f authz.SubjectFunc) Option {
+	return func(a *App) { a.subject = f }
 }
 
 // WithCrypto supplies the envelope encryption service (internal/crypto).
@@ -120,6 +139,34 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			a.Audit = audit.NewStore(a.DB)
 		}
 	}
+	if a.subject == nil {
+		a.subject = authz.NoSubject
+	}
+	if a.DB != nil {
+		a.Authz = authz.NewAuthorizer(a.DB, a.subject, a.Audit)
+		txRec, ok := a.Audit.(audit.TxRecorder)
+		if !ok {
+			_ = tel.Shutdown(context.Background())
+			return nil, errors.New("audit recorder must support transactions (audit.TxRecorder)")
+		}
+		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
+	}
+
+	if a.DB != nil {
+		day := 24 * time.Hour
+		a.auditMaintainer = audit.NewMaintainer(a.DB, a.Audit, audit.RetentionPolicy{
+			PseudonymiseAfter: time.Duration(cfg.Audit.PseudonymiseAfterDays) * day,
+			DeleteAfter:       time.Duration(cfg.Audit.RetentionDays) * day,
+		}, logger)
+	}
+	if a.DB != nil && cfg.AuditExport.Enabled() {
+		exp, err := newAuditExporter(cfg.AuditExport, a.DB, logger)
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, fmt.Errorf("audit export: %w", err)
+		}
+		a.auditExporter = exp
+	}
 
 	h, err := a.routes()
 	if err != nil {
@@ -137,17 +184,18 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
-	api.Register(mux, api.NewServer(api.Deps{
-		Logger:    a.Logger,
-		Readiness: a.Readiness,
-	}))
+	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness}
+	if a.Authz != nil {
+		deps.Authz = a.Authz
+	}
+	api.Register(mux, api.NewServer(deps))
 
 	spa, err := webui.Handler(webui.Assets())
 	if err != nil {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return audit.Middleware(telemetry.RouteMiddleware(mux)), nil
+	return audit.Middleware(authz.Middleware(telemetry.RouteMiddleware(mux))), nil
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.
@@ -161,6 +209,12 @@ func (a *App) Run(ctx context.Context) error {
 	defer cancel()
 
 	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
+	if a.auditExporter != nil {
+		servers = append(servers, a.auditExporter.Run)
+	}
+	if a.auditMaintainer != nil {
+		servers = append(servers, a.auditMaintainer.Run)
+	}
 	errc := make(chan error, len(servers))
 	for _, run := range servers {
 		go func() { errc <- run(ctx) }()
@@ -179,4 +233,40 @@ func (a *App) Run(ctx context.Context) error {
 		errs = append(errs, fmt.Errorf("telemetry shutdown: %w", err))
 	}
 	return errors.Join(errs...)
+}
+
+// newAuditExporter creates the configured SIEM sinks.
+func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.Logger) (*audit.Exporter, error) {
+	var sinks []audit.Sink
+	if cfg.WebhookURL != "" {
+		s, err := audit.NewWebhookSink(cfg.WebhookURL, cfg.WebhookSecret)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, s)
+	}
+	if cfg.SyslogAddr != "" {
+		s, err := audit.NewSyslogSink(cfg.SyslogAddr)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, s)
+	}
+	if cfg.OTLP {
+		ctx := context.Background()
+		exp, err := telemetry.NewLogExporter(ctx)
+		if err != nil {
+			return nil, err
+		}
+		res, err := telemetry.Resource(ctx)
+		if err != nil {
+			return nil, err
+		}
+		sinks = append(sinks, audit.NewOTLPSink(exp, res))
+	}
+	logger.Info("audit export enabled", "config", cfg)
+	return audit.NewExporter(pool, logger, audit.ExporterOptions{
+		Interval: cfg.Interval,
+		Personal: cfg.Personal,
+	}, sinks...), nil
 }

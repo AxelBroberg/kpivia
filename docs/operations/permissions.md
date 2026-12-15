@@ -1,0 +1,34 @@
+# Roles and permissions
+
+Kpivia denies everything by default. Access comes from **roles** (instance-wide permissions) and **resource grants** (access to one collection, data source or other object). The code is in [`internal/authz`](../../internal/authz).
+
+## Built-in roles
+
+| Permission | Viewer | Analyst | Editor | Admin | Auditor |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `content.read` open dashboards and questions (subject to collection grants) | ✓ | ✓ | ✓ | ✓ | |
+| `content.create` create dashboards, questions and collections | | ✓ | ✓ | ✓ | |
+| `query.builder` query with the visual builder | | ✓ | ✓ | ✓ | |
+| `export.download` download results and exports | | ✓ | ✓ | ✓ | |
+| `datasources.read` see data sources and schemas | | ✓ | ✓ | ✓ | |
+| `query.sql` run native SQL | | | ✓ | ✓ | |
+| `models.manage` edit semantic models and metrics | | | ✓ | ✓ | |
+| `datasources.manage`, `users.manage`, `groups.manage`, `roles.manage`, `tokens.manage`, `settings.manage` | | | | ✓ | |
+| `users.read` list users, groups and roles | | | | ✓ | ✓ |
+| `audit.read` read and export the audit log | | | | ✓ | ✓ |
+
+Built-in roles take their permissions from the code, so a permission added in a new version reaches them on upgrade. Built-in roles cannot be edited or deleted; create **custom roles** with any combination of permissions instead. The Auditor role supports separation of duties: it can read the audit log and the user list but change nothing.
+
+Roles are assigned to users or to **groups**; a user holds the union of their own and their groups' roles. Kpivia refuses any change that would leave no user with the Admin role.
+
+API tokens may carry **scopes**: a scoped token can only use the permissions in its scopes that its owner also holds.
+
+## Resource grants
+
+Collections, data sources and similar objects are protected per object with three levels: **view**, **edit** (includes view) and **manage** (includes edit, plus delete and share). Grants go to users or groups. The highest level over the object and its parents (for example parent collections) applies. Admins can manage every object.
+
+## How it is enforced
+
+- Every API operation declares the permission it needs as `x-kpivia-permission` in [`api/openapi.yaml`](../../api/openapi.yaml): `public`, `authenticated` or a permission above. `make generate` fails if an operation declares none, and the server checks the declared permission before the handler runs. A permission matrix test calls every operation anonymously, without the permission and with it.
+- Service code checks resource levels itself (`authz.RequireResource`), so access does not depend on which handler is used.
+- Denials of signed-in users and every change to roles, groups and grants are written to the [audit log](audit.md).
