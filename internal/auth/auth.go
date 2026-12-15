@@ -78,6 +78,11 @@ type Principal struct {
 	AuthenticatedAt time.Time
 	// CSRFToken must accompany unsafe requests made with the session cookie.
 	CSRFToken string
+	// TokenID and TokenName are set for API tokens (Method MethodAPIToken).
+	TokenID   uuid.UUID
+	TokenName string
+	// Scopes, when non-nil, limits an API token to these permissions.
+	Scopes []string
 }
 
 type principalKey struct{}
@@ -121,4 +126,12 @@ var (
 	ErrWrongPassword      = errors.New("auth: current password is incorrect")
 	ErrNoPublicURL        = errors.New("auth: KPIVIA_PUBLIC_URL is not set")
 	ErrSelf               = errors.New("auth: cannot do this to your own account")
+	// ErrInvalidExpiry: an API token's expiry is in the past or beyond the
+	// configured maximum lifetime.
+	ErrInvalidExpiry = errors.New("auth: invalid token expiry")
+	// ErrSessionRequired: the operation needs a browser session, not an API
+	// token (creating tokens, changing passwords).
+	ErrSessionRequired = errors.New("auth: a signed-in browser session is required")
+	// ErrInvalidScope: an API token scope is not a known permission.
+	ErrInvalidScope = errors.New("auth: unknown token scope")
 )

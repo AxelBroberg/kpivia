@@ -24,6 +24,8 @@ func (a *App) newAuth() (*auth.Service, error) {
 	cfg.MaxAge = c.Auth.SessionMaxAge
 	cfg.LockoutThreshold = c.Auth.LockoutThreshold
 	cfg.PublicURL = c.PublicURL
+	cfg.TokenDefaultLifetime = c.Auth.TokenDefaultLifetime
+	cfg.TokenMaxLifetime = c.Auth.TokenMaxLifetime
 
 	policy := passwords.Policy{MinLength: c.Auth.PasswordMinLength}
 	switch {
@@ -58,6 +60,9 @@ func (a *App) newAuth() (*auth.Service, error) {
 	}
 	if a.firstUserHook != nil {
 		opts = append(opts, auth.WithFirstUserHook(a.firstUserHook))
+	}
+	if a.AuthzService != nil {
+		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser))
 	}
 	return auth.NewService(a.DB, cfg, opts...), nil
 }
@@ -104,5 +109,12 @@ func authSubject(ctx context.Context) (authz.Subject, bool) {
 	if u.Kind == auth.KindServiceAccount {
 		kind = authz.KindServiceAccount
 	}
-	return authz.Subject{UserID: u.ID, Kind: kind}, true
+	sub := authz.Subject{UserID: u.ID, Kind: kind}
+	if p, _ := auth.PrincipalFrom(ctx); p.Scopes != nil {
+		sub.Scopes = make([]authz.Permission, len(p.Scopes))
+		for i, sc := range p.Scopes {
+			sub.Scopes[i] = authz.Permission(sc)
+		}
+	}
+	return sub, true
 }
