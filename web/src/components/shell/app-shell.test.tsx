@@ -1,0 +1,141 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { changeLanguage } from '@/i18n'
+import { THEME_STORAGE_KEY } from '@/lib/theme'
+import { axeViolations } from '@/test/axe'
+import { jsonResponse, renderApp } from '@/test/render'
+
+const sections = [
+  ['/', 'Welcome to Kpivia'],
+  ['/explore', 'Explore'],
+  ['/dashboards', 'Dashboards'],
+  ['/collections', 'Collections'],
+  ['/data-sources', 'Data sources'],
+  ['/admin', 'Admin'],
+  ['/no-such-page', 'Page not found'],
+] as const
+
+beforeEach(async () => {
+  localStorage.clear()
+  document.documentElement.className = ''
+  await changeLanguage('en')
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    jsonResponse({ version: '1.2.3', commit: 'abcdef1234567890', buildTime: 'unknown' }),
+  )
+})
+
+describe('app shell', () => {
+  it.each(sections)('%s has no axe violations', async (path, heading) => {
+    await renderApp(path)
+    await screen.findByRole('heading', { level: 1, name: heading })
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('has no axe violations in dark mode with the command palette open', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+    await renderApp('/')
+    expect(document.documentElement).toHaveClass('dark')
+
+    await user.keyboard('{Control>}k{/Control}')
+    await screen.findByRole('dialog', { name: 'Command palette' })
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('offers a skip link to the main content', async () => {
+    const user = userEvent.setup()
+    await renderApp('/')
+    await user.tab()
+    const skip = screen.getByRole('link', { name: 'Skip to content' })
+    expect(skip).toHaveFocus()
+    expect(skip).toHaveAttribute('href', '#main-content')
+    expect(document.getElementById('main-content')?.tagName).toBe('MAIN')
+  })
+
+  it('navigates between sections from the sidebar', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+
+    await user.click(within(nav).getByRole('link', { name: 'Dashboards' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboards' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/dashboards')
+    expect(within(nav).getByRole('link', { name: 'Dashboards' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(document.title).toBe('Dashboards · Kpivia')
+  })
+
+  it('collapses the sidebar and remembers it', async () => {
+    const user = userEvent.setup()
+    await renderApp('/')
+
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(localStorage.getItem('kpivia-sidebar-collapsed')).toBe('true')
+    // Labels stay available to assistive technology when collapsed.
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Explore' })).toBeInTheDocument()
+  })
+
+  it('navigates with the Ctrl+K command palette', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/')
+
+    await user.keyboard('{Control>}k{/Control}')
+    const dialog = await screen.findByRole('dialog', { name: 'Command palette' })
+    await user.type(within(dialog).getByRole('combobox'), 'data so')
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/data-sources')
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('switches to dark mode and persists the choice', async () => {
+    const user = userEvent.setup()
+    await renderApp('/')
+
+    await user.click(screen.getByRole('button', { name: 'Change theme' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }))
+
+    expect(document.documentElement).toHaveClass('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
+
+  it('switches the whole shell to Swedish and persists the choice', async () => {
+    const user = userEvent.setup()
+    await renderApp('/')
+
+    await user.click(screen.getByRole('button', { name: 'Change language' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Svenska' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Välkommen till Kpivia' }),
+    ).toBeVisible()
+    const nav = screen.getByRole('navigation', { name: 'Huvudmeny' })
+    for (const name of ['Hem', 'Utforska', 'Instrumentpaneler', 'Samlingar', 'Datakällor']) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('link', { name: 'Hoppa till innehållet' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('sv')
+    expect(localStorage.getItem('kpivia-language')).toBe('sv')
+    await user.keyboard('{Escape}') // close the trigger's tooltip, which focus reopened
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('renders Swedish when the browser prefers it', async () => {
+    await act(() => changeLanguage('sv'))
+    await renderApp('/explore')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Utforska' })).toBeVisible()
+  })
+})

@@ -55,5 +55,4 @@ function Button({
   )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- shadcn/ui convention
 export { Button, buttonVariants }

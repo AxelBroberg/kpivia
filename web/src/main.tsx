@@ -1,10 +1,11 @@
+import '@fontsource-variable/inter/wght.css'
 import './index.css'
 
-import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { AppProviders } from './app-providers'
 import { createAppRouter, createQueryClient } from './router'
 
 const queryClient = createQueryClient()
@@ -17,8 +18,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />
-    </QueryClientProvider>
+    </AppProviders>
   </StrictMode>,
 )
