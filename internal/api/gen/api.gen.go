@@ -1164,6 +1164,14 @@ type UserKind string
 // UserStatus defines model for User.Status.
 type UserStatus string
 
+// UserAttributes defines model for UserAttributes.
+type UserAttributes struct {
+	// Attributes Attribute keys (lowercase letters, digits and underscores) mapped to 1 to 100 values each.
+	//
+	// Example: {"region":["EU","US"]}
+	Attributes map[string][]string `json:"attributes"`
+}
+
 // VersionInfo defines model for VersionInfo.
 type VersionInfo struct {
 	// BuildTime RFC 3339 build timestamp, if known.
@@ -1306,6 +1314,9 @@ type InviteUserJSONRequestBody = InviteUserRequest
 
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = UpdateUserRequest
+
+// SetUserAttributesJSONRequestBody defines body for SetUserAttributes for application/json ContentType.
+type SetUserAttributesJSONRequestBody = UserAttributes
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1483,6 +1494,12 @@ type ServerInterface interface {
 	// UpdateUser Update or disable a user
 	// (PATCH /api/v1/users/{userId})
 	UpdateUser(w http.ResponseWriter, r *http.Request, userId UserId)
+	// GetUserAttributes Get a user's attributes
+	// (GET /api/v1/users/{userId}/attributes)
+	GetUserAttributes(w http.ResponseWriter, r *http.Request, userId UserId)
+	// SetUserAttributes Replace a user's attributes
+	// (PUT /api/v1/users/{userId}/attributes)
+	SetUserAttributes(w http.ResponseWriter, r *http.Request, userId UserId)
 	// ResendInvite Renew an invite link
 	// (POST /api/v1/users/{userId}/invite)
 	ResendInvite(w http.ResponseWriter, r *http.Request, userId UserId)
@@ -2846,6 +2863,58 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetUserAttributes operation middleware
+func (siw *ServerInterfaceWrapper) GetUserAttributes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserAttributes(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetUserAttributes operation middleware
+func (siw *ServerInterfaceWrapper) SetUserAttributes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetUserAttributes(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ResendInvite operation middleware
 func (siw *ServerInterfaceWrapper) ResendInvite(w http.ResponseWriter, r *http.Request) {
 
@@ -3134,6 +3203,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/groups", wrapper.ListGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/groups", wrapper.CreateGroup)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/groups/{groupId}", wrapper.DeleteGroup)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/users/{userId}/attributes", wrapper.GetUserAttributes)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/users/{userId}/attributes", wrapper.SetUserAttributes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/groups/{groupId}/members", wrapper.ListGroupMembers)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/groups/{groupId}/members/{userId}", wrapper.RemoveGroupMember)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/groups/{groupId}/members/{userId}", wrapper.AddGroupMember)
@@ -7669,6 +7740,187 @@ func (response UpdateUserdefaultApplicationProblemPlusJSONResponse) VisitUpdateU
 	return err
 }
 
+type GetUserAttributesRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type GetUserAttributesResponseObject interface {
+	VisitGetUserAttributesResponse(w http.ResponseWriter) error
+}
+
+type GetUserAttributes200JSONResponse UserAttributes
+
+func (response GetUserAttributes200JSONResponse) VisitGetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAttributes401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetUserAttributes401ApplicationProblemPlusJSONResponse) VisitGetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAttributes403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetUserAttributes403ApplicationProblemPlusJSONResponse) VisitGetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAttributes404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetUserAttributes404ApplicationProblemPlusJSONResponse) VisitGetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAttributesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetUserAttributesdefaultApplicationProblemPlusJSONResponse) VisitGetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributesRequestObject struct {
+	UserId UserId `json:"userId"`
+	Body   *SetUserAttributesJSONRequestBody
+}
+
+type SetUserAttributesResponseObject interface {
+	VisitSetUserAttributesResponse(w http.ResponseWriter) error
+}
+
+type SetUserAttributes200JSONResponse UserAttributes
+
+func (response SetUserAttributes200JSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributes400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserAttributes400ApplicationProblemPlusJSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributes401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserAttributes401ApplicationProblemPlusJSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributes403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserAttributes403ApplicationProblemPlusJSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributes404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserAttributes404ApplicationProblemPlusJSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAttributesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetUserAttributesdefaultApplicationProblemPlusJSONResponse) VisitSetUserAttributesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ResendInviteRequestObject struct {
 	UserId UserId `json:"userId"`
 }
@@ -8230,6 +8482,12 @@ type StrictServerInterface interface {
 	// UpdateUser Update or disable a user
 	// (PATCH /api/v1/users/{userId})
 	UpdateUser(ctx context.Context, request UpdateUserRequestObject) (UpdateUserResponseObject, error)
+	// GetUserAttributes Get a user's attributes
+	// (GET /api/v1/users/{userId}/attributes)
+	GetUserAttributes(ctx context.Context, request GetUserAttributesRequestObject) (GetUserAttributesResponseObject, error)
+	// SetUserAttributes Replace a user's attributes
+	// (PUT /api/v1/users/{userId}/attributes)
+	SetUserAttributes(ctx context.Context, request SetUserAttributesRequestObject) (SetUserAttributesResponseObject, error)
 	// ResendInvite Renew an invite link
 	// (POST /api/v1/users/{userId}/invite)
 	ResendInvite(ctx context.Context, request ResendInviteRequestObject) (ResendInviteResponseObject, error)
@@ -9903,6 +10161,65 @@ func (sh *strictHandler) UpdateUser(w http.ResponseWriter, r *http.Request, user
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateUserResponseObject); ok {
 		if err := validResponse.VisitUpdateUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUserAttributes operation middleware
+func (sh *strictHandler) GetUserAttributes(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request GetUserAttributesRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUserAttributes(ctx, request.(GetUserAttributesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUserAttributes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUserAttributesResponseObject); ok {
+		if err := validResponse.VisitGetUserAttributesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetUserAttributes operation middleware
+func (sh *strictHandler) SetUserAttributes(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request SetUserAttributesRequestObject
+
+	request.UserId = userId
+
+	var body SetUserAttributesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetUserAttributes(ctx, request.(SetUserAttributesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetUserAttributes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetUserAttributesResponseObject); ok {
+		if err := validResponse.VisitSetUserAttributesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
