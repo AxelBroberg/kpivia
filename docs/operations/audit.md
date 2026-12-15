@@ -16,6 +16,17 @@ Personal data (the actor's display name or email, the client IP address and the 
 
 A database superuser can still rewrite the whole chain consistently. To detect that, keep a copy of the chain head outside the database: note the head hash that `kpivia audit verify` prints, or export events to a SIEM (below): every exported event carries its hash and the previous hash. A rewritten history no longer contains a head you recorded earlier.
 
+## Retention and pseudonymisation
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS` | `180` | Remove personal data (actor name, client IP, user agent) from events older than this. `0` never does. |
+| `KPIVIA_AUDIT_RETENTION_DAYS` | `365` | Delete events older than this. `0` keeps them forever; the minimum is 30. |
+
+The server applies both hourly. Pseudonymisation deletes rows of `audit_event_personal`; the chain stays valid because events commit to that data only through a salted digest. Deletion removes the oldest events as a contiguous prefix of the chain (an old event after a newer one waits until everything before it may go) through the `audit_prune` database function, which refuses cutoffs younger than 30 days and stores a checkpoint (the last removed event's sequence number and hash) in `audit_checkpoints`. Verification then starts from the latest checkpoint. The application role can call `audit_prune` but cannot delete events or write checkpoints itself. Both steps are recorded as `audit.pseudonymise` and `audit.prune` events.
+
+Exported copies in your SIEM are not affected; apply the same retention there.
+
 ## Verifying
 
 ```sh
