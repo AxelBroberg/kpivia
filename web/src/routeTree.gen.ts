@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
@@ -37,6 +38,11 @@ const AccountRoute = AccountRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChartsRoute = ChartsRouteImport.update({
+  id: '/charts',
+  path: '/charts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionsRoute = CollectionsRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
+  ChartsRoute: typeof ChartsRoute
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/charts': {
+      id: '/charts'
+      path: '/charts'
+      fullPath: '/charts'
+      preLoaderRoute: typeof ChartsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collections': {
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
+  ChartsRoute: ChartsRoute,
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,
