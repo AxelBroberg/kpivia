@@ -3,6 +3,7 @@ package authz_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -360,5 +361,59 @@ func TestIntegrationPrincipalsMustExist(t *testing.T) {
 		+ (SELECT count(*) FROM resource_grants WHERE principal_id = ANY($1))`, []uuid.UUID{id, g.ID}).Scan(&n))
 	if n != 0 {
 		t.Errorf("%d rows left for deleted principals", n)
+	}
+}
+
+func TestIntegrationUserAttributesAndPolicyContext(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := t.Context()
+	ada, adaCtx := e.user(t)
+
+	if err := e.svc.SetUserAttributes(ctx, uuid.Must(uuid.NewV7()), nil); !errors.Is(err, authz.ErrNotFound) {
+		t.Errorf("missing user: %v", err)
+	}
+	for _, bad := range []map[string][]string{
+		{"Region": {"EU"}},
+		{"region": {}},
+		{"region": {""}},
+		{"region": {"a\x00b"}},
+	} {
+		if err := e.svc.SetUserAttributes(ctx, ada, bad); !errors.Is(err, authz.ErrInvalid) {
+			t.Errorf("%v: %v", bad, err)
+		}
+	}
+	must(t, e.svc.SetUserAttributes(ctx, ada, map[string][]string{"region": {"EU", "US"}, "department": {"42"}}))
+	must(t, e.svc.SetUserAttributes(ctx, ada, map[string][]string{"region": {"EU"}}))
+	got, err := e.svc.UserAttributes(ctx, ada)
+	must(t, err)
+	if len(got) != 1 || len(got["region"]) != 1 || got["region"][0] != "EU" {
+		t.Errorf("attributes = %v", got)
+	}
+
+	g, err := e.svc.CreateGroup(ctx, "Support", "")
+	must(t, err)
+	must(t, e.svc.AddGroupMember(ctx, g.ID, ada))
+	pc, err := e.svc.PolicyContext(adaCtx, ada)
+	must(t, err)
+	if pc.Unrestricted || len(pc.Groups) != 1 || pc.Groups[0] != "Support" || pc.Attributes["region"][0] != "EU" {
+		t.Errorf("policy context = %+v", pc)
+	}
+
+	// Admins are unrestricted, unless they act through a scoped token.
+	must(t, e.svc.AssignRole(ctx, authz.RoleAdmin, authz.GroupPrincipal(g.ID)))
+	if pc, err := e.svc.PolicyContext(adaCtx, ada); err != nil || !pc.Unrestricted {
+		t.Errorf("admin: %+v %v", pc, err)
+	}
+	scoped := as(ctx, authz.Subject{UserID: ada, Kind: authz.KindUser, Scopes: []authz.Permission{authz.ContentRead}})
+	if pc, err := e.svc.PolicyContext(scoped, ada); err != nil || pc.Unrestricted {
+		t.Errorf("scoped admin: %+v %v", pc, err)
+	}
+
+	// Values are not audited, only keys.
+	for _, ev := range e.rec.events {
+		if ev.Action == "user.attributes.set" && fmt.Sprint(ev.Details) != "map[keys:[region]]" && fmt.Sprint(ev.Details) != "map[keys:[department region]]" {
+			t.Errorf("audit details = %v", ev.Details)
+		}
 	}
 }

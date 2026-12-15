@@ -190,6 +190,15 @@ func (q *Queries) DeletePrincipalGrants(ctx context.Context, arg DeletePrincipal
 	return err
 }
 
+const deleteUserAttributes = `-- name: DeleteUserAttributes :exec
+DELETE FROM user_attributes WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserAttributes(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserAttributes, userID)
+	return err
+}
+
 const deleteUserMemberships = `-- name: DeleteUserMemberships :exec
 DELETE FROM group_members WHERE user_id = $1
 `
@@ -230,6 +239,21 @@ func (q *Queries) GroupExists(ctx context.Context, id uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const insertUserAttribute = `-- name: InsertUserAttribute :exec
+INSERT INTO user_attributes (user_id, key, "values") VALUES ($1, $2, $3::text[])
+`
+
+type InsertUserAttributeParams struct {
+	UserID uuid.UUID
+	Key    string
+	Values []string
+}
+
+func (q *Queries) InsertUserAttribute(ctx context.Context, arg InsertUserAttributeParams) error {
+	_, err := q.db.Exec(ctx, insertUserAttribute, arg.UserID, arg.Key, arg.Values)
+	return err
 }
 
 const listGroupMembers = `-- name: ListGroupMembers :many
@@ -436,6 +460,60 @@ func (q *Queries) ListSubjectRoles(ctx context.Context, userID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listUserAttributes = `-- name: ListUserAttributes :many
+SELECT key, "values" FROM user_attributes WHERE user_id = $1 ORDER BY key
+`
+
+type ListUserAttributesRow struct {
+	Key    string
+	Values []string
+}
+
+func (q *Queries) ListUserAttributes(ctx context.Context, userID uuid.UUID) ([]ListUserAttributesRow, error) {
+	rows, err := q.db.Query(ctx, listUserAttributes, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserAttributesRow{}
+	for rows.Next() {
+		var i ListUserAttributesRow
+		if err := rows.Scan(&i.Key, &i.Values); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserGroupNames = `-- name: ListUserGroupNames :many
+SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id
+WHERE m.user_id = $1 ORDER BY g.name
+`
+
+func (q *Queries) ListUserGroupNames(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listUserGroupNames, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const putGrant = `-- name: PutGrant :exec
 INSERT INTO resource_grants (resource_type, resource_id, principal_type, principal_id, level)
 VALUES ($1, $2, $3, $4, $5)
@@ -522,4 +600,15 @@ func (q *Queries) UpdateCustomRole(ctx context.Context, arg UpdateCustomRolePara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const userExists = `-- name: UserExists :one
+SELECT EXISTS (SELECT 1 FROM users WHERE id = $1)
+`
+
+func (q *Queries) UserExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, userExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

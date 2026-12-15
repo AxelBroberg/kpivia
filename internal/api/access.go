@@ -257,3 +257,35 @@ func (s *Server) RemoveGroupMember(ctx context.Context, req gen.RemoveGroupMembe
 	}
 	return gen.RemoveGroupMember204Response{}, nil
 }
+
+// GetUserAttributes implements gen.StrictServerInterface.
+func (s *Server) GetUserAttributes(ctx context.Context, req gen.GetUserAttributesRequestObject) (gen.GetUserAttributesResponseObject, error) {
+	svc, err := s.access()
+	if err != nil {
+		return nil, err
+	}
+	attrs, err := svc.UserAttributes(ctx, req.UserId)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetUserAttributes200JSONResponse{Attributes: attrs}, nil
+}
+
+// SetUserAttributes implements gen.StrictServerInterface.
+func (s *Server) SetUserAttributes(ctx context.Context, req gen.SetUserAttributesRequestObject) (gen.SetUserAttributesResponseObject, error) {
+	svc, err := s.access()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil || req.Body.Attributes == nil {
+		return nil, errMissingBody
+	}
+	if err := svc.SetUserAttributes(ctx, req.UserId, req.Body.Attributes); err != nil {
+		return nil, err
+	}
+	attrs, err := svc.UserAttributes(ctx, req.UserId)
+	if err != nil {
+		return nil, err
+	}
+	return gen.SetUserAttributes200JSONResponse{Attributes: attrs}, nil
+}
