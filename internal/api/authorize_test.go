@@ -2,14 +2,19 @@ package api_test
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 )
@@ -42,6 +47,14 @@ func handlerWith(c authz.Checker) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 	mux := http.NewServeMux()
 	api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: c}))
+	if f, ok := c.(fakeChecker); ok && f.signedIn {
+		// Signed-in callers also carry an authenticated principal, as
+		// auth.Middleware would set.
+		p := &auth.Principal{User: auth.User{ID: uuid.Must(uuid.NewV7()), Kind: auth.KindUser, Status: auth.StatusActive}, CSRFToken: "t"}
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mux.ServeHTTP(w, r.WithContext(auth.WithPrincipal(r.Context(), p)))
+		})
+	}
 	return mux
 }
 
@@ -51,8 +64,18 @@ func call(h http.Handler, op gen.Operation) int {
 	// Path parameters get a well-formed UUID; handlers that reach the
 	// database are not the subject here, only the gate in front of them.
 	path := pathParam.ReplaceAllString(op.Path, "01940000-0000-7000-8000-0000000000ff")
+	// Operations with a request body get an empty JSON object, so that body
+	// decoding succeeds and the request reaches the gate.
+	var body io.Reader
+	if op.Method == http.MethodPost || op.Method == http.MethodPut || op.Method == http.MethodPatch {
+		body = strings.NewReader("{}")
+	}
+	req := httptest.NewRequest(op.Method, path, body)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(op.Method, path, nil))
+	h.ServeHTTP(rec, req)
 	return rec.Code
 }
 

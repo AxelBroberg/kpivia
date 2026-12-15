@@ -7,6 +7,7 @@ api/openapi.yaml:
     - '#/paths/~1healthz/get/responses'
     - '#/paths/~1readyz/get/responses'
     - '#/paths/~1api~1v1~1version/get/responses'
+    - '#/paths/~1api~1v1~1auth~1setup/get/responses'
   # Shared result contract published ahead of the query endpoint (#24) that
   # references it; drop this entry when that endpoint lands.
   no-unused-components:
