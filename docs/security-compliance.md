@@ -112,4 +112,4 @@ The CRA (Regulation (EU) 2024/2847) adds product obligations: vulnerability repo
 
 ## 10. Hardening guide (operator)
 
-Delivered in `docs/operations/hardening.md`: TLS termination options, reverse proxy headers, disk encryption, Postgres least-privilege roles, KEK storage, backup encryption, network policies (Helm), log export, recommended settings for ISO/NIS2 environments.
+Delivered in [`docs/compliance/hardening.md`](compliance/hardening.md), with control mappings in [`docs/compliance/`](compliance/README.md): TLS termination options, reverse proxy headers, disk encryption, Postgres least-privilege roles, KEK storage, backup encryption, network policies (Helm), log export, recommended settings for ISO/NIS2 environments.
