@@ -36,7 +36,8 @@ The query builder, dashboards, API and alerts ask for data as a **semantic query
 
 | Dialect | Name | Notes |
 |---|---|---|
-| PostgreSQL (and Redshift, Neon, Supabase, Timescale) | `postgres` | |
+| PostgreSQL (and Neon, Supabase, Timescale) | `postgres` | |
+| Amazon Redshift | `redshift` | Intervals use `DATEADD`; no aggregate `FILTER`; strings cast to `varchar(max)`. |
 | Snowflake | `snowflake` | Bind parameters are `?`. Needs `TIMEZONE=UTC` and `WEEK_START=1` (the connector sets both). Intervals use `DATEADD`; no aggregate `FILTER`. |
 | Google BigQuery | `bigquery` | Bind parameters are positional `?`. Timestamps without a zone are `DATETIME`, with a zone `TIMESTAMP`. No `median`; no aggregate `FILTER`. |
 | MySQL 8.0+, MariaDB 10.6+ | `mysql` | Time zones need the server's tz tables (`mysql_tzinfo_to_sql`); connections should use `time_zone='+00:00'`. No `median`. |

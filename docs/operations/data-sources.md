@@ -7,6 +7,7 @@ database's own permissions are the strongest guarantee.
 | Engine | Connector | Kpivia's own read-only enforcement | Cancellation |
 | --- | --- | --- | --- |
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
+| Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
 | Google BigQuery | `bigquery` | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap | job cancelled through the API |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
@@ -16,6 +17,24 @@ database's own permissions are the strongest guarantee.
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 | Uploaded files | `uploads` | as DuckDB; only the upload API writes, to a fresh copy | interrupt |
 
+## Amazon Redshift
+
+Provisioned clusters and Serverless workgroups connect on port 5439 with a
+database user and password over TLS (the default verifies the certificate).
+IAM and federated sign-in are not supported yet. Introspection reads
+`SVV_TABLES`/`SVV_COLUMNS`, so Spectrum external tables appear too. The
+connector uses the `redshift` dialect: `DATEADD` for intervals, `MEDIAN`, no
+aggregate `FILTER`, `varchar(max)` casts.
+
+Redshift cannot run in CI. Verify manually against a test cluster or
+workgroup with a user that may create schemas:
+
+```sh
+KPIVIA_TEST_REDSHIFT_URL='postgres://user:pass@host:5439/dev?sslmode=require' \
+  go test ./internal/datasource/connectors/redshift -run Conformance -v
+```
+
+The test creates and drops its own schema. Never commit credentials.
 ## Snowflake
 
 Kpivia talks to Snowflake through the SQL API v2 over HTTPS, so it adds no
@@ -86,6 +105,15 @@ PostgreSQL:
 ```sql
 CREATE ROLE kpivia_reader LOGIN PASSWORD '...';
 GRANT CONNECT ON DATABASE analytics TO kpivia_reader;
+GRANT USAGE ON SCHEMA public TO kpivia_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;
+```
+
+Redshift:
+
+```sql
+CREATE USER kpivia_reader PASSWORD '...';
 GRANT USAGE ON SCHEMA public TO kpivia_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;
