@@ -100,9 +100,10 @@ func TestConformance(t *testing.T) {
 		Config:      cfg,
 		Dialect:     d,
 		Placeholder: func(int) string { return "?" },
-		// 10^12 rows: runs far longer than the suite waits.
-		SleepQuery: "SELECT count(*) /* kpivia-conformance-sleep */ FROM (SELECT sequence(1, 1000000) AS a) " +
-			"CROSS JOIN UNNEST(a) AS t(x) CROSS JOIN UNNEST(a) AS u(y)",
+		// 10^12 rows (sequence() is capped at 10000 entries): runs far
+		// longer than the suite waits.
+		SleepQuery: "SELECT sum(x * y * z) /* kpivia-conformance-sleep */ FROM (SELECT sequence(1, 10000) AS a) " +
+			"CROSS JOIN UNNEST(a) AS t(x) CROSS JOIN UNNEST(a) AS u(y) CROSS JOIN UNNEST(a) AS v(z)",
 		Schema: schema,
 		RunningQueries: func(ctx context.Context) (int, error) {
 			rs, err := watcher.Query(ctx, datasource.Query{SQL: "SELECT count(*) FROM system.runtime.queries " +
