@@ -27,11 +27,15 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/query"
+	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 )
 
 // Deps are the collaborators the API handlers need.
 type Deps struct {
+	// Schedule manages report subscriptions and delivery channels; nil
+	// without a database or encryption keys.
+	Schedule  *schedule.Service
 	Logger    *slog.Logger
 	Readiness *health.Registry
 	// DataSources manages data sources; nil when the server runs without a

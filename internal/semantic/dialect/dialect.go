@@ -11,11 +11,15 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/mssql"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/mysql"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/postgres"
+	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/redshift"
+	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/snowflake"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/sqlite"
 )
 
 var all = []semantic.Dialect{
 	postgres.New(),
+	redshift.New(),
+	snowflake.New(),
 	mysql.New(),
 	mssql.New(),
 	sqlite.New(),
@@ -23,7 +27,7 @@ var all = []semantic.Dialect{
 	duckdb.New(),
 }
 
-// ByName returns the dialect with the given name ("postgres", "mysql",
+// ByName returns the dialect with the given name ("postgres", "redshift", "snowflake", "mysql",
 // "mssql", "sqlite", "clickhouse" or "duckdb").
 func ByName(name string) (semantic.Dialect, bool) {
 	i := slices.IndexFunc(all, func(d semantic.Dialect) bool { return d.Name() == name })

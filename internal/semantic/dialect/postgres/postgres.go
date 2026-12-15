@@ -1,5 +1,5 @@
 // Package postgres implements semantic.Dialect for PostgreSQL and
-// wire-compatible engines (Redshift, Supabase, Neon, TimescaleDB).
+// wire-compatible engines (Supabase, Neon, TimescaleDB).
 package postgres
 
 import (

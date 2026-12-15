@@ -36,6 +36,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
+	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/webui"
@@ -77,6 +78,9 @@ type App struct {
 	// Content manages collections and saved questions; nil without a
 	// database.
 	Content *content.Service
+	// Schedule runs report subscriptions; nil without a database or
+	// encryption keys.
+	Schedule *schedule.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -149,6 +153,7 @@ func WithCrypto(svc *crypto.Service) Option {
 func EncryptedFields() []crypto.Field {
 	return []crypto.Field{
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
+		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
 	}
 }
 
@@ -243,6 +248,11 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		})
 	}
 
+	if err := a.newSchedule(); err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, err
+	}
+
 	if a.DB != nil {
 		day := 24 * time.Hour
 		a.auditMaintainer = audit.NewMaintainer(a.DB, a.Audit, audit.RetentionPolicy{
@@ -281,6 +291,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, err
 		}
 		a.Jobs = jc
+		if a.Schedule != nil {
+			a.Schedule.UseJobs(jc)
+		}
 		if a.Catalog != nil {
 			a.Catalog.UseJobs(jc)
 		}
@@ -326,6 +339,7 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:     a.principal,
 		AuthzService:  a.AuthzService,
 		Content:       a.Content,
+		Schedule:      a.Schedule,
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,
 	}

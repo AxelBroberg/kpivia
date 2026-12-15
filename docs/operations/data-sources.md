@@ -7,12 +7,59 @@ database's own permissions are the strongest guarantee.
 | Engine | Connector | Kpivia's own read-only enforcement | Cancellation |
 | --- | --- | --- | --- |
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
+| Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
+| Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
 | DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 | Uploaded files | `uploads` | as DuckDB; only the upload API writes, to a fresh copy | interrupt |
+
+## Amazon Redshift
+
+Provisioned clusters and Serverless workgroups connect on port 5439 with a
+database user and password over TLS (the default verifies the certificate).
+IAM and federated sign-in are not supported yet. Introspection reads
+`SVV_TABLES`/`SVV_COLUMNS`, so Spectrum external tables appear too. The
+connector uses the `redshift` dialect: `DATEADD` for intervals, `MEDIAN`, no
+aggregate `FILTER`, `varchar(max)` casts.
+
+Redshift cannot run in CI. Verify manually against a test cluster or
+workgroup with a user that may create schemas:
+
+```sh
+KPIVIA_TEST_REDSHIFT_URL='postgres://user:pass@host:5439/dev?sslmode=require' \
+  go test ./internal/datasource/connectors/redshift -run Conformance -v
+```
+
+The test creates and drops its own schema. Never commit credentials.
+## Snowflake
+
+Kpivia talks to Snowflake through the SQL API v2 over HTTPS, so it adds no
+cloud SDK dependencies. Set the **account identifier** (`myorg-myaccount`)
+and **warehouse** options, the database, and the user. Authentication is
+either key pair (paste an unencrypted PKCS#8 RSA private key into the
+secret `private_key` option, which Kpivia encrypts at rest) or a
+programmatic access token entered as the password. Encrypted private keys
+are not supported. Every statement carries `TIMEZONE=UTC` and
+`WEEK_START=1`, and the connection's statement timeout becomes Snowflake's
+own statement timeout. Snowflake has no read-only session, so use a role
+with only `USAGE` and `SELECT` (below). The warehouse should have auto
+suspend and a resource monitor to cap spend.
+
+Snowflake cannot run in CI. The connector is unit-tested against a fake SQL
+API; verify the conformance suite manually with a user that may create
+schemas:
+
+```sh
+KPIVIA_TEST_SNOWFLAKE_ACCOUNT=myorg-myaccount KPIVIA_TEST_SNOWFLAKE_USER=... \
+KPIVIA_TEST_SNOWFLAKE_PRIVATE_KEY="$(cat rsa_key.p8)" KPIVIA_TEST_SNOWFLAKE_WAREHOUSE=... \
+KPIVIA_TEST_SNOWFLAKE_DATABASE=... \
+  go test ./internal/datasource/connectors/snowflake -run Conformance -v
+```
+
+OAuth and external browser sign-in are not supported yet.
 
 ## Recommended grants
 
@@ -24,6 +71,28 @@ GRANT CONNECT ON DATABASE analytics TO kpivia_reader;
 GRANT USAGE ON SCHEMA public TO kpivia_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;
+```
+
+Redshift:
+
+```sql
+CREATE USER kpivia_reader PASSWORD '...';
+GRANT USAGE ON SCHEMA public TO kpivia_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;
+```
+
+Snowflake:
+
+```sql
+CREATE ROLE kpivia_reader;
+GRANT USAGE ON WAREHOUSE reporting_wh TO ROLE kpivia_reader;
+GRANT USAGE ON DATABASE analytics TO ROLE kpivia_reader;
+GRANT USAGE ON ALL SCHEMAS IN DATABASE analytics TO ROLE kpivia_reader;
+GRANT SELECT ON ALL TABLES IN DATABASE analytics TO ROLE kpivia_reader;
+GRANT SELECT ON FUTURE TABLES IN DATABASE analytics TO ROLE kpivia_reader;
+CREATE USER kpivia_user DEFAULT_ROLE = kpivia_reader RSA_PUBLIC_KEY = '...';
+GRANT ROLE kpivia_reader TO USER kpivia_user;
 ```
 
 MySQL / MariaDB:
