@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Bot, MoreHorizontal, UserPlus, Users } from 'lucide-react'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -112,7 +113,7 @@ function StatusBadge({ status }: { status: User['status'] }) {
   }
 }
 
-function invitationLink(t: ReturnType<typeof useTranslation>['t'], inv: Invitation): ShownSecret {
+function invitationLink(t: TFunction, inv: Invitation): ShownSecret {
   return {
     title: t('users.inviteLink'),
     description: !inv.url

@@ -60,3 +60,7 @@ Raw SQL cannot be policed, so a user restricted by any policy on a data source c
 ## Storage and validation
 
 All policies form one versioned document, saved as a whole with optimistic concurrency; every saved version is kept. Policies are validated against the models when saved, and model changes are validated against the policies, so renaming or removing a protected dimension or model fails until the policies are updated.
+
+## HTTP API
+
+`GET` and `PUT /api/v1/semantic/policies` (permission `policies.manage`) read and replace the policies; `PUT` sends the `version` last read (0 for the first save). Invalid policies are a 422 problem with code `invalid_policies` and an `issues` array. Each save is recorded in the audit log as `semantic.policies.update`.

@@ -21,8 +21,12 @@ servers:
 tags:
   - name: content
     description: Collections and content items.
+  - name: schedules
+    description: Scheduled report subscriptions and delivery channels.
   - name: questions
     description: Saved questions, their versions and access.
+  - name: dashboards
+    description: Dashboards, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
@@ -43,6 +47,8 @@ tags:
     description: Roles, permissions and groups.
   - name: audit
     description: The tamper-evident audit log.
+  - name: semantic
+    description: Semantic models, query compilation and data policies.
 paths:
   /healthz:
     get:
@@ -2586,7 +2592,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question]
+          enum: [question, dashboard]
       responses:
         "200":
           description: Items you can see, by name.
@@ -2936,6 +2942,332 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/dashboards:
+    post:
+      operationId: createDashboard
+      summary: Save a dashboard
+      description: A dashboard is a grid of cards (saved questions and text) arranged on tabs. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardCreate"
+      responses:
+        "201":
+          description: The saved dashboard (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: getDashboard
+      summary: Get a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateDashboard
+      summary: Save a new version of a dashboard
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardUpdate"
+      responses:
+        "200":
+          description: The dashboard; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDashboard
+      summary: Delete a dashboard and its history
+      description: Needs `manage`.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/move:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    post:
+      operationId: moveDashboard
+      summary: Move a dashboard to another collection
+      description: Needs `edit` on the dashboard and on the destination. Moving creates no version.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: listDashboardVersions
+      summary: List the version history of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getDashboardVersion
+      summary: Get one version of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreDashboardVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The dashboard, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: diffDashboardVersions
+      summary: Compare two versions of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: listDashboardAccess
+      summary: List who may use a dashboard
+      description: Access also comes from the dashboard's collection. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.create
+      responses:
+        "200":
+          description: The grants set on this dashboard itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDashboardAccess
+      summary: Grant or revoke access to a dashboard
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/search:
     get:
       operationId: searchContent
@@ -2995,8 +3327,1083 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/schedule/settings:
+    get:
+      operationId: getScheduleSettings
+      summary: Scheduling capabilities
+      description: Which delivery options this server offers.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List report subscriptions
+      description: Your subscriptions. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Subscriptions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Subscription"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSubscription
+      summary: Create a report subscription
+      description: Evaluates the saved question on a cron schedule and delivers it. Every recipient gets what they themselves may see; see the Schedules runbook.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    get:
+      operationId: getSubscription
+      summary: Get a subscription
+      description: Owner or `schedules.admin`; others get 404.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSubscription
+      summary: Replace a subscription's settings
+      description: The target question cannot change. Turning on send-as-owner needs `schedules.admin`.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "200":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSubscription
+      summary: Delete a subscription
+      description: Removes it with its run history.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}/run:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    post:
+      operationId: runSubscription
+      summary: Run a subscription now
+      description: Queues an immediate run, delivered like a scheduled one.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunQueued"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}/runs:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    get:
+      operationId: listSubscriptionRuns
+      summary: List recent runs
+      description: The latest runs with the outcome per recipient (never data).
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SubscriptionRun"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/delivery-channels:
+    get:
+      operationId: listDeliveryChannels
+      summary: List delivery channels
+      description: Slack, Teams and webhook destinations by name. URLs and secrets are never returned.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Channels.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeliveryChannel"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createDeliveryChannel
+      summary: Create a delivery channel
+      description: The URL must be https and not point at private or metadata addresses unless allowlisted by the administrator.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryChannelInput"
+      responses:
+        "201":
+          description: The channel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryChannel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/delivery-channels/{channelId}:
+    parameters:
+      - $ref: "#/components/parameters/ChannelId"
+    put:
+      operationId: updateDeliveryChannel
+      summary: Update a delivery channel
+      description: Empty `url` or `secret` keeps the stored value. The kind cannot change.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryChannelInput"
+      responses:
+        "200":
+          description: The channel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryChannel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDeliveryChannel
+      summary: Delete a delivery channel
+      description: Recipients using it are removed from their subscriptions.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models:
+    get:
+      operationId: listSemanticModels
+      summary: List semantic models
+      description: Every model of the semantic layer with its current definition, ordered by name. Query builders need them to offer fields.
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: All models.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticModel"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSemanticModel
+      summary: Create a semantic model
+      description: |
+        Validates the model together with every stored model and the data
+        policies, then stores it as version 1. Validation errors are returned
+        as a 422 problem with code `invalid_model` and an `issues` array of
+        SemanticIssue.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SemanticModelDefinition"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The stored model, with any validation warnings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models/{modelId}:
+    get:
+      operationId: getSemanticModel
+      summary: Get a semantic model
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSemanticModel
+      summary: Replace a semantic model
+      description: |
+        Replaces the definition if the model is still at `version` (409
+        otherwise), keeping the previous definition in the version history.
+        Validation works as for creation.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSemanticModelRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The stored model, with any validation warnings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSemanticModel
+      summary: Delete a semantic model
+      description: Deletes the model if it is still at `version`. Fails with 422 while other models or data policies refer to it.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+        - name: version
+          in: query
+          # Required by the handler (400 without it); optional here so that
+          # the permission check runs before parameter validation.
+          required: false
+          description: The version the caller last read (required).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models/{modelId}/versions:
+    get:
+      operationId: listSemanticModelVersions
+      summary: List the versions of a semantic model
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Every saved definition, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticModelVersion"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/validate:
+    post:
+      operationId: validateSemanticModel
+      summary: Validate a draft model
+      description: |
+        Checks a draft model as if it were saved (replacing the stored model
+        `replaces`, if given) without storing anything, for live feedback
+        in the model editor.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateSemanticModelRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The validation result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticValidation"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/compile:
+    post:
+      operationId: compileSemanticQuery
+      summary: Preview the SQL of a semantic query
+      description: |
+        Compiles a query to SQL for a dialect without running it, optionally
+        against a draft model that replaces the stored model of the same
+        name (live SQL preview). The preview is compiled without data
+        policies; it returns SQL text and parameter values, never data.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompileSemanticQueryRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The compiled query.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompiledSemanticQuery"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/policies:
+    get:
+      operationId: getDataPolicies
+      summary: Get the data policies
+      description: The row- and column-level data policies (version 0 and empty before they are first saved).
+      tags: [semantic]
+      x-kpivia-permission: policies.manage
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The policies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataPolicies"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: saveDataPolicies
+      summary: Replace the data policies
+      description: |
+        Validates the policies against the stored models and replaces them
+        if they are still at `version` (0 for the first save; 409
+        otherwise). Validation errors are a 422 problem with code
+        `invalid_policies` and an `issues` array.
+      tags: [semantic]
+      x-kpivia-permission: policies.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveDataPoliciesRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The stored policies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataPolicies"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/alerts:
+    get:
+      operationId: listAlerts
+      summary: List alerts
+      description: Your alerts. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Alerts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Alert"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createAlert
+      summary: Create an alert
+      description: The question is evaluated on the schedule once per recipient, as that recipient; recipients who cannot see the question are never notified.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "201":
+          description: The alert.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/alerts/{alertId}:
+    parameters:
+      - $ref: "#/components/parameters/AlertId"
+    get:
+      operationId: getAlert
+      summary: Get an alert
+      description: Owner or `schedules.admin`; others get 404. `state` is your own state only.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The alert.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateAlert
+      summary: Replace an alert's settings
+      description: The target question cannot change.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "200":
+          description: The alert.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteAlert
+      summary: Delete an alert
+      description: Removes it with its history.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/alerts/{alertId}/snooze:
+    parameters:
+      - $ref: "#/components/parameters/AlertId"
+    put:
+      operationId: snoozeAlert
+      summary: Snooze or unsnooze an alert
+      description: Evaluation continues; notices are held back until `until`. A null `until` clears the snooze.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SnoozeInput"
+      responses:
+        "200":
+          description: The alert.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/alerts/{alertId}/evaluate:
+    parameters:
+      - $ref: "#/components/parameters/AlertId"
+    post:
+      operationId: evaluateAlert
+      summary: Evaluate an alert now
+      description: Queues an immediate evaluation.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/alerts/{alertId}/history:
+    parameters:
+      - $ref: "#/components/parameters/AlertId"
+    get:
+      operationId: listAlertHistory
+      summary: List alert history
+      description: State changes and notices. States are shown only for your own events.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Events, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AlertEvent"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/refresh-jobs:
+    get:
+      operationId: listRefreshJobs
+      summary: List cache refresh and materialisation jobs
+      description: "Administrators only."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "200":
+          description: Jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RefreshJob"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createRefreshJob
+      summary: Create a refresh job
+      description: "`cache_warm` re-runs a question for the listed users, each evaluated as that user, so their cached result stays fresh. `materialise` runs the question as you and replaces a table in an uploads data source; everyone with access to that data source can read it. Needs `datasources.manage` too."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshJobInput"
+      responses:
+        "201":
+          description: The job.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshJob"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/refresh-jobs/{jobId}:
+    parameters:
+      - $ref: "#/components/parameters/RefreshJobId"
+    get:
+      operationId: getRefreshJob
+      summary: Get a refresh job
+      description: "Administrators only."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshJob"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateRefreshJob
+      summary: Replace a refresh job's settings
+      description: "The kind and target cannot change."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshJobInput"
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshJob"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteRefreshJob
+      summary: Delete a refresh job
+      description: "A materialised table stays until its retention ends."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/refresh-jobs/{jobId}/run:
+    parameters:
+      - $ref: "#/components/parameters/RefreshJobId"
+    post:
+      operationId: runRefreshJob
+      summary: Run a refresh job now
+      description: "Queues an immediate run."
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "202":
+          description: Queued.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    AlertId:
+      name: alertId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RefreshJobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     CollectionId:
       name: collectionId
       in: path
@@ -3006,6 +4413,13 @@ components:
         format: uuid
     QuestionId:
       name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DashboardId:
+      name: dashboardId
       in: path
       required: true
       schema:
@@ -3042,6 +4456,13 @@ components:
         format: uuid
     PasskeyId:
       name: passkeyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ModelId:
+      name: modelId
       in: path
       required: true
       schema:
@@ -3188,7 +4609,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question]
+          enum: [question, dashboard]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -3289,6 +4710,135 @@ components:
           maxLength: 500
           description: Shown in the version history.
       required: [version, name, definition]
+    DashboardDefinition:
+      type: object
+      description: |
+        A grid of cards on tabs; never data. The grid has 12 columns. A
+        `question` card shows a saved question (the viewer's own data
+        permissions apply when it runs); a `text` card holds Markdown that is
+        rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        tabs:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardTab"
+        cards:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DashboardCard"
+      required: [schemaVersion, tabs, cards]
+      additionalProperties: true
+    DashboardTab:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required: [id, name]
+    DashboardCard:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        tab:
+          type: string
+          description: The id of the tab the card is on.
+        type:
+          type: string
+          enum: [question, text]
+        title:
+          type: string
+          maxLength: 200
+        questionId:
+          type: string
+          format: uuid
+        markdown:
+          type: string
+          maxLength: 10000
+        x:
+          type: integer
+          minimum: 0
+          maximum: 11
+        y:
+          type: integer
+          minimum: 0
+        w:
+          type: integer
+          minimum: 1
+          maximum: 12
+        h:
+          type: integer
+          minimum: 1
+          maximum: 100
+      required: [id, tab, type, x, y, w, h]
+    Dashboard:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DashboardDefinition"
+          required: [definition]
+    DashboardCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DashboardDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    DashboardUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DashboardDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    DashboardVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DashboardDefinition"
+          required: [definition]
     ContentMove:
       type: object
       properties:
@@ -4847,6 +6397,519 @@ components:
           example:
             region: [EU, US]
       required: [attributes]
+    SemanticName:
+      type: string
+      description: Lowercase identifier.
+      pattern: "^[a-z][a-z0-9_]{0,62}$"
+    SemanticDataType:
+      type: string
+      enum: [string, integer, decimal, float, boolean, date, timestamp, timestamptz]
+    SemanticTimeGrain:
+      type: string
+      enum: [second, minute, hour, day, week, month, quarter, year]
+    SemanticAggregation:
+      type: string
+      enum: [count, count_distinct, sum, avg, min, max, median]
+    SemanticFilterOp:
+      type: string
+      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with, is_null, not_null]
+    SemanticPIIKind:
+      type: string
+      enum: [name, email, phone, address, national_id, ip_address, other]
+    SemanticValue:
+      description: A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339).
+      type: [string, number, boolean]
+      # Kept raw so that large integers and exact decimals survive decoding.
+      x-go-type: json.RawMessage
+      x-go-type-import:
+        path: encoding/json
+    SemanticFilter:
+      type: object
+      properties:
+        dimension:
+          type: string
+          description: A dimension of the model, or model.dimension of a joined model.
+        op:
+          $ref: "#/components/schemas/SemanticFilterOp"
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+      required: [dimension, op]
+    SemanticDimension:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          $ref: "#/components/schemas/SemanticDataType"
+        column:
+          type: string
+          description: Source column; defaults to the name when neither column nor expr is set.
+        expr:
+          type: string
+          description: SQL expression over source columns, written as ${column}.
+        time_grains:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticTimeGrain"
+        format:
+          type: string
+        hidden:
+          type: boolean
+        pii:
+          $ref: "#/components/schemas/SemanticPIIKind"
+      required: [name, type]
+    SemanticMeasure:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        agg:
+          $ref: "#/components/schemas/SemanticAggregation"
+        column:
+          type: string
+        expr:
+          type: string
+        filters:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticFilter"
+        format:
+          type: string
+        hidden:
+          type: boolean
+      required: [name, agg]
+    SemanticMetric:
+      type: object
+      description: See docs/semantic/models.md for which fields each type uses.
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [ratio, derived, cumulative, period_over_period]
+        numerator:
+          type: string
+        denominator:
+          type: string
+        expr:
+          type: string
+        measure:
+          type: string
+        time_dimension:
+          type: string
+        grain:
+          $ref: "#/components/schemas/SemanticTimeGrain"
+        offset:
+          type: integer
+          format: int32
+        comparison:
+          type: string
+          enum: [previous, difference, ratio]
+        format:
+          type: string
+        hidden:
+          type: boolean
+      required: [name, type]
+    SemanticJoin:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/SemanticName"
+        relationship:
+          type: string
+          enum: [many_to_one, one_to_one, one_to_many, many_to_many]
+        "on":
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+            required: [from, to]
+        type:
+          type: string
+          enum: [left, inner]
+      required: [model, relationship, "on"]
+    SemanticSegment:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        filters:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticFilter"
+      required: [name, filters]
+    SemanticModelDefinition:
+      type: object
+      description: |
+        A semantic model, in the same form as a model in a YAML model file
+        (docs/semantic/models.md), hence snake_case members. Set either
+        `table` or `sql`.
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        data_source:
+          type: string
+        table:
+          type: object
+          properties:
+            catalog:
+              type: string
+            schema:
+              type: string
+            name:
+              type: string
+          required: [name]
+        sql:
+          type: string
+          description: A SELECT statement used as the model's source.
+        primary_key:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticDimension"
+        measures:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticMeasure"
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticMetric"
+        joins:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticJoin"
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticSegment"
+        owner:
+          type: string
+        certified:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required: [name, data_source]
+    SemanticModel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        createdBy:
+          type: string
+          format: uuid
+        updatedBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        warnings:
+          type: array
+          description: Validation warnings, returned by create and update only.
+          items:
+            $ref: "#/components/schemas/SemanticIssue"
+      required: [id, version, model, createdAt, updatedAt]
+    SemanticModelVersion:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required: [version, model, createdAt]
+    UpdateSemanticModelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The version the caller last read.
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+      required: [version, model]
+    SemanticIssue:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum: [error, warning]
+        path:
+          type: string
+          description: Field path, for example "dimensions[2].type".
+        message:
+          type: string
+      required: [severity, path, message]
+    ValidateSemanticModelRequest:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        replaces:
+          type: string
+          format: uuid
+          description: The stored model the draft would replace, when editing.
+      required: [model]
+    SemanticValidation:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: True when there are no errors (warnings allowed).
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticIssue"
+      required: [valid, issues]
+    SemanticQuery:
+      type: object
+      description: A semantic query (docs/semantic/queries.md); fields are model.field.
+      properties:
+        measures:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+            required: [field]
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        sort:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+              desc:
+                type: boolean
+            required: [field]
+        limit:
+          type: integer
+          format: int64
+          minimum: 0
+        offset:
+          type: integer
+          format: int64
+          minimum: 0
+        time_zone:
+          type: string
+          description: IANA time zone for time grains; default UTC.
+    SemanticDialect:
+      type: string
+      enum: [postgres, mysql, mssql, sqlite, duckdb, clickhouse]
+    CompileSemanticQueryRequest:
+      type: object
+      properties:
+        query:
+          $ref: "#/components/schemas/SemanticQuery"
+        dialect:
+          $ref: "#/components/schemas/SemanticDialect"
+        draft:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+      required: [query, dialect]
+    CompiledSemanticQuery:
+      type: object
+      properties:
+        sql:
+          type: string
+        parameters:
+          type: array
+          description: Bound parameter values in order, encoded as in QueryResult.
+          items:
+            $ref: "#/components/schemas/ResultCell"
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+              kind:
+                type: string
+                enum: [dimension, measure, metric]
+              type:
+                type: string
+            required: [name, field, kind, type]
+      required: [sql, parameters, columns]
+    DataPolicyDefinition:
+      type: object
+      description: Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+      properties:
+        row_policies:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                $ref: "#/components/schemas/SemanticName"
+              description:
+                type: string
+              model:
+                $ref: "#/components/schemas/SemanticName"
+              groups:
+                type: array
+                items:
+                  type: string
+              exempt_groups:
+                type: array
+                items:
+                  type: string
+              filters:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dimension:
+                      type: string
+                    op:
+                      $ref: "#/components/schemas/SemanticFilterOp"
+                    values:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/SemanticValue"
+                    user_attribute:
+                      type: string
+                  required: [dimension, op]
+            required: [name, model, filters]
+        column_policies:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                $ref: "#/components/schemas/SemanticName"
+              description:
+                type: string
+              model:
+                $ref: "#/components/schemas/SemanticName"
+              dimensions:
+                type: array
+                items:
+                  type: string
+              pii:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticPIIKind"
+              action:
+                type: string
+                enum: [mask, deny]
+              groups:
+                type: array
+                items:
+                  type: string
+              exempt_groups:
+                type: array
+                items:
+                  type: string
+            required: [name, action]
+    DataPolicies:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 0
+        policies:
+          $ref: "#/components/schemas/DataPolicyDefinition"
+        updatedBy:
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+      required: [version, policies]
+    SaveDataPoliciesRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The version the caller last read (0 for the first save).
+        policies:
+          $ref: "#/components/schemas/DataPolicyDefinition"
+      required: [version, policies]
     ResourceGrant:
       type: object
       properties:
@@ -4864,3 +6927,467 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ScheduleSettings:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        sendAsOwnerAllowed:
+          type: boolean
+          description: Whether the server permits send-as-owner (needs `schedules.admin` to use).
+        maxRecipients:
+          type: integer
+      required: [emailEnabled, sendAsOwnerAllowed, maxRecipients]
+    RunQueued:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+      required: [runId]
+    SubscriptionRecipient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          enum: [user, email, channel]
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        channelId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          readOnly: true
+      required: [kind]
+    SubscriptionInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        targetId:
+          type: string
+          format: uuid
+          description: The saved question. Ignored on update.
+        cron:
+          type: string
+          description: Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+        timezone:
+          type: string
+          description: IANA time zone the cron expression is evaluated in.
+          example: Europe/Stockholm
+        format:
+          type: string
+          enum: [none, csv, xlsx]
+        message:
+          type: string
+          maxLength: 2000
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, targetId, cron, timezone, format, recipients]
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetKind:
+          type: string
+          enum: [question]
+        targetId:
+          type: string
+          format: uuid
+        cron:
+          type: string
+        timezone:
+          type: string
+        format:
+          type: string
+          enum: [none, csv, xlsx]
+        message:
+          type: string
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, targetKind, targetId, cron, timezone, format, message, sendAsOwner, enabled, nextRunAt, lastRunAt, recipients, createdAt, updatedAt]
+    RecipientOutcome:
+      type: object
+      properties:
+        recipientId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [sent, skipped, failed]
+        reason:
+          type: string
+          description: Short code, for example no_access, unsupported, query_failed, delivery_failed, notice_only, inactive.
+      required: [recipientId, status, reason]
+    SubscriptionRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scheduledFor:
+          type: string
+          format: date-time
+        trigger:
+          type: string
+          enum: [schedule, manual]
+        status:
+          type: string
+          enum: [running, succeeded, partial, failed]
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+        finishedAt:
+          type: [string, "null"]
+          format: date-time
+        deliveries:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipientOutcome"
+      required: [id, scheduledFor, trigger, status, startedAt, finishedAt, deliveries]
+    DeliveryChannel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [slack, teams, webhook]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, kind, createdAt, updatedAt]
+    DeliveryChannelInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          enum: [slack, teams, webhook]
+        url:
+          type: string
+          maxLength: 2048
+          description: https endpoint. Stored encrypted and never returned.
+        secret:
+          type: string
+          maxLength: 256
+          description: Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
+      required: [name, kind]
+    AlertCondition:
+      type: object
+      description: |
+        `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+      properties:
+        kind:
+          type: string
+          enum: [threshold, change, missing]
+        column:
+          type: string
+          maxLength: 200
+        aggregate:
+          type: string
+          enum: [first, sum, min, max, avg, count]
+          default: first
+        op:
+          type: string
+          enum: [gt, gte, lt, lte, eq, neq]
+        value:
+          type: number
+          format: double
+        direction:
+          type: string
+          enum: [increase, decrease, any]
+        percent:
+          type: number
+          format: double
+          minimum: 0
+      required: [kind]
+    AlertInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        targetId:
+          type: string
+          format: uuid
+          description: The saved question. Ignored on update.
+        condition:
+          $ref: "#/components/schemas/AlertCondition"
+        cron:
+          type: string
+          description: Five-field cron expression; evaluations must be at least 5 minutes apart.
+        timezone:
+          type: string
+          example: Europe/Stockholm
+        repeatMinutes:
+          type: integer
+          minimum: 0
+          maximum: 10080
+          default: 0
+          description: Minutes between repeated notices while firing; 0 notifies once per change.
+        notifyOnRecovery:
+          type: boolean
+          default: true
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, targetId, condition, cron, timezone, recipients]
+    Alert:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetKind:
+          type: string
+          enum: [question]
+        targetId:
+          type: string
+          format: uuid
+        condition:
+          $ref: "#/components/schemas/AlertCondition"
+        cron:
+          type: string
+        timezone:
+          type: string
+        repeatMinutes:
+          type: integer
+        notifyOnRecovery:
+          type: boolean
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        snoozedUntil:
+          type: [string, "null"]
+          format: date-time
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        state:
+          type: string
+          enum: ["", ok, firing, no_data]
+          description: Your own state; empty before the first evaluation or when you are not a recipient.
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, targetKind, targetId, condition, cron, timezone, repeatMinutes, notifyOnRecovery, sendAsOwner, enabled, snoozedUntil, nextRunAt, lastRunAt, state, recipients, createdAt, updatedAt]
+    SnoozeInput:
+      type: object
+      properties:
+        until:
+          type: [string, "null"]
+          format: date-time
+          description: At most 30 days ahead; null clears the snooze.
+      required: [until]
+    AlertEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipient:
+          type: string
+        own:
+          type: boolean
+        from:
+          type: string
+          description: Only for your own events.
+        to:
+          type: string
+          description: Only for your own events.
+        notice:
+          type: string
+          enum: [sent, suppressed, failed, none]
+        at:
+          type: string
+          format: date-time
+      required: [id, recipient, own, from, to, notice, at]
+    RefreshJobInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum: [cache_warm, materialise]
+        targetId:
+          type: string
+          format: uuid
+          description: The saved question. Ignored on update.
+        cron:
+          type: string
+        timezone:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+        warmUserIds:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+          description: cache_warm. Users whose cached result is refreshed, each evaluated as that user.
+        cacheTtlMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: cache_warm. Lifetime of the refreshed result; 0 uses the server default.
+        destSourceId:
+          type: string
+          format: uuid
+          description: materialise. An uploads data source.
+        destTable:
+          type: string
+          description: materialise. Lowercase letters, digits and underscores.
+        retentionDays:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: materialise. Days the table is kept after its last refresh; 0 keeps it.
+      required: [name, kind, targetId, cron, timezone]
+    RefreshJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [cache_warm, materialise]
+        targetId:
+          type: string
+          format: uuid
+        cron:
+          type: string
+        timezone:
+          type: string
+        enabled:
+          type: boolean
+        warmUserIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        cacheTtlMinutes:
+          type: integer
+        destSourceId:
+          type: [string, "null"]
+          format: uuid
+        destTable:
+          type: string
+        retentionDays:
+          type: integer
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastStatus:
+          type: string
+          enum: ["", ok, partial, failed]
+        lastDetail:
+          type: string
+        lastRows:
+          type: [integer, "null"]
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, kind, targetId, cron, timezone, enabled, warmUserIds, cacheTtlMinutes, destSourceId, destTable, retentionDays, nextRunAt, lastRunAt, lastStatus, lastDetail, lastRows, createdAt, updatedAt]

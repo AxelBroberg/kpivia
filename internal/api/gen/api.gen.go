@@ -20,6 +20,171 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AlertState.
+const (
+	AlertStateEmpty  AlertState = ""
+	AlertStateFiring AlertState = "firing"
+	AlertStateNoData AlertState = "no_data"
+	AlertStateOk     AlertState = "ok"
+)
+
+// Valid indicates whether the value is a known member of the AlertState enum.
+func (e AlertState) Valid() bool {
+	switch e {
+	case AlertStateEmpty:
+		return true
+	case AlertStateFiring:
+		return true
+	case AlertStateNoData:
+		return true
+	case AlertStateOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertTargetKind.
+const (
+	AlertTargetKindQuestion AlertTargetKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the AlertTargetKind enum.
+func (e AlertTargetKind) Valid() bool {
+	switch e {
+	case AlertTargetKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionAggregate.
+const (
+	AlertConditionAggregateAvg   AlertConditionAggregate = "avg"
+	AlertConditionAggregateCount AlertConditionAggregate = "count"
+	AlertConditionAggregateFirst AlertConditionAggregate = "first"
+	AlertConditionAggregateMax   AlertConditionAggregate = "max"
+	AlertConditionAggregateMin   AlertConditionAggregate = "min"
+	AlertConditionAggregateSum   AlertConditionAggregate = "sum"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionAggregate enum.
+func (e AlertConditionAggregate) Valid() bool {
+	switch e {
+	case AlertConditionAggregateAvg:
+		return true
+	case AlertConditionAggregateCount:
+		return true
+	case AlertConditionAggregateFirst:
+		return true
+	case AlertConditionAggregateMax:
+		return true
+	case AlertConditionAggregateMin:
+		return true
+	case AlertConditionAggregateSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionDirection.
+const (
+	Any      AlertConditionDirection = "any"
+	Decrease AlertConditionDirection = "decrease"
+	Increase AlertConditionDirection = "increase"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionDirection enum.
+func (e AlertConditionDirection) Valid() bool {
+	switch e {
+	case Any:
+		return true
+	case Decrease:
+		return true
+	case Increase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionKind.
+const (
+	Change    AlertConditionKind = "change"
+	Missing   AlertConditionKind = "missing"
+	Threshold AlertConditionKind = "threshold"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionKind enum.
+func (e AlertConditionKind) Valid() bool {
+	switch e {
+	case Change:
+		return true
+	case Missing:
+		return true
+	case Threshold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionOp.
+const (
+	AlertConditionOpEq  AlertConditionOp = "eq"
+	AlertConditionOpGt  AlertConditionOp = "gt"
+	AlertConditionOpGte AlertConditionOp = "gte"
+	AlertConditionOpLt  AlertConditionOp = "lt"
+	AlertConditionOpLte AlertConditionOp = "lte"
+	AlertConditionOpNeq AlertConditionOp = "neq"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionOp enum.
+func (e AlertConditionOp) Valid() bool {
+	switch e {
+	case AlertConditionOpEq:
+		return true
+	case AlertConditionOpGt:
+		return true
+	case AlertConditionOpGte:
+		return true
+	case AlertConditionOpLt:
+		return true
+	case AlertConditionOpLte:
+		return true
+	case AlertConditionOpNeq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertEventNotice.
+const (
+	AlertEventNoticeFailed     AlertEventNotice = "failed"
+	AlertEventNoticeNone       AlertEventNotice = "none"
+	AlertEventNoticeSent       AlertEventNotice = "sent"
+	AlertEventNoticeSuppressed AlertEventNotice = "suppressed"
+)
+
+// Valid indicates whether the value is a known member of the AlertEventNotice enum.
+func (e AlertEventNotice) Valid() bool {
+	switch e {
+	case AlertEventNoticeFailed:
+		return true
+	case AlertEventNoticeNone:
+		return true
+	case AlertEventNoticeSent:
+		return true
+	case AlertEventNoticeSuppressed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous      AuditEventActorType = "anonymous"
@@ -70,22 +235,22 @@ func (e AuditOutcome) Valid() bool {
 
 // Defines values for CatalogSyncStatus.
 const (
-	Failed    CatalogSyncStatus = "failed"
-	Queued    CatalogSyncStatus = "queued"
-	Running   CatalogSyncStatus = "running"
-	Succeeded CatalogSyncStatus = "succeeded"
+	CatalogSyncStatusFailed    CatalogSyncStatus = "failed"
+	CatalogSyncStatusQueued    CatalogSyncStatus = "queued"
+	CatalogSyncStatusRunning   CatalogSyncStatus = "running"
+	CatalogSyncStatusSucceeded CatalogSyncStatus = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the CatalogSyncStatus enum.
 func (e CatalogSyncStatus) Valid() bool {
 	switch e {
-	case Failed:
+	case CatalogSyncStatusFailed:
 		return true
-	case Queued:
+	case CatalogSyncStatusQueued:
 		return true
-	case Running:
+	case CatalogSyncStatusRunning:
 		return true
-	case Succeeded:
+	case CatalogSyncStatusSucceeded:
 		return true
 	default:
 		return false
@@ -133,16 +298,16 @@ func (e CheckStatus) Valid() bool {
 
 // Defines values for ColumnSemanticRole.
 const (
-	Dimension ColumnSemanticRole = "dimension"
-	Measure   ColumnSemanticRole = "measure"
+	ColumnSemanticRoleDimension ColumnSemanticRole = "dimension"
+	ColumnSemanticRoleMeasure   ColumnSemanticRole = "measure"
 )
 
 // Valid indicates whether the value is a known member of the ColumnSemanticRole enum.
 func (e ColumnSemanticRole) Valid() bool {
 	switch e {
-	case Dimension:
+	case ColumnSemanticRoleDimension:
 		return true
-	case Measure:
+	case ColumnSemanticRoleMeasure:
 		return true
 	default:
 		return false
@@ -170,15 +335,150 @@ func (e ColumnSemanticUnit) Valid() bool {
 	}
 }
 
+// Defines values for CompiledSemanticQueryColumnsKind.
+const (
+	CompiledSemanticQueryColumnsKindDimension CompiledSemanticQueryColumnsKind = "dimension"
+	CompiledSemanticQueryColumnsKindMeasure   CompiledSemanticQueryColumnsKind = "measure"
+	CompiledSemanticQueryColumnsKindMetric    CompiledSemanticQueryColumnsKind = "metric"
+)
+
+// Valid indicates whether the value is a known member of the CompiledSemanticQueryColumnsKind enum.
+func (e CompiledSemanticQueryColumnsKind) Valid() bool {
+	switch e {
+	case CompiledSemanticQueryColumnsKindDimension:
+		return true
+	case CompiledSemanticQueryColumnsKindMeasure:
+		return true
+	case CompiledSemanticQueryColumnsKindMetric:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContentItemKind.
 const (
-	ContentItemKindQuestion ContentItemKind = "question"
+	ContentItemKindDashboard ContentItemKind = "dashboard"
+	ContentItemKindQuestion  ContentItemKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the ContentItemKind enum.
 func (e ContentItemKind) Valid() bool {
 	switch e {
+	case ContentItemKindDashboard:
+		return true
 	case ContentItemKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardKind.
+const (
+	DashboardKindDashboard DashboardKind = "dashboard"
+	DashboardKindQuestion  DashboardKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the DashboardKind enum.
+func (e DashboardKind) Valid() bool {
+	switch e {
+	case DashboardKindDashboard:
+		return true
+	case DashboardKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardCardType.
+const (
+	DashboardCardTypeQuestion DashboardCardType = "question"
+	DashboardCardTypeText     DashboardCardType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardType enum.
+func (e DashboardCardType) Valid() bool {
+	switch e {
+	case DashboardCardTypeQuestion:
+		return true
+	case DashboardCardTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardDefinitionSchemaVersion.
+const (
+	N1 DashboardDefinitionSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DashboardDefinitionSchemaVersion enum.
+func (e DashboardDefinitionSchemaVersion) Valid() bool {
+	switch e {
+	case N1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataPolicyDefinitionColumnPoliciesAction.
+const (
+	Deny DataPolicyDefinitionColumnPoliciesAction = "deny"
+	Mask DataPolicyDefinitionColumnPoliciesAction = "mask"
+)
+
+// Valid indicates whether the value is a known member of the DataPolicyDefinitionColumnPoliciesAction enum.
+func (e DataPolicyDefinitionColumnPoliciesAction) Valid() bool {
+	switch e {
+	case Deny:
+		return true
+	case Mask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeliveryChannelKind.
+const (
+	DeliveryChannelKindSlack   DeliveryChannelKind = "slack"
+	DeliveryChannelKindTeams   DeliveryChannelKind = "teams"
+	DeliveryChannelKindWebhook DeliveryChannelKind = "webhook"
+)
+
+// Valid indicates whether the value is a known member of the DeliveryChannelKind enum.
+func (e DeliveryChannelKind) Valid() bool {
+	switch e {
+	case DeliveryChannelKindSlack:
+		return true
+	case DeliveryChannelKindTeams:
+		return true
+	case DeliveryChannelKindWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeliveryChannelInputKind.
+const (
+	DeliveryChannelInputKindSlack   DeliveryChannelInputKind = "slack"
+	DeliveryChannelInputKindTeams   DeliveryChannelInputKind = "teams"
+	DeliveryChannelInputKindWebhook DeliveryChannelInputKind = "webhook"
+)
+
+// Valid indicates whether the value is a known member of the DeliveryChannelInputKind enum.
+func (e DeliveryChannelInputKind) Valid() bool {
+	switch e {
+	case DeliveryChannelInputKindSlack:
+		return true
+	case DeliveryChannelInputKindTeams:
+		return true
+	case DeliveryChannelInputKindWebhook:
 		return true
 	default:
 		return false
@@ -328,12 +628,15 @@ func (e QueryRequestCache) Valid() bool {
 
 // Defines values for QuestionKind.
 const (
-	QuestionKindQuestion QuestionKind = "question"
+	QuestionKindDashboard QuestionKind = "dashboard"
+	QuestionKindQuestion  QuestionKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the QuestionKind enum.
 func (e QuestionKind) Valid() bool {
 	switch e {
+	case QuestionKindDashboard:
+		return true
 	case QuestionKindQuestion:
 		return true
 	default:
@@ -353,6 +656,87 @@ func (e QuestionDefinitionKind) Valid() bool {
 	case Semantic:
 		return true
 	case Sql:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecipientOutcomeStatus.
+const (
+	RecipientOutcomeStatusFailed  RecipientOutcomeStatus = "failed"
+	RecipientOutcomeStatusSent    RecipientOutcomeStatus = "sent"
+	RecipientOutcomeStatusSkipped RecipientOutcomeStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the RecipientOutcomeStatus enum.
+func (e RecipientOutcomeStatus) Valid() bool {
+	switch e {
+	case RecipientOutcomeStatusFailed:
+		return true
+	case RecipientOutcomeStatusSent:
+		return true
+	case RecipientOutcomeStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobKind.
+const (
+	RefreshJobKindCacheWarm   RefreshJobKind = "cache_warm"
+	RefreshJobKindMaterialise RefreshJobKind = "materialise"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobKind enum.
+func (e RefreshJobKind) Valid() bool {
+	switch e {
+	case RefreshJobKindCacheWarm:
+		return true
+	case RefreshJobKindMaterialise:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobLastStatus.
+const (
+	RefreshJobLastStatusEmpty   RefreshJobLastStatus = ""
+	RefreshJobLastStatusFailed  RefreshJobLastStatus = "failed"
+	RefreshJobLastStatusOk      RefreshJobLastStatus = "ok"
+	RefreshJobLastStatusPartial RefreshJobLastStatus = "partial"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobLastStatus enum.
+func (e RefreshJobLastStatus) Valid() bool {
+	switch e {
+	case RefreshJobLastStatusEmpty:
+		return true
+	case RefreshJobLastStatusFailed:
+		return true
+	case RefreshJobLastStatusOk:
+		return true
+	case RefreshJobLastStatusPartial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobInputKind.
+const (
+	RefreshJobInputKindCacheWarm   RefreshJobInputKind = "cache_warm"
+	RefreshJobInputKindMaterialise RefreshJobInputKind = "materialise"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobInputKind enum.
+func (e RefreshJobInputKind) Valid() bool {
+	switch e {
+	case RefreshJobInputKindCacheWarm:
+		return true
+	case RefreshJobInputKindMaterialise:
 		return true
 	default:
 		return false
@@ -385,40 +769,40 @@ func (e ResourceGrantLevel) Valid() bool {
 
 // Defines values for ResultColumnType.
 const (
-	Boolean   ResultColumnType = "boolean"
-	Date      ResultColumnType = "date"
-	Decimal   ResultColumnType = "decimal"
-	Float     ResultColumnType = "float"
-	Integer   ResultColumnType = "integer"
-	Json      ResultColumnType = "json"
-	String    ResultColumnType = "string"
-	Time      ResultColumnType = "time"
-	Timestamp ResultColumnType = "timestamp"
-	Unknown   ResultColumnType = "unknown"
+	ResultColumnTypeBoolean   ResultColumnType = "boolean"
+	ResultColumnTypeDate      ResultColumnType = "date"
+	ResultColumnTypeDecimal   ResultColumnType = "decimal"
+	ResultColumnTypeFloat     ResultColumnType = "float"
+	ResultColumnTypeInteger   ResultColumnType = "integer"
+	ResultColumnTypeJson      ResultColumnType = "json"
+	ResultColumnTypeString    ResultColumnType = "string"
+	ResultColumnTypeTime      ResultColumnType = "time"
+	ResultColumnTypeTimestamp ResultColumnType = "timestamp"
+	ResultColumnTypeUnknown   ResultColumnType = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the ResultColumnType enum.
 func (e ResultColumnType) Valid() bool {
 	switch e {
-	case Boolean:
+	case ResultColumnTypeBoolean:
 		return true
-	case Date:
+	case ResultColumnTypeDate:
 		return true
-	case Decimal:
+	case ResultColumnTypeDecimal:
 		return true
-	case Float:
+	case ResultColumnTypeFloat:
 		return true
-	case Integer:
+	case ResultColumnTypeInteger:
 		return true
-	case Json:
+	case ResultColumnTypeJson:
 		return true
-	case String:
+	case ResultColumnTypeString:
 		return true
-	case Time:
+	case ResultColumnTypeTime:
 		return true
-	case Timestamp:
+	case ResultColumnTypeTimestamp:
 		return true
-	case Unknown:
+	case ResultColumnTypeUnknown:
 		return true
 	default:
 		return false
@@ -437,6 +821,333 @@ func (e SearchResultType) Valid() bool {
 	case SearchResultTypeCollection:
 		return true
 	case SearchResultTypeQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticAggregation.
+const (
+	SemanticAggregationAvg           SemanticAggregation = "avg"
+	SemanticAggregationCount         SemanticAggregation = "count"
+	SemanticAggregationCountDistinct SemanticAggregation = "count_distinct"
+	SemanticAggregationMax           SemanticAggregation = "max"
+	SemanticAggregationMedian        SemanticAggregation = "median"
+	SemanticAggregationMin           SemanticAggregation = "min"
+	SemanticAggregationSum           SemanticAggregation = "sum"
+)
+
+// Valid indicates whether the value is a known member of the SemanticAggregation enum.
+func (e SemanticAggregation) Valid() bool {
+	switch e {
+	case SemanticAggregationAvg:
+		return true
+	case SemanticAggregationCount:
+		return true
+	case SemanticAggregationCountDistinct:
+		return true
+	case SemanticAggregationMax:
+		return true
+	case SemanticAggregationMedian:
+		return true
+	case SemanticAggregationMin:
+		return true
+	case SemanticAggregationSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticDataType.
+const (
+	SemanticDataTypeBoolean     SemanticDataType = "boolean"
+	SemanticDataTypeDate        SemanticDataType = "date"
+	SemanticDataTypeDecimal     SemanticDataType = "decimal"
+	SemanticDataTypeFloat       SemanticDataType = "float"
+	SemanticDataTypeInteger     SemanticDataType = "integer"
+	SemanticDataTypeString      SemanticDataType = "string"
+	SemanticDataTypeTimestamp   SemanticDataType = "timestamp"
+	SemanticDataTypeTimestamptz SemanticDataType = "timestamptz"
+)
+
+// Valid indicates whether the value is a known member of the SemanticDataType enum.
+func (e SemanticDataType) Valid() bool {
+	switch e {
+	case SemanticDataTypeBoolean:
+		return true
+	case SemanticDataTypeDate:
+		return true
+	case SemanticDataTypeDecimal:
+		return true
+	case SemanticDataTypeFloat:
+		return true
+	case SemanticDataTypeInteger:
+		return true
+	case SemanticDataTypeString:
+		return true
+	case SemanticDataTypeTimestamp:
+		return true
+	case SemanticDataTypeTimestamptz:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticDialect.
+const (
+	Clickhouse SemanticDialect = "clickhouse"
+	Duckdb     SemanticDialect = "duckdb"
+	Mssql      SemanticDialect = "mssql"
+	Mysql      SemanticDialect = "mysql"
+	Postgres   SemanticDialect = "postgres"
+	Sqlite     SemanticDialect = "sqlite"
+)
+
+// Valid indicates whether the value is a known member of the SemanticDialect enum.
+func (e SemanticDialect) Valid() bool {
+	switch e {
+	case Clickhouse:
+		return true
+	case Duckdb:
+		return true
+	case Mssql:
+		return true
+	case Mysql:
+		return true
+	case Postgres:
+		return true
+	case Sqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticFilterOp.
+const (
+	SemanticFilterOpBetween     SemanticFilterOp = "between"
+	SemanticFilterOpContains    SemanticFilterOp = "contains"
+	SemanticFilterOpEq          SemanticFilterOp = "eq"
+	SemanticFilterOpGt          SemanticFilterOp = "gt"
+	SemanticFilterOpGte         SemanticFilterOp = "gte"
+	SemanticFilterOpIn          SemanticFilterOp = "in"
+	SemanticFilterOpIsNull      SemanticFilterOp = "is_null"
+	SemanticFilterOpLt          SemanticFilterOp = "lt"
+	SemanticFilterOpLte         SemanticFilterOp = "lte"
+	SemanticFilterOpNeq         SemanticFilterOp = "neq"
+	SemanticFilterOpNotContains SemanticFilterOp = "not_contains"
+	SemanticFilterOpNotIn       SemanticFilterOp = "not_in"
+	SemanticFilterOpNotNull     SemanticFilterOp = "not_null"
+	SemanticFilterOpStartsWith  SemanticFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the SemanticFilterOp enum.
+func (e SemanticFilterOp) Valid() bool {
+	switch e {
+	case SemanticFilterOpBetween:
+		return true
+	case SemanticFilterOpContains:
+		return true
+	case SemanticFilterOpEq:
+		return true
+	case SemanticFilterOpGt:
+		return true
+	case SemanticFilterOpGte:
+		return true
+	case SemanticFilterOpIn:
+		return true
+	case SemanticFilterOpIsNull:
+		return true
+	case SemanticFilterOpLt:
+		return true
+	case SemanticFilterOpLte:
+		return true
+	case SemanticFilterOpNeq:
+		return true
+	case SemanticFilterOpNotContains:
+		return true
+	case SemanticFilterOpNotIn:
+		return true
+	case SemanticFilterOpNotNull:
+		return true
+	case SemanticFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticIssueSeverity.
+const (
+	Error   SemanticIssueSeverity = "error"
+	Warning SemanticIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the SemanticIssueSeverity enum.
+func (e SemanticIssueSeverity) Valid() bool {
+	switch e {
+	case Error:
+		return true
+	case Warning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticJoinRelationship.
+const (
+	ManyToMany SemanticJoinRelationship = "many_to_many"
+	ManyToOne  SemanticJoinRelationship = "many_to_one"
+	OneToMany  SemanticJoinRelationship = "one_to_many"
+	OneToOne   SemanticJoinRelationship = "one_to_one"
+)
+
+// Valid indicates whether the value is a known member of the SemanticJoinRelationship enum.
+func (e SemanticJoinRelationship) Valid() bool {
+	switch e {
+	case ManyToMany:
+		return true
+	case ManyToOne:
+		return true
+	case OneToMany:
+		return true
+	case OneToOne:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticJoinType.
+const (
+	Inner SemanticJoinType = "inner"
+	Left  SemanticJoinType = "left"
+)
+
+// Valid indicates whether the value is a known member of the SemanticJoinType enum.
+func (e SemanticJoinType) Valid() bool {
+	switch e {
+	case Inner:
+		return true
+	case Left:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticMetricComparison.
+const (
+	SemanticMetricComparisonDifference SemanticMetricComparison = "difference"
+	SemanticMetricComparisonPrevious   SemanticMetricComparison = "previous"
+	SemanticMetricComparisonRatio      SemanticMetricComparison = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the SemanticMetricComparison enum.
+func (e SemanticMetricComparison) Valid() bool {
+	switch e {
+	case SemanticMetricComparisonDifference:
+		return true
+	case SemanticMetricComparisonPrevious:
+		return true
+	case SemanticMetricComparisonRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticMetricType.
+const (
+	SemanticMetricTypeCumulative       SemanticMetricType = "cumulative"
+	SemanticMetricTypeDerived          SemanticMetricType = "derived"
+	SemanticMetricTypePeriodOverPeriod SemanticMetricType = "period_over_period"
+	SemanticMetricTypeRatio            SemanticMetricType = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the SemanticMetricType enum.
+func (e SemanticMetricType) Valid() bool {
+	switch e {
+	case SemanticMetricTypeCumulative:
+		return true
+	case SemanticMetricTypeDerived:
+		return true
+	case SemanticMetricTypePeriodOverPeriod:
+		return true
+	case SemanticMetricTypeRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticPIIKind.
+const (
+	SemanticPIIKindAddress    SemanticPIIKind = "address"
+	SemanticPIIKindEmail      SemanticPIIKind = "email"
+	SemanticPIIKindIpAddress  SemanticPIIKind = "ip_address"
+	SemanticPIIKindName       SemanticPIIKind = "name"
+	SemanticPIIKindNationalId SemanticPIIKind = "national_id"
+	SemanticPIIKindOther      SemanticPIIKind = "other"
+	SemanticPIIKindPhone      SemanticPIIKind = "phone"
+)
+
+// Valid indicates whether the value is a known member of the SemanticPIIKind enum.
+func (e SemanticPIIKind) Valid() bool {
+	switch e {
+	case SemanticPIIKindAddress:
+		return true
+	case SemanticPIIKindEmail:
+		return true
+	case SemanticPIIKindIpAddress:
+		return true
+	case SemanticPIIKindName:
+		return true
+	case SemanticPIIKindNationalId:
+		return true
+	case SemanticPIIKindOther:
+		return true
+	case SemanticPIIKindPhone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticTimeGrain.
+const (
+	Day     SemanticTimeGrain = "day"
+	Hour    SemanticTimeGrain = "hour"
+	Minute  SemanticTimeGrain = "minute"
+	Month   SemanticTimeGrain = "month"
+	Quarter SemanticTimeGrain = "quarter"
+	Second  SemanticTimeGrain = "second"
+	Week    SemanticTimeGrain = "week"
+	Year    SemanticTimeGrain = "year"
+)
+
+// Valid indicates whether the value is a known member of the SemanticTimeGrain enum.
+func (e SemanticTimeGrain) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Month:
+		return true
+	case Quarter:
+		return true
+	case Second:
+		return true
+	case Week:
+		return true
+	case Year:
 		return true
 	default:
 		return false
@@ -464,6 +1175,126 @@ func (e SessionAuthMethod) Valid() bool {
 	case SessionAuthMethodPasskey:
 		return true
 	case SessionAuthMethodPassword:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionFormat.
+const (
+	SubscriptionFormatCsv  SubscriptionFormat = "csv"
+	SubscriptionFormatNone SubscriptionFormat = "none"
+	SubscriptionFormatXlsx SubscriptionFormat = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionFormat enum.
+func (e SubscriptionFormat) Valid() bool {
+	switch e {
+	case SubscriptionFormatCsv:
+		return true
+	case SubscriptionFormatNone:
+		return true
+	case SubscriptionFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionTargetKind.
+const (
+	SubscriptionTargetKindQuestion SubscriptionTargetKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionTargetKind enum.
+func (e SubscriptionTargetKind) Valid() bool {
+	switch e {
+	case SubscriptionTargetKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionInputFormat.
+const (
+	SubscriptionInputFormatCsv  SubscriptionInputFormat = "csv"
+	SubscriptionInputFormatNone SubscriptionInputFormat = "none"
+	SubscriptionInputFormatXlsx SubscriptionInputFormat = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionInputFormat enum.
+func (e SubscriptionInputFormat) Valid() bool {
+	switch e {
+	case SubscriptionInputFormatCsv:
+		return true
+	case SubscriptionInputFormatNone:
+		return true
+	case SubscriptionInputFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionRecipientKind.
+const (
+	SubscriptionRecipientKindChannel SubscriptionRecipientKind = "channel"
+	SubscriptionRecipientKindEmail   SubscriptionRecipientKind = "email"
+	SubscriptionRecipientKindUser    SubscriptionRecipientKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionRecipientKind enum.
+func (e SubscriptionRecipientKind) Valid() bool {
+	switch e {
+	case SubscriptionRecipientKindChannel:
+		return true
+	case SubscriptionRecipientKindEmail:
+		return true
+	case SubscriptionRecipientKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionRunStatus.
+const (
+	SubscriptionRunStatusFailed    SubscriptionRunStatus = "failed"
+	SubscriptionRunStatusPartial   SubscriptionRunStatus = "partial"
+	SubscriptionRunStatusRunning   SubscriptionRunStatus = "running"
+	SubscriptionRunStatusSucceeded SubscriptionRunStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionRunStatus enum.
+func (e SubscriptionRunStatus) Valid() bool {
+	switch e {
+	case SubscriptionRunStatusFailed:
+		return true
+	case SubscriptionRunStatusPartial:
+		return true
+	case SubscriptionRunStatusRunning:
+		return true
+	case SubscriptionRunStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionRunTrigger.
+const (
+	Manual   SubscriptionRunTrigger = "manual"
+	Schedule SubscriptionRunTrigger = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionRunTrigger enum.
+func (e SubscriptionRunTrigger) Valid() bool {
+	switch e {
+	case Manual:
+		return true
+	case Schedule:
 		return true
 	default:
 		return false
@@ -598,12 +1429,15 @@ func (e UserStatus) Valid() bool {
 
 // Defines values for ListContentParamsKind.
 const (
-	ListContentParamsKindQuestion ListContentParamsKind = "question"
+	ListContentParamsKindDashboard ListContentParamsKind = "dashboard"
+	ListContentParamsKindQuestion  ListContentParamsKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the ListContentParamsKind enum.
 func (e ListContentParamsKind) Valid() bool {
 	switch e {
+	case ListContentParamsKindDashboard:
+		return true
 	case ListContentParamsKindQuestion:
 		return true
 	default:
@@ -658,6 +1492,104 @@ type AcceptInviteRequest struct {
 
 	// Token Single-use token from an emailed or shared link.
 	Token Token `json:"token"`
+}
+
+// Alert defines model for Alert.
+type Alert struct {
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	Condition        AlertCondition          `json:"condition"`
+	CreatedAt        time.Time               `json:"createdAt"`
+	Cron             string                  `json:"cron"`
+	Enabled          bool                    `json:"enabled"`
+	Id               openapi_types.UUID      `json:"id"`
+	LastRunAt        *time.Time              `json:"lastRunAt"`
+	Name             string                  `json:"name"`
+	NextRunAt        *time.Time              `json:"nextRunAt"`
+	NotifyOnRecovery bool                    `json:"notifyOnRecovery"`
+	OwnerId          openapi_types.UUID      `json:"ownerId"`
+	Recipients       []SubscriptionRecipient `json:"recipients"`
+	RepeatMinutes    int                     `json:"repeatMinutes"`
+	SendAsOwner      bool                    `json:"sendAsOwner"`
+	SnoozedUntil     *time.Time              `json:"snoozedUntil"`
+
+	// State Your own state; empty before the first evaluation or when you are not a recipient.
+	State      AlertState         `json:"state"`
+	TargetId   openapi_types.UUID `json:"targetId"`
+	TargetKind AlertTargetKind    `json:"targetKind"`
+	Timezone   string             `json:"timezone"`
+	UpdatedAt  time.Time          `json:"updatedAt"`
+}
+
+// AlertState Your own state; empty before the first evaluation or when you are not a recipient.
+type AlertState string
+
+// AlertTargetKind defines model for Alert.TargetKind.
+type AlertTargetKind string
+
+// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+type AlertCondition struct {
+	Aggregate *AlertConditionAggregate `json:"aggregate,omitempty"`
+	Column    *string                  `json:"column,omitempty"`
+	Direction *AlertConditionDirection `json:"direction,omitempty"`
+	Kind      AlertConditionKind       `json:"kind"`
+	Op        *AlertConditionOp        `json:"op,omitempty"`
+	Percent   *float64                 `json:"percent,omitempty"`
+	Value     *float64                 `json:"value,omitempty"`
+}
+
+// AlertConditionAggregate defines model for AlertCondition.Aggregate.
+type AlertConditionAggregate string
+
+// AlertConditionDirection defines model for AlertCondition.Direction.
+type AlertConditionDirection string
+
+// AlertConditionKind defines model for AlertCondition.Kind.
+type AlertConditionKind string
+
+// AlertConditionOp defines model for AlertCondition.Op.
+type AlertConditionOp string
+
+// AlertEvent defines model for AlertEvent.
+type AlertEvent struct {
+	At time.Time `json:"at"`
+
+	// From Only for your own events.
+	From      string             `json:"from"`
+	Id        openapi_types.UUID `json:"id"`
+	Notice    AlertEventNotice   `json:"notice"`
+	Own       bool               `json:"own"`
+	Recipient string             `json:"recipient"`
+
+	// To Only for your own events.
+	To string `json:"to"`
+}
+
+// AlertEventNotice defines model for AlertEvent.Notice.
+type AlertEventNotice string
+
+// AlertInput defines model for AlertInput.
+type AlertInput struct {
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	Condition AlertCondition `json:"condition"`
+
+	// Cron Five-field cron expression; evaluations must be at least 5 minutes apart.
+	Cron             string                  `json:"cron"`
+	Enabled          *bool                   `json:"enabled,omitempty"`
+	Name             string                  `json:"name"`
+	NotifyOnRecovery *bool                   `json:"notifyOnRecovery,omitempty"`
+	Recipients       []SubscriptionRecipient `json:"recipients"`
+
+	// RepeatMinutes Minutes between repeated notices while firing; 0 notifies once per change.
+	RepeatMinutes *int `json:"repeatMinutes,omitempty"`
+
+	// SendAsOwner Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
+	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
+
+	// TargetId The saved question. Ignored on update.
+	TargetId openapi_types.UUID `json:"targetId"`
+
+	// Timezone Example: Europe/Stockholm
+	Timezone string `json:"timezone"`
 }
 
 // AuditEvent One audit event, in the same form as the SIEM export.
@@ -868,6 +1800,37 @@ type ColumnSemanticRole string
 // ColumnSemanticUnit defines model for ColumnSemantic.Unit.
 type ColumnSemanticUnit string
 
+// CompileSemanticQueryRequest defines model for CompileSemanticQueryRequest.
+type CompileSemanticQueryRequest struct {
+	Dialect SemanticDialect `json:"dialect"`
+
+	// Draft A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Draft *SemanticModelDefinition `json:"draft,omitempty"`
+
+	// Query A semantic query (docs/semantic/queries.md); fields are model.field.
+	Query SemanticQuery `json:"query"`
+}
+
+// CompiledSemanticQuery defines model for CompiledSemanticQuery.
+type CompiledSemanticQuery struct {
+	Columns []struct {
+		Field string                           `json:"field"`
+		Grain *SemanticTimeGrain               `json:"grain,omitempty"`
+		Kind  CompiledSemanticQueryColumnsKind `json:"kind"`
+		Name  string                           `json:"name"`
+		Type  string                           `json:"type"`
+	} `json:"columns"`
+
+	// Parameters Bound parameter values in order, encoded as in QueryResult.
+	Parameters []*ResultCell `json:"parameters"`
+	Sql        string        `json:"sql"`
+}
+
+// CompiledSemanticQueryColumnsKind defines model for CompiledSemanticQuery.Columns.Kind.
+type CompiledSemanticQueryColumnsKind string
+
 // ConnectionTestResult defines model for ConnectionTestResult.
 type ConnectionTestResult struct {
 	// Error Why the connection failed; absent when ok.
@@ -938,6 +1901,165 @@ type CreateAPITokenRequest struct {
 type CreateServiceAccountRequest struct {
 	Name DisplayName `json:"name"`
 }
+
+// Dashboard defines model for Dashboard.
+type Dashboard struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	CreatedBy    string              `json:"createdBy"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description string              `json:"description"`
+	Id          openapi_types.UUID  `json:"id"`
+	Kind        DashboardKind       `json:"kind"`
+	Name        string              `json:"name"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+	UpdatedBy   string              `json:"updatedBy"`
+	Version     int                 `json:"version"`
+}
+
+// DashboardKind defines model for Dashboard.Kind.
+type DashboardKind string
+
+// DashboardCard defines model for DashboardCard.
+type DashboardCard struct {
+	H          int                 `json:"h"`
+	Id         string              `json:"id"`
+	Markdown   *string             `json:"markdown,omitempty"`
+	QuestionId *openapi_types.UUID `json:"questionId,omitempty"`
+
+	// Tab The id of the tab the card is on.
+	Tab   string            `json:"tab"`
+	Title *string           `json:"title,omitempty"`
+	Type  DashboardCardType `json:"type"`
+	W     int               `json:"w"`
+	X     int               `json:"x"`
+	Y     int               `json:"y"`
+}
+
+// DashboardCardType defines model for DashboardCard.Type.
+type DashboardCardType string
+
+// DashboardCreate defines model for DashboardCreate.
+type DashboardCreate struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	Comment      *string             `json:"comment,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description *string             `json:"description,omitempty"`
+	Name        string              `json:"name"`
+}
+
+// DashboardDefinition A grid of cards on tabs; never data. The grid has 12 columns. A
+// `question` card shows a saved question (the viewer's own data
+// permissions apply when it runs); a `text` card holds Markdown that is
+// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+type DashboardDefinition struct {
+	Cards                []DashboardCard                  `json:"cards"`
+	SchemaVersion        DashboardDefinitionSchemaVersion `json:"schemaVersion"`
+	Tabs                 []DashboardTab                   `json:"tabs"`
+	AdditionalProperties map[string]any                   `json:"-"`
+}
+
+// DashboardDefinitionSchemaVersion defines model for DashboardDefinition.SchemaVersion.
+type DashboardDefinitionSchemaVersion int
+
+// DashboardTab defines model for DashboardTab.
+type DashboardTab struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// DashboardUpdate defines model for DashboardUpdate.
+type DashboardUpdate struct {
+	// Comment Shown in the version history.
+	Comment *string `json:"comment,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description *string             `json:"description,omitempty"`
+	Name        string              `json:"name"`
+
+	// Version The version this change is based on.
+	Version int `json:"version"`
+}
+
+// DashboardVersion defines model for DashboardVersion.
+type DashboardVersion struct {
+	Comment   string    `json:"comment"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition  DashboardDefinition `json:"definition"`
+	Description string              `json:"description"`
+	Name        string              `json:"name"`
+
+	// RestoredFrom The version this one restored, if any.
+	RestoredFrom *int `json:"restoredFrom"`
+	Version      int  `json:"version"`
+}
+
+// DataPolicies defines model for DataPolicies.
+type DataPolicies struct {
+	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+	Policies  DataPolicyDefinition `json:"policies"`
+	UpdatedAt *time.Time           `json:"updatedAt,omitempty"`
+	UpdatedBy *openapi_types.UUID  `json:"updatedBy,omitempty"`
+	Version   int32                `json:"version"`
+}
+
+// DataPolicyDefinition Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+type DataPolicyDefinition struct {
+	ColumnPolicies *[]struct {
+		Action       DataPolicyDefinitionColumnPoliciesAction `json:"action"`
+		Description  *string                                  `json:"description,omitempty"`
+		Dimensions   *[]string                                `json:"dimensions,omitempty"`
+		ExemptGroups *[]string                                `json:"exempt_groups,omitempty"`
+		Groups       *[]string                                `json:"groups,omitempty"`
+
+		// Model Lowercase identifier.
+		Model *SemanticName `json:"model,omitempty"`
+
+		// Name Lowercase identifier.
+		Name SemanticName       `json:"name"`
+		Pii  *[]SemanticPIIKind `json:"pii,omitempty"`
+	} `json:"column_policies,omitempty"`
+	RowPolicies *[]struct {
+		Description  *string   `json:"description,omitempty"`
+		ExemptGroups *[]string `json:"exempt_groups,omitempty"`
+		Filters      []struct {
+			Dimension     string           `json:"dimension"`
+			Op            SemanticFilterOp `json:"op"`
+			UserAttribute *string          `json:"user_attribute,omitempty"`
+			Values        *[]SemanticValue `json:"values,omitempty"`
+		} `json:"filters"`
+		Groups *[]string `json:"groups,omitempty"`
+
+		// Model Lowercase identifier.
+		Model SemanticName `json:"model"`
+
+		// Name Lowercase identifier.
+		Name SemanticName `json:"name"`
+	} `json:"row_policies,omitempty"`
+}
+
+// DataPolicyDefinitionColumnPoliciesAction defines model for DataPolicyDefinition.ColumnPolicies.Action.
+type DataPolicyDefinitionColumnPoliciesAction string
 
 // DataSource defines model for DataSource.
 type DataSource struct {
@@ -1096,6 +2218,33 @@ type DataSourceUpdate struct {
 	// Version The version that was read.
 	Version int `json:"version"`
 }
+
+// DeliveryChannel defines model for DeliveryChannel.
+type DeliveryChannel struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	Id        openapi_types.UUID  `json:"id"`
+	Kind      DeliveryChannelKind `json:"kind"`
+	Name      string              `json:"name"`
+	UpdatedAt time.Time           `json:"updatedAt"`
+}
+
+// DeliveryChannelKind defines model for DeliveryChannel.Kind.
+type DeliveryChannelKind string
+
+// DeliveryChannelInput defines model for DeliveryChannelInput.
+type DeliveryChannelInput struct {
+	Kind DeliveryChannelInputKind `json:"kind"`
+	Name string                   `json:"name"`
+
+	// Secret Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
+	Secret *string `json:"secret,omitempty"`
+
+	// Url https endpoint. Stored encrypted and never returned.
+	Url *string `json:"url,omitempty"`
+}
+
+// DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
+type DeliveryChannelInputKind string
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
@@ -1562,10 +2711,80 @@ type Reauthenticated struct {
 	AuthenticatedAt time.Time `json:"authenticatedAt"`
 }
 
+// RecipientOutcome defines model for RecipientOutcome.
+type RecipientOutcome struct {
+	// Reason Short code, for example no_access, unsupported, query_failed, delivery_failed, notice_only, inactive.
+	Reason      string                 `json:"reason"`
+	RecipientId openapi_types.UUID     `json:"recipientId"`
+	Status      RecipientOutcomeStatus `json:"status"`
+}
+
+// RecipientOutcomeStatus defines model for RecipientOutcome.Status.
+type RecipientOutcomeStatus string
+
 // RecoveryCodes defines model for RecoveryCodes.
 type RecoveryCodes struct {
 	RecoveryCodes []string `json:"recoveryCodes"`
 }
+
+// RefreshJob defines model for RefreshJob.
+type RefreshJob struct {
+	CacheTtlMinutes int                  `json:"cacheTtlMinutes"`
+	CreatedAt       time.Time            `json:"createdAt"`
+	Cron            string               `json:"cron"`
+	DestSourceId    *openapi_types.UUID  `json:"destSourceId"`
+	DestTable       string               `json:"destTable"`
+	Enabled         bool                 `json:"enabled"`
+	Id              openapi_types.UUID   `json:"id"`
+	Kind            RefreshJobKind       `json:"kind"`
+	LastDetail      string               `json:"lastDetail"`
+	LastRows        *int64               `json:"lastRows"`
+	LastRunAt       *time.Time           `json:"lastRunAt"`
+	LastStatus      RefreshJobLastStatus `json:"lastStatus"`
+	Name            string               `json:"name"`
+	NextRunAt       *time.Time           `json:"nextRunAt"`
+	OwnerId         openapi_types.UUID   `json:"ownerId"`
+	RetentionDays   int                  `json:"retentionDays"`
+	TargetId        openapi_types.UUID   `json:"targetId"`
+	Timezone        string               `json:"timezone"`
+	UpdatedAt       time.Time            `json:"updatedAt"`
+	WarmUserIds     []openapi_types.UUID `json:"warmUserIds"`
+}
+
+// RefreshJobKind defines model for RefreshJob.Kind.
+type RefreshJobKind string
+
+// RefreshJobLastStatus defines model for RefreshJob.LastStatus.
+type RefreshJobLastStatus string
+
+// RefreshJobInput defines model for RefreshJobInput.
+type RefreshJobInput struct {
+	// CacheTtlMinutes cache_warm. Lifetime of the refreshed result; 0 uses the server default.
+	CacheTtlMinutes *int   `json:"cacheTtlMinutes,omitempty"`
+	Cron            string `json:"cron"`
+
+	// DestSourceId materialise. An uploads data source.
+	DestSourceId *openapi_types.UUID `json:"destSourceId,omitempty"`
+
+	// DestTable materialise. Lowercase letters, digits and underscores.
+	DestTable *string             `json:"destTable,omitempty"`
+	Enabled   *bool               `json:"enabled,omitempty"`
+	Kind      RefreshJobInputKind `json:"kind"`
+	Name      string              `json:"name"`
+
+	// RetentionDays materialise. Days the table is kept after its last refresh; 0 keeps it.
+	RetentionDays *int `json:"retentionDays,omitempty"`
+
+	// TargetId The saved question. Ignored on update.
+	TargetId openapi_types.UUID `json:"targetId"`
+	Timezone string             `json:"timezone"`
+
+	// WarmUserIds cache_warm. Users whose cached result is refreshed, each evaluated as that user.
+	WarmUserIds *[]openapi_types.UUID `json:"warmUserIds,omitempty"`
+}
+
+// RefreshJobInputKind defines model for RefreshJobInput.Kind.
+type RefreshJobInputKind string
 
 // RegisterPasskeyRequest defines model for RegisterPasskeyRequest.
 type RegisterPasskeyRequest struct {
@@ -1654,6 +2873,29 @@ type RoleUpdate struct {
 	Permissions []string `json:"permissions"`
 }
 
+// RunQueued defines model for RunQueued.
+type RunQueued struct {
+	RunId openapi_types.UUID `json:"runId"`
+}
+
+// SaveDataPoliciesRequest defines model for SaveDataPoliciesRequest.
+type SaveDataPoliciesRequest struct {
+	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+	Policies DataPolicyDefinition `json:"policies"`
+
+	// Version The version the caller last read (0 for the first save).
+	Version int32 `json:"version"`
+}
+
+// ScheduleSettings defines model for ScheduleSettings.
+type ScheduleSettings struct {
+	EmailEnabled  bool `json:"emailEnabled"`
+	MaxRecipients int  `json:"maxRecipients"`
+
+	// SendAsOwnerAllowed Whether the server permits send-as-owner (needs `schedules.admin` to use).
+	SendAsOwnerAllowed bool `json:"sendAsOwnerAllowed"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Description string `json:"description"`
@@ -1676,6 +2918,230 @@ type SearchResult struct {
 
 // SearchResultType defines model for SearchResult.Type.
 type SearchResultType string
+
+// SemanticAggregation defines model for SemanticAggregation.
+type SemanticAggregation string
+
+// SemanticDataType defines model for SemanticDataType.
+type SemanticDataType string
+
+// SemanticDialect defines model for SemanticDialect.
+type SemanticDialect string
+
+// SemanticDimension defines model for SemanticDimension.
+type SemanticDimension struct {
+	// Column Source column; defaults to the name when neither column nor expr is set.
+	Column      *string `json:"column,omitempty"`
+	Description *string `json:"description,omitempty"`
+
+	// Expr SQL expression over source columns, written as ${column}.
+	Expr   *string `json:"expr,omitempty"`
+	Format *string `json:"format,omitempty"`
+	Hidden *bool   `json:"hidden,omitempty"`
+	Label  *string `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name       SemanticName         `json:"name"`
+	Pii        *SemanticPIIKind     `json:"pii,omitempty"`
+	TimeGrains *[]SemanticTimeGrain `json:"time_grains,omitempty"`
+	Type       SemanticDataType     `json:"type"`
+}
+
+// SemanticFilter defines model for SemanticFilter.
+type SemanticFilter struct {
+	// Dimension A dimension of the model, or model.dimension of a joined model.
+	Dimension string           `json:"dimension"`
+	Op        SemanticFilterOp `json:"op"`
+	Values    *[]SemanticValue `json:"values,omitempty"`
+}
+
+// SemanticFilterOp defines model for SemanticFilterOp.
+type SemanticFilterOp string
+
+// SemanticIssue defines model for SemanticIssue.
+type SemanticIssue struct {
+	Message string `json:"message"`
+
+	// Path Field path, for example "dimensions[2].type".
+	Path     string                `json:"path"`
+	Severity SemanticIssueSeverity `json:"severity"`
+}
+
+// SemanticIssueSeverity defines model for SemanticIssue.Severity.
+type SemanticIssueSeverity string
+
+// SemanticJoin defines model for SemanticJoin.
+type SemanticJoin struct {
+	// Model Lowercase identifier.
+	Model SemanticName `json:"model"`
+	On    []struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	} `json:"on"`
+	Relationship SemanticJoinRelationship `json:"relationship"`
+	Type         *SemanticJoinType        `json:"type,omitempty"`
+}
+
+// SemanticJoinRelationship defines model for SemanticJoin.Relationship.
+type SemanticJoinRelationship string
+
+// SemanticJoinType defines model for SemanticJoin.Type.
+type SemanticJoinType string
+
+// SemanticMeasure defines model for SemanticMeasure.
+type SemanticMeasure struct {
+	Agg         SemanticAggregation `json:"agg"`
+	Column      *string             `json:"column,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Expr        *string             `json:"expr,omitempty"`
+	Filters     *[]SemanticFilter   `json:"filters,omitempty"`
+	Format      *string             `json:"format,omitempty"`
+	Hidden      *bool               `json:"hidden,omitempty"`
+	Label       *string             `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName `json:"name"`
+}
+
+// SemanticMetric See docs/semantic/models.md for which fields each type uses.
+type SemanticMetric struct {
+	Comparison  *SemanticMetricComparison `json:"comparison,omitempty"`
+	Denominator *string                   `json:"denominator,omitempty"`
+	Description *string                   `json:"description,omitempty"`
+	Expr        *string                   `json:"expr,omitempty"`
+	Format      *string                   `json:"format,omitempty"`
+	Grain       *SemanticTimeGrain        `json:"grain,omitempty"`
+	Hidden      *bool                     `json:"hidden,omitempty"`
+	Label       *string                   `json:"label,omitempty"`
+	Measure     *string                   `json:"measure,omitempty"`
+
+	// Name Lowercase identifier.
+	Name          SemanticName       `json:"name"`
+	Numerator     *string            `json:"numerator,omitempty"`
+	Offset        *int32             `json:"offset,omitempty"`
+	TimeDimension *string            `json:"time_dimension,omitempty"`
+	Type          SemanticMetricType `json:"type"`
+}
+
+// SemanticMetricComparison defines model for SemanticMetric.Comparison.
+type SemanticMetricComparison string
+
+// SemanticMetricType defines model for SemanticMetric.Type.
+type SemanticMetricType string
+
+// SemanticModel defines model for SemanticModel.
+type SemanticModel struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	CreatedBy *openapi_types.UUID `json:"createdBy,omitempty"`
+	Id        openapi_types.UUID  `json:"id"`
+
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model     SemanticModelDefinition `json:"model"`
+	UpdatedAt time.Time               `json:"updatedAt"`
+	UpdatedBy *openapi_types.UUID     `json:"updatedBy,omitempty"`
+	Version   int32                   `json:"version"`
+
+	// Warnings Validation warnings, returned by create and update only.
+	Warnings *[]SemanticIssue `json:"warnings,omitempty"`
+}
+
+// SemanticModelDefinition A semantic model, in the same form as a model in a YAML model file
+// (docs/semantic/models.md), hence snake_case members. Set either
+// `table` or `sql`.
+type SemanticModelDefinition struct {
+	Certified   *bool                `json:"certified,omitempty"`
+	DataSource  string               `json:"data_source"`
+	Description *string              `json:"description,omitempty"`
+	Dimensions  *[]SemanticDimension `json:"dimensions,omitempty"`
+	Joins       *[]SemanticJoin      `json:"joins,omitempty"`
+	Label       *string              `json:"label,omitempty"`
+	Measures    *[]SemanticMeasure   `json:"measures,omitempty"`
+	Metrics     *[]SemanticMetric    `json:"metrics,omitempty"`
+
+	// Name Lowercase identifier.
+	Name       SemanticName       `json:"name"`
+	Owner      *string            `json:"owner,omitempty"`
+	PrimaryKey *[]string          `json:"primary_key,omitempty"`
+	Segments   *[]SemanticSegment `json:"segments,omitempty"`
+
+	// Sql A SELECT statement used as the model's source.
+	Sql   *string `json:"sql,omitempty"`
+	Table *struct {
+		Catalog *string `json:"catalog,omitempty"`
+		Name    string  `json:"name"`
+		Schema  *string `json:"schema,omitempty"`
+	} `json:"table,omitempty"`
+	Tags *[]string `json:"tags,omitempty"`
+}
+
+// SemanticModelVersion defines model for SemanticModelVersion.
+type SemanticModelVersion struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	CreatedBy *openapi_types.UUID `json:"createdBy,omitempty"`
+
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model   SemanticModelDefinition `json:"model"`
+	Version int32                   `json:"version"`
+}
+
+// SemanticName Lowercase identifier.
+type SemanticName = string
+
+// SemanticPIIKind defines model for SemanticPIIKind.
+type SemanticPIIKind string
+
+// SemanticQuery A semantic query (docs/semantic/queries.md); fields are model.field.
+type SemanticQuery struct {
+	Dimensions *[]struct {
+		Field string             `json:"field"`
+		Grain *SemanticTimeGrain `json:"grain,omitempty"`
+	} `json:"dimensions,omitempty"`
+	Filters *[]struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters,omitempty"`
+	Limit    *int64    `json:"limit,omitempty"`
+	Measures *[]string `json:"measures,omitempty"`
+	Offset   *int64    `json:"offset,omitempty"`
+	Segments *[]string `json:"segments,omitempty"`
+	Sort     *[]struct {
+		Desc  *bool              `json:"desc,omitempty"`
+		Field string             `json:"field"`
+		Grain *SemanticTimeGrain `json:"grain,omitempty"`
+	} `json:"sort,omitempty"`
+
+	// TimeZone IANA time zone for time grains; default UTC.
+	TimeZone *string `json:"time_zone,omitempty"`
+}
+
+// SemanticSegment defines model for SemanticSegment.
+type SemanticSegment struct {
+	Description *string          `json:"description,omitempty"`
+	Filters     []SemanticFilter `json:"filters"`
+	Label       *string          `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName `json:"name"`
+}
+
+// SemanticTimeGrain defines model for SemanticTimeGrain.
+type SemanticTimeGrain string
+
+// SemanticValidation defines model for SemanticValidation.
+type SemanticValidation struct {
+	Issues []SemanticIssue `json:"issues"`
+
+	// Valid True when there are no errors (warnings allowed).
+	Valid bool `json:"valid"`
+}
+
+// SemanticValue A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339).
+type SemanticValue = json.RawMessage
 
 // ServiceAccount defines model for ServiceAccount.
 type ServiceAccount struct {
@@ -1736,6 +3202,93 @@ type SetupStatus struct {
 	Required bool `json:"required"`
 }
 
+// SnoozeInput defines model for SnoozeInput.
+type SnoozeInput struct {
+	// Until At most 30 days ahead; null clears the snooze.
+	Until *time.Time `json:"until"`
+}
+
+// Subscription defines model for Subscription.
+type Subscription struct {
+	CreatedAt   time.Time               `json:"createdAt"`
+	Cron        string                  `json:"cron"`
+	Enabled     bool                    `json:"enabled"`
+	Format      SubscriptionFormat      `json:"format"`
+	Id          openapi_types.UUID      `json:"id"`
+	LastRunAt   *time.Time              `json:"lastRunAt"`
+	Message     string                  `json:"message"`
+	Name        string                  `json:"name"`
+	NextRunAt   *time.Time              `json:"nextRunAt"`
+	OwnerId     openapi_types.UUID      `json:"ownerId"`
+	Recipients  []SubscriptionRecipient `json:"recipients"`
+	SendAsOwner bool                    `json:"sendAsOwner"`
+	TargetId    openapi_types.UUID      `json:"targetId"`
+	TargetKind  SubscriptionTargetKind  `json:"targetKind"`
+	Timezone    string                  `json:"timezone"`
+	UpdatedAt   time.Time               `json:"updatedAt"`
+}
+
+// SubscriptionFormat defines model for Subscription.Format.
+type SubscriptionFormat string
+
+// SubscriptionTargetKind defines model for Subscription.TargetKind.
+type SubscriptionTargetKind string
+
+// SubscriptionInput defines model for SubscriptionInput.
+type SubscriptionInput struct {
+	// Cron Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+	Cron       string                  `json:"cron"`
+	Enabled    *bool                   `json:"enabled,omitempty"`
+	Format     SubscriptionInputFormat `json:"format"`
+	Message    *string                 `json:"message,omitempty"`
+	Name       string                  `json:"name"`
+	Recipients []SubscriptionRecipient `json:"recipients"`
+
+	// SendAsOwner Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
+	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
+
+	// TargetId The saved question. Ignored on update.
+	TargetId openapi_types.UUID `json:"targetId"`
+
+	// Timezone IANA time zone the cron expression is evaluated in.
+	//
+	// Example: Europe/Stockholm
+	Timezone string `json:"timezone"`
+}
+
+// SubscriptionInputFormat defines model for SubscriptionInput.Format.
+type SubscriptionInputFormat string
+
+// SubscriptionRecipient defines model for SubscriptionRecipient.
+type SubscriptionRecipient struct {
+	ChannelId *openapi_types.UUID       `json:"channelId,omitempty"`
+	Email     *openapi_types.Email      `json:"email,omitempty"`
+	Id        *openapi_types.UUID       `json:"id,omitempty"`
+	Kind      SubscriptionRecipientKind `json:"kind"`
+	Label     *string                   `json:"label,omitempty"`
+	UserId    *openapi_types.UUID       `json:"userId,omitempty"`
+}
+
+// SubscriptionRecipientKind defines model for SubscriptionRecipient.Kind.
+type SubscriptionRecipientKind string
+
+// SubscriptionRun defines model for SubscriptionRun.
+type SubscriptionRun struct {
+	Deliveries   []RecipientOutcome     `json:"deliveries"`
+	FinishedAt   *time.Time             `json:"finishedAt"`
+	Id           openapi_types.UUID     `json:"id"`
+	ScheduledFor time.Time              `json:"scheduledFor"`
+	StartedAt    *time.Time             `json:"startedAt"`
+	Status       SubscriptionRunStatus  `json:"status"`
+	Trigger      SubscriptionRunTrigger `json:"trigger"`
+}
+
+// SubscriptionRunStatus defines model for SubscriptionRun.Status.
+type SubscriptionRunStatus string
+
+// SubscriptionRunTrigger defines model for SubscriptionRun.Trigger.
+type SubscriptionRunTrigger string
+
 // TLSMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
 // chain; `require` encrypts without verifying; `disable` sends plaintext.
 type TLSMode string
@@ -1756,6 +3309,17 @@ type TotpEnrolment struct {
 
 	// Uri otpauth:// URI for authenticator apps and QR codes.
 	Uri string `json:"uri"`
+}
+
+// UpdateSemanticModelRequest defines model for UpdateSemanticModelRequest.
+type UpdateSemanticModelRequest struct {
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model SemanticModelDefinition `json:"model"`
+
+	// Version The version the caller last read.
+	Version int32 `json:"version"`
 }
 
 // UpdateServiceAccountRequest defines model for UpdateServiceAccountRequest.
@@ -1852,6 +3416,17 @@ type UserAttributes struct {
 	Attributes map[string][]string `json:"attributes"`
 }
 
+// ValidateSemanticModelRequest defines model for ValidateSemanticModelRequest.
+type ValidateSemanticModelRequest struct {
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model SemanticModelDefinition `json:"model"`
+
+	// Replaces The stored model the draft would replace, when editing.
+	Replaces *openapi_types.UUID `json:"replaces,omitempty"`
+}
+
 // VersionChange One difference between two versions. `path` is `name`, `description` or `definition.<member path>`; arrays are compared as one value. `before` is absent for added values and `after` for removed ones.
 type VersionChange struct {
 	After  any    `json:"after,omitempty"`
@@ -1899,8 +3474,17 @@ type VersionSummary struct {
 // WebAuthnOptions Options for navigator.credentials.get() or create(), as produced by the WebAuthn library (`publicKey` member).
 type WebAuthnOptions map[string]any
 
+// AlertId defines model for AlertId.
+type AlertId = openapi_types.UUID
+
+// ChannelId defines model for ChannelId.
+type ChannelId = openapi_types.UUID
+
 // CollectionId defines model for CollectionId.
 type CollectionId = openapi_types.UUID
+
+// DashboardId defines model for DashboardId.
+type DashboardId = openapi_types.UUID
 
 // DataSourceId defines model for DataSourceId.
 type DataSourceId = openapi_types.UUID
@@ -1908,11 +3492,17 @@ type DataSourceId = openapi_types.UUID
 // GroupId defines model for GroupId.
 type GroupId = openapi_types.UUID
 
+// ModelId defines model for ModelId.
+type ModelId = openapi_types.UUID
+
 // PasskeyId defines model for PasskeyId.
 type PasskeyId = openapi_types.UUID
 
 // QuestionId defines model for QuestionId.
 type QuestionId = openapi_types.UUID
+
+// RefreshJobId defines model for RefreshJobId.
+type RefreshJobId = openapi_types.UUID
 
 // RoleKey defines model for RoleKey.
 type RoleKey = string
@@ -1922,6 +3512,9 @@ type ServiceAccountId = openapi_types.UUID
 
 // SessionId defines model for SessionId.
 type SessionId = openapi_types.UUID
+
+// SubscriptionId defines model for SubscriptionId.
+type SubscriptionId = openapi_types.UUID
 
 // TokenId defines model for TokenId.
 type TokenId = openapi_types.UUID
@@ -1938,6 +3531,11 @@ type SessionCreated = Session
 // PurgeQueryCacheParams defines parameters for PurgeQueryCache.
 type PurgeQueryCacheParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
+}
+
+// ListAlertsParams defines parameters for ListAlerts.
+type ListAlertsParams struct {
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
@@ -1975,6 +3573,12 @@ type ListContentParams struct {
 // ListContentParamsKind defines parameters for ListContent.
 type ListContentParamsKind string
 
+// DiffDashboardVersionsParams defines parameters for DiffDashboardVersions.
+type DiffDashboardVersionsParams struct {
+	From int `form:"from" json:"from"`
+	To   int `form:"to" json:"to"`
+}
+
 // PreviewUploadMultipartBody defines body for PreviewUpload for multipart/form-data ContentType.
 type PreviewUploadMultipartBody struct {
 	File openapi_types.File `json:"file"`
@@ -2009,6 +3613,26 @@ type SearchContentParams struct {
 
 // SearchContentParamsTypes defines parameters for SearchContent.
 type SearchContentParamsTypes string
+
+// DeleteSemanticModelParams defines parameters for DeleteSemanticModel.
+type DeleteSemanticModelParams struct {
+	// Version The version the caller last read (required).
+	Version *int32 `form:"version,omitempty" json:"version,omitempty"`
+}
+
+// ListSubscriptionsParams defines parameters for ListSubscriptions.
+type ListSubscriptionsParams struct {
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
+}
+
+// CreateAlertJSONRequestBody defines body for CreateAlert for application/json ContentType.
+type CreateAlertJSONRequestBody = AlertInput
+
+// UpdateAlertJSONRequestBody defines body for UpdateAlert for application/json ContentType.
+type UpdateAlertJSONRequestBody = AlertInput
+
+// SnoozeAlertJSONRequestBody defines body for SnoozeAlert for application/json ContentType.
+type SnoozeAlertJSONRequestBody = SnoozeInput
 
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
@@ -2064,6 +3688,21 @@ type UpdateCollectionJSONRequestBody = CollectionInput
 // SetCollectionAccessJSONRequestBody defines body for SetCollectionAccess for application/json ContentType.
 type SetCollectionAccessJSONRequestBody = ResourceGrant
 
+// CreateDashboardJSONRequestBody defines body for CreateDashboard for application/json ContentType.
+type CreateDashboardJSONRequestBody = DashboardCreate
+
+// UpdateDashboardJSONRequestBody defines body for UpdateDashboard for application/json ContentType.
+type UpdateDashboardJSONRequestBody = DashboardUpdate
+
+// SetDashboardAccessJSONRequestBody defines body for SetDashboardAccess for application/json ContentType.
+type SetDashboardAccessJSONRequestBody = ResourceGrant
+
+// MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
+type MoveDashboardJSONRequestBody = ContentMove
+
+// RestoreDashboardVersionJSONRequestBody defines body for RestoreDashboardVersion for application/json ContentType.
+type RestoreDashboardVersionJSONRequestBody = VersionRestore
+
 // CreateDataSourceJSONRequestBody defines body for CreateDataSource for application/json ContentType.
 type CreateDataSourceJSONRequestBody = DataSourceInput
 
@@ -2084,6 +3723,12 @@ type UploadFileMultipartRequestBody = UploadForm
 
 // PreviewUploadMultipartRequestBody defines body for PreviewUpload for multipart/form-data ContentType.
 type PreviewUploadMultipartRequestBody PreviewUploadMultipartBody
+
+// CreateDeliveryChannelJSONRequestBody defines body for CreateDeliveryChannel for application/json ContentType.
+type CreateDeliveryChannelJSONRequestBody = DeliveryChannelInput
+
+// UpdateDeliveryChannelJSONRequestBody defines body for UpdateDeliveryChannel for application/json ContentType.
+type UpdateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupInput
@@ -2106,6 +3751,12 @@ type MoveQuestionJSONRequestBody = ContentMove
 // RestoreQuestionVersionJSONRequestBody defines body for RestoreQuestionVersion for application/json ContentType.
 type RestoreQuestionVersionJSONRequestBody = VersionRestore
 
+// CreateRefreshJobJSONRequestBody defines body for CreateRefreshJob for application/json ContentType.
+type CreateRefreshJobJSONRequestBody = RefreshJobInput
+
+// UpdateRefreshJobJSONRequestBody defines body for UpdateRefreshJob for application/json ContentType.
+type UpdateRefreshJobJSONRequestBody = RefreshJobInput
+
 // CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
 type CreateRoleJSONRequestBody = RoleInput
 
@@ -2114,6 +3765,21 @@ type UpdateRoleJSONRequestBody = RoleUpdate
 
 // AssignRoleJSONRequestBody defines body for AssignRole for application/json ContentType.
 type AssignRoleJSONRequestBody = Principal
+
+// CompileSemanticQueryJSONRequestBody defines body for CompileSemanticQuery for application/json ContentType.
+type CompileSemanticQueryJSONRequestBody = CompileSemanticQueryRequest
+
+// CreateSemanticModelJSONRequestBody defines body for CreateSemanticModel for application/json ContentType.
+type CreateSemanticModelJSONRequestBody = SemanticModelDefinition
+
+// UpdateSemanticModelJSONRequestBody defines body for UpdateSemanticModel for application/json ContentType.
+type UpdateSemanticModelJSONRequestBody = UpdateSemanticModelRequest
+
+// SaveDataPoliciesJSONRequestBody defines body for SaveDataPolicies for application/json ContentType.
+type SaveDataPoliciesJSONRequestBody = SaveDataPoliciesRequest
+
+// ValidateSemanticModelJSONRequestBody defines body for ValidateSemanticModel for application/json ContentType.
+type ValidateSemanticModelJSONRequestBody = ValidateSemanticModelRequest
 
 // CreateServiceAccountJSONRequestBody defines body for CreateServiceAccount for application/json ContentType.
 type CreateServiceAccountJSONRequestBody = CreateServiceAccountRequest
@@ -2127,6 +3793,12 @@ type CreateServiceAccountTokenJSONRequestBody = CreateAPITokenRequest
 // UpdateMfaSettingsJSONRequestBody defines body for UpdateMfaSettings for application/json ContentType.
 type UpdateMfaSettingsJSONRequestBody = MfaSettings
 
+// CreateSubscriptionJSONRequestBody defines body for CreateSubscription for application/json ContentType.
+type CreateSubscriptionJSONRequestBody = SubscriptionInput
+
+// UpdateSubscriptionJSONRequestBody defines body for UpdateSubscription for application/json ContentType.
+type UpdateSubscriptionJSONRequestBody = SubscriptionInput
+
 // CreateMyAPITokenJSONRequestBody defines body for CreateMyAPIToken for application/json ContentType.
 type CreateMyAPITokenJSONRequestBody = CreateAPITokenRequest
 
@@ -2138,6 +3810,102 @@ type UpdateUserJSONRequestBody = UpdateUserRequest
 
 // SetUserAttributesJSONRequestBody defines body for SetUserAttributes for application/json ContentType.
 type SetUserAttributesJSONRequestBody = UserAttributes
+
+// Getter for additional properties for DashboardDefinition. Returns the specified
+// element and whether it was found
+func (a DashboardDefinition) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for DashboardDefinition
+func (a *DashboardDefinition) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for DashboardDefinition to handle AdditionalProperties
+func (a *DashboardDefinition) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["cards"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Cards)
+		if err != nil {
+			return fmt.Errorf("error reading 'cards': %w", err)
+		}
+		delete(object, "cards")
+	}
+
+	if raw, found := object["schemaVersion"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.SchemaVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'schemaVersion': %w", err)
+		}
+		delete(object, "schemaVersion")
+	}
+
+	if raw, found := object["tabs"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Tabs)
+		if err != nil {
+			return fmt.Errorf("error reading 'tabs': %w", err)
+		}
+		delete(object, "tabs")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for DashboardDefinition to handle AdditionalProperties
+func (a DashboardDefinition) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Cards != nil {
+		object["cards"], err = runtime.JSONMarshal(a.Cards)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'cards': %w", err)
+		}
+	}
+
+	object["schemaVersion"], err = runtime.JSONMarshal(a.SchemaVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'schemaVersion': %w", err)
+	}
+
+	if a.Tabs != nil {
+		object["tabs"], err = runtime.JSONMarshal(a.Tabs)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'tabs': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // Getter for additional properties for QuestionDefinition. Returns the specified
 // element and whether it was found
@@ -2365,6 +4133,30 @@ type ServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(w http.ResponseWriter, r *http.Request)
+	// ListAlerts List alerts
+	// (GET /api/v1/alerts)
+	ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams)
+	// CreateAlert Create an alert
+	// (POST /api/v1/alerts)
+	CreateAlert(w http.ResponseWriter, r *http.Request)
+	// DeleteAlert Delete an alert
+	// (DELETE /api/v1/alerts/{alertId})
+	DeleteAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// GetAlert Get an alert
+	// (GET /api/v1/alerts/{alertId})
+	GetAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// UpdateAlert Replace an alert's settings
+	// (PUT /api/v1/alerts/{alertId})
+	UpdateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// EvaluateAlert Evaluate an alert now
+	// (POST /api/v1/alerts/{alertId}/evaluate)
+	EvaluateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// ListAlertHistory List alert history
+	// (GET /api/v1/alerts/{alertId}/history)
+	ListAlertHistory(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// SnoozeAlert Snooze or unsnooze an alert
+	// (PUT /api/v1/alerts/{alertId}/snooze)
+	SnoozeAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -2482,6 +4274,39 @@ type ServerInterface interface {
 	// ListContent List the content of a collection
 	// (GET /api/v1/content)
 	ListContent(w http.ResponseWriter, r *http.Request, params ListContentParams)
+	// CreateDashboard Save a dashboard
+	// (POST /api/v1/dashboards)
+	CreateDashboard(w http.ResponseWriter, r *http.Request)
+	// DeleteDashboard Delete a dashboard and its history
+	// (DELETE /api/v1/dashboards/{dashboardId})
+	DeleteDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// GetDashboard Get a dashboard
+	// (GET /api/v1/dashboards/{dashboardId})
+	GetDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// UpdateDashboard Save a new version of a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId})
+	UpdateDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListDashboardAccess List who may use a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/access)
+	ListDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// SetDashboardAccess Grant or revoke access to a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId}/access)
+	SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// DiffDashboardVersions Compare two versions of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/diff)
+	DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams)
+	// MoveDashboard Move a dashboard to another collection
+	// (POST /api/v1/dashboards/{dashboardId}/move)
+	MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListDashboardVersions List the version history of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions)
+	ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// GetDashboardVersion Get one version of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions/{version})
+	GetDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber)
+	// RestoreDashboardVersion Restore an earlier version
+	// (POST /api/v1/dashboards/{dashboardId}/versions/{version}/restore)
+	RestoreDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(w http.ResponseWriter, r *http.Request)
@@ -2530,6 +4355,18 @@ type ServerInterface interface {
 	// DropUpload Delete an uploaded table
 	// (DELETE /api/v1/datasources/{dataSourceId}/uploads/{table})
 	DropUpload(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId, table string)
+	// ListDeliveryChannels List delivery channels
+	// (GET /api/v1/delivery-channels)
+	ListDeliveryChannels(w http.ResponseWriter, r *http.Request)
+	// CreateDeliveryChannel Create a delivery channel
+	// (POST /api/v1/delivery-channels)
+	CreateDeliveryChannel(w http.ResponseWriter, r *http.Request)
+	// DeleteDeliveryChannel Delete a delivery channel
+	// (DELETE /api/v1/delivery-channels/{channelId})
+	DeleteDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// UpdateDeliveryChannel Update a delivery channel
+	// (PUT /api/v1/delivery-channels/{channelId})
+	UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(w http.ResponseWriter, r *http.Request)
@@ -2593,6 +4430,24 @@ type ServerInterface interface {
 	// RestoreQuestionVersion Restore an earlier version
 	// (POST /api/v1/questions/{questionId}/versions/{version}/restore)
 	RestoreQuestionVersion(w http.ResponseWriter, r *http.Request, questionId QuestionId, version VersionNumber)
+	// ListRefreshJobs List cache refresh and materialisation jobs
+	// (GET /api/v1/refresh-jobs)
+	ListRefreshJobs(w http.ResponseWriter, r *http.Request)
+	// CreateRefreshJob Create a refresh job
+	// (POST /api/v1/refresh-jobs)
+	CreateRefreshJob(w http.ResponseWriter, r *http.Request)
+	// DeleteRefreshJob Delete a refresh job
+	// (DELETE /api/v1/refresh-jobs/{jobId})
+	DeleteRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// GetRefreshJob Get a refresh job
+	// (GET /api/v1/refresh-jobs/{jobId})
+	GetRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// UpdateRefreshJob Replace a refresh job's settings
+	// (PUT /api/v1/refresh-jobs/{jobId})
+	UpdateRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// RunRefreshJob Run a refresh job now
+	// (POST /api/v1/refresh-jobs/{jobId}/run)
+	RunRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request)
@@ -2614,9 +4469,42 @@ type ServerInterface interface {
 	// UnassignRole Remove a role
 	// (DELETE /api/v1/roles/{roleKey}/assignments/{principalType}/{principalId})
 	UnassignRole(w http.ResponseWriter, r *http.Request, roleKey RoleKey, principalType PrincipalType, principalId openapi_types.UUID)
+	// GetScheduleSettings Scheduling capabilities
+	// (GET /api/v1/schedule/settings)
+	GetScheduleSettings(w http.ResponseWriter, r *http.Request)
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams)
+	// CompileSemanticQuery Preview the SQL of a semantic query
+	// (POST /api/v1/semantic/compile)
+	CompileSemanticQuery(w http.ResponseWriter, r *http.Request)
+	// ListSemanticModels List semantic models
+	// (GET /api/v1/semantic/models)
+	ListSemanticModels(w http.ResponseWriter, r *http.Request)
+	// CreateSemanticModel Create a semantic model
+	// (POST /api/v1/semantic/models)
+	CreateSemanticModel(w http.ResponseWriter, r *http.Request)
+	// DeleteSemanticModel Delete a semantic model
+	// (DELETE /api/v1/semantic/models/{modelId})
+	DeleteSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId, params DeleteSemanticModelParams)
+	// GetSemanticModel Get a semantic model
+	// (GET /api/v1/semantic/models/{modelId})
+	GetSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// UpdateSemanticModel Replace a semantic model
+	// (PUT /api/v1/semantic/models/{modelId})
+	UpdateSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// ListSemanticModelVersions List the versions of a semantic model
+	// (GET /api/v1/semantic/models/{modelId}/versions)
+	ListSemanticModelVersions(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// GetDataPolicies Get the data policies
+	// (GET /api/v1/semantic/policies)
+	GetDataPolicies(w http.ResponseWriter, r *http.Request)
+	// SaveDataPolicies Replace the data policies
+	// (PUT /api/v1/semantic/policies)
+	SaveDataPolicies(w http.ResponseWriter, r *http.Request)
+	// ValidateSemanticModel Validate a draft model
+	// (POST /api/v1/semantic/validate)
+	ValidateSemanticModel(w http.ResponseWriter, r *http.Request)
 	// ListServiceAccounts List service accounts
 	// (GET /api/v1/service-accounts)
 	ListServiceAccounts(w http.ResponseWriter, r *http.Request)
@@ -2644,6 +4532,27 @@ type ServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(w http.ResponseWriter, r *http.Request)
+	// ListSubscriptions List report subscriptions
+	// (GET /api/v1/subscriptions)
+	ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams)
+	// CreateSubscription Create a report subscription
+	// (POST /api/v1/subscriptions)
+	CreateSubscription(w http.ResponseWriter, r *http.Request)
+	// DeleteSubscription Delete a subscription
+	// (DELETE /api/v1/subscriptions/{subscriptionId})
+	DeleteSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
+	// GetSubscription Get a subscription
+	// (GET /api/v1/subscriptions/{subscriptionId})
+	GetSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
+	// UpdateSubscription Replace a subscription's settings
+	// (PUT /api/v1/subscriptions/{subscriptionId})
+	UpdateSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
+	// RunSubscription Run a subscription now
+	// (POST /api/v1/subscriptions/{subscriptionId}/run)
+	RunSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
+	// ListSubscriptionRuns List recent runs
+	// (GET /api/v1/subscriptions/{subscriptionId}/runs)
+	ListSubscriptionRuns(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
 	// ListMyAPITokens List your API tokens
 	// (GET /api/v1/tokens)
 	ListMyAPITokens(w http.ResponseWriter, r *http.Request)
@@ -2744,6 +4653,209 @@ func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAlerts operation middleware
+func (siw *ServerInterfaceWrapper) ListAlerts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAlertsParams
+
+	// ------------- Optional query parameter "all" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "all", r.URL.Query(), &params.All, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "all"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "all", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAlerts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAlert operation middleware
+func (siw *ServerInterfaceWrapper) CreateAlert(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAlert(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAlert operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAlert operation middleware
+func (siw *ServerInterfaceWrapper) GetAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAlert operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EvaluateAlert operation middleware
+func (siw *ServerInterfaceWrapper) EvaluateAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EvaluateAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAlertHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListAlertHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAlertHistory(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SnoozeAlert operation middleware
+func (siw *ServerInterfaceWrapper) SnoozeAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SnoozeAlert(w, r, alertId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3562,6 +5674,327 @@ func (siw *ServerInterfaceWrapper) ListContent(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// CreateDashboard operation middleware
+func (siw *ServerInterfaceWrapper) CreateDashboard(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDashboard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDashboard operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboard operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDashboard operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDashboardAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListDashboardAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDashboardAccess(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDashboardAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetDashboardAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDashboardAccess(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiffDashboardVersions operation middleware
+func (siw *ServerInterfaceWrapper) DiffDashboardVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiffDashboardVersionsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiffDashboardVersions(w, r, dashboardId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveDashboard operation middleware
+func (siw *ServerInterfaceWrapper) MoveDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDashboardVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListDashboardVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDashboardVersions(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboardVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboardVersion(w, r, dashboardId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDashboardVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDashboardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDashboardVersion(w, r, dashboardId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListDataSourceKinds operation middleware
 func (siw *ServerInterfaceWrapper) ListDataSourceKinds(w http.ResponseWriter, r *http.Request) {
 
@@ -3930,6 +6363,86 @@ func (siw *ServerInterfaceWrapper) DropUpload(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DropUpload(w, r, dataSourceId, table)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDeliveryChannels operation middleware
+func (siw *ServerInterfaceWrapper) ListDeliveryChannels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDeliveryChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDeliveryChannel operation middleware
+func (siw *ServerInterfaceWrapper) CreateDeliveryChannel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDeliveryChannel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDeliveryChannel operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDeliveryChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", r.PathValue("channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDeliveryChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDeliveryChannel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", r.PathValue("channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDeliveryChannel(w, r, channelId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4529,6 +7042,138 @@ func (siw *ServerInterfaceWrapper) RestoreQuestionVersion(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ListRefreshJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListRefreshJobs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRefreshJobs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRefreshJob(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) GetRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) RunRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoles operation middleware
 func (siw *ServerInterfaceWrapper) ListRoles(w http.ResponseWriter, r *http.Request) {
 
@@ -4705,6 +7350,20 @@ func (siw *ServerInterfaceWrapper) UnassignRole(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetScheduleSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetScheduleSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScheduleSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SearchContent operation middleware
 func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.Request) {
 
@@ -4755,6 +7414,210 @@ func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchContent(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompileSemanticQuery operation middleware
+func (siw *ServerInterfaceWrapper) CompileSemanticQuery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompileSemanticQuery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSemanticModels operation middleware
+func (siw *ServerInterfaceWrapper) ListSemanticModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSemanticModels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) CreateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSemanticModel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSemanticModelParams
+
+	// ------------- Optional query parameter "version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "version", r.URL.Query(), &params.Version, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSemanticModel(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) GetSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSemanticModel(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSemanticModel(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSemanticModelVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListSemanticModelVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSemanticModelVersions(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataPolicies operation middleware
+func (siw *ServerInterfaceWrapper) GetDataPolicies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataPolicies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveDataPolicies operation middleware
+func (siw *ServerInterfaceWrapper) SaveDataPolicies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveDataPolicies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) ValidateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateSemanticModel(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4941,6 +7804,183 @@ func (siw *ServerInterfaceWrapper) UpdateMfaSettings(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMfaSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSubscriptions operation middleware
+func (siw *ServerInterfaceWrapper) ListSubscriptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSubscriptionsParams
+
+	// ------------- Optional query parameter "all" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "all", r.URL.Query(), &params.All, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "all"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "all", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSubscriptions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSubscription operation middleware
+func (siw *ServerInterfaceWrapper) CreateSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSubscription(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSubscription(w, r, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSubscription operation middleware
+func (siw *ServerInterfaceWrapper) GetSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSubscription(w, r, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSubscription operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSubscription(w, r, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunSubscription operation middleware
+func (siw *ServerInterfaceWrapper) RunSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunSubscription(w, r, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSubscriptionRuns operation middleware
+func (siw *ServerInterfaceWrapper) ListSubscriptionRuns(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSubscriptionRuns(w, r, subscriptionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5527,7 +8567,54 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/diff", wrapper.DiffQuestionVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.ListQuestionAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.SetQuestionAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards", wrapper.CreateDashboard)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.DeleteDashboard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.GetDashboard)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.UpdateDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/move", wrapper.MoveDashboard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions", wrapper.ListDashboardVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}", wrapper.GetDashboardVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}/restore", wrapper.RestoreDashboardVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/diff", wrapper.DiffDashboardVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/schedule/settings", wrapper.GetScheduleSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.ListSubscriptions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.CreateSubscription)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/subscriptions/{subscriptionId}", wrapper.DeleteSubscription)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions/{subscriptionId}", wrapper.GetSubscription)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/subscriptions/{subscriptionId}", wrapper.UpdateSubscription)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/subscriptions/{subscriptionId}/run", wrapper.RunSubscription)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions/{subscriptionId}/runs", wrapper.ListSubscriptionRuns)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/delivery-channels", wrapper.ListDeliveryChannels)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/delivery-channels", wrapper.CreateDeliveryChannel)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.DeleteDeliveryChannel)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.UpdateDeliveryChannel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models", wrapper.ListSemanticModels)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/models", wrapper.CreateSemanticModel)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.DeleteSemanticModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.GetSemanticModel)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.UpdateSemanticModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}/versions", wrapper.ListSemanticModelVersions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/validate", wrapper.ValidateSemanticModel)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts", wrapper.CreateAlert)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.DeleteAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.GetAlert)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.UpdateAlert)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}/snooze", wrapper.SnoozeAlert)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts/{alertId}/evaluate", wrapper.EvaluateAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts/{alertId}/history", wrapper.ListAlertHistory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.ListRefreshJobs)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.CreateRefreshJob)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.DeleteRefreshJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.GetRefreshJob)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.UpdateRefreshJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}/run", wrapper.RunRefreshJob)
 
 	return m
 }
@@ -5635,6 +8722,888 @@ type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertsRequestObject struct {
+	Params ListAlertsParams
+}
+
+type ListAlertsResponseObject interface {
+	VisitListAlertsResponse(w http.ResponseWriter) error
+}
+
+type ListAlerts200JSONResponse struct {
+	Items []Alert `json:"items"`
+}
+
+func (response ListAlerts200JSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAlerts400ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts401ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts403ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts404ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts422ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAlertsdefaultApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlertRequestObject struct {
+	Body *CreateAlertJSONRequestBody
+}
+
+type CreateAlertResponseObject interface {
+	VisitCreateAlertResponse(w http.ResponseWriter) error
+}
+
+type CreateAlert201JSONResponse Alert
+
+func (response CreateAlert201JSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAlert400ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert401ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert403ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert404ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert422ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateAlertdefaultApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type DeleteAlertResponseObject interface {
+	VisitDeleteAlertResponse(w http.ResponseWriter) error
+}
+
+type DeleteAlert204Response struct {
+}
+
+func (response DeleteAlert204Response) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAlert400ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert401ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert403ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert404ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert422ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteAlertdefaultApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type GetAlertResponseObject interface {
+	VisitGetAlertResponse(w http.ResponseWriter) error
+}
+
+type GetAlert200JSONResponse Alert
+
+func (response GetAlert200JSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAlert400ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert401ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert403ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert404ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert422ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAlertdefaultApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+	Body    *UpdateAlertJSONRequestBody
+}
+
+type UpdateAlertResponseObject interface {
+	VisitUpdateAlertResponse(w http.ResponseWriter) error
+}
+
+type UpdateAlert200JSONResponse Alert
+
+func (response UpdateAlert200JSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateAlert400ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert401ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert403ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert404ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert422ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateAlertdefaultApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type EvaluateAlertResponseObject interface {
+	VisitEvaluateAlertResponse(w http.ResponseWriter) error
+}
+
+type EvaluateAlert202Response struct {
+}
+
+func (response EvaluateAlert202Response) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type EvaluateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EvaluateAlert400ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert401ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert403ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert404ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert422ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EvaluateAlertdefaultApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistoryRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type ListAlertHistoryResponseObject interface {
+	VisitListAlertHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListAlertHistory200JSONResponse struct {
+	Items []AlertEvent `json:"items"`
+}
+
+func (response ListAlertHistory200JSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAlertHistory400ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory401ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory403ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory404ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory422ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAlertHistorydefaultApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+	Body    *SnoozeAlertJSONRequestBody
+}
+
+type SnoozeAlertResponseObject interface {
+	VisitSnoozeAlertResponse(w http.ResponseWriter) error
+}
+
+type SnoozeAlert200JSONResponse Alert
+
+func (response SnoozeAlert200JSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SnoozeAlert400ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert401ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert403ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert404ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert422ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SnoozeAlertdefaultApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -8763,6 +12732,1114 @@ func (response ListContentdefaultApplicationProblemPlusJSONResponse) VisitListCo
 	return err
 }
 
+type CreateDashboardRequestObject struct {
+	Body *CreateDashboardJSONRequestBody
+}
+
+type CreateDashboardResponseObject interface {
+	VisitCreateDashboardResponse(w http.ResponseWriter) error
+}
+
+type CreateDashboard201JSONResponse Dashboard
+
+func (response CreateDashboard201JSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDashboard400ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard401ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard403ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard404ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboard422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDashboard422ApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateDashboarddefaultApplicationProblemPlusJSONResponse) VisitCreateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type DeleteDashboardResponseObject interface {
+	VisitDeleteDashboardResponse(w http.ResponseWriter) error
+}
+
+type DeleteDashboard204Response struct {
+}
+
+func (response DeleteDashboard204Response) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDashboard401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDashboard401ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDashboard403ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDashboard404ApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteDashboarddefaultApplicationProblemPlusJSONResponse) VisitDeleteDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type GetDashboardResponseObject interface {
+	VisitGetDashboardResponse(w http.ResponseWriter) error
+}
+
+type GetDashboard200JSONResponse Dashboard
+
+func (response GetDashboard200JSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDashboard400ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard401ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard403ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboard404ApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDashboarddefaultApplicationProblemPlusJSONResponse) VisitGetDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *UpdateDashboardJSONRequestBody
+}
+
+type UpdateDashboardResponseObject interface {
+	VisitUpdateDashboardResponse(w http.ResponseWriter) error
+}
+
+type UpdateDashboard200JSONResponse Dashboard
+
+func (response UpdateDashboard200JSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDashboard400ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard401ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard403ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard404ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard409ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboard422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDashboard422ApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateDashboarddefaultApplicationProblemPlusJSONResponse) VisitUpdateDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccessRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListDashboardAccessResponseObject interface {
+	VisitListDashboardAccessResponse(w http.ResponseWriter) error
+}
+
+type ListDashboardAccess200JSONResponse ResourceGrantList
+
+func (response ListDashboardAccess200JSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDashboardAccess400ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess401ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess403ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardAccess404ApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDashboardAccessdefaultApplicationProblemPlusJSONResponse) VisitListDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccessRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *SetDashboardAccessJSONRequestBody
+}
+
+type SetDashboardAccessResponseObject interface {
+	VisitSetDashboardAccessResponse(w http.ResponseWriter) error
+}
+
+type SetDashboardAccess204Response struct {
+}
+
+func (response SetDashboardAccess204Response) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetDashboardAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDashboardAccess400ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess401ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess403ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardAccess404ApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDashboardAccessdefaultApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersionsRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Params      DiffDashboardVersionsParams
+}
+
+type DiffDashboardVersionsResponseObject interface {
+	VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error
+}
+
+type DiffDashboardVersions200JSONResponse struct {
+	Items []VersionChange `json:"items"`
+}
+
+func (response DiffDashboardVersions200JSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiffDashboardVersions400ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions401ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions403ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDashboardVersions404ApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDashboardVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DiffDashboardVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *MoveDashboardJSONRequestBody
+}
+
+type MoveDashboardResponseObject interface {
+	VisitMoveDashboardResponse(w http.ResponseWriter) error
+}
+
+type MoveDashboard200JSONResponse Dashboard
+
+func (response MoveDashboard200JSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveDashboard400ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard401ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard401ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard403ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard403ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboard404ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDashboard404ApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveDashboarddefaultApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersionsRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListDashboardVersionsResponseObject interface {
+	VisitListDashboardVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListDashboardVersions200JSONResponse struct {
+	Items []VersionSummary `json:"items"`
+}
+
+func (response ListDashboardVersions200JSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDashboardVersions400ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions401ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions403ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDashboardVersions404ApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDashboardVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDashboardVersionsdefaultApplicationProblemPlusJSONResponse) VisitListDashboardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersionRequestObject struct {
+	DashboardId DashboardId   `json:"dashboardId"`
+	Version     VersionNumber `json:"version"`
+}
+
+type GetDashboardVersionResponseObject interface {
+	VisitGetDashboardVersionResponse(w http.ResponseWriter) error
+}
+
+type GetDashboardVersion200JSONResponse DashboardVersion
+
+func (response GetDashboardVersion200JSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDashboardVersion400ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion401ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion403ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardVersion404ApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDashboardVersiondefaultApplicationProblemPlusJSONResponse) VisitGetDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersionRequestObject struct {
+	DashboardId DashboardId   `json:"dashboardId"`
+	Version     VersionNumber `json:"version"`
+	Body        *RestoreDashboardVersionJSONRequestBody
+}
+
+type RestoreDashboardVersionResponseObject interface {
+	VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreDashboardVersion200JSONResponse Dashboard
+
+func (response RestoreDashboardVersion200JSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDashboardVersion400ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion401ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion403ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion404ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDashboardVersion409ApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDashboardVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreDashboardVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreDashboardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListDataSourceKindsRequestObject struct {
 }
 
@@ -10002,6 +15079,446 @@ type DropUploaddefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response DropUploaddefaultApplicationProblemPlusJSONResponse) VisitDropUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannelsRequestObject struct {
+}
+
+type ListDeliveryChannelsResponseObject interface {
+	VisitListDeliveryChannelsResponse(w http.ResponseWriter) error
+}
+
+type ListDeliveryChannels200JSONResponse struct {
+	Items []DeliveryChannel `json:"items"`
+}
+
+func (response ListDeliveryChannels200JSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannels400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDeliveryChannels400ApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannels401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDeliveryChannels401ApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannels403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDeliveryChannels403ApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannels404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDeliveryChannels404ApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannels422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDeliveryChannels422ApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDeliveryChannelsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDeliveryChannelsdefaultApplicationProblemPlusJSONResponse) VisitListDeliveryChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannelRequestObject struct {
+	Body *CreateDeliveryChannelJSONRequestBody
+}
+
+type CreateDeliveryChannelResponseObject interface {
+	VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error
+}
+
+type CreateDeliveryChannel201JSONResponse DeliveryChannel
+
+func (response CreateDeliveryChannel201JSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannel400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDeliveryChannel400ApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannel401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDeliveryChannel401ApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannel403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDeliveryChannel403ApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannel404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDeliveryChannel404ApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChannel422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDeliveryChannel422ApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeliveryChanneldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateDeliveryChanneldefaultApplicationProblemPlusJSONResponse) VisitCreateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+}
+
+type DeleteDeliveryChannelResponseObject interface {
+	VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error
+}
+
+type DeleteDeliveryChannel204Response struct {
+}
+
+func (response DeleteDeliveryChannel204Response) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDeliveryChannel400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDeliveryChannel400ApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChannel401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDeliveryChannel401ApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChannel403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDeliveryChannel403ApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChannel404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDeliveryChannel404ApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChannel422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDeliveryChannel422ApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDeliveryChanneldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteDeliveryChanneldefaultApplicationProblemPlusJSONResponse) VisitDeleteDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+	Body      *UpdateDeliveryChannelJSONRequestBody
+}
+
+type UpdateDeliveryChannelResponseObject interface {
+	VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error
+}
+
+type UpdateDeliveryChannel200JSONResponse DeliveryChannel
+
+func (response UpdateDeliveryChannel200JSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannel400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDeliveryChannel400ApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannel401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDeliveryChannel401ApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannel403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDeliveryChannel403ApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannel404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDeliveryChannel404ApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChannel422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDeliveryChannel422ApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11973,6 +17490,662 @@ func (response RestoreQuestionVersiondefaultApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type ListRefreshJobsRequestObject struct {
+}
+
+type ListRefreshJobsResponseObject interface {
+	VisitListRefreshJobsResponse(w http.ResponseWriter) error
+}
+
+type ListRefreshJobs200JSONResponse struct {
+	Items []RefreshJob `json:"items"`
+}
+
+func (response ListRefreshJobs200JSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListRefreshJobs400ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs401ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs403ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs404ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs422ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListRefreshJobsdefaultApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJobRequestObject struct {
+	Body *CreateRefreshJobJSONRequestBody
+}
+
+type CreateRefreshJobResponseObject interface {
+	VisitCreateRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type CreateRefreshJob201JSONResponse RefreshJob
+
+func (response CreateRefreshJob201JSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRefreshJob400ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob401ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob403ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob404ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob422ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type DeleteRefreshJobResponseObject interface {
+	VisitDeleteRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type DeleteRefreshJob204Response struct {
+}
+
+func (response DeleteRefreshJob204Response) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRefreshJob400ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob401ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob403ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob404ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob422ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type GetRefreshJobResponseObject interface {
+	VisitGetRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type GetRefreshJob200JSONResponse RefreshJob
+
+func (response GetRefreshJob200JSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetRefreshJob400ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob401ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob403ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob404ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob422ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+	Body  *UpdateRefreshJobJSONRequestBody
+}
+
+type UpdateRefreshJobResponseObject interface {
+	VisitUpdateRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type UpdateRefreshJob200JSONResponse RefreshJob
+
+func (response UpdateRefreshJob200JSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateRefreshJob400ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob401ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob403ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob404ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob422ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type RunRefreshJobResponseObject interface {
+	VisitRunRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type RunRefreshJob202Response struct {
+}
+
+func (response RunRefreshJob202Response) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RunRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunRefreshJob400ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob401ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob403ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob404ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob422ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRolesRequestObject struct {
 }
 
@@ -12575,6 +18748,116 @@ func (response UnassignRoledefaultApplicationProblemPlusJSONResponse) VisitUnass
 	return err
 }
 
+type GetScheduleSettingsRequestObject struct {
+}
+
+type GetScheduleSettingsResponseObject interface {
+	VisitGetScheduleSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetScheduleSettings200JSONResponse ScheduleSettings
+
+func (response GetScheduleSettings200JSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetScheduleSettings400ApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScheduleSettings401ApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScheduleSettings403ApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScheduleSettings404ApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScheduleSettings422ApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScheduleSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetScheduleSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetScheduleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SearchContentRequestObject struct {
 	Params SearchContentParams
 }
@@ -12663,6 +18946,872 @@ type SearchContentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchContentdefaultApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQueryRequestObject struct {
+	Body *CompileSemanticQueryJSONRequestBody
+}
+
+type CompileSemanticQueryResponseObject interface {
+	VisitCompileSemanticQueryResponse(w http.ResponseWriter) error
+}
+
+type CompileSemanticQuery200JSONResponse CompiledSemanticQuery
+
+func (response CompileSemanticQuery200JSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompileSemanticQuery401ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response CompileSemanticQuery403ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response CompileSemanticQuery422ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelsRequestObject struct {
+}
+
+type ListSemanticModelsResponseObject interface {
+	VisitListSemanticModelsResponse(w http.ResponseWriter) error
+}
+
+type ListSemanticModels200JSONResponse []SemanticModel
+
+func (response ListSemanticModels200JSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModels401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSemanticModels401ApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModels403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModels403ApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSemanticModelsdefaultApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModelRequestObject struct {
+	Body *CreateSemanticModelJSONRequestBody
+}
+
+type CreateSemanticModelResponseObject interface {
+	VisitCreateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type CreateSemanticModel201JSONResponse SemanticModel
+
+func (response CreateSemanticModel201JSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSemanticModel401ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel403ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel409ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel422ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+	Params  DeleteSemanticModelParams
+}
+
+type DeleteSemanticModelResponseObject interface {
+	VisitDeleteSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type DeleteSemanticModel204Response struct {
+}
+
+func (response DeleteSemanticModel204Response) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSemanticModel401ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel403ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel404ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel409ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel422ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+}
+
+type GetSemanticModelResponseObject interface {
+	VisitGetSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type GetSemanticModel200JSONResponse SemanticModel
+
+func (response GetSemanticModel200JSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSemanticModel401ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSemanticModel403ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSemanticModel404ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+	Body    *UpdateSemanticModelJSONRequestBody
+}
+
+type UpdateSemanticModelResponseObject interface {
+	VisitUpdateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type UpdateSemanticModel200JSONResponse SemanticModel
+
+func (response UpdateSemanticModel200JSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSemanticModel401ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel403ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel404ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel409ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel422ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersionsRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+}
+
+type ListSemanticModelVersionsResponseObject interface {
+	VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListSemanticModelVersions200JSONResponse []SemanticModelVersion
+
+func (response ListSemanticModelVersions200JSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSemanticModelVersions401ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModelVersions403ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModelVersions404ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSemanticModelVersionsdefaultApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPoliciesRequestObject struct {
+}
+
+type GetDataPoliciesResponseObject interface {
+	VisitGetDataPoliciesResponse(w http.ResponseWriter) error
+}
+
+type GetDataPolicies200JSONResponse DataPolicies
+
+func (response GetDataPolicies200JSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPolicies401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDataPolicies401ApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPolicies403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDataPolicies403ApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPoliciesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDataPoliciesdefaultApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPoliciesRequestObject struct {
+	Body *SaveDataPoliciesJSONRequestBody
+}
+
+type SaveDataPoliciesResponseObject interface {
+	VisitSaveDataPoliciesResponse(w http.ResponseWriter) error
+}
+
+type SaveDataPolicies200JSONResponse DataPolicies
+
+func (response SaveDataPolicies200JSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDataPolicies401ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies403ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies403ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies409ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies409ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies422ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies422ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPoliciesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveDataPoliciesdefaultApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModelRequestObject struct {
+	Body *ValidateSemanticModelJSONRequestBody
+}
+
+type ValidateSemanticModelResponseObject interface {
+	VisitValidateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type ValidateSemanticModel200JSONResponse SemanticValidation
+
+func (response ValidateSemanticModel200JSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ValidateSemanticModel401ApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response ValidateSemanticModel403ApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ValidateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -13404,6 +20553,782 @@ type UpdateMfaSettingsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateMfaSettingsdefaultApplicationProblemPlusJSONResponse) VisitUpdateMfaSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionsRequestObject struct {
+	Params ListSubscriptionsParams
+}
+
+type ListSubscriptionsResponseObject interface {
+	VisitListSubscriptionsResponse(w http.ResponseWriter) error
+}
+
+type ListSubscriptions200JSONResponse struct {
+	Items []Subscription `json:"items"`
+}
+
+func (response ListSubscriptions200JSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSubscriptions400ApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptions401ApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptions403ApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptions404ApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptions422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptions422ApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSubscriptionsdefaultApplicationProblemPlusJSONResponse) VisitListSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscriptionRequestObject struct {
+	Body *CreateSubscriptionJSONRequestBody
+}
+
+type CreateSubscriptionResponseObject interface {
+	VisitCreateSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type CreateSubscription201JSONResponse Subscription
+
+func (response CreateSubscription201JSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSubscription400ApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSubscription401ApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSubscription403ApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSubscription404ApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscription422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSubscription422ApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubscriptiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSubscriptiondefaultApplicationProblemPlusJSONResponse) VisitCreateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscriptionRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type DeleteSubscriptionResponseObject interface {
+	VisitDeleteSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type DeleteSubscription204Response struct {
+}
+
+func (response DeleteSubscription204Response) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSubscription400ApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSubscription401ApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSubscription403ApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSubscription404ApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscription422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSubscription422ApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSubscriptiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSubscriptiondefaultApplicationProblemPlusJSONResponse) VisitDeleteSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscriptionRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type GetSubscriptionResponseObject interface {
+	VisitGetSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type GetSubscription200JSONResponse Subscription
+
+func (response GetSubscription200JSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSubscription400ApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSubscription401ApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSubscription403ApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSubscription404ApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscription422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSubscription422ApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubscriptiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSubscriptiondefaultApplicationProblemPlusJSONResponse) VisitGetSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscriptionRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+	Body           *UpdateSubscriptionJSONRequestBody
+}
+
+type UpdateSubscriptionResponseObject interface {
+	VisitUpdateSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type UpdateSubscription200JSONResponse Subscription
+
+func (response UpdateSubscription200JSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSubscription400ApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSubscription401ApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSubscription403ApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSubscription404ApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscription422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSubscription422ApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubscriptiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSubscriptiondefaultApplicationProblemPlusJSONResponse) VisitUpdateSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscriptionRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type RunSubscriptionResponseObject interface {
+	VisitRunSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type RunSubscription202JSONResponse RunQueued
+
+func (response RunSubscription202JSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunSubscription400ApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSubscription401ApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSubscription403ApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSubscription404ApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscription422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSubscription422ApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSubscriptiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunSubscriptiondefaultApplicationProblemPlusJSONResponse) VisitRunSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRunsRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type ListSubscriptionRunsResponseObject interface {
+	VisitListSubscriptionRunsResponse(w http.ResponseWriter) error
+}
+
+type ListSubscriptionRuns200JSONResponse struct {
+	Items []SubscriptionRun `json:"items"`
+}
+
+func (response ListSubscriptionRuns200JSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRuns400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSubscriptionRuns400ApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRuns401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptionRuns401ApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRuns403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptionRuns403ApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRuns404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptionRuns404ApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRuns422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSubscriptionRuns422ApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubscriptionRunsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSubscriptionRunsdefaultApplicationProblemPlusJSONResponse) VisitListSubscriptionRunsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -14736,6 +22661,30 @@ type StrictServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
+	// ListAlerts List alerts
+	// (GET /api/v1/alerts)
+	ListAlerts(ctx context.Context, request ListAlertsRequestObject) (ListAlertsResponseObject, error)
+	// CreateAlert Create an alert
+	// (POST /api/v1/alerts)
+	CreateAlert(ctx context.Context, request CreateAlertRequestObject) (CreateAlertResponseObject, error)
+	// DeleteAlert Delete an alert
+	// (DELETE /api/v1/alerts/{alertId})
+	DeleteAlert(ctx context.Context, request DeleteAlertRequestObject) (DeleteAlertResponseObject, error)
+	// GetAlert Get an alert
+	// (GET /api/v1/alerts/{alertId})
+	GetAlert(ctx context.Context, request GetAlertRequestObject) (GetAlertResponseObject, error)
+	// UpdateAlert Replace an alert's settings
+	// (PUT /api/v1/alerts/{alertId})
+	UpdateAlert(ctx context.Context, request UpdateAlertRequestObject) (UpdateAlertResponseObject, error)
+	// EvaluateAlert Evaluate an alert now
+	// (POST /api/v1/alerts/{alertId}/evaluate)
+	EvaluateAlert(ctx context.Context, request EvaluateAlertRequestObject) (EvaluateAlertResponseObject, error)
+	// ListAlertHistory List alert history
+	// (GET /api/v1/alerts/{alertId}/history)
+	ListAlertHistory(ctx context.Context, request ListAlertHistoryRequestObject) (ListAlertHistoryResponseObject, error)
+	// SnoozeAlert Snooze or unsnooze an alert
+	// (PUT /api/v1/alerts/{alertId}/snooze)
+	SnoozeAlert(ctx context.Context, request SnoozeAlertRequestObject) (SnoozeAlertResponseObject, error)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -14853,6 +22802,39 @@ type StrictServerInterface interface {
 	// ListContent List the content of a collection
 	// (GET /api/v1/content)
 	ListContent(ctx context.Context, request ListContentRequestObject) (ListContentResponseObject, error)
+	// CreateDashboard Save a dashboard
+	// (POST /api/v1/dashboards)
+	CreateDashboard(ctx context.Context, request CreateDashboardRequestObject) (CreateDashboardResponseObject, error)
+	// DeleteDashboard Delete a dashboard and its history
+	// (DELETE /api/v1/dashboards/{dashboardId})
+	DeleteDashboard(ctx context.Context, request DeleteDashboardRequestObject) (DeleteDashboardResponseObject, error)
+	// GetDashboard Get a dashboard
+	// (GET /api/v1/dashboards/{dashboardId})
+	GetDashboard(ctx context.Context, request GetDashboardRequestObject) (GetDashboardResponseObject, error)
+	// UpdateDashboard Save a new version of a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId})
+	UpdateDashboard(ctx context.Context, request UpdateDashboardRequestObject) (UpdateDashboardResponseObject, error)
+	// ListDashboardAccess List who may use a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/access)
+	ListDashboardAccess(ctx context.Context, request ListDashboardAccessRequestObject) (ListDashboardAccessResponseObject, error)
+	// SetDashboardAccess Grant or revoke access to a dashboard
+	// (PUT /api/v1/dashboards/{dashboardId}/access)
+	SetDashboardAccess(ctx context.Context, request SetDashboardAccessRequestObject) (SetDashboardAccessResponseObject, error)
+	// DiffDashboardVersions Compare two versions of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/diff)
+	DiffDashboardVersions(ctx context.Context, request DiffDashboardVersionsRequestObject) (DiffDashboardVersionsResponseObject, error)
+	// MoveDashboard Move a dashboard to another collection
+	// (POST /api/v1/dashboards/{dashboardId}/move)
+	MoveDashboard(ctx context.Context, request MoveDashboardRequestObject) (MoveDashboardResponseObject, error)
+	// ListDashboardVersions List the version history of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions)
+	ListDashboardVersions(ctx context.Context, request ListDashboardVersionsRequestObject) (ListDashboardVersionsResponseObject, error)
+	// GetDashboardVersion Get one version of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/versions/{version})
+	GetDashboardVersion(ctx context.Context, request GetDashboardVersionRequestObject) (GetDashboardVersionResponseObject, error)
+	// RestoreDashboardVersion Restore an earlier version
+	// (POST /api/v1/dashboards/{dashboardId}/versions/{version}/restore)
+	RestoreDashboardVersion(ctx context.Context, request RestoreDashboardVersionRequestObject) (RestoreDashboardVersionResponseObject, error)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(ctx context.Context, request ListDataSourceKindsRequestObject) (ListDataSourceKindsResponseObject, error)
@@ -14901,6 +22883,18 @@ type StrictServerInterface interface {
 	// DropUpload Delete an uploaded table
 	// (DELETE /api/v1/datasources/{dataSourceId}/uploads/{table})
 	DropUpload(ctx context.Context, request DropUploadRequestObject) (DropUploadResponseObject, error)
+	// ListDeliveryChannels List delivery channels
+	// (GET /api/v1/delivery-channels)
+	ListDeliveryChannels(ctx context.Context, request ListDeliveryChannelsRequestObject) (ListDeliveryChannelsResponseObject, error)
+	// CreateDeliveryChannel Create a delivery channel
+	// (POST /api/v1/delivery-channels)
+	CreateDeliveryChannel(ctx context.Context, request CreateDeliveryChannelRequestObject) (CreateDeliveryChannelResponseObject, error)
+	// DeleteDeliveryChannel Delete a delivery channel
+	// (DELETE /api/v1/delivery-channels/{channelId})
+	DeleteDeliveryChannel(ctx context.Context, request DeleteDeliveryChannelRequestObject) (DeleteDeliveryChannelResponseObject, error)
+	// UpdateDeliveryChannel Update a delivery channel
+	// (PUT /api/v1/delivery-channels/{channelId})
+	UpdateDeliveryChannel(ctx context.Context, request UpdateDeliveryChannelRequestObject) (UpdateDeliveryChannelResponseObject, error)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(ctx context.Context, request ListGroupsRequestObject) (ListGroupsResponseObject, error)
@@ -14964,6 +22958,24 @@ type StrictServerInterface interface {
 	// RestoreQuestionVersion Restore an earlier version
 	// (POST /api/v1/questions/{questionId}/versions/{version}/restore)
 	RestoreQuestionVersion(ctx context.Context, request RestoreQuestionVersionRequestObject) (RestoreQuestionVersionResponseObject, error)
+	// ListRefreshJobs List cache refresh and materialisation jobs
+	// (GET /api/v1/refresh-jobs)
+	ListRefreshJobs(ctx context.Context, request ListRefreshJobsRequestObject) (ListRefreshJobsResponseObject, error)
+	// CreateRefreshJob Create a refresh job
+	// (POST /api/v1/refresh-jobs)
+	CreateRefreshJob(ctx context.Context, request CreateRefreshJobRequestObject) (CreateRefreshJobResponseObject, error)
+	// DeleteRefreshJob Delete a refresh job
+	// (DELETE /api/v1/refresh-jobs/{jobId})
+	DeleteRefreshJob(ctx context.Context, request DeleteRefreshJobRequestObject) (DeleteRefreshJobResponseObject, error)
+	// GetRefreshJob Get a refresh job
+	// (GET /api/v1/refresh-jobs/{jobId})
+	GetRefreshJob(ctx context.Context, request GetRefreshJobRequestObject) (GetRefreshJobResponseObject, error)
+	// UpdateRefreshJob Replace a refresh job's settings
+	// (PUT /api/v1/refresh-jobs/{jobId})
+	UpdateRefreshJob(ctx context.Context, request UpdateRefreshJobRequestObject) (UpdateRefreshJobResponseObject, error)
+	// RunRefreshJob Run a refresh job now
+	// (POST /api/v1/refresh-jobs/{jobId}/run)
+	RunRefreshJob(ctx context.Context, request RunRefreshJobRequestObject) (RunRefreshJobResponseObject, error)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(ctx context.Context, request ListRolesRequestObject) (ListRolesResponseObject, error)
@@ -14985,9 +22997,42 @@ type StrictServerInterface interface {
 	// UnassignRole Remove a role
 	// (DELETE /api/v1/roles/{roleKey}/assignments/{principalType}/{principalId})
 	UnassignRole(ctx context.Context, request UnassignRoleRequestObject) (UnassignRoleResponseObject, error)
+	// GetScheduleSettings Scheduling capabilities
+	// (GET /api/v1/schedule/settings)
+	GetScheduleSettings(ctx context.Context, request GetScheduleSettingsRequestObject) (GetScheduleSettingsResponseObject, error)
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(ctx context.Context, request SearchContentRequestObject) (SearchContentResponseObject, error)
+	// CompileSemanticQuery Preview the SQL of a semantic query
+	// (POST /api/v1/semantic/compile)
+	CompileSemanticQuery(ctx context.Context, request CompileSemanticQueryRequestObject) (CompileSemanticQueryResponseObject, error)
+	// ListSemanticModels List semantic models
+	// (GET /api/v1/semantic/models)
+	ListSemanticModels(ctx context.Context, request ListSemanticModelsRequestObject) (ListSemanticModelsResponseObject, error)
+	// CreateSemanticModel Create a semantic model
+	// (POST /api/v1/semantic/models)
+	CreateSemanticModel(ctx context.Context, request CreateSemanticModelRequestObject) (CreateSemanticModelResponseObject, error)
+	// DeleteSemanticModel Delete a semantic model
+	// (DELETE /api/v1/semantic/models/{modelId})
+	DeleteSemanticModel(ctx context.Context, request DeleteSemanticModelRequestObject) (DeleteSemanticModelResponseObject, error)
+	// GetSemanticModel Get a semantic model
+	// (GET /api/v1/semantic/models/{modelId})
+	GetSemanticModel(ctx context.Context, request GetSemanticModelRequestObject) (GetSemanticModelResponseObject, error)
+	// UpdateSemanticModel Replace a semantic model
+	// (PUT /api/v1/semantic/models/{modelId})
+	UpdateSemanticModel(ctx context.Context, request UpdateSemanticModelRequestObject) (UpdateSemanticModelResponseObject, error)
+	// ListSemanticModelVersions List the versions of a semantic model
+	// (GET /api/v1/semantic/models/{modelId}/versions)
+	ListSemanticModelVersions(ctx context.Context, request ListSemanticModelVersionsRequestObject) (ListSemanticModelVersionsResponseObject, error)
+	// GetDataPolicies Get the data policies
+	// (GET /api/v1/semantic/policies)
+	GetDataPolicies(ctx context.Context, request GetDataPoliciesRequestObject) (GetDataPoliciesResponseObject, error)
+	// SaveDataPolicies Replace the data policies
+	// (PUT /api/v1/semantic/policies)
+	SaveDataPolicies(ctx context.Context, request SaveDataPoliciesRequestObject) (SaveDataPoliciesResponseObject, error)
+	// ValidateSemanticModel Validate a draft model
+	// (POST /api/v1/semantic/validate)
+	ValidateSemanticModel(ctx context.Context, request ValidateSemanticModelRequestObject) (ValidateSemanticModelResponseObject, error)
 	// ListServiceAccounts List service accounts
 	// (GET /api/v1/service-accounts)
 	ListServiceAccounts(ctx context.Context, request ListServiceAccountsRequestObject) (ListServiceAccountsResponseObject, error)
@@ -15015,6 +23060,27 @@ type StrictServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(ctx context.Context, request UpdateMfaSettingsRequestObject) (UpdateMfaSettingsResponseObject, error)
+	// ListSubscriptions List report subscriptions
+	// (GET /api/v1/subscriptions)
+	ListSubscriptions(ctx context.Context, request ListSubscriptionsRequestObject) (ListSubscriptionsResponseObject, error)
+	// CreateSubscription Create a report subscription
+	// (POST /api/v1/subscriptions)
+	CreateSubscription(ctx context.Context, request CreateSubscriptionRequestObject) (CreateSubscriptionResponseObject, error)
+	// DeleteSubscription Delete a subscription
+	// (DELETE /api/v1/subscriptions/{subscriptionId})
+	DeleteSubscription(ctx context.Context, request DeleteSubscriptionRequestObject) (DeleteSubscriptionResponseObject, error)
+	// GetSubscription Get a subscription
+	// (GET /api/v1/subscriptions/{subscriptionId})
+	GetSubscription(ctx context.Context, request GetSubscriptionRequestObject) (GetSubscriptionResponseObject, error)
+	// UpdateSubscription Replace a subscription's settings
+	// (PUT /api/v1/subscriptions/{subscriptionId})
+	UpdateSubscription(ctx context.Context, request UpdateSubscriptionRequestObject) (UpdateSubscriptionResponseObject, error)
+	// RunSubscription Run a subscription now
+	// (POST /api/v1/subscriptions/{subscriptionId}/run)
+	RunSubscription(ctx context.Context, request RunSubscriptionRequestObject) (RunSubscriptionResponseObject, error)
+	// ListSubscriptionRuns List recent runs
+	// (GET /api/v1/subscriptions/{subscriptionId}/runs)
+	ListSubscriptionRuns(ctx context.Context, request ListSubscriptionRunsRequestObject) (ListSubscriptionRunsResponseObject, error)
 	// ListMyAPITokens List your API tokens
 	// (GET /api/v1/tokens)
 	ListMyAPITokens(ctx context.Context, request ListMyAPITokensRequestObject) (ListMyAPITokensResponseObject, error)
@@ -15153,6 +23219,233 @@ func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
 		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAlerts operation middleware
+func (sh *strictHandler) ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams) {
+	var request ListAlertsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAlerts(ctx, request.(ListAlertsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAlerts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAlertsResponseObject); ok {
+		if err := validResponse.VisitListAlertsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAlert operation middleware
+func (sh *strictHandler) CreateAlert(w http.ResponseWriter, r *http.Request) {
+	var request CreateAlertRequestObject
+
+	var body CreateAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAlert(ctx, request.(CreateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAlertResponseObject); ok {
+		if err := validResponse.VisitCreateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAlert operation middleware
+func (sh *strictHandler) DeleteAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request DeleteAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAlert(ctx, request.(DeleteAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAlertResponseObject); ok {
+		if err := validResponse.VisitDeleteAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAlert operation middleware
+func (sh *strictHandler) GetAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request GetAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAlert(ctx, request.(GetAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAlertResponseObject); ok {
+		if err := validResponse.VisitGetAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAlert operation middleware
+func (sh *strictHandler) UpdateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request UpdateAlertRequestObject
+
+	request.AlertId = alertId
+
+	var body UpdateAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAlert(ctx, request.(UpdateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAlertResponseObject); ok {
+		if err := validResponse.VisitUpdateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EvaluateAlert operation middleware
+func (sh *strictHandler) EvaluateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request EvaluateAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EvaluateAlert(ctx, request.(EvaluateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EvaluateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EvaluateAlertResponseObject); ok {
+		if err := validResponse.VisitEvaluateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAlertHistory operation middleware
+func (sh *strictHandler) ListAlertHistory(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request ListAlertHistoryRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAlertHistory(ctx, request.(ListAlertHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAlertHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAlertHistoryResponseObject); ok {
+		if err := validResponse.VisitListAlertHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SnoozeAlert operation middleware
+func (sh *strictHandler) SnoozeAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request SnoozeAlertRequestObject
+
+	request.AlertId = alertId
+
+	var body SnoozeAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SnoozeAlert(ctx, request.(SnoozeAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SnoozeAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SnoozeAlertResponseObject); ok {
+		if err := validResponse.VisitSnoozeAlertResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -16244,6 +24537,328 @@ func (sh *strictHandler) ListContent(w http.ResponseWriter, r *http.Request, par
 	}
 }
 
+// CreateDashboard operation middleware
+func (sh *strictHandler) CreateDashboard(w http.ResponseWriter, r *http.Request) {
+	var request CreateDashboardRequestObject
+
+	var body CreateDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDashboard(ctx, request.(CreateDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDashboardResponseObject); ok {
+		if err := validResponse.VisitCreateDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDashboard operation middleware
+func (sh *strictHandler) DeleteDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request DeleteDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDashboard(ctx, request.(DeleteDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDashboardResponseObject); ok {
+		if err := validResponse.VisitDeleteDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDashboard operation middleware
+func (sh *strictHandler) GetDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request GetDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDashboard(ctx, request.(GetDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDashboardResponseObject); ok {
+		if err := validResponse.VisitGetDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDashboard operation middleware
+func (sh *strictHandler) UpdateDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request UpdateDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body UpdateDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDashboard(ctx, request.(UpdateDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDashboardResponseObject); ok {
+		if err := validResponse.VisitUpdateDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDashboardAccess operation middleware
+func (sh *strictHandler) ListDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListDashboardAccessRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDashboardAccess(ctx, request.(ListDashboardAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDashboardAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDashboardAccessResponseObject); ok {
+		if err := validResponse.VisitListDashboardAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetDashboardAccess operation middleware
+func (sh *strictHandler) SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request SetDashboardAccessRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body SetDashboardAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDashboardAccess(ctx, request.(SetDashboardAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDashboardAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDashboardAccessResponseObject); ok {
+		if err := validResponse.VisitSetDashboardAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiffDashboardVersions operation middleware
+func (sh *strictHandler) DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams) {
+	var request DiffDashboardVersionsRequestObject
+
+	request.DashboardId = dashboardId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiffDashboardVersions(ctx, request.(DiffDashboardVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiffDashboardVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiffDashboardVersionsResponseObject); ok {
+		if err := validResponse.VisitDiffDashboardVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveDashboard operation middleware
+func (sh *strictHandler) MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request MoveDashboardRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body MoveDashboardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveDashboard(ctx, request.(MoveDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveDashboardResponseObject); ok {
+		if err := validResponse.VisitMoveDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDashboardVersions operation middleware
+func (sh *strictHandler) ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListDashboardVersionsRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDashboardVersions(ctx, request.(ListDashboardVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDashboardVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDashboardVersionsResponseObject); ok {
+		if err := validResponse.VisitListDashboardVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDashboardVersion operation middleware
+func (sh *strictHandler) GetDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber) {
+	var request GetDashboardVersionRequestObject
+
+	request.DashboardId = dashboardId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDashboardVersion(ctx, request.(GetDashboardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDashboardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDashboardVersionResponseObject); ok {
+		if err := validResponse.VisitGetDashboardVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDashboardVersion operation middleware
+func (sh *strictHandler) RestoreDashboardVersion(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, version VersionNumber) {
+	var request RestoreDashboardVersionRequestObject
+
+	request.DashboardId = dashboardId
+	request.Version = version
+
+	var body RestoreDashboardVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreDashboardVersion(ctx, request.(RestoreDashboardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDashboardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDashboardVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreDashboardVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListDataSourceKinds operation middleware
 func (sh *strictHandler) ListDataSourceKinds(w http.ResponseWriter, r *http.Request) {
 	var request ListDataSourceKindsRequestObject
@@ -16698,6 +25313,120 @@ func (sh *strictHandler) DropUpload(w http.ResponseWriter, r *http.Request, data
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DropUploadResponseObject); ok {
 		if err := validResponse.VisitDropUploadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDeliveryChannels operation middleware
+func (sh *strictHandler) ListDeliveryChannels(w http.ResponseWriter, r *http.Request) {
+	var request ListDeliveryChannelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDeliveryChannels(ctx, request.(ListDeliveryChannelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDeliveryChannels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDeliveryChannelsResponseObject); ok {
+		if err := validResponse.VisitListDeliveryChannelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDeliveryChannel operation middleware
+func (sh *strictHandler) CreateDeliveryChannel(w http.ResponseWriter, r *http.Request) {
+	var request CreateDeliveryChannelRequestObject
+
+	var body CreateDeliveryChannelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDeliveryChannel(ctx, request.(CreateDeliveryChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDeliveryChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDeliveryChannelResponseObject); ok {
+		if err := validResponse.VisitCreateDeliveryChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDeliveryChannel operation middleware
+func (sh *strictHandler) DeleteDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request DeleteDeliveryChannelRequestObject
+
+	request.ChannelId = channelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDeliveryChannel(ctx, request.(DeleteDeliveryChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDeliveryChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDeliveryChannelResponseObject); ok {
+		if err := validResponse.VisitDeleteDeliveryChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDeliveryChannel operation middleware
+func (sh *strictHandler) UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request UpdateDeliveryChannelRequestObject
+
+	request.ChannelId = channelId
+
+	var body UpdateDeliveryChannelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDeliveryChannel(ctx, request.(UpdateDeliveryChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDeliveryChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDeliveryChannelResponseObject); ok {
+		if err := validResponse.VisitUpdateDeliveryChannelResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -17297,6 +26026,172 @@ func (sh *strictHandler) RestoreQuestionVersion(w http.ResponseWriter, r *http.R
 	}
 }
 
+// ListRefreshJobs operation middleware
+func (sh *strictHandler) ListRefreshJobs(w http.ResponseWriter, r *http.Request) {
+	var request ListRefreshJobsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListRefreshJobs(ctx, request.(ListRefreshJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRefreshJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRefreshJobsResponseObject); ok {
+		if err := validResponse.VisitListRefreshJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRefreshJob operation middleware
+func (sh *strictHandler) CreateRefreshJob(w http.ResponseWriter, r *http.Request) {
+	var request CreateRefreshJobRequestObject
+
+	var body CreateRefreshJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRefreshJob(ctx, request.(CreateRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRefreshJobResponseObject); ok {
+		if err := validResponse.VisitCreateRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRefreshJob operation middleware
+func (sh *strictHandler) DeleteRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request DeleteRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteRefreshJob(ctx, request.(DeleteRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRefreshJobResponseObject); ok {
+		if err := validResponse.VisitDeleteRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRefreshJob operation middleware
+func (sh *strictHandler) GetRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request GetRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRefreshJob(ctx, request.(GetRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRefreshJobResponseObject); ok {
+		if err := validResponse.VisitGetRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRefreshJob operation middleware
+func (sh *strictHandler) UpdateRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request UpdateRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	var body UpdateRefreshJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateRefreshJob(ctx, request.(UpdateRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRefreshJobResponseObject); ok {
+		if err := validResponse.VisitUpdateRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunRefreshJob operation middleware
+func (sh *strictHandler) RunRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request RunRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunRefreshJob(ctx, request.(RunRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunRefreshJobResponseObject); ok {
+		if err := validResponse.VisitRunRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRoles operation middleware
 func (sh *strictHandler) ListRoles(w http.ResponseWriter, r *http.Request) {
 	var request ListRolesRequestObject
@@ -17498,6 +26393,30 @@ func (sh *strictHandler) UnassignRole(w http.ResponseWriter, r *http.Request, ro
 	}
 }
 
+// GetScheduleSettings operation middleware
+func (sh *strictHandler) GetScheduleSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetScheduleSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScheduleSettings(ctx, request.(GetScheduleSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScheduleSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScheduleSettingsResponseObject); ok {
+		if err := validResponse.VisitGetScheduleSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SearchContent operation middleware
 func (sh *strictHandler) SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams) {
 	var request SearchContentRequestObject
@@ -17517,6 +26436,290 @@ func (sh *strictHandler) SearchContent(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchContentResponseObject); ok {
 		if err := validResponse.VisitSearchContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompileSemanticQuery operation middleware
+func (sh *strictHandler) CompileSemanticQuery(w http.ResponseWriter, r *http.Request) {
+	var request CompileSemanticQueryRequestObject
+
+	var body CompileSemanticQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompileSemanticQuery(ctx, request.(CompileSemanticQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompileSemanticQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompileSemanticQueryResponseObject); ok {
+		if err := validResponse.VisitCompileSemanticQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSemanticModels operation middleware
+func (sh *strictHandler) ListSemanticModels(w http.ResponseWriter, r *http.Request) {
+	var request ListSemanticModelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSemanticModels(ctx, request.(ListSemanticModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSemanticModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSemanticModelsResponseObject); ok {
+		if err := validResponse.VisitListSemanticModelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSemanticModel operation middleware
+func (sh *strictHandler) CreateSemanticModel(w http.ResponseWriter, r *http.Request) {
+	var request CreateSemanticModelRequestObject
+
+	var body CreateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSemanticModel(ctx, request.(CreateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitCreateSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSemanticModel operation middleware
+func (sh *strictHandler) DeleteSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId, params DeleteSemanticModelParams) {
+	var request DeleteSemanticModelRequestObject
+
+	request.ModelId = modelId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSemanticModel(ctx, request.(DeleteSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSemanticModelResponseObject); ok {
+		if err := validResponse.VisitDeleteSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSemanticModel operation middleware
+func (sh *strictHandler) GetSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request GetSemanticModelRequestObject
+
+	request.ModelId = modelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSemanticModel(ctx, request.(GetSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSemanticModelResponseObject); ok {
+		if err := validResponse.VisitGetSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSemanticModel operation middleware
+func (sh *strictHandler) UpdateSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request UpdateSemanticModelRequestObject
+
+	request.ModelId = modelId
+
+	var body UpdateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSemanticModel(ctx, request.(UpdateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitUpdateSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSemanticModelVersions operation middleware
+func (sh *strictHandler) ListSemanticModelVersions(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request ListSemanticModelVersionsRequestObject
+
+	request.ModelId = modelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSemanticModelVersions(ctx, request.(ListSemanticModelVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSemanticModelVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSemanticModelVersionsResponseObject); ok {
+		if err := validResponse.VisitListSemanticModelVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDataPolicies operation middleware
+func (sh *strictHandler) GetDataPolicies(w http.ResponseWriter, r *http.Request) {
+	var request GetDataPoliciesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDataPolicies(ctx, request.(GetDataPoliciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDataPolicies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDataPoliciesResponseObject); ok {
+		if err := validResponse.VisitGetDataPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveDataPolicies operation middleware
+func (sh *strictHandler) SaveDataPolicies(w http.ResponseWriter, r *http.Request) {
+	var request SaveDataPoliciesRequestObject
+
+	var body SaveDataPoliciesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveDataPolicies(ctx, request.(SaveDataPoliciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveDataPolicies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveDataPoliciesResponseObject); ok {
+		if err := validResponse.VisitSaveDataPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ValidateSemanticModel operation middleware
+func (sh *strictHandler) ValidateSemanticModel(w http.ResponseWriter, r *http.Request) {
+	var request ValidateSemanticModelRequestObject
+
+	var body ValidateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ValidateSemanticModel(ctx, request.(ValidateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ValidateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ValidateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitValidateSemanticModelResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -17771,6 +26974,200 @@ func (sh *strictHandler) UpdateMfaSettings(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMfaSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateMfaSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSubscriptions operation middleware
+func (sh *strictHandler) ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams) {
+	var request ListSubscriptionsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSubscriptions(ctx, request.(ListSubscriptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSubscriptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSubscriptionsResponseObject); ok {
+		if err := validResponse.VisitListSubscriptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSubscription operation middleware
+func (sh *strictHandler) CreateSubscription(w http.ResponseWriter, r *http.Request) {
+	var request CreateSubscriptionRequestObject
+
+	var body CreateSubscriptionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSubscription(ctx, request.(CreateSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSubscriptionResponseObject); ok {
+		if err := validResponse.VisitCreateSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSubscription operation middleware
+func (sh *strictHandler) DeleteSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request DeleteSubscriptionRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSubscription(ctx, request.(DeleteSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSubscriptionResponseObject); ok {
+		if err := validResponse.VisitDeleteSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSubscription operation middleware
+func (sh *strictHandler) GetSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request GetSubscriptionRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSubscription(ctx, request.(GetSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSubscriptionResponseObject); ok {
+		if err := validResponse.VisitGetSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSubscription operation middleware
+func (sh *strictHandler) UpdateSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request UpdateSubscriptionRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	var body UpdateSubscriptionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSubscription(ctx, request.(UpdateSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSubscriptionResponseObject); ok {
+		if err := validResponse.VisitUpdateSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunSubscription operation middleware
+func (sh *strictHandler) RunSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request RunSubscriptionRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunSubscription(ctx, request.(RunSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunSubscriptionResponseObject); ok {
+		if err := validResponse.VisitRunSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSubscriptionRuns operation middleware
+func (sh *strictHandler) ListSubscriptionRuns(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request ListSubscriptionRunsRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSubscriptionRuns(ctx, request.(ListSubscriptionRunsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSubscriptionRuns")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSubscriptionRunsResponseObject); ok {
+		if err := validResponse.VisitListSubscriptionRunsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

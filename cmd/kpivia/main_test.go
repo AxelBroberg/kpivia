@@ -37,6 +37,11 @@ func TestRun(t *testing.T) {
 		{[]string{"validate", "-json", "../../internal/semantic/testdata/shop"}, 0, `"valid": true`, ""},
 		{[]string{"validate", "testdata/invalid.yaml"}, 1, `testdata/invalid.yaml:7: error: models[0].dimensions[0].type: unknown type "strng" (did you mean "string"?)`, "1 errors, 0 warnings"},
 		{[]string{"validate", "no/such/dir"}, 1, "no such file", ""},
+		{[]string{"import-dbt", "../../internal/semantic/dbt/testdata/legacy"}, 1, "", "a data source is required"},
+		{[]string{"import-dbt", "-data-source", "dw"}, 1, "", "expected one project directory"},
+		{[]string{"import-dbt", "-data-source", "dw", "../../internal/semantic/dbt/testdata/legacy"}, 0, "data_source: dw", "imported 3 models; 3 items skipped"},
+		{[]string{"import-dbt", "-data-source", "dw", "-strict", "../../internal/semantic/dbt/testdata/legacy"}, 1, "", "3 items skipped, 0 warnings"},
+		{[]string{"import-dbt", "-data-source", "dw", "-schema", "analytics", "../../internal/semantic/dbt/testdata/manifest.json"}, 0, "schema: analytics", "imported 2 models; 0 items skipped"},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -51,6 +56,25 @@ func TestRun(t *testing.T) {
 				t.Errorf("stderr %q lacks %q", stderr.String(), tt.errOut)
 			}
 		})
+	}
+}
+
+func TestImportDBTWritesFiles(t *testing.T) {
+	dir := t.TempDir()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"import-dbt", "-data-source", "dw", "-out", dir, "../../internal/semantic/dbt/testdata/current"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code %d: %s", code, stderr.String())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want nothing with -out", stdout.String())
+	}
+	// The written files are a valid content-as-code project.
+	stdout.Reset()
+	if code := run([]string{"validate", dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("validate: exit code %d: %s", code, stdout.String())
+	}
+	if !strings.Contains(stdout.String(), "ok: 2 models valid") {
+		t.Errorf("validate output %q", stdout.String())
 	}
 }
 

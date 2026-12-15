@@ -36,6 +36,9 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
+	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/semantic"
+	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -75,6 +78,9 @@ type App struct {
 	// Content manages collections and saved questions; nil without a
 	// database.
 	Content *content.Service
+	// Schedule runs report subscriptions; nil without a database or
+	// encryption keys.
+	Schedule *schedule.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -84,6 +90,9 @@ type App struct {
 	jobRegistry *jobs.Registry
 	// Auth authenticates users and manages sessions; nil without a database.
 	Auth *auth.Service
+	// Semantic stores semantic models and data policies; nil without a
+	// database.
+	Semantic *store.Store
 
 	server *httpserver.Server
 	// auditExporter forwards the audit log to SIEM sinks; nil when none is
@@ -145,6 +154,7 @@ func EncryptedFields() []crypto.Field {
 	return []crypto.Field{
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
 		{Table: "user_totp", Column: "secret", IDColumn: "user_id"},
+		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
 	}
 }
 
@@ -201,6 +211,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, errors.New("audit recorder must support transactions (audit.TxRecorder)")
 		}
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
+		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
 	}
 
 	if a.DB != nil {
@@ -236,6 +247,11 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Content = content.New(content.Deps{
 			DB: a.DB, Checker: a.Authz, Scoper: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
 		})
+	}
+
+	if err := a.newSchedule(); err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, err
 	}
 
 	if a.DB != nil {
@@ -276,6 +292,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, err
 		}
 		a.Jobs = jc
+		if a.Schedule != nil {
+			a.Schedule.UseJobs(jc)
+		}
 		if a.Catalog != nil {
 			a.Catalog.UseJobs(jc)
 		}
@@ -290,6 +309,15 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	a.server = httpserver.New(cfg.HTTP, logger, h, tel.HTTPMiddleware())
 	return a, nil
+}
+
+// auditActor identifies the signed-in caller in audit events of modules
+// that only know the request context.
+func (a *App) auditActor(ctx context.Context) audit.Actor {
+	if sub, ok := a.subject(ctx); ok {
+		return audit.Actor{Type: audit.ActorType(sub.Kind), ID: sub.UserID.String()}
+	}
+	return audit.Actor{Type: audit.ActorSystem}
 }
 
 // routes builds the HTTP routing table:
@@ -312,7 +340,9 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:     a.principal,
 		AuthzService:  a.AuthzService,
 		Content:       a.Content,
+		Schedule:      a.Schedule,
 		AuditDB:       a.DB,
+		Semantic:      a.Semantic,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
