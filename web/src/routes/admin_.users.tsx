@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
-import { Check, Copy, MoreHorizontal, UserPlus, Users } from 'lucide-react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { Bot, MoreHorizontal, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { type Invitation, sessionQueryOptions, type User, usersQueryOptions } fr
 import { api, ApiError, unwrap } from '@/api/client'
 import { Field, FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { SecretDialog, type ShownSecret } from '@/components/auth/secret-dialog'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,8 +28,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -45,18 +44,11 @@ export const Route = createFileRoute('/admin_/users')({
   component: UsersPage,
 })
 
-/** A link shown once after it was created (invite or password reset). */
-interface ShownLink {
-  title: string
-  description: string
-  url?: string
-}
-
 function UsersPage() {
   const { t } = useTranslation()
   const users = useQuery(usersQueryOptions)
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [link, setLink] = useState<ShownLink>()
+  const [link, setLink] = useState<ShownSecret>()
 
   return (
     <>
@@ -64,14 +56,22 @@ function UsersPage() {
         title={t('users.title')}
         description={t('users.description')}
         actions={
-          <Button
-            onClick={() => {
-              setInviteOpen(true)
-            }}
-          >
-            <UserPlus aria-hidden="true" />
-            {t('users.invite')}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/admin/service-accounts">
+                <Bot aria-hidden="true" />
+                {t('serviceAccounts.title')}
+              </Link>
+            </Button>
+            <Button
+              onClick={() => {
+                setInviteOpen(true)
+              }}
+            >
+              <UserPlus aria-hidden="true" />
+              {t('users.invite')}
+            </Button>
+          </div>
         }
       />
       {users.isPending ? (
@@ -90,7 +90,7 @@ function UsersPage() {
         <UsersTable users={users.data} onLink={setLink} />
       )}
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} onInvited={setLink} />
-      <LinkDialog
+      <SecretDialog
         link={link}
         onClose={() => {
           setLink(undefined)
@@ -112,7 +112,7 @@ function StatusBadge({ status }: { status: User['status'] }) {
   }
 }
 
-function invitationLink(t: ReturnType<typeof useTranslation>['t'], inv: Invitation): ShownLink {
+function invitationLink(t: ReturnType<typeof useTranslation>['t'], inv: Invitation): ShownSecret {
   return {
     title: t('users.inviteLink'),
     description: !inv.url
@@ -124,7 +124,7 @@ function invitationLink(t: ReturnType<typeof useTranslation>['t'], inv: Invitati
   }
 }
 
-function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownLink) => void }) {
+function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret) => void }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const errorMessage = useErrorMessage()
@@ -292,7 +292,7 @@ function InviteDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onInvited: (link: ShownLink) => void
+  onInvited: (link: ShownSecret) => void
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -340,59 +340,6 @@ function InviteDialog({
             {invite.isPending ? t('auth.working') : t('users.inviteSubmit')}
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function LinkDialog({ link, onClose }: { link?: ShownLink; onClose: () => void }) {
-  const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-  return (
-    <Dialog
-      open={link !== undefined}
-      onOpenChange={(o) => {
-        if (!o) {
-          setCopied(false)
-          onClose()
-        }
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{link?.title}</DialogTitle>
-          <DialogDescription>{link?.description}</DialogDescription>
-        </DialogHeader>
-        {link?.url && (
-          <div className="grid gap-2">
-            <Label htmlFor="shown-link" className="sr-only">
-              {link.title}
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                id="shown-link"
-                readOnly
-                value={link.url}
-                onFocus={(e) => {
-                  e.currentTarget.select()
-                }}
-                className="font-mono text-xs"
-              />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void navigator.clipboard.writeText(link.url ?? '').then(() => {
-                    setCopied(true)
-                  })
-                }}
-              >
-                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                {copied ? t('users.copied') : t('users.copy')}
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('users.linkShownOnce')}</p>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   )

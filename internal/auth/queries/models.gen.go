@@ -11,6 +11,22 @@ import (
 	"github.com/google/uuid"
 )
 
+// Hashed API tokens of users and service accounts (internal/auth).
+type ApiToken struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	Prefix     string
+	TokenHash  []byte
+	Scopes     []string
+	ExpiresAt  time.Time
+	CreatedBy  *uuid.UUID
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	LastUsedIp *netip.Addr
+	RevokedAt  *time.Time
+}
+
 // Server-side browser sessions. Rows past expires_at are purged.
 type Session struct {
 	ID              uuid.UUID

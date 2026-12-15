@@ -41,6 +41,18 @@ Because the cookie is `Secure`, browsers only keep it over HTTPS, with one excep
 
 For local development over plain HTTP, set `KPIVIA_AUTH_COOKIE_SECURE=false` (`make dev` does); the cookie is then called `kpivia_session`. Never do this in production.
 
+## API tokens and service accounts
+
+Scripts and integrations authenticate with API tokens sent as `Authorization: Bearer kpv_…`.
+
+- **Personal tokens** act as the user who created them (Account → API tokens, or `POST /api/v1/tokens`). **Service accounts** are non-human identities for integrations: they cannot sign in, get roles like users, and act only through their tokens (Admin → Service accounts, needs `tokens.manage`).
+- A token can be limited to a set of permissions (`scopes`). Scopes only narrow what the owner may do; they never add permissions.
+- Every token expires: by default after `KPIVIA_AUTH_TOKEN_DEFAULT_LIFETIME` (90 days), at most after `KPIVIA_AUTH_TOKEN_MAX_LIFETIME` (365 days).
+- The token is shown once. Kpivia stores only its SHA-256 and its first 12 characters (to recognise it in lists). Tokens start with `kpv_` so secret scanners can find leaked ones; revoke a leaked token at once.
+- Only a browser session can create tokens, so a leaked token cannot mint more. Revoking a token, or disabling or deleting its owner, takes effect on the next request.
+- A request with an invalid, expired or revoked token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"`; it never falls back to a session cookie. Bearer requests need no CSRF token.
+- Revoked and expired tokens are purged 90 days later.
+
 ## Email (SMTP)
 
 | Variable | Default | Description |
@@ -53,4 +65,4 @@ For local development over plain HTTP, set `KPIVIA_AUTH_COOKIE_SECURE=false` (`m
 
 ## Audit events
 
-Sign-in successes and failures (`auth.login`), sign-out, setup, password changes and resets, session revocation, invites, and user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`) are recorded in the audit log. Events never contain passwords or tokens; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
+Sign-in successes and failures (`auth.login`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords or tokens; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
