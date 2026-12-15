@@ -28,6 +28,7 @@ import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
+import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
@@ -127,6 +128,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardsDashboardIdRoute = DashboardsDashboardIdRouteImport.update({
+  id: '/dashboards_/$dashboardId',
+  path: '/dashboards/$dashboardId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   id: '/data-sources_/$dataSourceId',
   path: '/data-sources/$dataSourceId',
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
+  '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
@@ -238,6 +247,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/models/$modelId'
     | '/questions/$questionId'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/models/$modelId'
     | '/questions/$questionId'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/admin_/roles'
     | '/admin_/service-accounts'
     | '/admin_/users'
+    | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
     | '/models_/$modelId'
     | '/questions/$questionId'
@@ -311,6 +323,7 @@ export interface RootRouteChildren {
   AdminRolesRoute: typeof AdminRolesRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
@@ -451,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboards_/$dashboardId': {
+      id: '/dashboards_/$dashboardId'
+      path: '/dashboards/$dashboardId'
+      fullPath: '/dashboards/$dashboardId'
+      preLoaderRoute: typeof DashboardsDashboardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/data-sources_/$dataSourceId': {
       id: '/data-sources_/$dataSourceId'
       path: '/data-sources/$dataSourceId'
@@ -495,6 +515,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRolesRoute: AdminRolesRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
