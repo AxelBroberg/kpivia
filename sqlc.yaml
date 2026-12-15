@@ -1,5 +1,8 @@
 # sqlc configuration. Run `make generate` after changing migrations or queries.
 # Schema comes from the goose migrations; generated code is committed.
+# Every package sets omit_unused_structs so its models.gen.go only contains the
+# tables its own queries use; otherwise every new migration changes every package
+# and parallel branches conflict. Copy that option into new entries.
 version: "2"
 sql:
   - engine: postgresql
@@ -11,6 +14,7 @@ sql:
         out: internal/platform/database/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
@@ -31,6 +35,7 @@ sql:
         out: internal/audit/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
@@ -51,6 +56,7 @@ sql:
         out: internal/authz/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
@@ -71,6 +77,7 @@ sql:
         out: internal/semantic/queries
         sql_package: pgx/v5
         emit_interface: true
+        omit_unused_structs: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
         output_db_file_name: db.gen.go
