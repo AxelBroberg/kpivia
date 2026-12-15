@@ -224,25 +224,29 @@ func (s *Service) Execute(ctx context.Context, runID uuid.UUID) error {
 	return nil
 }
 
-// deliverOne handles a single recipient and returns status and reason.
-func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription, run queries.ReportRun,
-	r queries.ListRecipientsRow, owner UserRef, ownerErr error) (status, reason string) {
-	var (
-		subject *UserRef // whose permissions the query runs with
-		target  delivery.Target
-	)
-	ownerOK := ownerErr == nil && owner.Active
-	asOwner := sub.SendAsOwner && s.deps.AllowSendAsOwner && ownerOK
+// recipientRef is a stored recipient of a subscription or an alert.
+type recipientRef struct {
+	ID        uuid.UUID
+	Kind      string
+	UserID    *uuid.UUID
+	Email     *string
+	ChannelID *uuid.UUID
+}
+
+// resolve decides whose permissions evaluate for r and where the message
+// goes. A non-empty status means the recipient is skipped or failed.
+func (s *Service) resolve(ctx context.Context, sendAsOwner bool, owner UserRef, ownerErr error, r recipientRef) (subject *UserRef, target delivery.Target, status, reason string) {
+	asOwner := sendAsOwner && s.deps.AllowSendAsOwner && ownerErr == nil && owner.Active
 	switch r.Kind {
 	case string(RecipientUser):
 		if r.UserID == nil {
-			return "skipped", reasonInactive
+			return nil, target, "skipped", reasonInactive
 		}
 		u, err := s.deps.Directory.User(ctx, *r.UserID)
 		if err != nil || !u.Active {
-			return "skipped", reasonInactive
+			return nil, target, "skipped", reasonInactive
 		}
-		subject, target = &u, delivery.Target{Kind: delivery.KindEmail, Address: u.Email}
+		return &u, delivery.Target{Kind: delivery.KindEmail, Address: u.Email}, "", ""
 	case string(RecipientEmail):
 		addr := ""
 		if r.Email != nil {
@@ -251,36 +255,47 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 		target = delivery.Target{Kind: delivery.KindEmail, Address: addr}
 		// An address that belongs to an account is evaluated as that
 		// account, whoever typed it in.
-		if u, ok, err := s.deps.Directory.UserByEmail(ctx, addr); err == nil && ok {
-			if !u.Active {
-				return "skipped", reasonInactive
-			}
-			subject = &u
-		} else if err != nil {
-			return "failed", reasonUnavailable
-		} else if asOwner {
-			subject = &owner
+		u, ok, err := s.deps.Directory.UserByEmail(ctx, addr)
+		switch {
+		case err != nil:
+			return nil, target, "failed", reasonUnavailable
+		case ok && !u.Active:
+			return nil, target, "skipped", reasonInactive
+		case ok:
+			return &u, target, "", ""
+		case asOwner:
+			return &owner, target, "", ""
 		}
+		return nil, target, "", ""
 	case string(RecipientChannel):
 		if r.ChannelID == nil {
-			return "skipped", reasonInactive
+			return nil, target, "skipped", reasonInactive
 		}
 		ch, err := s.q.GetChannel(ctx, *r.ChannelID)
 		if err != nil {
-			return "skipped", reasonInactive
+			return nil, target, "skipped", reasonInactive
 		}
 		sec, err := s.openChannel(ctx, ch)
 		if err != nil {
-			return "failed", reasonUnavailable
+			return nil, target, "failed", reasonUnavailable
 		}
 		target = delivery.Target{Kind: delivery.Kind(ch.Kind), URL: sec.URL, Secret: sec.Secret}
 		if asOwner {
-			subject = &owner
+			return &owner, target, "", ""
 		}
-	default:
-		return "skipped", reasonInactive
+		return nil, target, "", ""
 	}
+	return nil, target, "skipped", reasonInactive
+}
 
+// deliverOne handles a single recipient and returns status and reason.
+func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription, run queries.ReportRun,
+	r queries.ListRecipientsRow, owner UserRef, ownerErr error) (status, reason string) {
+	subject, target, st, why := s.resolve(ctx, sub.SendAsOwner, owner, ownerErr,
+		recipientRef{ID: r.ID, Kind: r.Kind, UserID: r.UserID, Email: r.Email, ChannelID: r.ChannelID})
+	if st != "" {
+		return st, why
+	}
 	msg := delivery.Message{
 		ID: run.ID.String() + ":" + r.ID.String(), Event: "report.delivered",
 		Subject: "Report: " + sub.Name, Link: s.link(sub.TargetID),
@@ -291,7 +306,7 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 		reason = reasonNotice
 	} else {
 		sctx := s.deps.Directory.As(ctx, *subject)
-		tbl, st, why := s.evaluate(sctx, sub)
+		tbl, st, why := s.evaluate(sctx, sub.TargetID, sub.Format != FormatNone)
 		if st != "" {
 			return st, why
 		}
@@ -310,20 +325,24 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 
 // evaluate runs the question as the subject in ctx. It returns a non-empty
 // status when the recipient must not get the report.
-func (s *Service) evaluate(ctx context.Context, sub queries.ReportSubscription) (*Table, string, string) {
+func (s *Service) evaluate(ctx context.Context, targetID uuid.UUID, needExport bool) (*Table, string, string) {
+	return s.evaluateMax(ctx, targetID, needExport, s.deps.MaxRows)
+}
+
+func (s *Service) evaluateMax(ctx context.Context, targetID uuid.UUID, needExport bool, maxRows int64) (*Table, string, string) {
 	if err := s.deps.Checker.Require(ctx, authz.ContentRead); err != nil {
 		return nil, "skipped", reasonNoAccess
 	}
-	if sub.Format != FormatNone {
+	if needExport {
 		if err := s.deps.Checker.Require(ctx, authz.ExportDownload); err != nil {
 			return nil, "skipped", reasonNoAccess
 		}
 	}
-	item, err := s.deps.Content.GetItem(ctx, content.KindQuestion, sub.TargetID)
+	item, err := s.deps.Content.GetItem(ctx, content.KindQuestion, targetID)
 	if err != nil {
 		return nil, "skipped", reasonNoAccess
 	}
-	tbl, err := s.deps.Runner.Run(ctx, item, s.deps.MaxRows)
+	tbl, err := s.deps.Runner.Run(ctx, item, maxRows)
 	switch {
 	case errors.Is(err, authz.ErrDenied):
 		return nil, "skipped", reasonNoAccess
