@@ -53,3 +53,15 @@ LEFT JOIN audit_event_personal p ON p.seq = e.seq
 WHERE e.seq > @after_seq AND (@to_seq::bigint = 0 OR e.seq <= @to_seq::bigint)
 ORDER BY e.seq
 LIMIT @max_events;
+
+-- name: LatestCheckpoint :one
+SELECT seq, hash FROM audit_checkpoints ORDER BY seq DESC LIMIT 1;
+
+-- name: Prune :one
+SELECT audit_prune(@cutoff::timestamptz)::bigint AS removed;
+
+-- name: Pseudonymise :execrows
+-- Removes personal data of events that occurred before the cutoff.
+DELETE FROM audit_event_personal p
+USING audit_events e
+WHERE e.seq = p.seq AND e.occurred_at < @cutoff::timestamptz;
