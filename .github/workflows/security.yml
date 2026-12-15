@@ -49,8 +49,9 @@ jobs:
             tools/go.sum
       - name: govulncheck (SARIF)
         # SARIF output always exits 0; the next step is the gate.
-        run: go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.raw.sarif
-          # govulncheck can emit duplicate call stacks, which code scanning rejects as invalid SARIF.
+        # govulncheck can emit duplicate call stacks, which code scanning rejects as invalid SARIF.
+        run: |
+          go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.raw.sarif
           jq '(.runs[].results[]?.stacks) |= (if . == null then . else unique end)' govulncheck.raw.sarif > govulncheck.sarif
       - name: govulncheck
         # Fails only on vulnerabilities in code that is actually reachable.
