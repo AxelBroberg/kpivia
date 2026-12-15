@@ -57,6 +57,7 @@ func (m *memRecorder) actions() []string {
 }
 
 type env struct {
+	db    *pgtest.DB
 	authz *authz.Authorizer
 	svc   *authz.Service
 	rec   *memRecorder
@@ -66,12 +67,12 @@ func newEnv(t *testing.T) env {
 	t.Helper()
 	db := pgtest.New(t)
 	rec := &memRecorder{}
-	return env{authz.NewAuthorizer(db.Pool, subject, rec), authz.NewService(db.Pool, subject, rec), rec}
+	return env{db, authz.NewAuthorizer(db.Pool, subject, rec), authz.NewService(db.Pool, subject, rec), rec}
 }
 
-func user(t *testing.T) (uuid.UUID, context.Context) {
+func (e env) user(t *testing.T) (uuid.UUID, context.Context) {
 	t.Helper()
-	id := uuid.Must(uuid.NewV7())
+	id := e.db.NewUser(t)
 	return id, as(t.Context(), authz.Subject{UserID: id, Kind: authz.KindUser})
 }
 
@@ -85,7 +86,7 @@ func must(t *testing.T, err error) {
 func TestIntegrationDenyByDefault(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	_, ctx := user(t)
+	_, ctx := e.user(t)
 
 	if err := e.authz.Require(t.Context(), authz.ContentRead); !errors.Is(err, authz.ErrUnauthenticated) {
 		t.Errorf("anonymous: %v", err)
@@ -106,8 +107,8 @@ func TestIntegrationDenyByDefault(t *testing.T) {
 func TestIntegrationRolesDirectAndThroughGroups(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	ada, adaCtx := user(t)
-	bob, bobCtx := user(t)
+	ada, adaCtx := e.user(t)
+	bob, bobCtx := e.user(t)
 
 	must(t, e.svc.AssignRole(t.Context(), authz.RoleAnalyst, authz.UserPrincipal(ada)))
 	g, err := e.svc.CreateGroup(t.Context(), "Finance", "")
@@ -135,7 +136,7 @@ func TestIntegrationRolesDirectAndThroughGroups(t *testing.T) {
 func TestIntegrationCustomRoleAndScopes(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	id, ctx := user(t)
+	id, ctx := e.user(t)
 
 	_, err := e.svc.CreateRole(t.Context(), authz.RoleInput{
 		Key: "data_steward", Name: "Data steward", Permissions: []authz.Permission{authz.DataSourcesManage, authz.ModelsManage},
@@ -177,8 +178,8 @@ func TestIntegrationCustomRoleAndScopes(t *testing.T) {
 func TestIntegrationResourceGrants(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	ada, adaCtx := user(t)
-	admin, adminCtx := user(t)
+	ada, adaCtx := e.user(t)
+	admin, adminCtx := e.user(t)
 	must(t, e.svc.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(admin)))
 	g, err := e.svc.CreateGroup(t.Context(), "Sales", "")
 	must(t, err)
@@ -227,8 +228,8 @@ func TestIntegrationResourceGrants(t *testing.T) {
 func TestIntegrationLastAdminProtected(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	a1, ctx := user(t)
-	a2, _ := user(t)
+	a1, ctx := e.user(t)
+	a2, _ := e.user(t)
 
 	// A fresh instance has no admin; ordinary changes still work.
 	g, err := e.svc.CreateGroup(t.Context(), "Admins", "")
@@ -258,7 +259,7 @@ func TestIntegrationLastAdminProtected(t *testing.T) {
 func TestIntegrationServiceAudits(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	id, ctx := user(t)
+	id, ctx := e.user(t)
 	g, err := e.svc.CreateGroup(ctx, "Ops", "")
 	must(t, err)
 	if _, err := e.svc.CreateGroup(ctx, "ops", ""); !errors.Is(err, authz.ErrConflict) {
@@ -291,7 +292,7 @@ func TestIntegrationServiceAudits(t *testing.T) {
 func TestIntegrationRequestCache(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
-	id, ctx := user(t)
+	id, ctx := e.user(t)
 	must(t, e.svc.AssignRole(t.Context(), authz.RoleViewer, authz.UserPrincipal(id)))
 
 	var results []error
@@ -316,12 +317,48 @@ func TestIntegrationRealAuditStore(t *testing.T) {
 	db := pgtest.New(t)
 	store := audit.NewStore(db.Pool)
 	svc := authz.NewService(db.Pool, subject, store)
-	_, ctx := user(t)
+	_, ctx := env{db: db}.user(t)
 	_, err := svc.CreateGroup(ctx, "Audited", "")
 	must(t, err)
 	rep, err := audit.Verify(t.Context(), db.Pool)
 	must(t, err)
 	if !rep.OK() || rep.Events != 1 {
 		t.Errorf("audit report %+v", rep)
+	}
+}
+
+func TestIntegrationPrincipalsMustExist(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := t.Context()
+	ghost := uuid.Must(uuid.NewV7())
+	if err := e.svc.AssignRole(ctx, authz.RoleViewer, authz.UserPrincipal(ghost)); !errors.Is(err, authz.ErrNotFound) {
+		t.Errorf("assign to missing user: %v", err)
+	}
+	if err := e.svc.AssignRole(ctx, authz.RoleViewer, authz.GroupPrincipal(ghost)); !errors.Is(err, authz.ErrNotFound) {
+		t.Errorf("assign to missing group: %v", err)
+	}
+	res := authz.Resource{Type: "collection", ID: uuid.Must(uuid.NewV7())}
+	if err := e.svc.Grant(ctx, res, authz.UserPrincipal(ghost), authz.LevelView); !errors.Is(err, authz.ErrNotFound) {
+		t.Errorf("grant to missing user: %v", err)
+	}
+
+	// Deleting a user or group removes what was assigned to it.
+	id, uctx := e.user(t)
+	g, err := e.svc.CreateGroup(ctx, "Temp", "")
+	must(t, err)
+	must(t, e.svc.AssignRole(ctx, authz.RoleViewer, authz.UserPrincipal(id)))
+	must(t, e.svc.AssignRole(ctx, authz.RoleEditor, authz.GroupPrincipal(g.ID)))
+	must(t, e.svc.Grant(ctx, res, authz.UserPrincipal(id), authz.LevelEdit))
+	must(t, e.authz.Require(uctx, authz.ContentRead))
+	must(t, e.svc.DeleteGroup(ctx, g.ID))
+	if _, err := e.db.Pool.Exec(ctx, "DELETE FROM users WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	must(t, e.db.Pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM role_assignments WHERE principal_id = ANY($1))
+		+ (SELECT count(*) FROM resource_grants WHERE principal_id = ANY($1))`, []uuid.UUID{id, g.ID}).Scan(&n))
+	if n != 0 {
+		t.Errorf("%d rows left for deleted principals", n)
 	}
 }

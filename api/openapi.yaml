@@ -33,6 +33,10 @@ tags:
     description: Databases and files Kpivia reads from. Secrets are write-only.
   - name: queries
     description: Running SQL against data sources, cancellation and history.
+  - name: access
+    description: Roles, permissions and groups.
+  - name: audit
+    description: The tamper-evident audit log.
 paths:
   /healthz:
     get:
@@ -860,6 +864,433 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/permissions:
+    get:
+      operationId: listPermissions
+      summary: List permissions
+      description: Every instance-wide permission that roles can grant, with a description.
+      tags: [access]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      summary: List roles
+      description: Built-in and custom roles with their permissions, built-in first.
+      tags: [access]
+      x-kpivia-permission: users.read
+      responses:
+        "200":
+          description: The roles.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createRole
+      summary: Create a custom role
+      tags: [access]
+      x-kpivia-permission: roles.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleInput"
+      responses:
+        "201":
+          description: The role was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/roles/{roleKey}:
+    parameters:
+      - $ref: "#/components/parameters/RoleKey"
+    put:
+      operationId: updateRole
+      summary: Update a custom role
+      description: Replaces the name, description and permissions of a custom role. Built-in roles cannot be changed.
+      tags: [access]
+      x-kpivia-permission: roles.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleUpdate"
+      responses:
+        "204":
+          description: The role was updated.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteRole
+      summary: Delete a custom role
+      description: Deletes a custom role and its assignments. Built-in roles cannot be deleted.
+      tags: [access]
+      x-kpivia-permission: roles.manage
+      responses:
+        "204":
+          description: The role was deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/roles/{roleKey}/assignments:
+    parameters:
+      - $ref: "#/components/parameters/RoleKey"
+    get:
+      operationId: listRoleAssignments
+      summary: List who holds a role
+      tags: [access]
+      x-kpivia-permission: users.read
+      responses:
+        "200":
+          description: Users and groups assigned the role.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrincipalList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: assignRole
+      summary: Assign a role
+      description: Gives the role to a user or group. Assigning it again changes nothing.
+      tags: [access]
+      x-kpivia-permission: roles.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Principal"
+      responses:
+        "204":
+          description: The principal holds the role.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/roles/{roleKey}/assignments/{principalType}/{principalId}:
+    parameters:
+      - $ref: "#/components/parameters/RoleKey"
+      - name: principalType
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/PrincipalType"
+      - name: principalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: unassignRole
+      summary: Remove a role
+      description: Removes the role from a user or group. Refused with 409 if no user would keep the Admin role.
+      tags: [access]
+      x-kpivia-permission: roles.manage
+      responses:
+        "204":
+          description: The role was removed.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/groups:
+    get:
+      operationId: listGroups
+      summary: List groups
+      tags: [access]
+      x-kpivia-permission: users.read
+      responses:
+        "200":
+          description: The groups, by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createGroup
+      summary: Create a group
+      tags: [access]
+      x-kpivia-permission: groups.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInput"
+      responses:
+        "201":
+          description: The group was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/groups/{groupId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    delete:
+      operationId: deleteGroup
+      summary: Delete a group
+      description: Deletes the group with its memberships, role assignments and grants. Refused with 409 if no user would keep the Admin role.
+      tags: [access]
+      x-kpivia-permission: groups.manage
+      responses:
+        "204":
+          description: The group was deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/groups/{groupId}/members:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    get:
+      operationId: listGroupMembers
+      summary: List group members
+      tags: [access]
+      x-kpivia-permission: users.read
+      responses:
+        "200":
+          description: IDs of the group's members.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupMembers"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/groups/{groupId}/members/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: addGroupMember
+      summary: Add a member
+      description: Adds the user to the group. Adding a member again changes nothing.
+      tags: [access]
+      x-kpivia-permission: groups.manage
+      responses:
+        "204":
+          description: The user is a member.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: removeGroupMember
+      summary: Remove a member
+      description: Refused with 409 if no user would keep the Admin role.
+      tags: [access]
+      x-kpivia-permission: groups.manage
+      responses:
+        "204":
+          description: The user is no longer a member.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/audit/events:
+    get:
+      operationId: listAuditEvents
+      summary: List audit events
+      description: |
+        Audit events in sequence order, filtered and paged by sequence number:
+        pass the response's `nextAfter` as `after` to get the next page.
+        Includes personal data that has not been pseudonymised.
+      tags: [audit]
+      x-kpivia-permission: audit.read
+      parameters:
+        - name: after
+          in: query
+          description: Return events with a higher sequence number.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: action
+          in: query
+          description: Exact action, or a prefix ending in a dot such as `auth.`.
+          schema:
+            type: string
+            maxLength: 256
+        - name: actorId
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+        - name: targetType
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+        - name: targetId
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+        - name: outcome
+          in: query
+          schema:
+            $ref: "#/components/schemas/AuditOutcome"
+        - name: since
+          in: query
+          description: Only events at or after this time.
+          schema:
+            type: string
+            format: date-time
+        - name: until
+          in: query
+          description: Only events before this time.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: A page of events.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/audit/verification:
+    get:
+      operationId: verifyAuditLog
+      summary: Verify the audit log
+      description: Recomputes the hash chain, as `kpivia audit verify` does. Reads the whole log, so it can take a while.
+      tags: [audit]
+      x-kpivia-permission: audit.read
+      responses:
+        "200":
+          description: The verification report; `ok` is false if the log was tampered with.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditVerification"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/tokens:
     get:
       operationId: listMyAPITokens
@@ -1132,6 +1563,21 @@ paths:
           $ref: "#/components/responses/Problem"
 components:
   parameters:
+    RoleKey:
+      name: roleKey
+      in: path
+      required: true
+      description: Stable key of the role, for example `admin`.
+      schema:
+        type: string
+        pattern: "^[a-z][a-z0-9_]{1,62}$"
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     UserId:
       name: userId
       in: path
@@ -1900,6 +2346,243 @@ components:
           type: string
           description: Why the connection failed; absent when ok.
       required: [ok, latencyMs]
+    Permission:
+      type: object
+      properties:
+        key:
+          type: string
+          example: users.manage
+        description:
+          type: string
+      required: [key, description]
+    PermissionList:
+      type: object
+      properties:
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+      required: [permissions]
+    Role:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          example: analyst
+        name:
+          type: string
+        description:
+          type: string
+        builtIn:
+          type: boolean
+          description: Built-in roles take their permissions from the server and cannot be changed.
+        permissions:
+          type: array
+          items:
+            type: string
+      required: [id, key, name, description, builtIn, permissions]
+    RoleList:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+      required: [roles]
+    RoleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        permissions:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+      required: [name, permissions]
+    RoleInput:
+      allOf:
+        - $ref: "#/components/schemas/RoleUpdate"
+        - type: object
+          properties:
+            key:
+              type: string
+              pattern: "^[a-z][a-z0-9_]{1,62}$"
+          required: [key]
+    PrincipalType:
+      type: string
+      enum: [user, group]
+    Principal:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/PrincipalType"
+        id:
+          type: string
+          format: uuid
+      required: [type, id]
+    PrincipalList:
+      type: object
+      properties:
+        principals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Principal"
+      required: [principals]
+    Group:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        memberCount:
+          type: integer
+          format: int64
+      required: [id, name, description, memberCount]
+    GroupInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+      required: [name]
+    GroupList:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/Group"
+      required: [groups]
+    GroupMembers:
+      type: object
+      properties:
+        userIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [userIds]
+    AuditOutcome:
+      type: string
+      enum: [success, failure, denied]
+    AuditEvent:
+      type: object
+      description: One audit event, in the same form as the SIEM export.
+      properties:
+        seq:
+          type: integer
+          format: int64
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [user, service_account, api_token, system, anonymous]
+            id:
+              type: string
+            name:
+              type: string
+              description: Display name or email; absent once pseudonymised.
+          required: [type]
+        action:
+          type: string
+          example: role.assign
+        target:
+          type: object
+          properties:
+            type:
+              type: string
+            id:
+              type: string
+          required: [type]
+        outcome:
+          $ref: "#/components/schemas/AuditOutcome"
+        requestId:
+          type: string
+        traceId:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        client:
+          type: object
+          properties:
+            ip:
+              type: string
+            userAgent:
+              type: string
+        personalDigest:
+          type: string
+        prevHash:
+          type: string
+        hash:
+          type: string
+      required: [seq, id, occurredAt, actor, action, outcome, details, prevHash, hash]
+    AuditEventPage:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextAfter:
+          type: integer
+          format: int64
+          description: Sequence number to pass as `after` for the next page; absent on the last page.
+      required: [events]
+    AuditVerification:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        events:
+          type: integer
+          format: int64
+        pseudonymised:
+          type: integer
+          format: int64
+        headSeq:
+          type: integer
+          format: int64
+        headHash:
+          type: string
+        problemCount:
+          type: integer
+        problems:
+          type: array
+          items:
+            type: object
+            properties:
+              seq:
+                type: integer
+                format: int64
+              reason:
+                type: string
+            required: [seq, reason]
+      required: [ok, events, pseudonymised, headSeq, headHash, problemCount, problems]
     APIToken:
       type: object
       properties:

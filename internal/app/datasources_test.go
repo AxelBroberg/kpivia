@@ -42,7 +42,7 @@ func TestIntegrationDataSourcesAPI(t *testing.T) {
 	_ = sdb.Close()
 	cfg := config.Default()
 	cfg.DataSource.DataDir = dir
-	admin, editor := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	admin, editor := db.NewUser(t), db.NewUser(t)
 	current := admin
 	subject := func(context.Context) (authz.Subject, bool) {
 		return authz.Subject{UserID: current, Kind: authz.KindUser}, true
@@ -78,7 +78,7 @@ func TestIntegrationDataSourcesAPI(t *testing.T) {
 	}
 
 	code, m, _ := do(http.MethodGet, "/api/v1/datasource-kinds", "")
-	if code != http.StatusOK || len(m["items"].([]any)) != 4 {
+	if code != http.StatusOK || len(m["items"].([]any)) != 6 {
 		t.Fatalf("kinds: %d %v", code, m)
 	}
 

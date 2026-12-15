@@ -160,7 +160,14 @@ func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.Result
 			interrupted.Store(true)
 		}
 	})
-	tx, err := sc.BeginTx(ctx, nil)
+	// The transaction must not be bound to ctx: on cancellation database/sql
+	// would roll back from its own goroutine and close the driver connection,
+	// and go-mssqldb (v1.12.0) returns the packet buffer to a shared pool in
+	// Close while the rollback's response reader may still be parsing it, so
+	// another connection could reuse that memory (microsoft/go-mssqldb#390).
+	// Cancellation still interrupts the statement via QueryContext, and
+	// release rolls back and discards the connection once the driver is done.
+	tx, err := sc.BeginTx(context.WithoutCancel(ctx), nil)
 	if err != nil {
 		stop()
 		return nil, errors.Join(err, sqlexec.Discard(sc))

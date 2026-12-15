@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
@@ -48,7 +47,7 @@ func (Connector) Info() datasource.Info {
 
 // Open implements datasource.Connector.
 func (Connector) Open(_ context.Context, cfg datasource.Config, env datasource.Env) (datasource.Conn, error) {
-	path, err := resolvePath(env.DataDir, cfg.Database)
+	path, err := datasource.ResolveDataFile(env.DataDir, cfg.Database, "SQLite")
 	if err != nil {
 		return nil, err
 	}
@@ -69,32 +68,6 @@ func (Connector) Open(_ context.Context, cfg datasource.Config, env datasource.E
 	db.SetMaxIdleConns(l.MaxIdleConns)
 	db.SetConnMaxLifetime(l.ConnMaxLifetime)
 	return &conn{db: db}, nil
-}
-
-// resolvePath confines the database path to dataDir.
-func resolvePath(dataDir, name string) (string, error) {
-	if dataDir == "" {
-		return "", fmt.Errorf("%w: SQLite needs a data directory (KPIVIA_DATA_DIR)", datasource.ErrInvalidConfig)
-	}
-	if name == "" {
-		return "", fmt.Errorf("%w: database file is required", datasource.ErrInvalidConfig)
-	}
-	if !filepath.IsLocal(name) {
-		return "", fmt.Errorf("%w: database file must be a relative path inside the data directory", datasource.ErrInvalidConfig)
-	}
-	root, err := filepath.EvalSymlinks(dataDir)
-	if err != nil {
-		return "", fmt.Errorf("%w: data directory: %w", datasource.ErrInvalidConfig, err)
-	}
-	full, err := filepath.EvalSymlinks(filepath.Join(root, name))
-	if err != nil {
-		return "", fmt.Errorf("%w: database file %q not found", datasource.ErrInvalidConfig, name)
-	}
-	rel, err := filepath.Rel(root, full)
-	if err != nil || !filepath.IsLocal(rel) {
-		return "", fmt.Errorf("%w: database file must be inside the data directory", datasource.ErrInvalidConfig)
-	}
-	return full, nil
 }
 
 type conn struct{ db *sql.DB }

@@ -37,6 +37,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
@@ -74,6 +75,19 @@ func (d *DB) Config() config.Database {
 	c.URL = d.URL
 	c.StartupTimeout = 0
 	return c
+}
+
+// NewUser inserts an active user with a unique email and returns its ID,
+// for tests that need a principal without going through internal/auth.
+func (d *DB) NewUser(t testing.TB) uuid.UUID {
+	t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	if _, err := d.Pool.Exec(t.Context(),
+		`INSERT INTO users (id, email, display_name, status) VALUES ($1, $2, $3, 'active')`,
+		id, "user-"+id.String()+"@example.test", "Test user "+id.String()[:8]); err != nil {
+		t.Fatalf("pgtest: create user: %v", err)
+	}
+	return id
 }
 
 type server struct {
