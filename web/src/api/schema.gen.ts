@@ -1632,6 +1632,202 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/alerts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List alerts
+     * @description Your alerts. With `all=true` and `schedules.admin`, everyone's.
+     */
+    get: operations['listAlerts']
+    put?: never
+    /**
+     * Create an alert
+     * @description The question is evaluated on the schedule once per recipient, as that recipient; recipients who cannot see the question are never notified.
+     */
+    post: operations['createAlert']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get an alert
+     * @description Owner or `schedules.admin`; others get 404. `state` is your own state only.
+     */
+    get: operations['getAlert']
+    /**
+     * Replace an alert's settings
+     * @description The target question cannot change.
+     */
+    put: operations['updateAlert']
+    post?: never
+    /**
+     * Delete an alert
+     * @description Removes it with its history.
+     */
+    delete: operations['deleteAlert']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/snooze': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Snooze or unsnooze an alert
+     * @description Evaluation continues; notices are held back until `until`. A null `until` clears the snooze.
+     */
+    put: operations['snoozeAlert']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/evaluate': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Evaluate an alert now
+     * @description Queues an immediate evaluation.
+     */
+    post: operations['evaluateAlert']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/alerts/{alertId}/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    /**
+     * List alert history
+     * @description State changes and notices. States are shown only for your own events.
+     */
+    get: operations['listAlertHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List cache refresh and materialisation jobs
+     * @description Administrators only.
+     */
+    get: operations['listRefreshJobs']
+    put?: never
+    /**
+     * Create a refresh job
+     * @description `cache_warm` re-runs a question for the listed users, each evaluated as that user, so their cached result stays fresh. `materialise` runs the question as you and replaces a table in an uploads data source; everyone with access to that data source can read it. Needs `datasources.manage` too.
+     */
+    post: operations['createRefreshJob']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs/{jobId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a refresh job
+     * @description Administrators only.
+     */
+    get: operations['getRefreshJob']
+    /**
+     * Replace a refresh job's settings
+     * @description The kind and target cannot change.
+     */
+    put: operations['updateRefreshJob']
+    post?: never
+    /**
+     * Delete a refresh job
+     * @description A materialised table stays until its retention ends.
+     */
+    delete: operations['deleteRefreshJob']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/refresh-jobs/{jobId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a refresh job now
+     * @description Queues an immediate run.
+     */
+    post: operations['runRefreshJob']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -2654,6 +2850,168 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
+    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind. */
+    AlertCondition: {
+      /** @enum {string} */
+      kind: 'threshold' | 'change' | 'missing'
+      column?: string
+      /**
+       * @default first
+       * @enum {string}
+       */
+      aggregate: 'first' | 'sum' | 'min' | 'max' | 'avg' | 'count'
+      /** @enum {string} */
+      op?: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq'
+      /** Format: double */
+      value?: number
+      /** @enum {string} */
+      direction?: 'increase' | 'decrease' | 'any'
+      /** Format: double */
+      percent?: number
+    }
+    AlertInput: {
+      name: string
+      /**
+       * Format: uuid
+       * @description The saved question. Ignored on update.
+       */
+      targetId: string
+      condition: components['schemas']['AlertCondition']
+      /** @description Five-field cron expression; evaluations must be at least 5 minutes apart. */
+      cron: string
+      /** @example Europe/Stockholm */
+      timezone: string
+      /**
+       * @description Minutes between repeated notices while firing; 0 notifies once per change.
+       * @default 0
+       */
+      repeatMinutes: number
+      /** @default true */
+      notifyOnRecovery: boolean
+      /**
+       * @description Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
+       * @default false
+       */
+      sendAsOwner: boolean
+      /** @default true */
+      enabled: boolean
+      recipients: components['schemas']['SubscriptionRecipient'][]
+    }
+    Alert: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      /** @enum {string} */
+      targetKind: 'question'
+      /** Format: uuid */
+      targetId: string
+      condition: components['schemas']['AlertCondition']
+      cron: string
+      timezone: string
+      repeatMinutes: number
+      notifyOnRecovery: boolean
+      sendAsOwner: boolean
+      enabled: boolean
+      /** Format: date-time */
+      snoozedUntil: string | null
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      /**
+       * @description Your own state; empty before the first evaluation or when you are not a recipient.
+       * @enum {string}
+       */
+      state: '' | 'ok' | 'firing' | 'no_data'
+      recipients: components['schemas']['SubscriptionRecipient'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SnoozeInput: {
+      /**
+       * Format: date-time
+       * @description At most 30 days ahead; null clears the snooze.
+       */
+      until: string | null
+    }
+    AlertEvent: {
+      /** Format: uuid */
+      id: string
+      recipient: string
+      own: boolean
+      /** @description Only for your own events. */
+      from: string
+      /** @description Only for your own events. */
+      to: string
+      /** @enum {string} */
+      notice: 'sent' | 'suppressed' | 'failed' | 'none'
+      /** Format: date-time */
+      at: string
+    }
+    RefreshJobInput: {
+      name: string
+      /** @enum {string} */
+      kind: 'cache_warm' | 'materialise'
+      /**
+       * Format: uuid
+       * @description The saved question. Ignored on update.
+       */
+      targetId: string
+      cron: string
+      timezone: string
+      /** @default true */
+      enabled: boolean
+      /** @description cache_warm. Users whose cached result is refreshed, each evaluated as that user. */
+      warmUserIds?: string[]
+      /** @description cache_warm. Lifetime of the refreshed result; 0 uses the server default. */
+      cacheTtlMinutes?: number
+      /**
+       * Format: uuid
+       * @description materialise. An uploads data source.
+       */
+      destSourceId?: string
+      /** @description materialise. Lowercase letters, digits and underscores. */
+      destTable?: string
+      /** @description materialise. Days the table is kept after its last refresh; 0 keeps it. */
+      retentionDays?: number
+    }
+    RefreshJob: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      /** @enum {string} */
+      kind: 'cache_warm' | 'materialise'
+      /** Format: uuid */
+      targetId: string
+      cron: string
+      timezone: string
+      enabled: boolean
+      warmUserIds: string[]
+      cacheTtlMinutes: number
+      /** Format: uuid */
+      destSourceId: string | null
+      destTable: string
+      retentionDays: number
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      /** @enum {string} */
+      lastStatus: '' | 'ok' | 'partial' | 'failed'
+      lastDetail: string
+      /** Format: int64 */
+      lastRows: number | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -2678,6 +3036,8 @@ export interface components {
     }
   }
   parameters: {
+    RefreshJobId: string
+    AlertId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
@@ -5545,6 +5905,410 @@ export interface operations {
     responses: {
       /** @description Deleted. */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAlerts: {
+    parameters: {
+      query?: {
+        all?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Alerts. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Alert'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AlertInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AlertInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  snoozeAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SnoozeInput']
+      }
+    }
+    responses: {
+      /** @description The alert. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Alert']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  evaluateAlert: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAlertHistory: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        alertId: components['parameters']['AlertId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Events, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AlertEvent'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listRefreshJobs: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Jobs. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['RefreshJob'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshJobInput']
+      }
+    }
+    responses: {
+      /** @description The job. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The job. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshJobInput']
+      }
+    }
+    responses: {
+      /** @description The job. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RefreshJob']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runRefreshJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jobId: components['parameters']['RefreshJobId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
         headers: {
           [name: string]: unknown
         }

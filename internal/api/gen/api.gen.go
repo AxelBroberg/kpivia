@@ -20,6 +20,171 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AlertState.
+const (
+	AlertStateEmpty  AlertState = ""
+	AlertStateFiring AlertState = "firing"
+	AlertStateNoData AlertState = "no_data"
+	AlertStateOk     AlertState = "ok"
+)
+
+// Valid indicates whether the value is a known member of the AlertState enum.
+func (e AlertState) Valid() bool {
+	switch e {
+	case AlertStateEmpty:
+		return true
+	case AlertStateFiring:
+		return true
+	case AlertStateNoData:
+		return true
+	case AlertStateOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertTargetKind.
+const (
+	AlertTargetKindQuestion AlertTargetKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the AlertTargetKind enum.
+func (e AlertTargetKind) Valid() bool {
+	switch e {
+	case AlertTargetKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionAggregate.
+const (
+	Avg   AlertConditionAggregate = "avg"
+	Count AlertConditionAggregate = "count"
+	First AlertConditionAggregate = "first"
+	Max   AlertConditionAggregate = "max"
+	Min   AlertConditionAggregate = "min"
+	Sum   AlertConditionAggregate = "sum"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionAggregate enum.
+func (e AlertConditionAggregate) Valid() bool {
+	switch e {
+	case Avg:
+		return true
+	case Count:
+		return true
+	case First:
+		return true
+	case Max:
+		return true
+	case Min:
+		return true
+	case Sum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionDirection.
+const (
+	Any      AlertConditionDirection = "any"
+	Decrease AlertConditionDirection = "decrease"
+	Increase AlertConditionDirection = "increase"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionDirection enum.
+func (e AlertConditionDirection) Valid() bool {
+	switch e {
+	case Any:
+		return true
+	case Decrease:
+		return true
+	case Increase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionKind.
+const (
+	Change    AlertConditionKind = "change"
+	Missing   AlertConditionKind = "missing"
+	Threshold AlertConditionKind = "threshold"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionKind enum.
+func (e AlertConditionKind) Valid() bool {
+	switch e {
+	case Change:
+		return true
+	case Missing:
+		return true
+	case Threshold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionOp.
+const (
+	Eq  AlertConditionOp = "eq"
+	Gt  AlertConditionOp = "gt"
+	Gte AlertConditionOp = "gte"
+	Lt  AlertConditionOp = "lt"
+	Lte AlertConditionOp = "lte"
+	Neq AlertConditionOp = "neq"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionOp enum.
+func (e AlertConditionOp) Valid() bool {
+	switch e {
+	case Eq:
+		return true
+	case Gt:
+		return true
+	case Gte:
+		return true
+	case Lt:
+		return true
+	case Lte:
+		return true
+	case Neq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertEventNotice.
+const (
+	AlertEventNoticeFailed     AlertEventNotice = "failed"
+	AlertEventNoticeNone       AlertEventNotice = "none"
+	AlertEventNoticeSent       AlertEventNotice = "sent"
+	AlertEventNoticeSuppressed AlertEventNotice = "suppressed"
+)
+
+// Valid indicates whether the value is a known member of the AlertEventNotice enum.
+func (e AlertEventNotice) Valid() bool {
+	switch e {
+	case AlertEventNoticeFailed:
+		return true
+	case AlertEventNoticeNone:
+		return true
+	case AlertEventNoticeSent:
+		return true
+	case AlertEventNoticeSuppressed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous      AuditEventActorType = "anonymous"
@@ -353,6 +518,66 @@ func (e RecipientOutcomeStatus) Valid() bool {
 	case RecipientOutcomeStatusSent:
 		return true
 	case RecipientOutcomeStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobKind.
+const (
+	RefreshJobKindCacheWarm   RefreshJobKind = "cache_warm"
+	RefreshJobKindMaterialise RefreshJobKind = "materialise"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobKind enum.
+func (e RefreshJobKind) Valid() bool {
+	switch e {
+	case RefreshJobKindCacheWarm:
+		return true
+	case RefreshJobKindMaterialise:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobLastStatus.
+const (
+	RefreshJobLastStatusEmpty   RefreshJobLastStatus = ""
+	RefreshJobLastStatusFailed  RefreshJobLastStatus = "failed"
+	RefreshJobLastStatusOk      RefreshJobLastStatus = "ok"
+	RefreshJobLastStatusPartial RefreshJobLastStatus = "partial"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobLastStatus enum.
+func (e RefreshJobLastStatus) Valid() bool {
+	switch e {
+	case RefreshJobLastStatusEmpty:
+		return true
+	case RefreshJobLastStatusFailed:
+		return true
+	case RefreshJobLastStatusOk:
+		return true
+	case RefreshJobLastStatusPartial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshJobInputKind.
+const (
+	RefreshJobInputKindCacheWarm   RefreshJobInputKind = "cache_warm"
+	RefreshJobInputKindMaterialise RefreshJobInputKind = "materialise"
+)
+
+// Valid indicates whether the value is a known member of the RefreshJobInputKind enum.
+func (e RefreshJobInputKind) Valid() bool {
+	switch e {
+	case RefreshJobInputKindCacheWarm:
+		return true
+	case RefreshJobInputKindMaterialise:
 		return true
 	default:
 		return false
@@ -775,6 +1000,104 @@ type AcceptInviteRequest struct {
 
 	// Token Single-use token from an emailed or shared link.
 	Token Token `json:"token"`
+}
+
+// Alert defines model for Alert.
+type Alert struct {
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	Condition        AlertCondition          `json:"condition"`
+	CreatedAt        time.Time               `json:"createdAt"`
+	Cron             string                  `json:"cron"`
+	Enabled          bool                    `json:"enabled"`
+	Id               openapi_types.UUID      `json:"id"`
+	LastRunAt        *time.Time              `json:"lastRunAt"`
+	Name             string                  `json:"name"`
+	NextRunAt        *time.Time              `json:"nextRunAt"`
+	NotifyOnRecovery bool                    `json:"notifyOnRecovery"`
+	OwnerId          openapi_types.UUID      `json:"ownerId"`
+	Recipients       []SubscriptionRecipient `json:"recipients"`
+	RepeatMinutes    int                     `json:"repeatMinutes"`
+	SendAsOwner      bool                    `json:"sendAsOwner"`
+	SnoozedUntil     *time.Time              `json:"snoozedUntil"`
+
+	// State Your own state; empty before the first evaluation or when you are not a recipient.
+	State      AlertState         `json:"state"`
+	TargetId   openapi_types.UUID `json:"targetId"`
+	TargetKind AlertTargetKind    `json:"targetKind"`
+	Timezone   string             `json:"timezone"`
+	UpdatedAt  time.Time          `json:"updatedAt"`
+}
+
+// AlertState Your own state; empty before the first evaluation or when you are not a recipient.
+type AlertState string
+
+// AlertTargetKind defines model for Alert.TargetKind.
+type AlertTargetKind string
+
+// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+type AlertCondition struct {
+	Aggregate *AlertConditionAggregate `json:"aggregate,omitempty"`
+	Column    *string                  `json:"column,omitempty"`
+	Direction *AlertConditionDirection `json:"direction,omitempty"`
+	Kind      AlertConditionKind       `json:"kind"`
+	Op        *AlertConditionOp        `json:"op,omitempty"`
+	Percent   *float64                 `json:"percent,omitempty"`
+	Value     *float64                 `json:"value,omitempty"`
+}
+
+// AlertConditionAggregate defines model for AlertCondition.Aggregate.
+type AlertConditionAggregate string
+
+// AlertConditionDirection defines model for AlertCondition.Direction.
+type AlertConditionDirection string
+
+// AlertConditionKind defines model for AlertCondition.Kind.
+type AlertConditionKind string
+
+// AlertConditionOp defines model for AlertCondition.Op.
+type AlertConditionOp string
+
+// AlertEvent defines model for AlertEvent.
+type AlertEvent struct {
+	At time.Time `json:"at"`
+
+	// From Only for your own events.
+	From      string             `json:"from"`
+	Id        openapi_types.UUID `json:"id"`
+	Notice    AlertEventNotice   `json:"notice"`
+	Own       bool               `json:"own"`
+	Recipient string             `json:"recipient"`
+
+	// To Only for your own events.
+	To string `json:"to"`
+}
+
+// AlertEventNotice defines model for AlertEvent.Notice.
+type AlertEventNotice string
+
+// AlertInput defines model for AlertInput.
+type AlertInput struct {
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	Condition AlertCondition `json:"condition"`
+
+	// Cron Five-field cron expression; evaluations must be at least 5 minutes apart.
+	Cron             string                  `json:"cron"`
+	Enabled          *bool                   `json:"enabled,omitempty"`
+	Name             string                  `json:"name"`
+	NotifyOnRecovery *bool                   `json:"notifyOnRecovery,omitempty"`
+	Recipients       []SubscriptionRecipient `json:"recipients"`
+
+	// RepeatMinutes Minutes between repeated notices while firing; 0 notifies once per change.
+	RepeatMinutes *int `json:"repeatMinutes,omitempty"`
+
+	// SendAsOwner Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
+	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
+
+	// TargetId The saved question. Ignored on update.
+	TargetId openapi_types.UUID `json:"targetId"`
+
+	// Timezone Example: Europe/Stockholm
+	Timezone string `json:"timezone"`
 }
 
 // AuditEvent One audit event, in the same form as the SIEM export.
@@ -1609,6 +1932,65 @@ type RecipientOutcome struct {
 // RecipientOutcomeStatus defines model for RecipientOutcome.Status.
 type RecipientOutcomeStatus string
 
+// RefreshJob defines model for RefreshJob.
+type RefreshJob struct {
+	CacheTtlMinutes int                  `json:"cacheTtlMinutes"`
+	CreatedAt       time.Time            `json:"createdAt"`
+	Cron            string               `json:"cron"`
+	DestSourceId    *openapi_types.UUID  `json:"destSourceId"`
+	DestTable       string               `json:"destTable"`
+	Enabled         bool                 `json:"enabled"`
+	Id              openapi_types.UUID   `json:"id"`
+	Kind            RefreshJobKind       `json:"kind"`
+	LastDetail      string               `json:"lastDetail"`
+	LastRows        *int64               `json:"lastRows"`
+	LastRunAt       *time.Time           `json:"lastRunAt"`
+	LastStatus      RefreshJobLastStatus `json:"lastStatus"`
+	Name            string               `json:"name"`
+	NextRunAt       *time.Time           `json:"nextRunAt"`
+	OwnerId         openapi_types.UUID   `json:"ownerId"`
+	RetentionDays   int                  `json:"retentionDays"`
+	TargetId        openapi_types.UUID   `json:"targetId"`
+	Timezone        string               `json:"timezone"`
+	UpdatedAt       time.Time            `json:"updatedAt"`
+	WarmUserIds     []openapi_types.UUID `json:"warmUserIds"`
+}
+
+// RefreshJobKind defines model for RefreshJob.Kind.
+type RefreshJobKind string
+
+// RefreshJobLastStatus defines model for RefreshJob.LastStatus.
+type RefreshJobLastStatus string
+
+// RefreshJobInput defines model for RefreshJobInput.
+type RefreshJobInput struct {
+	// CacheTtlMinutes cache_warm. Lifetime of the refreshed result; 0 uses the server default.
+	CacheTtlMinutes *int   `json:"cacheTtlMinutes,omitempty"`
+	Cron            string `json:"cron"`
+
+	// DestSourceId materialise. An uploads data source.
+	DestSourceId *openapi_types.UUID `json:"destSourceId,omitempty"`
+
+	// DestTable materialise. Lowercase letters, digits and underscores.
+	DestTable *string             `json:"destTable,omitempty"`
+	Enabled   *bool               `json:"enabled,omitempty"`
+	Kind      RefreshJobInputKind `json:"kind"`
+	Name      string              `json:"name"`
+
+	// RetentionDays materialise. Days the table is kept after its last refresh; 0 keeps it.
+	RetentionDays *int `json:"retentionDays,omitempty"`
+
+	// TargetId The saved question. Ignored on update.
+	TargetId openapi_types.UUID `json:"targetId"`
+	Timezone string             `json:"timezone"`
+
+	// WarmUserIds cache_warm. Users whose cached result is refreshed, each evaluated as that user.
+	WarmUserIds *[]openapi_types.UUID `json:"warmUserIds,omitempty"`
+}
+
+// RefreshJobInputKind defines model for RefreshJobInput.Kind.
+type RefreshJobInputKind string
+
 // ResourceGrant defines model for ResourceGrant.
 type ResourceGrant struct {
 	Level     ResourceGrantLevel `json:"level"`
@@ -1771,6 +2153,12 @@ type SetupStatus struct {
 
 	// Required True while no user exists.
 	Required bool `json:"required"`
+}
+
+// SnoozeInput defines model for SnoozeInput.
+type SnoozeInput struct {
+	// Until At most 30 days ahead; null clears the snooze.
+	Until *time.Time `json:"until"`
 }
 
 // Subscription defines model for Subscription.
@@ -2002,6 +2390,9 @@ type VersionSummary struct {
 	Version      int  `json:"version"`
 }
 
+// AlertId defines model for AlertId.
+type AlertId = openapi_types.UUID
+
 // ChannelId defines model for ChannelId.
 type ChannelId = openapi_types.UUID
 
@@ -2016,6 +2407,9 @@ type GroupId = openapi_types.UUID
 
 // QuestionId defines model for QuestionId.
 type QuestionId = openapi_types.UUID
+
+// RefreshJobId defines model for RefreshJobId.
+type RefreshJobId = openapi_types.UUID
 
 // RoleKey defines model for RoleKey.
 type RoleKey = string
@@ -2044,6 +2438,11 @@ type SessionCreated = Session
 // PurgeQueryCacheParams defines parameters for PurgeQueryCache.
 type PurgeQueryCacheParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
+}
+
+// ListAlertsParams defines parameters for ListAlerts.
+type ListAlertsParams struct {
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
@@ -2115,6 +2514,15 @@ type SearchContentParamsTypes string
 type ListSubscriptionsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
+
+// CreateAlertJSONRequestBody defines body for CreateAlert for application/json ContentType.
+type CreateAlertJSONRequestBody = AlertInput
+
+// UpdateAlertJSONRequestBody defines body for UpdateAlert for application/json ContentType.
+type UpdateAlertJSONRequestBody = AlertInput
+
+// SnoozeAlertJSONRequestBody defines body for SnoozeAlert for application/json ContentType.
+type SnoozeAlertJSONRequestBody = SnoozeInput
 
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
@@ -2196,6 +2604,12 @@ type MoveQuestionJSONRequestBody = ContentMove
 
 // RestoreQuestionVersionJSONRequestBody defines body for RestoreQuestionVersion for application/json ContentType.
 type RestoreQuestionVersionJSONRequestBody = VersionRestore
+
+// CreateRefreshJobJSONRequestBody defines body for CreateRefreshJob for application/json ContentType.
+type CreateRefreshJobJSONRequestBody = RefreshJobInput
+
+// UpdateRefreshJobJSONRequestBody defines body for UpdateRefreshJob for application/json ContentType.
+type UpdateRefreshJobJSONRequestBody = RefreshJobInput
 
 // CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
 type CreateRoleJSONRequestBody = RoleInput
@@ -2397,6 +2811,30 @@ type ServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(w http.ResponseWriter, r *http.Request)
+	// ListAlerts List alerts
+	// (GET /api/v1/alerts)
+	ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams)
+	// CreateAlert Create an alert
+	// (POST /api/v1/alerts)
+	CreateAlert(w http.ResponseWriter, r *http.Request)
+	// DeleteAlert Delete an alert
+	// (DELETE /api/v1/alerts/{alertId})
+	DeleteAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// GetAlert Get an alert
+	// (GET /api/v1/alerts/{alertId})
+	GetAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// UpdateAlert Replace an alert's settings
+	// (PUT /api/v1/alerts/{alertId})
+	UpdateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// EvaluateAlert Evaluate an alert now
+	// (POST /api/v1/alerts/{alertId}/evaluate)
+	EvaluateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// ListAlertHistory List alert history
+	// (GET /api/v1/alerts/{alertId}/history)
+	ListAlertHistory(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// SnoozeAlert Snooze or unsnooze an alert
+	// (PUT /api/v1/alerts/{alertId}/snooze)
+	SnoozeAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -2592,6 +3030,24 @@ type ServerInterface interface {
 	// RestoreQuestionVersion Restore an earlier version
 	// (POST /api/v1/questions/{questionId}/versions/{version}/restore)
 	RestoreQuestionVersion(w http.ResponseWriter, r *http.Request, questionId QuestionId, version VersionNumber)
+	// ListRefreshJobs List cache refresh and materialisation jobs
+	// (GET /api/v1/refresh-jobs)
+	ListRefreshJobs(w http.ResponseWriter, r *http.Request)
+	// CreateRefreshJob Create a refresh job
+	// (POST /api/v1/refresh-jobs)
+	CreateRefreshJob(w http.ResponseWriter, r *http.Request)
+	// DeleteRefreshJob Delete a refresh job
+	// (DELETE /api/v1/refresh-jobs/{jobId})
+	DeleteRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// GetRefreshJob Get a refresh job
+	// (GET /api/v1/refresh-jobs/{jobId})
+	GetRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// UpdateRefreshJob Replace a refresh job's settings
+	// (PUT /api/v1/refresh-jobs/{jobId})
+	UpdateRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// RunRefreshJob Run a refresh job now
+	// (POST /api/v1/refresh-jobs/{jobId}/run)
+	RunRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request)
@@ -2758,6 +3214,209 @@ func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAlerts operation middleware
+func (siw *ServerInterfaceWrapper) ListAlerts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAlertsParams
+
+	// ------------- Optional query parameter "all" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "all", r.URL.Query(), &params.All, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "all"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "all", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAlerts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAlert operation middleware
+func (siw *ServerInterfaceWrapper) CreateAlert(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAlert(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAlert operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAlert operation middleware
+func (siw *ServerInterfaceWrapper) GetAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAlert operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EvaluateAlert operation middleware
+func (siw *ServerInterfaceWrapper) EvaluateAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EvaluateAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAlertHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListAlertHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAlertHistory(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SnoozeAlert operation middleware
+func (siw *ServerInterfaceWrapper) SnoozeAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "alertId" -------------
+	var alertId AlertId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "alertId", r.PathValue("alertId"), &alertId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "alertId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SnoozeAlert(w, r, alertId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4389,6 +5048,138 @@ func (siw *ServerInterfaceWrapper) RestoreQuestionVersion(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ListRefreshJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListRefreshJobs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRefreshJobs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRefreshJob(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) GetRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunRefreshJob operation middleware
+func (siw *ServerInterfaceWrapper) RunRefreshJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId RefreshJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunRefreshJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoles operation middleware
 func (siw *ServerInterfaceWrapper) ListRoles(w http.ResponseWriter, r *http.Request) {
 
@@ -5519,6 +6310,20 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/delivery-channels", wrapper.CreateDeliveryChannel)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.DeleteDeliveryChannel)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.UpdateDeliveryChannel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts", wrapper.CreateAlert)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.DeleteAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.GetAlert)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.UpdateAlert)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}/snooze", wrapper.SnoozeAlert)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts/{alertId}/evaluate", wrapper.EvaluateAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts/{alertId}/history", wrapper.ListAlertHistory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.ListRefreshJobs)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.CreateRefreshJob)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.DeleteRefreshJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.GetRefreshJob)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.UpdateRefreshJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}/run", wrapper.RunRefreshJob)
 
 	return m
 }
@@ -5626,6 +6431,888 @@ type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertsRequestObject struct {
+	Params ListAlertsParams
+}
+
+type ListAlertsResponseObject interface {
+	VisitListAlertsResponse(w http.ResponseWriter) error
+}
+
+type ListAlerts200JSONResponse struct {
+	Items []Alert `json:"items"`
+}
+
+func (response ListAlerts200JSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAlerts400ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts401ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts403ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts404ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlerts422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlerts422ApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAlertsdefaultApplicationProblemPlusJSONResponse) VisitListAlertsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlertRequestObject struct {
+	Body *CreateAlertJSONRequestBody
+}
+
+type CreateAlertResponseObject interface {
+	VisitCreateAlertResponse(w http.ResponseWriter) error
+}
+
+type CreateAlert201JSONResponse Alert
+
+func (response CreateAlert201JSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAlert400ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert401ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert403ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert404ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAlert422ApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateAlertdefaultApplicationProblemPlusJSONResponse) VisitCreateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type DeleteAlertResponseObject interface {
+	VisitDeleteAlertResponse(w http.ResponseWriter) error
+}
+
+type DeleteAlert204Response struct {
+}
+
+func (response DeleteAlert204Response) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAlert400ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert401ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert403ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert404ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAlert422ApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteAlertdefaultApplicationProblemPlusJSONResponse) VisitDeleteAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type GetAlertResponseObject interface {
+	VisitGetAlertResponse(w http.ResponseWriter) error
+}
+
+type GetAlert200JSONResponse Alert
+
+func (response GetAlert200JSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAlert400ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert401ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert403ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert404ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAlert422ApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAlertdefaultApplicationProblemPlusJSONResponse) VisitGetAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+	Body    *UpdateAlertJSONRequestBody
+}
+
+type UpdateAlertResponseObject interface {
+	VisitUpdateAlertResponse(w http.ResponseWriter) error
+}
+
+type UpdateAlert200JSONResponse Alert
+
+func (response UpdateAlert200JSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateAlert400ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert401ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert403ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert404ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAlert422ApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateAlertdefaultApplicationProblemPlusJSONResponse) VisitUpdateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type EvaluateAlertResponseObject interface {
+	VisitEvaluateAlertResponse(w http.ResponseWriter) error
+}
+
+type EvaluateAlert202Response struct {
+}
+
+func (response EvaluateAlert202Response) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type EvaluateAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EvaluateAlert400ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert401ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert403ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert404ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response EvaluateAlert422ApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EvaluateAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EvaluateAlertdefaultApplicationProblemPlusJSONResponse) VisitEvaluateAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistoryRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+}
+
+type ListAlertHistoryResponseObject interface {
+	VisitListAlertHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListAlertHistory200JSONResponse struct {
+	Items []AlertEvent `json:"items"`
+}
+
+func (response ListAlertHistory200JSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAlertHistory400ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory401ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory403ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory404ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistory422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAlertHistory422ApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAlertHistorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAlertHistorydefaultApplicationProblemPlusJSONResponse) VisitListAlertHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlertRequestObject struct {
+	AlertId AlertId `json:"alertId"`
+	Body    *SnoozeAlertJSONRequestBody
+}
+
+type SnoozeAlertResponseObject interface {
+	VisitSnoozeAlertResponse(w http.ResponseWriter) error
+}
+
+type SnoozeAlert200JSONResponse Alert
+
+func (response SnoozeAlert200JSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SnoozeAlert400ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert401ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert401ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert403ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert403ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert404ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert404ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlert422ApplicationProblemPlusJSONResponse Problem
+
+func (response SnoozeAlert422ApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SnoozeAlertdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SnoozeAlertdefaultApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11172,6 +12859,662 @@ func (response RestoreQuestionVersiondefaultApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type ListRefreshJobsRequestObject struct {
+}
+
+type ListRefreshJobsResponseObject interface {
+	VisitListRefreshJobsResponse(w http.ResponseWriter) error
+}
+
+type ListRefreshJobs200JSONResponse struct {
+	Items []RefreshJob `json:"items"`
+}
+
+func (response ListRefreshJobs200JSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListRefreshJobs400ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs401ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs403ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs404ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobs422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListRefreshJobs422ApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRefreshJobsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListRefreshJobsdefaultApplicationProblemPlusJSONResponse) VisitListRefreshJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJobRequestObject struct {
+	Body *CreateRefreshJobJSONRequestBody
+}
+
+type CreateRefreshJobResponseObject interface {
+	VisitCreateRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type CreateRefreshJob201JSONResponse RefreshJob
+
+func (response CreateRefreshJob201JSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRefreshJob400ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob401ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob403ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob404ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateRefreshJob422ApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitCreateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type DeleteRefreshJobResponseObject interface {
+	VisitDeleteRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type DeleteRefreshJob204Response struct {
+}
+
+func (response DeleteRefreshJob204Response) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRefreshJob400ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob401ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob403ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob404ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteRefreshJob422ApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitDeleteRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type GetRefreshJobResponseObject interface {
+	VisitGetRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type GetRefreshJob200JSONResponse RefreshJob
+
+func (response GetRefreshJob200JSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetRefreshJob400ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob401ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob403ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob404ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetRefreshJob422ApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitGetRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+	Body  *UpdateRefreshJobJSONRequestBody
+}
+
+type UpdateRefreshJobResponseObject interface {
+	VisitUpdateRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type UpdateRefreshJob200JSONResponse RefreshJob
+
+func (response UpdateRefreshJob200JSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateRefreshJob400ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob401ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob403ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob404ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateRefreshJob422ApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitUpdateRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJobRequestObject struct {
+	JobId RefreshJobId `json:"jobId"`
+}
+
+type RunRefreshJobResponseObject interface {
+	VisitRunRefreshJobResponse(w http.ResponseWriter) error
+}
+
+type RunRefreshJob202Response struct {
+}
+
+func (response RunRefreshJob202Response) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RunRefreshJob400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunRefreshJob400ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob401ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob403ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob404ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJob422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunRefreshJob422ApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunRefreshJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitRunRefreshJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRolesRequestObject struct {
 }
 
@@ -14579,6 +16922,30 @@ type StrictServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
+	// ListAlerts List alerts
+	// (GET /api/v1/alerts)
+	ListAlerts(ctx context.Context, request ListAlertsRequestObject) (ListAlertsResponseObject, error)
+	// CreateAlert Create an alert
+	// (POST /api/v1/alerts)
+	CreateAlert(ctx context.Context, request CreateAlertRequestObject) (CreateAlertResponseObject, error)
+	// DeleteAlert Delete an alert
+	// (DELETE /api/v1/alerts/{alertId})
+	DeleteAlert(ctx context.Context, request DeleteAlertRequestObject) (DeleteAlertResponseObject, error)
+	// GetAlert Get an alert
+	// (GET /api/v1/alerts/{alertId})
+	GetAlert(ctx context.Context, request GetAlertRequestObject) (GetAlertResponseObject, error)
+	// UpdateAlert Replace an alert's settings
+	// (PUT /api/v1/alerts/{alertId})
+	UpdateAlert(ctx context.Context, request UpdateAlertRequestObject) (UpdateAlertResponseObject, error)
+	// EvaluateAlert Evaluate an alert now
+	// (POST /api/v1/alerts/{alertId}/evaluate)
+	EvaluateAlert(ctx context.Context, request EvaluateAlertRequestObject) (EvaluateAlertResponseObject, error)
+	// ListAlertHistory List alert history
+	// (GET /api/v1/alerts/{alertId}/history)
+	ListAlertHistory(ctx context.Context, request ListAlertHistoryRequestObject) (ListAlertHistoryResponseObject, error)
+	// SnoozeAlert Snooze or unsnooze an alert
+	// (PUT /api/v1/alerts/{alertId}/snooze)
+	SnoozeAlert(ctx context.Context, request SnoozeAlertRequestObject) (SnoozeAlertResponseObject, error)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -14774,6 +17141,24 @@ type StrictServerInterface interface {
 	// RestoreQuestionVersion Restore an earlier version
 	// (POST /api/v1/questions/{questionId}/versions/{version}/restore)
 	RestoreQuestionVersion(ctx context.Context, request RestoreQuestionVersionRequestObject) (RestoreQuestionVersionResponseObject, error)
+	// ListRefreshJobs List cache refresh and materialisation jobs
+	// (GET /api/v1/refresh-jobs)
+	ListRefreshJobs(ctx context.Context, request ListRefreshJobsRequestObject) (ListRefreshJobsResponseObject, error)
+	// CreateRefreshJob Create a refresh job
+	// (POST /api/v1/refresh-jobs)
+	CreateRefreshJob(ctx context.Context, request CreateRefreshJobRequestObject) (CreateRefreshJobResponseObject, error)
+	// DeleteRefreshJob Delete a refresh job
+	// (DELETE /api/v1/refresh-jobs/{jobId})
+	DeleteRefreshJob(ctx context.Context, request DeleteRefreshJobRequestObject) (DeleteRefreshJobResponseObject, error)
+	// GetRefreshJob Get a refresh job
+	// (GET /api/v1/refresh-jobs/{jobId})
+	GetRefreshJob(ctx context.Context, request GetRefreshJobRequestObject) (GetRefreshJobResponseObject, error)
+	// UpdateRefreshJob Replace a refresh job's settings
+	// (PUT /api/v1/refresh-jobs/{jobId})
+	UpdateRefreshJob(ctx context.Context, request UpdateRefreshJobRequestObject) (UpdateRefreshJobResponseObject, error)
+	// RunRefreshJob Run a refresh job now
+	// (POST /api/v1/refresh-jobs/{jobId}/run)
+	RunRefreshJob(ctx context.Context, request RunRefreshJobRequestObject) (RunRefreshJobResponseObject, error)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(ctx context.Context, request ListRolesRequestObject) (ListRolesResponseObject, error)
@@ -14978,6 +17363,233 @@ func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
 		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAlerts operation middleware
+func (sh *strictHandler) ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams) {
+	var request ListAlertsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAlerts(ctx, request.(ListAlertsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAlerts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAlertsResponseObject); ok {
+		if err := validResponse.VisitListAlertsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAlert operation middleware
+func (sh *strictHandler) CreateAlert(w http.ResponseWriter, r *http.Request) {
+	var request CreateAlertRequestObject
+
+	var body CreateAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAlert(ctx, request.(CreateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAlertResponseObject); ok {
+		if err := validResponse.VisitCreateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAlert operation middleware
+func (sh *strictHandler) DeleteAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request DeleteAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAlert(ctx, request.(DeleteAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAlertResponseObject); ok {
+		if err := validResponse.VisitDeleteAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAlert operation middleware
+func (sh *strictHandler) GetAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request GetAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAlert(ctx, request.(GetAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAlertResponseObject); ok {
+		if err := validResponse.VisitGetAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAlert operation middleware
+func (sh *strictHandler) UpdateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request UpdateAlertRequestObject
+
+	request.AlertId = alertId
+
+	var body UpdateAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAlert(ctx, request.(UpdateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAlertResponseObject); ok {
+		if err := validResponse.VisitUpdateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EvaluateAlert operation middleware
+func (sh *strictHandler) EvaluateAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request EvaluateAlertRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EvaluateAlert(ctx, request.(EvaluateAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EvaluateAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EvaluateAlertResponseObject); ok {
+		if err := validResponse.VisitEvaluateAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAlertHistory operation middleware
+func (sh *strictHandler) ListAlertHistory(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request ListAlertHistoryRequestObject
+
+	request.AlertId = alertId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAlertHistory(ctx, request.(ListAlertHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAlertHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAlertHistoryResponseObject); ok {
+		if err := validResponse.VisitListAlertHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SnoozeAlert operation middleware
+func (sh *strictHandler) SnoozeAlert(w http.ResponseWriter, r *http.Request, alertId AlertId) {
+	var request SnoozeAlertRequestObject
+
+	request.AlertId = alertId
+
+	var body SnoozeAlertJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SnoozeAlert(ctx, request.(SnoozeAlertRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SnoozeAlert")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SnoozeAlertResponseObject); ok {
+		if err := validResponse.VisitSnoozeAlertResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -16816,6 +19428,172 @@ func (sh *strictHandler) RestoreQuestionVersion(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreQuestionVersionResponseObject); ok {
 		if err := validResponse.VisitRestoreQuestionVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRefreshJobs operation middleware
+func (sh *strictHandler) ListRefreshJobs(w http.ResponseWriter, r *http.Request) {
+	var request ListRefreshJobsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListRefreshJobs(ctx, request.(ListRefreshJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRefreshJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRefreshJobsResponseObject); ok {
+		if err := validResponse.VisitListRefreshJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRefreshJob operation middleware
+func (sh *strictHandler) CreateRefreshJob(w http.ResponseWriter, r *http.Request) {
+	var request CreateRefreshJobRequestObject
+
+	var body CreateRefreshJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRefreshJob(ctx, request.(CreateRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRefreshJobResponseObject); ok {
+		if err := validResponse.VisitCreateRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRefreshJob operation middleware
+func (sh *strictHandler) DeleteRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request DeleteRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteRefreshJob(ctx, request.(DeleteRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRefreshJobResponseObject); ok {
+		if err := validResponse.VisitDeleteRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRefreshJob operation middleware
+func (sh *strictHandler) GetRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request GetRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRefreshJob(ctx, request.(GetRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRefreshJobResponseObject); ok {
+		if err := validResponse.VisitGetRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRefreshJob operation middleware
+func (sh *strictHandler) UpdateRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request UpdateRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	var body UpdateRefreshJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateRefreshJob(ctx, request.(UpdateRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRefreshJobResponseObject); ok {
+		if err := validResponse.VisitUpdateRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunRefreshJob operation middleware
+func (sh *strictHandler) RunRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId) {
+	var request RunRefreshJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunRefreshJob(ctx, request.(RunRefreshJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunRefreshJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunRefreshJobResponseObject); ok {
+		if err := validResponse.VisitRunRefreshJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

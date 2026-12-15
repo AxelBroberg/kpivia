@@ -66,8 +66,12 @@ func (r *recorder) has(a string) bool {
 
 // fakeRunner returns a one-row table and records who ran it.
 type fakeRunner struct {
-	mu   sync.Mutex
-	runs []uuid.UUID
+	mu     sync.Mutex
+	runs   []uuid.UUID
+	warmed []uuid.UUID
+	// value is returned in column n; rows=0 returns an empty table.
+	value int64
+	empty bool
 }
 
 func (f *fakeRunner) Run(ctx context.Context, _ content.Item, _ int64) (*schedule.Table, error) {
@@ -75,7 +79,39 @@ func (f *fakeRunner) Run(ctx context.Context, _ content.Item, _ int64) (*schedul
 	f.mu.Lock()
 	f.runs = append(f.runs, s.UserID)
 	f.mu.Unlock()
-	return &schedule.Table{Columns: []query.Column{{Name: "n", Type: "integer"}}, Data: [][]any{{int64(1)}}, Rows: 1}, nil
+	f.mu.Lock()
+	v, empty := f.value, f.empty
+	f.mu.Unlock()
+	if empty {
+		return &schedule.Table{Columns: []query.Column{{Name: "n", Type: "integer"}}, Data: [][]any{{}}}, nil
+	}
+	if v == 0 {
+		v = 1
+	}
+	return &schedule.Table{Columns: []query.Column{{Name: "n", Type: "integer"}}, Data: [][]any{{v}}, Rows: 1}, nil
+}
+
+func (f *fakeRunner) Warm(ctx context.Context, _ content.Item, _ time.Duration) error {
+	s, _ := subject(ctx)
+	f.mu.Lock()
+	f.warmed = append(f.warmed, s.UserID)
+	f.mu.Unlock()
+	return nil
+}
+
+type fakeMat struct {
+	mu    sync.Mutex
+	calls []string
+	data  []byte
+	as    uuid.UUID
+}
+
+func (f *fakeMat) Materialise(ctx context.Context, _ uuid.UUID, table string, _ int, data []byte) error {
+	s, _ := subject(ctx)
+	f.mu.Lock()
+	f.calls, f.data, f.as = append(f.calls, table), data, s.UserID
+	f.mu.Unlock()
+	return nil
 }
 
 type sent struct {
@@ -139,6 +175,7 @@ type env struct {
 	runner  *fakeRunner
 	deliv   *fakeDelivery
 	jobs    *fakeJobs
+	mat     *fakeMat
 	rec     *recorder
 	now     time.Time
 }
@@ -163,11 +200,11 @@ func newEnv(t *testing.T, o options) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, rec: rec,
+	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, mat: &fakeMat{}, rec: rec,
 		now: time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)}
 	dir := schedule.NewDBDirectory(db.Pool, func(ctx context.Context, u schedule.UserRef) context.Context { return as(ctx, u.ID) })
 	e.svc = schedule.New(schedule.Deps{
-		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Delivery: e.deliv,
+		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Materialiser: e.mat, Delivery: e.deliv,
 		Crypto: crypto.NewService(kr), Audit: rec, PublicURL: "https://bi.example.test",
 		AllowSendAsOwner: o.allowOwner, EmailEnabled: true, Now: func() time.Time { return e.now },
 	})
