@@ -20,6 +20,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ModelsRouteImport } from './routes/models'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
@@ -28,6 +29,7 @@ import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
+import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -85,6 +87,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsRoute = ModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -125,6 +132,11 @@ const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   path: '/data-sources/$dataSourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
+  id: '/models_/$modelId',
+  path: '/models/$modelId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   id: '/questions/$questionId',
   path: '/questions/$questionId',
@@ -143,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -151,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
 export interface FileRoutesByTo {
@@ -165,6 +179,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -173,6 +188,7 @@ export interface FileRoutesByTo {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
 export interface FileRoutesById {
@@ -188,6 +204,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/admin_/audit': typeof AdminAuditRoute
@@ -196,6 +213,7 @@ export interface FileRoutesById {
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/models_/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
 }
 export interface FileRouteTypes {
@@ -212,6 +230,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invite'
     | '/login'
+    | '/models'
     | '/reset-password'
     | '/setup'
     | '/admin/audit'
@@ -220,6 +239,7 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
+    | '/models/$modelId'
     | '/questions/$questionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -234,6 +254,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invite'
     | '/login'
+    | '/models'
     | '/reset-password'
     | '/setup'
     | '/admin/audit'
@@ -242,6 +263,7 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
+    | '/models/$modelId'
     | '/questions/$questionId'
   id:
     | '__root__'
@@ -256,6 +278,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invite'
     | '/login'
+    | '/models'
     | '/reset-password'
     | '/setup'
     | '/admin_/audit'
@@ -264,6 +287,7 @@ export interface FileRouteTypes {
     | '/admin_/service-accounts'
     | '/admin_/users'
     | '/data-sources_/$dataSourceId'
+    | '/models_/$modelId'
     | '/questions/$questionId'
   fileRoutesById: FileRoutesById
 }
@@ -279,6 +303,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
+  ModelsRoute: typeof ModelsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
   AdminAuditRoute: typeof AdminAuditRoute
@@ -287,6 +312,7 @@ export interface RootRouteChildren {
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
+  ModelsModelIdRoute: typeof ModelsModelIdRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
 }
 
@@ -369,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models': {
+      id: '/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -425,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models_/$modelId': {
+      id: '/models_/$modelId'
+      path: '/models/$modelId'
+      fullPath: '/models/$modelId'
+      preLoaderRoute: typeof ModelsModelIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/questions/$questionId': {
       id: '/questions/$questionId'
       path: '/questions/$questionId'
@@ -447,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
+  ModelsRoute: ModelsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
   AdminAuditRoute: AdminAuditRoute,
@@ -455,6 +496,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
+  ModelsModelIdRoute: ModelsModelIdRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
 }
 export const routeTree = rootRouteImport
