@@ -54,7 +54,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kpivia_owner IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO kpivia_app;
 ```
 
-Then run Kpivia with `KPIVIA_DATABASE_URL` for `kpivia_app` and `KPIVIA_DATABASE_MIGRATE_URL` for `kpivia_owner`. The default privileges also give the application read access to the migration bookkeeping table (`goose_db_version`), which `serve` uses to check that the schema is current. Later migrations will narrow privileges further where the design requires it, for example removing `UPDATE` and `DELETE` on the audit log.
+Then run Kpivia with `KPIVIA_DATABASE_URL` for `kpivia_app` and `KPIVIA_DATABASE_MIGRATE_URL` for `kpivia_owner`. The default privileges also give the application read access to the migration bookkeeping table (`goose_db_version`), which `serve` uses to check that the schema is current. Migrations narrow privileges further where the design requires it: the audit log tables lose `UPDATE`, `DELETE` and `TRUNCATE` for every role other than the migration role (see [audit.md](audit.md)).
 
 A single non-superuser role that owns the database also works and is fine for small installations; it simply gives the running server more rights than it needs.
 

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AxelBroberg/kpivia/internal/api"
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -34,6 +35,9 @@ type App struct {
 	// Telemetry provides tracer and meter providers for module
 	// instrumentation (for example pgx tracing).
 	Telemetry *telemetry.Telemetry
+	// Audit records security-relevant events. Modules receive it in New:
+	// an audit.Store when a database is configured, else audit.Nop.
+	Audit audit.Recorder
 
 	server *httpserver.Server
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
@@ -51,6 +55,12 @@ type Option func(*App)
 // owns the pool and closes it after Run returns.
 func WithDatabase(pool *pgxpool.Pool) Option {
 	return func(a *App) { a.DB = pool }
+}
+
+// WithAuditRecorder replaces the audit recorder, for example with a fake in
+// tests. By default New uses an audit.Store on the database.
+func WithAuditRecorder(r audit.Recorder) Option {
+	return func(a *App) { a.Audit = r }
 }
 
 // WithTelemetry supplies telemetry created by the caller, so that modules
@@ -88,6 +98,12 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	if a.DB != nil {
 		a.Readiness.Register("database", a.DB.Ping)
 	}
+	if a.Audit == nil {
+		a.Audit = audit.Nop{}
+		if a.DB != nil {
+			a.Audit = audit.NewStore(a.DB)
+		}
+	}
 
 	h, err := a.routes()
 	if err != nil {
@@ -115,7 +131,7 @@ func (a *App) routes() (http.Handler, error) {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return telemetry.RouteMiddleware(mux), nil
+	return audit.Middleware(telemetry.RouteMiddleware(mux)), nil
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.

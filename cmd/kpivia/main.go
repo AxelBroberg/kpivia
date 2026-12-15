@@ -4,6 +4,7 @@
 //
 //	kpivia serve     start the HTTP server (configured via KPIVIA_* variables)
 //	kpivia migrate   apply, roll back or list database migrations
+//	kpivia audit     verify the integrity of the audit log
 //	kpivia version   print build information
 package main
 
@@ -34,6 +35,7 @@ Usage:
 Commands:
   serve     Start the HTTP server. Configure it with KPIVIA_* environment variables.
   migrate   Manage the database schema: migrate up|down|status.
+  audit     Check the audit log for tampering: audit verify.
   version   Print build information.
   help      Show this help.
 `
@@ -55,6 +57,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = serve(rest, stderr)
 	case "migrate":
 		err = migrate(rest, stdout, stderr)
+	case "audit":
+		err = auditCmd(rest, stdout, stderr)
 	case "version", "--version", "-version":
 		err = version(rest, stdout)
 	case "help", "-h", "-help", "--help":
