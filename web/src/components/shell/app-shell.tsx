@@ -1,0 +1,103 @@
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Toaster } from '@/components/ui/sonner'
+
+import { AppSidebar } from './app-sidebar'
+import { MobileNav } from './mobile-nav'
+import { TopBar } from './top-bar'
+
+const loadCommandMenu = () => import('./command-menu')
+const CommandMenu = lazy(loadCommandMenu)
+
+const SIDEBAR_STORAGE_KEY = 'kpivia-sidebar-collapsed'
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Application frame: skip link, collapsible sidebar (a sheet on small
+ * screens), top bar and the Cmd/Ctrl+K command palette around the page.
+ */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [commandOpen, setCommandOpen] = useState(false)
+  // The palette's code is fetched on first use (or hover/focus of the trigger).
+  const [commandMounted, setCommandMounted] = useState(false)
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!value))
+      } catch {
+        // Not persisted.
+      }
+      return !value
+    })
+  }, [])
+
+  const openCommand = useCallback(() => {
+    setCommandMounted(true)
+    setCommandOpen(true)
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      const key = event.key.toLowerCase()
+      if (key === 'k') {
+        event.preventDefault()
+        setCommandMounted(true)
+        setCommandOpen((open) => !open)
+      } else if (key === 'b') {
+        event.preventDefault()
+        toggleCollapsed()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [toggleCollapsed])
+
+  return (
+    <div className="flex min-h-svh bg-background">
+      <a
+        href="#main-content"
+        className="fixed top-2 left-2 z-[100] -translate-y-16 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-lg transition-transform focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {t('shell.skipToContent')}
+      </a>
+
+      <AppSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+      <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          onOpenNavigation={() => {
+            setMobileNavOpen(true)
+          }}
+          onOpenCommand={openCommand}
+          onPrefetchCommand={() => void loadCommandMenu()}
+        />
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+          <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">{children}</div>
+        </main>
+      </div>
+
+      {commandMounted && (
+        <Suspense fallback={null}>
+          <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />
+        </Suspense>
+      )}
+      <Toaster position="bottom-right" />
+    </div>
+  )
+}

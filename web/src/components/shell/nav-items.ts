@@ -1,0 +1,13 @@
+import { Compass, Database, House, LayoutDashboard, Library, ShieldCheck } from 'lucide-react'
+
+/** Top-level sections, in sidebar order. `group` splits the sidebar lists. */
+export const navItems = [
+  { to: '/', labelKey: 'nav.home', icon: House, group: 'main' },
+  { to: '/explore', labelKey: 'nav.explore', icon: Compass, group: 'main' },
+  { to: '/dashboards', labelKey: 'nav.dashboards', icon: LayoutDashboard, group: 'main' },
+  { to: '/collections', labelKey: 'nav.collections', icon: Library, group: 'main' },
+  { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
+  { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
+] as const
+
+export type NavItem = (typeof navItems)[number]

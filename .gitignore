@@ -2,6 +2,7 @@
 /bin/
 /tmp/
 /web/dist/
+/web/storybook-static/
 /coverage/
 /web/coverage/
 

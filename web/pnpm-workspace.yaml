@@ -9,3 +9,5 @@ permissions:
     skills: false
   '@tanstack/router-plugin':
     skills: false
+  esbuild:
+    build: false

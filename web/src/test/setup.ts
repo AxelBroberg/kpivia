@@ -9,3 +9,14 @@ afterEach(() => {
 
 // jsdom does not implement scrolling; the router's scroll restoration calls it.
 window.scrollTo = () => undefined
+
+// jsdom lacks APIs that Radix UI and cmdk use for positioning and scrolling.
+const noop = () => undefined
+globalThis.ResizeObserver = class {
+  observe = noop
+  unobserve = noop
+  disconnect = noop
+}
+Element.prototype.scrollIntoView = noop
+Element.prototype.hasPointerCapture = () => false
+Element.prototype.releasePointerCapture = noop

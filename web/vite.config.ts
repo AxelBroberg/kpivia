@@ -4,10 +4,30 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 // The Go server (`kpivia serve`, see the Makefile) listens here in development.
 const apiTarget = process.env.KPIVIA_DEV_API_URL ?? 'http://127.0.0.1:8080'
+
+/**
+ * sonner injects its stylesheet with a runtime <style> element, which the
+ * `style-src 'self'` Content-Security-Policy blocks. Its CSS is imported as a
+ * normal stylesheet instead (src/components/ui/sonner.tsx); this turns the
+ * injection into a no-op. Fails the build if sonner changes shape.
+ */
+function sonnerWithoutInlineStyles(): Plugin {
+  const signature = 'function __insertCSS(code) {'
+  return {
+    name: 'kpivia:sonner-without-inline-styles',
+    transform(code, id) {
+      if (!/[\\/]sonner[\\/]dist[\\/]index\.m?js$/.test(id)) return null
+      if (!code.includes(signature)) {
+        this.error('sonner no longer defines __insertCSS; review the CSP workaround')
+      }
+      return { code: code.replace(signature, `${signature} return;`), map: null }
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
@@ -19,10 +39,15 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    sonnerWithoutInlineStyles(),
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // Runtime <style> injection is blocked by the CSP; see the module.
+      'react-style-singleton': fileURLToPath(
+        new URL('./src/lib/csp/style-singleton.ts', import.meta.url),
+      ),
     },
   },
   server: {

@@ -44,6 +44,8 @@ make docker     # container image kpivia:dev
 make compose-up # kpivia:dev + PostgreSQL via deploy/compose (http://127.0.0.1:8080)
 ```
 
+Component stories live next to the components: `pnpm -C web storybook` serves them on http://localhost:6006 (with the accessibility panel), `pnpm -C web build-storybook` builds a static copy into `web/storybook-static`.
+
 Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` and `/readyz` to the Go server. `go build ./...` and `go run ./cmd/kpivia serve` work without building the UI: the binary then serves a placeholder page. Release binaries are built with `-tags embedui`, which embeds `web/dist`.
 
 ### Layout
