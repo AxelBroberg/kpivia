@@ -1,4 +1,12 @@
-import { Compass, Database, House, LayoutDashboard, Library, ShieldCheck } from 'lucide-react'
+import {
+  ChartColumn,
+  Compass,
+  Database,
+  House,
+  LayoutDashboard,
+  Library,
+  ShieldCheck,
+} from 'lucide-react'
 
 /** Top-level sections, in sidebar order. `group` splits the sidebar lists. */
 export const navItems = [
@@ -6,6 +14,7 @@ export const navItems = [
   { to: '/explore', labelKey: 'nav.explore', icon: Compass, group: 'main' },
   { to: '/dashboards', labelKey: 'nav.dashboards', icon: LayoutDashboard, group: 'main' },
   { to: '/collections', labelKey: 'nav.collections', icon: Library, group: 'main' },
+  { to: '/charts', labelKey: 'nav.charts', icon: ChartColumn, group: 'main' },
   { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
   { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
 ] as const
