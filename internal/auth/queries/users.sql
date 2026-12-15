@@ -13,7 +13,7 @@ SELECT * FROM users WHERE id = $1;
 SELECT * FROM users WHERE email = $1;
 
 -- name: ListUsers :many
-SELECT * FROM users ORDER BY lower(display_name), email;
+SELECT * FROM users WHERE kind = 'user' ORDER BY lower(display_name), email;
 
 -- name: UpdateUserProfile :one
 UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING *;

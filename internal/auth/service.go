@@ -38,6 +38,10 @@ type Config struct {
 	PublicURL string
 	// ProductName appears in emails.
 	ProductName string
+	// TokenDefaultLifetime applies to API tokens created without an expiry;
+	// TokenMaxLifetime caps every token's lifetime.
+	TokenDefaultLifetime time.Duration
+	TokenMaxLifetime     time.Duration
 }
 
 // DefaultConfig returns secure defaults.
@@ -51,6 +55,9 @@ func DefaultConfig() Config {
 		InviteTTL:        7 * 24 * time.Hour,
 		ResetTTL:         time.Hour,
 		ProductName:      "Kpivia",
+
+		TokenDefaultLifetime: 90 * 24 * time.Hour,
+		TokenMaxLifetime:     365 * 24 * time.Hour,
 	}
 }
 
@@ -68,6 +75,7 @@ type Service struct {
 	mailer    kmail.Sender
 	audit     audit.Recorder
 	firstUser FirstUserHook
+	onDelete  UserDeleteHook
 	logger    *slog.Logger
 
 	// Per client IP: sign-in, setup and token redemption attempts.
@@ -84,6 +92,14 @@ func WithMailer(m kmail.Sender) Option { return func(s *Service) { s.mailer = m 
 
 // WithAudit sets the audit recorder (default audit.Nop).
 func WithAudit(r audit.Recorder) Option { return func(s *Service) { s.audit = r } }
+
+// UserDeleteHook runs in the transaction that deletes a user or service
+// account, so other modules can remove what refers to it (for example role
+// assignments) or refuse the deletion.
+type UserDeleteHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
+
+// WithUserDeleteHook sets the hook run when a user is deleted.
+func WithUserDeleteHook(h UserDeleteHook) Option { return func(s *Service) { s.onDelete = h } }
 
 // WithFirstUserHook registers h; see FirstUserHook.
 func WithFirstUserHook(h FirstUserHook) Option { return func(s *Service) { s.firstUser = h } }
@@ -186,16 +202,25 @@ func toUser(u queries.User) User {
 }
 
 func actorOf(u User) audit.Actor {
-	t := audit.ActorUser
 	if u.Kind == KindServiceAccount {
-		t = audit.ActorServiceAccount
+		return audit.Actor{Type: audit.ActorServiceAccount, ID: u.ID.String(), Name: u.DisplayName}
 	}
-	return audit.Actor{Type: t, ID: u.ID.String(), Name: u.Email}
+	return audit.Actor{Type: audit.ActorUser, ID: u.ID.String(), Name: u.Email}
+}
+
+// principalActor is the audit actor of p: the API token for token requests
+// (named after its owner), else the user.
+func principalActor(p *Principal) audit.Actor {
+	a := actorOf(p.User)
+	if p.Method == MethodAPIToken {
+		a.Type, a.ID = audit.ActorAPIToken, p.TokenID.String()
+	}
+	return a
 }
 
 func currentActor(ctx context.Context) audit.Actor {
-	if u, ok := CurrentUser(ctx); ok {
-		return actorOf(u)
+	if p, ok := PrincipalFrom(ctx); ok {
+		return principalActor(p)
 	}
 	return audit.Actor{Type: audit.ActorAnonymous}
 }
