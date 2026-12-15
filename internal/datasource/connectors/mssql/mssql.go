@@ -19,6 +19,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	mssqldb "github.com/microsoft/go-mssqldb"
 	"github.com/microsoft/go-mssqldb/msdsn"
@@ -136,7 +138,50 @@ func (c *conn) Ping(ctx context.Context) error { return c.db.PingContext(ctx) }
 func (c *conn) Close() error { return c.db.Close() }
 
 func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.ResultStream, error) {
-	return sqlexec.QueryInTx(ctx, c.db, q, false, sqlexec.Options{MapType: mapType, Normalise: normalise})
+	sc, err := c.db.Conn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// A connection whose statement was cancelled mid-flight is discarded
+	// instead of reused: the driver's attention handling can still be
+	// running on it.
+	var (
+		finished    = make(chan struct{})
+		finishOnce  sync.Once
+		interrupted atomic.Bool
+		ran         = make(chan struct{})
+	)
+	markFinished := func() { finishOnce.Do(func() { close(finished) }) }
+	stop := context.AfterFunc(ctx, func() {
+		defer close(ran)
+		select {
+		case <-finished:
+		default:
+			interrupted.Store(true)
+		}
+	})
+	tx, err := sc.BeginTx(ctx, nil)
+	if err != nil {
+		stop()
+		return nil, errors.Join(err, sqlexec.Discard(sc))
+	}
+	release := func() error {
+		markFinished()
+		if !stop() {
+			<-ran
+		}
+		err := tx.Rollback()
+		if errors.Is(err, sql.ErrTxDone) {
+			err = nil
+		}
+		if interrupted.Load() || err != nil {
+			return errors.Join(err, sqlexec.Discard(sc))
+		}
+		return sc.Close()
+	}
+	return sqlexec.Query(ctx, tx, q, sqlexec.Options{
+		MapType: mapType, Normalise: normalise, OnDone: markFinished, OnClose: release,
+	})
 }
 
 func mapType(ct *sql.ColumnType) sqlexec.ColumnType {

@@ -58,7 +58,25 @@ var dialect = conformance.Dialect{
 
 const sleepQuery = "WAITFOR DELAY '00:00:30' /* kpivia-conformance-sleep */"
 
-func TestConformance(t *testing.T) {
+type fixtureDB struct {
+	base  *url.URL
+	admin *sql.DB // server-wide
+	db    *sql.DB // the fixture database
+	name  string
+}
+
+func (f fixtureDB) config() datasource.Config {
+	port, _ := strconv.Atoi(f.base.Port())
+	pw, _ := f.base.User.Password()
+	return datasource.Config{
+		Host: f.base.Hostname(), Port: port, Database: f.name, Username: f.base.User.Username(), Password: pw,
+		TLS: datasource.TLSConfig{Mode: datasource.TLSDisable},
+	}
+}
+
+// newFixture creates a fresh database holding the conformance tables.
+func newFixture(t *testing.T) fixtureDB {
+	t.Helper()
 	base, err := url.Parse(server.Addr(t))
 	if err != nil {
 		t.Fatal(err)
@@ -67,7 +85,7 @@ func TestConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close()
+	t.Cleanup(func() { _ = admin.Close() })
 	name := fmt.Sprintf("kp_conf_%d", time.Now().UnixNano())
 	if _, err := admin.ExecContext(t.Context(), "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
@@ -80,27 +98,27 @@ func TestConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
 	for _, s := range append([]string{"CREATE SCHEMA kp"}, dialect.Statements()...) {
 		if _, err := db.ExecContext(t.Context(), s); err != nil {
 			t.Fatalf("%.80s: %v", s, err)
 		}
 	}
-	port, _ := strconv.Atoi(base.Port())
-	pw, _ := base.User.Password()
+	return fixtureDB{base: base, admin: admin, db: db, name: name}
+}
+
+func TestConformance(t *testing.T) {
+	f := newFixture(t)
 	conformance.Run(t, conformance.Harness{
-		Connector: mssql.New(),
-		Config: datasource.Config{
-			Host: base.Hostname(), Port: port, Database: name, Username: base.User.Username(), Password: pw,
-			TLS: datasource.TLSConfig{Mode: datasource.TLSDisable},
-		},
+		Connector:   mssql.New(),
+		Config:      f.config(),
 		Dialect:     dialect,
 		Placeholder: func(n int) string { return "@p" + strconv.Itoa(n) },
 		SleepQuery:  sleepQuery,
 		Schema:      "kp",
 		RunningQueries: func(ctx context.Context) (int, error) {
 			var n int
-			err := admin.QueryRowContext(ctx,
+			err := f.admin.QueryRowContext(ctx,
 				`SELECT count(*) FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
 				 WHERE t.text LIKE '%kpivia-conformance-sleep%' AND r.session_id <> @@SPID`).Scan(&n)
 			return n, err
@@ -109,39 +127,29 @@ func TestConformance(t *testing.T) {
 }
 
 func TestWritesAreRolledBack(t *testing.T) {
-	base, err := url.Parse(server.Addr(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	port, _ := strconv.Atoi(base.Port())
-	pw, _ := base.User.Password()
-	admin, err := sql.Open("sqlserver", base.String()+"?encrypt=disable")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.ExecContext(t.Context(), "IF OBJECT_ID('tempdb..##kp_rb') IS NULL CREATE TABLE ##kp_rb (x INT)"); err != nil {
-		t.Fatal(err)
-	}
-	src, err := datasource.Open(t.Context(), mssql.New(), datasource.Config{
-		Host: base.Hostname(), Port: port, Database: "master", Username: base.User.Username(), Password: pw,
-		TLS: datasource.TLSConfig{Mode: datasource.TLSDisable},
-	}, datasource.OpenOptions{})
+	f := newFixture(t)
+	src, err := datasource.Open(t.Context(), mssql.New(), f.config(), datasource.OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer src.Close()
-	rs, err := src.Query(t.Context(), datasource.Query{SQL: "INSERT INTO ##kp_rb VALUES (1); SELECT count(*) AS n FROM ##kp_rb"})
-	if err == nil {
-		for rs.Next() {
+	for _, stmt := range []string{
+		"INSERT INTO kp.kp_customers (id, name) VALUES (99, N'Mallory'); SELECT 1 AS x",
+		"DELETE FROM kp.kp_customers; SELECT 1 AS x",
+		"UPDATE kp.kp_customers SET name = N'x'",
+	} {
+		rs, err := src.Query(t.Context(), datasource.Query{SQL: stmt})
+		if err == nil {
+			for rs.Next() {
+			}
+			_ = rs.Close()
 		}
-		_ = rs.Close()
 	}
 	var n int
-	if err := admin.QueryRowContext(t.Context(), "SELECT count(*) FROM ##kp_rb").Scan(&n); err != nil {
+	if err := f.db.QueryRowContext(t.Context(), "SELECT count(*) FROM kp.kp_customers WHERE name IN (N'Ada', N'Linus', N'Grace')").Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	if n != 0 {
-		t.Fatalf("insert survived: %d rows", n)
+	if n != 3 {
+		t.Fatalf("writes survived: %d original customers left, want 3", n)
 	}
 }

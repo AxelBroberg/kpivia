@@ -3,6 +3,7 @@ package sqlexec
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
@@ -32,4 +33,16 @@ func QueryInTx(ctx context.Context, db *sql.DB, q datasource.Query, readOnly boo
 		return err
 	}
 	return Query(ctx, tx, q, opts)
+}
+
+// Discard closes a dedicated connection without returning it to the pool.
+// Use it after a statement on the connection was interrupted, when the
+// driver's connection state is uncertain.
+func Discard(sc *sql.Conn) error {
+	_ = sc.Raw(func(any) error { return driver.ErrBadConn })
+	err := sc.Close()
+	if errors.Is(err, sql.ErrConnDone) {
+		err = nil
+	}
+	return err
 }

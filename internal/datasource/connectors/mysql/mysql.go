@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -113,31 +114,47 @@ func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.Result
 	// The query context is cancelled when the stream is closed early, the
 	// caller cancels or the statement timeout fires. Kill the statement on
 	// the server in all three cases; it is a no-op once it has finished.
-	finished := make(chan struct{})
+	var (
+		finished   = make(chan struct{})
+		finishOnce sync.Once
+		killed     = make(chan struct{})
+		killIssued bool
+	)
+	markFinished := func() { finishOnce.Do(func() { close(finished) }) }
 	stop := context.AfterFunc(ctx, func() {
+		defer close(killed)
 		select {
 		case <-finished:
 			return
 		default:
 		}
+		killIssued = true
 		c.kill(id)
 	})
 	tx, err := sc.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		stop()
-		_ = sc.Close()
-		return nil, err
+		if !stop() {
+			<-killed
+		}
+		return nil, errors.Join(err, sqlexec.Discard(sc))
 	}
 	release := func() error {
-		close(finished)
-		stop()
+		markFinished()
+		if !stop() {
+			<-killed // killIssued is now safe to read
+		}
 		err := tx.Rollback()
 		if errors.Is(err, sql.ErrTxDone) {
 			err = nil
 		}
+		if killIssued {
+			// A KILL QUERY that arrives after the statement ended would
+			// interrupt the next statement on this connection: discard it.
+			return errors.Join(err, sqlexec.Discard(sc))
+		}
 		return errors.Join(err, sc.Close())
 	}
-	return sqlexec.Query(ctx, tx, q, sqlexec.Options{MapType: mapType, OnClose: release})
+	return sqlexec.Query(ctx, tx, q, sqlexec.Options{MapType: mapType, OnDone: markFinished, OnClose: release})
 }
 
 // kill stops the statement running on connection id from a separate

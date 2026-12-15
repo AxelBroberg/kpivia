@@ -48,6 +48,10 @@ type Options struct {
 	// Normalise, if set, rewrites driver values before conversion; for
 	// example to render driver-specific types as text.
 	Normalise func(ct *sql.ColumnType, v any) any
+	// OnDone, if set, runs once when iteration ends (all rows read, the row
+	// limit reached or an error), before Close. Connectors use it to learn
+	// that the statement no longer runs.
+	OnDone func()
 	// OnClose runs once when the stream is closed, after the rows; use it
 	// to release a dedicated connection or roll back a transaction.
 	OnClose func() error
@@ -186,6 +190,7 @@ type Stream struct {
 	maxRows  int64
 	batch    int
 	onClose  func() error
+	onDone   func()
 	scanDest []any
 
 	read      int64
@@ -267,6 +272,12 @@ func (s *Stream) Next() bool {
 // producing rows.
 func (s *Stream) finish(err error) {
 	s.done = true
+	defer func() {
+		if s.onDone != nil {
+			s.onDone()
+			s.onDone = nil
+		}
+	}()
 	if err != nil && s.err == nil {
 		s.err = err
 	}
