@@ -578,6 +578,33 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasources/{dataSourceId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a data source
+     * @description Grants on the data source. `view` lets a user see the source and query it (raw SQL also needs `query.sql`); `manage` lets them change, test and delete it (also needs `datasources.manage`) and change these grants. Admins have access to every source.
+     */
+    get: operations['listDataSourceAccess']
+    /**
+     * Grant or revoke access to a data source
+     * @description Sets one user's or group's level on the data source; `none` revokes it. Needs `manage` on the source.
+     */
+    put: operations['setDataSourceAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/queries': {
     parameters: {
       query?: never
@@ -2016,6 +2043,14 @@ export interface components {
       version: number
       policies: components['schemas']['DataPolicyDefinition']
     }
+    ResourceGrant: {
+      principal: components['schemas']['Principal']
+      /** @enum {string} */
+      level: 'none' | 'view' | 'edit' | 'manage'
+    }
+    ResourceGrantList: {
+      grants: components['schemas']['ResourceGrant'][]
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -2901,6 +2936,63 @@ export interface operations {
       400: components['responses']['Problem']
       404: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDataSourceAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDataSourceAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

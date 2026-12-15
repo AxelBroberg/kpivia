@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 )
@@ -16,6 +18,10 @@ type checkerFunc func(authz.Permission) error
 func (f checkerFunc) Require(_ context.Context, p authz.Permission) error { return f(p) }
 func (checkerFunc) RequireResource(context.Context, authz.Level, authz.Resource) error {
 	return nil
+}
+
+func (checkerFunc) Filter(_ context.Context, _ authz.Level, _ string, ids []uuid.UUID) ([]uuid.UUID, error) {
+	return ids, nil
 }
 
 func TestAuthorizeMiddleware(t *testing.T) {

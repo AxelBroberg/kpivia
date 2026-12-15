@@ -93,19 +93,19 @@ func (e CatalogSyncStatus) Valid() bool {
 
 // Defines values for CatalogTableKind.
 const (
-	MaterializedView CatalogTableKind = "materialized_view"
-	Table            CatalogTableKind = "table"
-	View             CatalogTableKind = "view"
+	CatalogTableKindMaterializedView CatalogTableKind = "materialized_view"
+	CatalogTableKindTable            CatalogTableKind = "table"
+	CatalogTableKindView             CatalogTableKind = "view"
 )
 
 // Valid indicates whether the value is a known member of the CatalogTableKind enum.
 func (e CatalogTableKind) Valid() bool {
 	switch e {
-	case MaterializedView:
+	case CatalogTableKindMaterializedView:
 		return true
-	case Table:
+	case CatalogTableKindTable:
 		return true
-	case View:
+	case CatalogTableKindView:
 		return true
 	default:
 		return false
@@ -280,6 +280,30 @@ func (e QueryRequestCache) Valid() bool {
 	case Refresh:
 		return true
 	case Use:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourceGrantLevel.
+const (
+	ResourceGrantLevelEdit   ResourceGrantLevel = "edit"
+	ResourceGrantLevelManage ResourceGrantLevel = "manage"
+	ResourceGrantLevelNone   ResourceGrantLevel = "none"
+	ResourceGrantLevelView   ResourceGrantLevel = "view"
+)
+
+// Valid indicates whether the value is a known member of the ResourceGrantLevel enum.
+func (e ResourceGrantLevel) Valid() bool {
+	switch e {
+	case ResourceGrantLevelEdit:
+		return true
+	case ResourceGrantLevelManage:
+		return true
+	case ResourceGrantLevelNone:
+		return true
+	case ResourceGrantLevelView:
 		return true
 	default:
 		return false
@@ -1443,6 +1467,20 @@ type Readiness struct {
 	Status CheckStatus   `json:"status"`
 }
 
+// ResourceGrant defines model for ResourceGrant.
+type ResourceGrant struct {
+	Level     ResourceGrantLevel `json:"level"`
+	Principal Principal          `json:"principal"`
+}
+
+// ResourceGrantLevel defines model for ResourceGrant.Level.
+type ResourceGrantLevel string
+
+// ResourceGrantList defines model for ResourceGrantList.
+type ResourceGrantList struct {
+	Grants []ResourceGrant `json:"grants"`
+}
+
 // ResultCell One value; see QueryResult for the encoding per column type.
 type ResultCell = any
 
@@ -1965,6 +2003,9 @@ type TestDataSourceSettingsJSONRequestBody = DataSourceInput
 // UpdateDataSourceJSONRequestBody defines body for UpdateDataSource for application/json ContentType.
 type UpdateDataSourceJSONRequestBody = DataSourceUpdate
 
+// SetDataSourceAccessJSONRequestBody defines body for SetDataSourceAccess for application/json ContentType.
+type SetDataSourceAccessJSONRequestBody = ResourceGrant
+
 // TestDataSourceJSONRequestBody defines body for TestDataSource for application/json ContentType.
 type TestDataSourceJSONRequestBody = DataSourceInput
 
@@ -2084,6 +2125,12 @@ type ServerInterface interface {
 	// UpdateDataSource Update a data source
 	// (PUT /api/v1/datasources/{dataSourceId})
 	UpdateDataSource(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// ListDataSourceAccess List who may use a data source
+	// (GET /api/v1/datasources/{dataSourceId}/access)
+	ListDataSourceAccess(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
+	// SetDataSourceAccess Grant or revoke access to a data source
+	// (PUT /api/v1/datasources/{dataSourceId}/access)
+	SetDataSourceAccess(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
 	// GetDataSourceCatalog Browse a data source's catalogue
 	// (GET /api/v1/datasources/{dataSourceId}/catalog)
 	GetDataSourceCatalog(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId)
@@ -2764,6 +2811,58 @@ func (siw *ServerInterfaceWrapper) UpdateDataSource(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateDataSource(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataSourceAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListDataSourceAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataSourceAccess(w, r, dataSourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDataSourceAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetDataSourceAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dataSourceId" -------------
+	var dataSourceId DataSourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dataSourceId", r.PathValue("dataSourceId"), &dataSourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDataSourceAccess(w, r, dataSourceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3906,6 +4005,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/catalog", wrapper.GetDataSourceCatalog)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/sync", wrapper.SyncDataSource)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/catalog/columns/{columnId}", wrapper.UpdateCatalogColumn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/access", wrapper.ListDataSourceAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/datasources/{dataSourceId}/access", wrapper.SetDataSourceAccess)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries", wrapper.RunQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries/{queryId}/cancel", wrapper.CancelQuery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/query-history", wrapper.ListQueryHistory)
@@ -5628,6 +5729,181 @@ type UpdateDataSourcedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateDataSourcedefaultApplicationProblemPlusJSONResponse) VisitUpdateDataSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceAccessRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+}
+
+type ListDataSourceAccessResponseObject interface {
+	VisitListDataSourceAccessResponse(w http.ResponseWriter) error
+}
+
+type ListDataSourceAccess200JSONResponse ResourceGrantList
+
+func (response ListDataSourceAccess200JSONResponse) VisitListDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceAccess401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDataSourceAccess401ApplicationProblemPlusJSONResponse) VisitListDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataSourceAccess403ApplicationProblemPlusJSONResponse) VisitListDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataSourceAccess404ApplicationProblemPlusJSONResponse) VisitListDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataSourceAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDataSourceAccessdefaultApplicationProblemPlusJSONResponse) VisitListDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDataSourceAccessRequestObject struct {
+	DataSourceId DataSourceId `json:"dataSourceId"`
+	Body         *SetDataSourceAccessJSONRequestBody
+}
+
+type SetDataSourceAccessResponseObject interface {
+	VisitSetDataSourceAccessResponse(w http.ResponseWriter) error
+}
+
+type SetDataSourceAccess204Response struct {
+}
+
+func (response SetDataSourceAccess204Response) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetDataSourceAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDataSourceAccess400ApplicationProblemPlusJSONResponse) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDataSourceAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDataSourceAccess401ApplicationProblemPlusJSONResponse) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDataSourceAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDataSourceAccess403ApplicationProblemPlusJSONResponse) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDataSourceAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDataSourceAccess404ApplicationProblemPlusJSONResponse) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDataSourceAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDataSourceAccessdefaultApplicationProblemPlusJSONResponse) VisitSetDataSourceAccessResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -9184,6 +9460,12 @@ type StrictServerInterface interface {
 	// UpdateDataSource Update a data source
 	// (PUT /api/v1/datasources/{dataSourceId})
 	UpdateDataSource(ctx context.Context, request UpdateDataSourceRequestObject) (UpdateDataSourceResponseObject, error)
+	// ListDataSourceAccess List who may use a data source
+	// (GET /api/v1/datasources/{dataSourceId}/access)
+	ListDataSourceAccess(ctx context.Context, request ListDataSourceAccessRequestObject) (ListDataSourceAccessResponseObject, error)
+	// SetDataSourceAccess Grant or revoke access to a data source
+	// (PUT /api/v1/datasources/{dataSourceId}/access)
+	SetDataSourceAccess(ctx context.Context, request SetDataSourceAccessRequestObject) (SetDataSourceAccessResponseObject, error)
 	// GetDataSourceCatalog Browse a data source's catalogue
 	// (GET /api/v1/datasources/{dataSourceId}/catalog)
 	GetDataSourceCatalog(ctx context.Context, request GetDataSourceCatalogRequestObject) (GetDataSourceCatalogResponseObject, error)
@@ -10038,6 +10320,65 @@ func (sh *strictHandler) UpdateDataSource(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateDataSourceResponseObject); ok {
 		if err := validResponse.VisitUpdateDataSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDataSourceAccess operation middleware
+func (sh *strictHandler) ListDataSourceAccess(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request ListDataSourceAccessRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDataSourceAccess(ctx, request.(ListDataSourceAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDataSourceAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDataSourceAccessResponseObject); ok {
+		if err := validResponse.VisitListDataSourceAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetDataSourceAccess operation middleware
+func (sh *strictHandler) SetDataSourceAccess(w http.ResponseWriter, r *http.Request, dataSourceId DataSourceId) {
+	var request SetDataSourceAccessRequestObject
+
+	request.DataSourceId = dataSourceId
+
+	var body SetDataSourceAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDataSourceAccess(ctx, request.(SetDataSourceAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDataSourceAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDataSourceAccessResponseObject); ok {
+		if err := validResponse.VisitSetDataSourceAccessResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
