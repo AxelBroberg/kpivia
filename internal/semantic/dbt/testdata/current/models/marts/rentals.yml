@@ -1,0 +1,127 @@
+# A bike rental project in the current dbt semantic layer spec, written for
+# Kpivia's importer tests. It covers what converts and what is skipped.
+models:
+  - name: rentals
+    description: One row per rental.
+    semantic_model:
+      enabled: true
+    agg_time_dimension: started_at
+    config:
+      alias: fct_rentals
+    columns:
+      - name: rental_id
+        entity:
+          type: primary
+          name: rental
+      - name: station_id
+        entity:
+          type: foreign
+          name: station
+      - name: rider_id
+        entity: foreign
+      - name: started_at
+        granularity: hour
+        dimension:
+          type: time
+      - name: ride_minutes
+        data_type: integer
+        dimension:
+          type: categorical
+          name: minutes
+          label: Ride minutes
+      - name: is_electric
+        dimension: categorical
+      - name: plan
+        dimension:
+          type: categorical
+    derived_semantics:
+      dimensions:
+        - name: long_ride
+          type: categorical
+          expr: "case when ride_minutes > 60 then 'yes' else 'no' end"
+    metrics:
+      - name: rentals
+        label: Rentals
+        type: simple
+        agg: sum
+        expr: 1
+      - name: electric_rentals
+        type: simple
+        agg: count
+        expr: rental_id
+        filter: |
+          {{ Dimension('rental__is_electric') }} = true and {{ Dimension('rental__plan') }} in ('member', 'day pass')
+      - name: revenue
+        type: simple
+        agg: sum
+        expr: price_cents / 100.0
+      - name: median_minutes
+        type: simple
+        agg: percentile
+        agg_params:
+          percentile: 0.5
+        expr: ride_minutes
+      - name: p90_minutes
+        type: simple
+        agg: percentile
+        agg_params:
+          percentile: 0.9
+        expr: ride_minutes
+      - name: riders
+        type: simple
+        agg: count_distinct
+        expr: rider_id
+      - name: open_docks
+        type: simple
+        agg: sum
+        non_additive_dimension:
+          name: started_at
+          window_choice: max
+      - name: downtown_rentals
+        type: simple
+        agg: sum
+        expr: 1
+        filter: "{{ Dimension('station__district') }} = 'Downtown'"
+      - name: odd_rentals
+        type: simple
+        agg: sum
+        expr: 1
+        filter: "{{ Dimension('rental__plan') }} = upper('member')"
+
+metrics:
+  - name: electric_share
+    label: Electric share
+    type: ratio
+    numerator: electric_rentals
+    denominator: rentals
+  - name: revenue_per_rider
+    type: derived
+    expr: revenue / riders
+    input_metrics:
+      - name: revenue
+      - name: riders
+  - name: revenue_growth_wow
+    type: derived
+    expr: (revenue - last_week) / last_week
+    input_metrics:
+      - name: revenue
+      - name: revenue
+        offset_window: 1 week
+        alias: last_week
+  - name: revenue_to_date
+    type: cumulative
+    input_metric: revenue
+  - name: revenue_7d
+    type: cumulative
+    input_metric: revenue
+    window: 7 days
+  - name: rentals_per_dock
+    type: derived
+    expr: rentals / docks
+    input_metrics:
+      - name: rentals
+      - name: docks
+  - name: missing_input
+    type: ratio
+    numerator: rentals
+    denominator: no_such_metric

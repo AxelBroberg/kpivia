@@ -1,0 +1,76 @@
+version: 1
+models:
+  - name: rentals
+    description: One row per rental.
+    data_source: warehouse
+    table:
+      catalog: lake
+      schema: analytics
+      name: fct_rentals
+    primary_key:
+      - rental_id
+    dimensions:
+      - name: started_at
+        type: timestamp
+        time_grains:
+          - day
+          - week
+          - month
+          - quarter
+          - year
+      - name: plan
+        type: string
+    measures:
+      - name: rentals
+        label: Rentals
+        agg: count
+      - name: revenue
+        agg: sum
+        expr: ${price_cents} / 100.0
+      - name: member_rentals
+        label: Member rentals
+        agg: count
+        filters:
+          - dimension: plan
+            op: eq
+            values:
+              - member
+          - dimension: stations.district
+            op: neq
+            values:
+              - Harbour
+    metrics:
+      - name: revenue_1_month_ago
+        description: revenue 1 month earlier (from a dbt offset_window).
+        type: period_over_period
+        measure: revenue
+        time_dimension: started_at
+        grain: month
+        offset: 1
+        comparison: previous
+        hidden: true
+      - name: revenue_growth_mom
+        type: derived
+        expr: ${revenue} / ${revenue_1_month_ago} - 1
+    joins:
+      - model: stations
+        relationship: many_to_one
+        "on":
+          - from: station_id
+            to: station_id
+    tags:
+      - dbt
+  - name: stations
+    description: Docking stations.
+    data_source: warehouse
+    table:
+      catalog: lake
+      schema: analytics
+      name: dim_stations
+    primary_key:
+      - station_id
+    dimensions:
+      - name: district
+        type: string
+    tags:
+      - dbt
