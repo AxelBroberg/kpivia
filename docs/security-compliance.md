@@ -109,6 +109,8 @@ The CRA (Regulation (EU) 2024/2847) adds product obligations: vulnerability repo
 - Release: reproducible builds, **distroless non-root images** with read-only root filesystem, **Syft** CycloneDX SBOM, **cosign** keyless signatures, **SLSA** build provenance attestation, release-please changelog.
 - Dependency updates via Renovate (grouped, with minimum release age to reduce typosquat/compromise risk).
 - Security tests: authorisation matrix tests, fuzzing for the SQL compiler and parsers (Go native fuzzing), DAST (OWASP ZAP baseline) against a running instance in CI, periodic external pen test before 1.0.
+  - Fuzzing: `scripts/fuzz.sh` (`make fuzz`) runs every `Fuzz*` target; the **Fuzz** workflow runs each for 20 s on Go pull requests and for minutes weekly. A crashing input is committed under `testdata/fuzz/` as a regression test.
+  - DAST: the **DAST** workflow builds the image, starts the Compose stack and runs the ZAP baseline scan (`.zap/rules.tsv` fails the build when secure-default headers or cookie flags regress) on relevant PRs, `main` and weekly; the report is an artefact. Authenticated scans and the external pen test are tracked in #68.
 - Threat model updated each phase; security review checklist in the PR template.
 
 ## 10. Hardening guide (operator)

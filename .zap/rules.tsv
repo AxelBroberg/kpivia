@@ -1,0 +1,10 @@
+# ZAP baseline rules (docs: https://www.zaproxy.org/docs/docker/baseline-scan/).
+# Columns: rule ID, action (FAIL, WARN, IGNORE), optional comment.
+# Rules that guard Kpivia's secure defaults fail the build. Add an IGNORE line
+# only with a written reason; never to get green.
+10038	FAIL	(Content Security Policy header not set)
+10020	FAIL	(Missing anti-clickjacking header)
+10021	FAIL	(X-Content-Type-Options header missing)
+10010	FAIL	(Cookie without HttpOnly flag)
+10054	FAIL	(Cookie without SameSite attribute)
+10098	FAIL	(Cross-domain misconfiguration)

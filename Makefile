@@ -82,6 +82,10 @@ test-go:
 test-integration: ## Run Go tests including integration tests against PostgreSQL in Docker
 	KPIVIA_INTEGRATION=1 $(GO) test -race -count=1 ./...
 
+.PHONY: fuzz
+fuzz: ## Run every Go fuzz target briefly (FUZZTIME=20s)
+	scripts/fuzz.sh $${FUZZTIME:-20s}
+
 .PHONY: test-web
 test-web:
 	$(PNPM) -C $(WEB) test

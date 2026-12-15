@@ -23,6 +23,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
@@ -73,6 +74,9 @@ type App struct {
 	// public operations).
 	Authz        *authz.Authorizer
 	AuthzService *authz.Service
+	// Content manages collections and saved questions; nil without a
+	// database.
+	Content *content.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -234,6 +238,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			Audit:    a.Audit, Actor: a.actor, Logger: logger, Changed: a.uploadsChanged,
 		})
 		uploads.Register(a.jobRegistry, a.Uploads)
+		a.Content = content.New(content.Deps{
+			DB: a.DB, Checker: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
+		})
 	}
 
 	if a.DB != nil {
@@ -318,6 +325,7 @@ func (a *App) routes() (http.Handler, error) {
 		UploadTimeout: a.Config.DataSource.UploadTimeout,
 		Principal:     a.principal,
 		AuthzService:  a.AuthzService,
+		Content:       a.Content,
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,
 	}
