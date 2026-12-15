@@ -22,6 +22,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelsRouteImport } from './routes/models'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
@@ -99,6 +100,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchedulesRoute = SchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/groups': typeof AdminGroupsRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin/audit'
     | '/admin/groups'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin/audit'
     | '/admin/groups'
@@ -302,6 +313,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin_/audit'
     | '/admin_/groups'
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ModelsRoute: typeof ModelsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SchedulesRoute: typeof SchedulesRoute
   SetupRoute: typeof SetupRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
@@ -435,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedules': {
+      id: '/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof SchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup': {
       id: '/setup'
       path: '/setup'
@@ -529,6 +549,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ModelsRoute: ModelsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SchedulesRoute: SchedulesRoute,
   SetupRoute: SetupRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminGroupsRoute: AdminGroupsRoute,
