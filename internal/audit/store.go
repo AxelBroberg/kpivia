@@ -19,7 +19,10 @@ type Store struct {
 	now  func() time.Time
 }
 
-var _ Recorder = (*Store)(nil)
+var (
+	_ Recorder   = (*Store)(nil)
+	_ TxRecorder = (*Store)(nil)
+)
 
 // NewStore returns a Store that writes to pool.
 func NewStore(pool *pgxpool.Pool) *Store {

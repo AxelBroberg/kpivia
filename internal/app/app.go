@@ -18,6 +18,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -38,6 +39,13 @@ type App struct {
 	// Audit records security-relevant events. Modules receive it in New:
 	// an audit.Store when a database is configured, else audit.Nop.
 	Audit audit.Recorder
+	// Authz checks permissions and AuthzService changes roles, groups and
+	// grants; both are nil without a database (the API then allows only
+	// public operations).
+	Authz        *authz.Authorizer
+	AuthzService *authz.Service
+	// subject identifies the signed-in caller; see WithSubjectFunc.
+	subject authz.SubjectFunc
 
 	server *httpserver.Server
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
@@ -61,6 +69,12 @@ func WithDatabase(pool *pgxpool.Pool) Option {
 // tests. By default New uses an audit.Store on the database.
 func WithAuditRecorder(r audit.Recorder) Option {
 	return func(a *App) { a.Audit = r }
+}
+
+// WithSubjectFunc tells authorisation who the signed-in caller is (the
+// identity module's current user). Without it nobody is signed in.
+func WithSubjectFunc(f authz.SubjectFunc) Option {
+	return func(a *App) { a.subject = f }
 }
 
 // WithTelemetry supplies telemetry created by the caller, so that modules
@@ -104,6 +118,18 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			a.Audit = audit.NewStore(a.DB)
 		}
 	}
+	if a.subject == nil {
+		a.subject = authz.NoSubject
+	}
+	if a.DB != nil {
+		a.Authz = authz.NewAuthorizer(a.DB, a.subject, a.Audit)
+		txRec, ok := a.Audit.(audit.TxRecorder)
+		if !ok {
+			_ = tel.Shutdown(context.Background())
+			return nil, errors.New("audit recorder must support transactions (audit.TxRecorder)")
+		}
+		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
+	}
 
 	h, err := a.routes()
 	if err != nil {
@@ -121,17 +147,18 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
-	api.Register(mux, api.NewServer(api.Deps{
-		Logger:    a.Logger,
-		Readiness: a.Readiness,
-	}))
+	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness}
+	if a.Authz != nil {
+		deps.Authz = a.Authz
+	}
+	api.Register(mux, api.NewServer(deps))
 
 	spa, err := webui.Handler(webui.Assets())
 	if err != nil {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return audit.Middleware(telemetry.RouteMiddleware(mux)), nil
+	return audit.Middleware(authz.Middleware(telemetry.RouteMiddleware(mux))), nil
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.

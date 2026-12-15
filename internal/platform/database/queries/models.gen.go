@@ -48,9 +48,52 @@ type AuditEventPersonal struct {
 	CreatedAt time.Time
 }
 
+type Group struct {
+	ID          uuid.UUID
+	Name        string
+	Description string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type GroupMember struct {
+	GroupID   uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
 // One row identifying this Kpivia installation.
 type KpiviaInstance struct {
 	Singleton  bool
 	InstanceID uuid.UUID
 	CreatedAt  time.Time
+}
+
+type ResourceGrant struct {
+	ResourceType  string
+	ResourceID    uuid.UUID
+	PrincipalType string
+	PrincipalID   uuid.UUID
+	Level         string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+// Built-in and custom roles; see internal/authz.
+type Role struct {
+	ID          uuid.UUID
+	Key         string
+	Name        string
+	Description string
+	BuiltIn     bool
+	Permissions []string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type RoleAssignment struct {
+	RoleID        uuid.UUID
+	PrincipalType string
+	PrincipalID   uuid.UUID
+	CreatedAt     time.Time
 }

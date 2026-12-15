@@ -8,10 +8,12 @@
 package api
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -21,6 +23,9 @@ import (
 type Deps struct {
 	Logger    *slog.Logger
 	Readiness *health.Registry
+	// Authz checks the permission every operation declares; nil denies
+	// everything except public operations.
+	Authz authz.Checker
 }
 
 // Server implements gen.StrictServerInterface.
@@ -38,7 +43,7 @@ func NewServer(deps Deps) *Server {
 // Register mounts every operation of the spec on mux, plus a catch-all for
 // unknown /api/ paths that returns a problem+json 404 instead of the SPA.
 func Register(mux *http.ServeMux, s *Server) {
-	strict := gen.NewStrictHandlerWithOptions(s, nil, gen.StrictHTTPServerOptions{
+	strict := gen.NewStrictHandlerWithOptions(s, []gen.StrictMiddlewareFunc{authorize(s.deps.Authz)}, gen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError,
 	})
@@ -57,9 +62,18 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 	problem.Error(w, r, http.StatusBadRequest, err.Error())
 }
 
-// responseError handles errors returned by handlers. Details are logged, not
-// returned, so that internal information does not leak to clients.
+// responseError handles errors returned by handlers. Authorisation errors
+// become 401 or 403; other details are logged, not returned, so that
+// internal information does not leak to clients.
 func responseError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, authz.ErrUnauthenticated):
+		problem.Error(w, r, http.StatusUnauthorized, "Sign in to use this operation.")
+		return
+	case errors.Is(err, authz.ErrDenied):
+		problem.Error(w, r, http.StatusForbidden, "You do not have permission for this operation.")
+		return
+	}
 	logging.FromContext(r.Context()).ErrorContext(r.Context(), "api handler failed", slog.Any("error", err))
 	problem.Error(w, r, http.StatusInternalServerError, "")
 }
