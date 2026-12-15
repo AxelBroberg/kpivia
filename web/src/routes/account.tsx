@@ -1,0 +1,212 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Laptop, LogOut } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { sessionQueryOptions, sessionsQueryOptions, signedOut } from '@/api/auth'
+import { api, unwrap } from '@/api/client'
+import { FormError, FormNotice, PasswordField } from '@/components/auth/fields'
+import { useErrorMessage, usePasswordMinLength } from '@/components/auth/hooks'
+import { PageHeader } from '@/components/shell/page'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { formatRelative } from '@/lib/format-time'
+import { formText } from '@/lib/form'
+import { describeUserAgent } from '@/lib/user-agent'
+
+export const Route = createFileRoute('/account')({
+  component: AccountPage,
+})
+
+function AccountPage() {
+  const { t } = useTranslation()
+  const { data: session } = useQuery(sessionQueryOptions)
+  return (
+    <>
+      <PageHeader
+        title={t('account.title')}
+        description={
+          session
+            ? t('account.signedInAs', { email: session.user.email })
+            : t('account.description')
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChangePasswordCard />
+        <SessionsCard />
+      </div>
+    </>
+  )
+}
+
+function ChangePasswordCard() {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const minLength = usePasswordMinLength()
+  const change = useMutation({
+    mutationFn: async (body: { currentPassword: string; newPassword: string }) => {
+      const result = await api.POST('/api/v1/auth/password', { body })
+      if (result.response.status !== 204) unwrap(result)
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: sessionsQueryOptions.queryKey })
+    },
+  })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('account.passwordTitle')}</h2>
+        </CardTitle>
+        <CardDescription>{t('account.passwordDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const formEl = e.currentTarget
+            const form = new FormData(formEl)
+            change.mutate(
+              {
+                currentPassword: formText(form, 'currentPassword'),
+                newPassword: formText(form, 'newPassword'),
+              },
+              {
+                onSuccess: () => {
+                  formEl.reset()
+                },
+              },
+            )
+          }}
+        >
+          {change.isSuccess && <FormNotice>{t('account.passwordChanged')}</FormNotice>}
+          <FormError error={change.error} />
+          <PasswordField
+            label={t('auth.currentPassword')}
+            name="currentPassword"
+            autoComplete="current-password"
+            required
+          />
+          <PasswordField
+            label={t('auth.newPassword')}
+            name="newPassword"
+            autoComplete="new-password"
+            maxLength={256}
+            hint={t('auth.passwordHint', { min: minLength })}
+            required
+          />
+          <div>
+            <Button type="submit" disabled={change.isPending}>
+              {change.isPending ? t('auth.working') : t('account.passwordSubmit')}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+function SessionsCard() {
+  const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const errorMessage = useErrorMessage()
+  const sessions = useQuery(sessionsQueryOptions)
+
+  const revoke = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const result = await api.DELETE('/api/v1/auth/sessions/{sessionId}', {
+        params: { path: { sessionId } },
+      })
+      if (result.response.status !== 204) unwrap(result)
+    },
+    onSuccess: async () => {
+      toast.success(t('account.sessionEnded'))
+      await queryClient.invalidateQueries({ queryKey: sessionsQueryOptions.queryKey })
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const everywhere = useMutation({
+    mutationFn: async () => {
+      const result = await api.POST('/api/v1/auth/logout-everywhere')
+      if (result.response.status !== 204) unwrap(result)
+    },
+    onSuccess: async () => {
+      signedOut(queryClient)
+      await navigate({ to: '/login' })
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('account.sessionsTitle')}</h2>
+        </CardTitle>
+        <CardDescription>{t('account.sessionsDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {sessions.isPending ? (
+          <Skeleton className="h-24 w-full" />
+        ) : sessions.isError ? (
+          <FormError error={sessions.error} />
+        ) : (
+          <ul className="divide-y rounded-md border">
+            {sessions.data.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
+                <Laptop aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 truncate text-sm font-medium">
+                    {describeUserAgent(s.userAgent) ?? t('account.unknownDevice')}
+                    {s.current && <Badge variant="info">{t('account.thisDevice')}</Badge>}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[
+                      s.ip,
+                      t('account.lastActive', {
+                        time: formatRelative(s.lastSeenAt, i18n.language),
+                      }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                </div>
+                {!s.current && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={revoke.isPending}
+                    onClick={() => {
+                      revoke.mutate(s.id)
+                    }}
+                  >
+                    {t('account.endSession')}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div>
+          <Button
+            variant="outline"
+            disabled={everywhere.isPending}
+            onClick={() => {
+              everywhere.mutate()
+            }}
+          >
+            <LogOut aria-hidden="true" />
+            {t('account.signOutEverywhere')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

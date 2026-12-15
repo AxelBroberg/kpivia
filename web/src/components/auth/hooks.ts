@@ -1,0 +1,30 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+
+import { setupStatusQueryOptions } from '@/api/auth'
+import { ApiError } from '@/api/client'
+
+/** Translates an API error using its stable problem code. */
+export function useErrorMessage() {
+  const { t, i18n } = useTranslation()
+  return (error: unknown): string => {
+    if (error instanceof ApiError) {
+      const code = error.problem?.code
+      const key = `auth.errors.${code ?? ''}`
+      if (code && i18n.exists(key)) {
+        return t(key as 'auth.errors.generic', {
+          ...(error.problem as Record<string, unknown>),
+          message: error.message,
+        })
+      }
+      return t('auth.errors.generic', { message: error.message })
+    }
+    return t('auth.errors.generic', { message: error instanceof Error ? error.message : '' })
+  }
+}
+
+/** Minimum password length of this server (from the setup status). */
+export function usePasswordMinLength(): number {
+  const { data } = useQuery(setupStatusQueryOptions)
+  return data?.passwordMinLength ?? 12
+}

@@ -66,6 +66,350 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/setup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * First-run setup status
+     * @description Reports whether Kpivia has no users yet, in which case the web UI shows
+     *     the setup form, and the password policy that sign-up forms display.
+     */
+    get: operations['getSetupStatus']
+    put?: never
+    /**
+     * Create the first administrator
+     * @description Creates the first user, who becomes an administrator, and signs them in.
+     *     Only possible while no user exists (409 afterwards).
+     */
+    post: operations['completeSetup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in with email and password
+     * @description Creates a session and sets it as an HttpOnly cookie. Failures return the
+     *     same 401 for unknown accounts, wrong passwords, and locked or disabled
+     *     accounts. Repeated failures lock the account temporarily.
+     */
+    post: operations['login']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/logout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign out
+     * @description Ends the current session and clears the cookie. Succeeds without a session too.
+     */
+    post: operations['logout']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/logout-everywhere': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign out on every device
+     * @description Ends all sessions of the current user, including this one.
+     */
+    post: operations['logoutEverywhere']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Current session
+     * @description Returns the signed-in user and the CSRF token to send in X-CSRF-Token on unsafe requests.
+     */
+    get: operations['getSession']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List my sessions */
+    get: operations['listSessions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions/{sessionId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** End one of my sessions */
+    delete: operations['revokeSession']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Change my password
+     * @description Requires the current password. Ends all other sessions of the user.
+     */
+    post: operations['changePassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/password-reset': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Email a password reset link
+     * @description Always returns 202, whether or not the address belongs to an account,
+     *     so that accounts cannot be discovered. Email must be configured.
+     */
+    post: operations['requestPasswordReset']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/password-reset/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Set a new password with a reset token
+     * @description Ends all sessions of the user; they sign in with the new password afterwards.
+     */
+    post: operations['confirmPasswordReset']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/invite/lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Look up an invite
+     * @description Returns who an invite token is for without using it up. POST keeps the token out of URLs and logs.
+     */
+    post: operations['lookupInvite']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/invite/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accept an invite
+     * @description Sets the invited user's name and password, activates the account and signs them in.
+     */
+    post: operations['acceptInvite']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List users */
+    get: operations['listUsers']
+    put?: never
+    /**
+     * Invite a user
+     * @description Creates an invited user and a single-use invite link valid for 7 days.
+     *     The link is emailed when email is configured and is also returned, so
+     *     an administrator can pass it on (it is shown only once).
+     */
+    post: operations['inviteUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get a user */
+    get: operations['getUser']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Update or disable a user
+     * @description Disabling a user ends all their sessions. Administrators cannot disable themselves.
+     */
+    patch: operations['updateUser']
+    trace?: never
+  }
+  '/api/v1/users/{userId}/invite': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Renew an invite link
+     * @description Replaces a pending user's invite link; the previous link stops working.
+     */
+    post: operations['resendInvite']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{userId}/password-reset-link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create a password reset link
+     * @description Returns a single-use link, valid for one hour, for an administrator to pass to the user.
+     */
+    post: operations['createPasswordResetLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{userId}/sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Sign a user out everywhere */
+    delete: operations['revokeUserSessions']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/datasource-kinds': {
     parameters: {
       query?: never
@@ -237,6 +581,255 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /** @description RFC 9457 problem details. Additional extension members may be present. */
+    Problem: {
+      /**
+       * Format: uri-reference
+       * @description URI reference that identifies the problem type.
+       * @default about:blank
+       */
+      type: string
+      /**
+       * @description Short, human-readable summary of the problem type.
+       * @example Not Found
+       */
+      title: string
+      /**
+       * Format: int32
+       * @description HTTP status code generated by the server for this occurrence.
+       * @example 404
+       */
+      status: number
+      /** @description Human-readable explanation specific to this occurrence. */
+      detail?: string
+      /**
+       * Format: uri-reference
+       * @description URI reference that identifies this specific occurrence.
+       */
+      instance?: string
+      /** @description Request ID of this occurrence, also returned in the X-Request-ID header. */
+      requestId?: string
+      /** @description OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced. */
+      traceId?: string
+      /**
+       * @description Stable machine-readable error code, for example invalid_credentials or password_too_short.
+       * @example invalid_credentials
+       */
+      code?: string
+    }
+    Liveness: {
+      /** @enum {string} */
+      status: 'ok'
+    }
+    Readiness: {
+      status: components['schemas']['CheckStatus']
+      checks: components['schemas']['CheckResult'][]
+    }
+    CheckResult: {
+      /** @example database */
+      name: string
+      status: components['schemas']['CheckStatus']
+    }
+    /** @enum {string} */
+    CheckStatus: 'ok' | 'unavailable'
+    VersionInfo: {
+      /**
+       * @description Semantic version of the build, or "dev" for local builds.
+       * @example 0.1.0
+       */
+      version: string
+      /**
+       * @description VCS revision the binary was built from, if known.
+       * @example d51b28c
+       */
+      commit: string
+      /**
+       * @description RFC 3339 build timestamp, if known.
+       * @example 2026-12-15T12:00:00Z
+       */
+      buildTime: string
+    }
+    /**
+     * @description Columnar query result, the input of every visualisation. Values are
+     *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+     *     lossless: `integer` values outside the IEEE 754 safe range
+     *     (±2^53−1) and every `decimal` value are strings; `date` is
+     *     `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+     *     `HH:MM:SS[.fff]`; SQL NULL is `null`.
+     */
+    QueryResult: {
+      /** @description Identifier of the execution, for cancellation, cache and audit display. */
+      queryId?: string
+      columns: components['schemas']['ResultColumn'][]
+      /** @description One array per column, each with `rowCount` cells. */
+      data: components['schemas']['ResultCell'][][]
+      /** Format: int64 */
+      rowCount: number
+      /** @description True when the engine stopped at a row limit. */
+      truncated: boolean
+      /**
+       * Format: int64
+       * @description Execution time on the server in milliseconds.
+       */
+      durationMs?: number
+    }
+    /** @description One value; see QueryResult for the encoding per column type. */
+    ResultCell: string | number | boolean | null
+    ResultColumn: {
+      name: string
+      type: components['schemas']['ResultColumnType']
+      /**
+       * @description The database's own type name, for display only.
+       * @example numeric(12,2)
+       */
+      dbType?: string
+      /** @description Human-readable label; clients fall back to `name`. */
+      label?: string
+      /**
+       * @description IANA time zone that `timestamp` values were converted to for display.
+       * @example Europe/Stockholm
+       */
+      timezone?: string
+      semantic?: components['schemas']['ColumnSemantic']
+    }
+    /** @enum {string} */
+    ResultColumnType:
+      | 'string'
+      | 'integer'
+      | 'decimal'
+      | 'float'
+      | 'boolean'
+      | 'date'
+      | 'timestamp'
+      | 'time'
+      | 'json'
+      | 'unknown'
+    /** @description Hints from the semantic layer about what a column means. */
+    ColumnSemantic: {
+      /** @enum {string} */
+      role?: 'dimension' | 'measure'
+      /** @enum {string} */
+      unit?: 'currency' | 'percent' | 'duration'
+      /**
+       * @description ISO 4217 code when `unit` is `currency`.
+       * @example EUR
+       */
+      currency?: string
+      /** @description Format hint from the model, for example `0.0%`. */
+      format?: string
+    }
+    SetupStatus: {
+      /** @description True while no user exists. */
+      required: boolean
+      /** @description Minimum password length enforced by this server, for forms to show. */
+      passwordMinLength: number
+    }
+    /** Format: email */
+    Email: string
+    DisplayName: string
+    /**
+     * Format: password
+     * @description At least KPIVIA_AUTH_PASSWORD_MIN_LENGTH (default 12) and at most 256
+     *     characters; common, breached and name-based passwords are rejected with
+     *     422 and a `reason` member (too_short, too_long, common, breached, context).
+     */
+    Password: string
+    SetupRequest: {
+      email: components['schemas']['Email']
+      displayName: components['schemas']['DisplayName']
+      password: components['schemas']['Password']
+    }
+    LoginRequest: {
+      email: string
+      /** Format: password */
+      password: string
+    }
+    ChangePasswordRequest: {
+      /** Format: password */
+      currentPassword: string
+      newPassword: components['schemas']['Password']
+    }
+    PasswordResetRequest: {
+      email: string
+    }
+    /** @description Single-use token from an emailed or shared link. */
+    Token: string
+    TokenRequest: {
+      token: components['schemas']['Token']
+    }
+    PasswordResetConfirm: {
+      token: components['schemas']['Token']
+      password: components['schemas']['Password']
+    }
+    AcceptInviteRequest: {
+      token: components['schemas']['Token']
+      displayName: components['schemas']['DisplayName']
+      password: components['schemas']['Password']
+    }
+    InviteInfo: {
+      email: string
+      displayName: string
+    }
+    User: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      kind: 'user' | 'service_account'
+      email: string
+      displayName: string
+      /** @enum {string} */
+      status: 'invited' | 'active' | 'disabled'
+      /** @description Whether the user has a local password (false for SSO-only and invited users). */
+      hasPassword: boolean
+      /** Format: date-time */
+      lastLoginAt?: string
+      /** Format: date-time */
+      createdAt: string
+    }
+    Session: {
+      user: components['schemas']['User']
+      /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. */
+      csrfToken: string
+      /** @enum {string} */
+      authMethod: 'password' | 'oidc' | 'passkey'
+      /** Format: date-time */
+      authenticatedAt: string
+    }
+    SessionInfo: {
+      /** Format: uuid */
+      id: string
+      authMethod: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      lastSeenAt: string
+      /** Format: date-time */
+      expiresAt: string
+      ip?: string
+      userAgent?: string
+      current: boolean
+    }
+    InviteUserRequest: {
+      email: components['schemas']['Email']
+      displayName: components['schemas']['DisplayName']
+    }
+    UpdateUserRequest: {
+      displayName?: components['schemas']['DisplayName']
+      disabled?: boolean
+    }
+    Invitation: {
+      user: components['schemas']['User']
+      /**
+       * Format: uri
+       * @description Single-use invite link; absent when KPIVIA_PUBLIC_URL is not set.
+       */
+      url?: string
+      emailed: boolean
+    }
+    Link: {
+      /** Format: uri */
+      url: string
+    }
     QueryRequest: {
       /** Format: uuid */
       dataSourceId: string
@@ -406,140 +999,19 @@ export interface components {
       /** @description Why the connection failed; absent when ok. */
       error?: string
     }
-    /** @description RFC 9457 problem details. Additional extension members may be present. */
-    Problem: {
-      /**
-       * Format: uri-reference
-       * @description URI reference that identifies the problem type.
-       * @default about:blank
-       */
-      type: string
-      /**
-       * @description Short, human-readable summary of the problem type.
-       * @example Not Found
-       */
-      title: string
-      /**
-       * Format: int32
-       * @description HTTP status code generated by the server for this occurrence.
-       * @example 404
-       */
-      status: number
-      /** @description Human-readable explanation specific to this occurrence. */
-      detail?: string
-      /**
-       * Format: uri-reference
-       * @description URI reference that identifies this specific occurrence.
-       */
-      instance?: string
-      /** @description Request ID of this occurrence, also returned in the X-Request-ID header. */
-      requestId?: string
-      /** @description OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced. */
-      traceId?: string
-    }
-    Liveness: {
-      /** @enum {string} */
-      status: 'ok'
-    }
-    Readiness: {
-      status: components['schemas']['CheckStatus']
-      checks: components['schemas']['CheckResult'][]
-    }
-    CheckResult: {
-      /** @example database */
-      name: string
-      status: components['schemas']['CheckStatus']
-    }
-    /** @enum {string} */
-    CheckStatus: 'ok' | 'unavailable'
-    VersionInfo: {
-      /**
-       * @description Semantic version of the build, or "dev" for local builds.
-       * @example 0.1.0
-       */
-      version: string
-      /**
-       * @description VCS revision the binary was built from, if known.
-       * @example d51b28c
-       */
-      commit: string
-      /**
-       * @description RFC 3339 build timestamp, if known.
-       * @example 2026-12-15T12:00:00Z
-       */
-      buildTime: string
-    }
-    /**
-     * @description Columnar query result, the input of every visualisation. Values are
-     *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
-     *     lossless: `integer` values outside the IEEE 754 safe range
-     *     (±2^53−1) and every `decimal` value are strings; `date` is
-     *     `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
-     *     `HH:MM:SS[.fff]`; SQL NULL is `null`.
-     */
-    QueryResult: {
-      /** @description Identifier of the execution, for cancellation, cache and audit display. */
-      queryId?: string
-      columns: components['schemas']['ResultColumn'][]
-      /** @description One array per column, each with `rowCount` cells. */
-      data: components['schemas']['ResultCell'][][]
-      /** Format: int64 */
-      rowCount: number
-      /** @description True when the engine stopped at a row limit. */
-      truncated: boolean
-      /**
-       * Format: int64
-       * @description Execution time on the server in milliseconds.
-       */
-      durationMs?: number
-    }
-    /** @description One value; see QueryResult for the encoding per column type. */
-    ResultCell: string | number | boolean | null
-    ResultColumn: {
-      name: string
-      type: components['schemas']['ResultColumnType']
-      /**
-       * @description The database's own type name, for display only.
-       * @example numeric(12,2)
-       */
-      dbType?: string
-      /** @description Human-readable label; clients fall back to `name`. */
-      label?: string
-      /**
-       * @description IANA time zone that `timestamp` values were converted to for display.
-       * @example Europe/Stockholm
-       */
-      timezone?: string
-      semantic?: components['schemas']['ColumnSemantic']
-    }
-    /** @enum {string} */
-    ResultColumnType:
-      | 'string'
-      | 'integer'
-      | 'decimal'
-      | 'float'
-      | 'boolean'
-      | 'date'
-      | 'timestamp'
-      | 'time'
-      | 'json'
-      | 'unknown'
-    /** @description Hints from the semantic layer about what a column means. */
-    ColumnSemantic: {
-      /** @enum {string} */
-      role?: 'dimension' | 'measure'
-      /** @enum {string} */
-      unit?: 'currency' | 'percent' | 'duration'
-      /**
-       * @description ISO 4217 code when `unit` is `currency`.
-       * @example EUR
-       */
-      currency?: string
-      /** @description Format hint from the model, for example `0.0%`. */
-      format?: string
-    }
   }
   responses: {
+    /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
+    SessionCreated: {
+      headers: {
+        /** @description The HttpOnly session cookie. */
+        'Set-Cookie'?: string
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['Session']
+      }
+    }
     /** @description An error, described as RFC 9457 problem details. */
     Problem: {
       headers: {
@@ -551,6 +1023,8 @@ export interface components {
     }
   }
   parameters: {
+    UserId: string
+    SessionId: string
     /** @description Data source ID. */
     DataSourceId: string
   }
@@ -629,6 +1103,484 @@ export interface operations {
           'application/json': components['schemas']['VersionInfo']
         }
       }
+      default: components['responses']['Problem']
+    }
+  }
+  getSetupStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Setup status. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SetupStatus']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  completeSetup: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetupRequest']
+      }
+    }
+    responses: {
+      201: components['responses']['SessionCreated']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  login: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoginRequest']
+      }
+    }
+    responses: {
+      200: components['responses']['SessionCreated']
+      401: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  logout: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Signed out. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  logoutEverywhere: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All sessions ended. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The current session. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Session']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Active sessions of the current user, most recent first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SessionInfo'][]
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sessionId: components['parameters']['SessionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Session ended. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  changePassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangePasswordRequest']
+      }
+    }
+    responses: {
+      /** @description Password changed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  requestPasswordReset: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordResetRequest']
+      }
+    }
+    responses: {
+      /** @description If the account exists, a link is on its way. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  confirmPasswordReset: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordResetConfirm']
+      }
+    }
+    responses: {
+      /** @description Password changed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  lookupInvite: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TokenRequest']
+      }
+    }
+    responses: {
+      /** @description The invited user. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InviteInfo']
+        }
+      }
+      400: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  acceptInvite: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptInviteRequest']
+      }
+    }
+    responses: {
+      201: components['responses']['SessionCreated']
+      400: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listUsers: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All users, ordered by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  inviteUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteUserRequest']
+      }
+    }
+    responses: {
+      /** @description The invited user and the invite link. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Invitation']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The user. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateUserRequest']
+      }
+    }
+    responses: {
+      /** @description The updated user. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  resendInvite: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The new invite link. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Invitation']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createPasswordResetLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The link. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Link']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeUserSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All sessions of the user ended. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

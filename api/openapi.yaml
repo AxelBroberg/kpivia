@@ -12,6 +12,9 @@ info:
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
+security:
+  - session: []
+  - bearerToken: []
 servers:
   - url: /
     description: Same origin as the web UI.
@@ -20,6 +23,10 @@ tags:
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
     description: Information about the running Kpivia server.
+  - name: auth
+    description: Sign-in, sessions, first-run setup, invites and password resets.
+  - name: users
+    description: User administration.
   - name: datasources
     description: Databases and files Kpivia reads from. Secrets are write-only.
   - name: queries
@@ -83,6 +90,464 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VersionInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/setup:
+    get:
+      operationId: getSetupStatus
+      summary: First-run setup status
+      description: |
+        Reports whether Kpivia has no users yet, in which case the web UI shows
+        the setup form, and the password policy that sign-up forms display.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: Setup status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupStatus"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: completeSetup
+      summary: Create the first administrator
+      description: |
+        Creates the first user, who becomes an administrator, and signs them in.
+        Only possible while no user exists (409 afterwards).
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetupRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/SessionCreated"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Sign in with email and password
+      description: |
+        Creates a session and sets it as an HttpOnly cookie. Failures return the
+        same 401 for unknown accounts, wrong passwords, and locked or disabled
+        accounts. Repeated failures lock the account temporarily.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Sign out
+      description: Ends the current session and clears the cookie. Succeeds without a session too.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Signed out.
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/logout-everywhere:
+    post:
+      operationId: logoutEverywhere
+      summary: Sign out on every device
+      description: Ends all sessions of the current user, including this one.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: All sessions ended.
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/session:
+    get:
+      operationId: getSession
+      summary: Current session
+      description: Returns the signed-in user and the CSRF token to send in X-CSRF-Token on unsafe requests.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The current session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sessions:
+    get:
+      operationId: listSessions
+      summary: List my sessions
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Active sessions of the current user, most recent first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sessions/{sessionId}:
+    delete:
+      operationId: revokeSession
+      summary: End one of my sessions
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Session ended.
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/password:
+    post:
+      operationId: changePassword
+      summary: Change my password
+      description: Requires the current password. Ends all other sessions of the user.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Password changed.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/password-reset:
+    post:
+      operationId: requestPasswordReset
+      summary: Email a password reset link
+      description: |
+        Always returns 202, whether or not the address belongs to an account,
+        so that accounts cannot be discovered. Email must be configured.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "202":
+          description: If the account exists, a link is on its way.
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      summary: Set a new password with a reset token
+      description: Ends all sessions of the user; they sign in with the new password afterwards.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirm"
+      responses:
+        "204":
+          description: Password changed.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/invite/lookup:
+    post:
+      operationId: lookupInvite
+      summary: Look up an invite
+      description: Returns who an invite token is for without using it up. POST keeps the token out of URLs and logs.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: The invited user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteInfo"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/invite/accept:
+    post:
+      operationId: acceptInvite
+      summary: Accept an invite
+      description: Sets the invited user's name and password, activates the account and signs them in.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptInviteRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/SessionCreated"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: List users
+      tags: [users]
+      x-kpivia-permission: users.read
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: All users, ordered by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: inviteUser
+      summary: Invite a user
+      description: |
+        Creates an invited user and a single-use invite link valid for 7 days.
+        The link is emailed when email is configured and is also returned, so
+        an administrator can pass it on (it is shown only once).
+      tags: [users]
+      x-kpivia-permission: users.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteUserRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The invited user and the invite link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invitation"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}:
+    get:
+      operationId: getUser
+      summary: Get a user
+      tags: [users]
+      x-kpivia-permission: users.read
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateUser
+      summary: Update or disable a user
+      description: Disabling a user ends all their sessions. Administrators cannot disable themselves.
+      tags: [users]
+      x-kpivia-permission: users.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/invite:
+    post:
+      operationId: resendInvite
+      summary: Renew an invite link
+      description: Replaces a pending user's invite link; the previous link stops working.
+      tags: [users]
+      x-kpivia-permission: users.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The new invite link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invitation"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/password-reset-link:
+    post:
+      operationId: createPasswordResetLink
+      summary: Create a password reset link
+      description: Returns a single-use link, valid for one hour, for an administrator to pass to the user.
+      tags: [users]
+      x-kpivia-permission: users.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Link"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/sessions:
+    delete:
+      operationId: revokeUserSessions
+      summary: Sign a user out everywhere
+      tags: [users]
+      x-kpivia-permission: users.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: All sessions of the user ended.
+        "404":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/datasource-kinds:
@@ -395,6 +860,20 @@ paths:
           $ref: "#/components/responses/Problem"
 components:
   parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     DataSourceId:
       name: dataSourceId
       in: path
@@ -403,7 +882,31 @@ components:
       schema:
         type: string
         format: uuid
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-kpivia_session
+      description: |
+        Browser session cookie set by login, setup and invite acceptance (named
+        kpivia_session when KPIVIA_AUTH_COOKIE_SECURE=false). Unsafe requests
+        must also send the session's CSRF token in the X-CSRF-Token header.
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: "API token of a user or service account, sent as Authorization: Bearer <token>."
   responses:
+    SessionCreated:
+      description: Signed in. The session cookie is set; the body has the user and CSRF token.
+      headers:
+        Set-Cookie:
+          description: The HttpOnly session cookie.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Session"
     Problem:
       description: An error, described as RFC 9457 problem details.
       content:
@@ -411,6 +914,374 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details. Additional extension members may be present.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type.
+          example: Not Found
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+          description: HTTP status code generated by the server for this occurrence.
+          example: 404
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+          description: URI reference that identifies this specific occurrence.
+        requestId:
+          type: string
+          description: Request ID of this occurrence, also returned in the X-Request-ID header.
+        traceId:
+          type: string
+          description: OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced.
+          pattern: "^[0-9a-f]{32}$"
+        code:
+          type: string
+          description: Stable machine-readable error code, for example invalid_credentials or password_too_short.
+          example: invalid_credentials
+      required: [type, title, status]
+    Liveness:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok]
+      required: [status]
+    Readiness:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/CheckStatus"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckResult"
+      required: [status, checks]
+    CheckResult:
+      type: object
+      properties:
+        name:
+          type: string
+          example: database
+        status:
+          $ref: "#/components/schemas/CheckStatus"
+      required: [name, status]
+    CheckStatus:
+      type: string
+      enum: [ok, unavailable]
+    VersionInfo:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Semantic version of the build, or "dev" for local builds.
+          example: 0.1.0
+        commit:
+          type: string
+          description: VCS revision the binary was built from, if known.
+          example: d51b28c
+        buildTime:
+          type: string
+          description: RFC 3339 build timestamp, if known.
+          example: "2026-12-15T12:00:00Z"
+      required: [version, commit, buildTime]
+    QueryResult:
+      type: object
+      description: |
+        Columnar query result, the input of every visualisation. Values are
+        column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+        lossless: `integer` values outside the IEEE 754 safe range
+        (±2^53−1) and every `decimal` value are strings; `date` is
+        `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+        `HH:MM:SS[.fff]`; SQL NULL is `null`.
+      properties:
+        queryId:
+          type: string
+          description: Identifier of the execution, for cancellation, cache and audit display.
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultColumn"
+        data:
+          type: array
+          description: One array per column, each with `rowCount` cells.
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/ResultCell"
+        rowCount:
+          type: integer
+          format: int64
+          minimum: 0
+        truncated:
+          type: boolean
+          description: True when the engine stopped at a row limit.
+        durationMs:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Execution time on the server in milliseconds.
+      required: [columns, data, rowCount, truncated]
+    ResultCell:
+      description: One value; see QueryResult for the encoding per column type.
+      type: [string, number, boolean, "null"]
+    ResultColumn:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ResultColumnType"
+        dbType:
+          type: string
+          description: The database's own type name, for display only.
+          example: numeric(12,2)
+        label:
+          type: string
+          description: Human-readable label; clients fall back to `name`.
+        timezone:
+          type: string
+          description: IANA time zone that `timestamp` values were converted to for display.
+          example: Europe/Stockholm
+        semantic:
+          $ref: "#/components/schemas/ColumnSemantic"
+      required: [name, type]
+    ResultColumnType:
+      type: string
+      enum: [string, integer, decimal, float, boolean, date, timestamp, time, json, unknown]
+    ColumnSemantic:
+      type: object
+      description: Hints from the semantic layer about what a column means.
+      properties:
+        role:
+          type: string
+          enum: [dimension, measure]
+        unit:
+          type: string
+          enum: [currency, percent, duration]
+        currency:
+          type: string
+          description: ISO 4217 code when `unit` is `currency`.
+          pattern: "^[A-Z]{3}$"
+          example: EUR
+        format:
+          type: string
+          description: Format hint from the model, for example `0.0%`.
+    SetupStatus:
+      type: object
+      properties:
+        required:
+          type: boolean
+          description: True while no user exists.
+        passwordMinLength:
+          type: integer
+          description: Minimum password length enforced by this server, for forms to show.
+      required: [required, passwordMinLength]
+    Email:
+      type: string
+      format: email
+      minLength: 3
+      maxLength: 254
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 200
+    Password:
+      type: string
+      format: password
+      minLength: 1
+      maxLength: 1024
+      description: |
+        At least KPIVIA_AUTH_PASSWORD_MIN_LENGTH (default 12) and at most 256
+        characters; common, breached and name-based passwords are rejected with
+        422 and a `reason` member (too_short, too_long, common, breached, context).
+    SetupRequest:
+      type: object
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        password:
+          $ref: "#/components/schemas/Password"
+      required: [email, displayName, password]
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+      required: [email, password]
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 1024
+        newPassword:
+          $ref: "#/components/schemas/Password"
+      required: [currentPassword, newPassword]
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+      required: [email]
+    Token:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: Single-use token from an emailed or shared link.
+    TokenRequest:
+      type: object
+      properties:
+        token:
+          $ref: "#/components/schemas/Token"
+      required: [token]
+    PasswordResetConfirm:
+      type: object
+      properties:
+        token:
+          $ref: "#/components/schemas/Token"
+        password:
+          $ref: "#/components/schemas/Password"
+      required: [token, password]
+    AcceptInviteRequest:
+      type: object
+      properties:
+        token:
+          $ref: "#/components/schemas/Token"
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        password:
+          $ref: "#/components/schemas/Password"
+      required: [token, displayName, password]
+    InviteInfo:
+      type: object
+      properties:
+        email:
+          type: string
+        displayName:
+          type: string
+      required: [email, displayName]
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [user, service_account]
+        email:
+          type: string
+        displayName:
+          type: string
+        status:
+          type: string
+          enum: [invited, active, disabled]
+        hasPassword:
+          type: boolean
+          description: Whether the user has a local password (false for SSO-only and invited users).
+        lastLoginAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, kind, email, displayName, status, hasPassword, createdAt]
+    Session:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        csrfToken:
+          type: string
+          description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE.
+        authMethod:
+          type: string
+          enum: [password, oidc, passkey]
+        authenticatedAt:
+          type: string
+          format: date-time
+      required: [user, csrfToken, authMethod, authenticatedAt]
+    SessionInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        authMethod:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        ip:
+          type: string
+        userAgent:
+          type: string
+        current:
+          type: boolean
+      required: [id, authMethod, createdAt, lastSeenAt, expiresAt, current]
+    InviteUserRequest:
+      type: object
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+      required: [email, displayName]
+    UpdateUserRequest:
+      type: object
+      properties:
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        disabled:
+          type: boolean
+    Invitation:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        url:
+          type: string
+          format: uri
+          description: Single-use invite link; absent when KPIVIA_PUBLIC_URL is not set.
+        emailed:
+          type: boolean
+      required: [user, emailed]
+    Link:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+      required: [url]
     QueryRequest:
       type: object
       properties:
@@ -743,165 +1614,3 @@ components:
           type: string
           description: Why the connection failed; absent when ok.
       required: [ok, latencyMs]
-    Problem:
-      type: object
-      description: RFC 9457 problem details. Additional extension members may be present.
-      properties:
-        type:
-          type: string
-          format: uri-reference
-          description: URI reference that identifies the problem type.
-          default: about:blank
-        title:
-          type: string
-          description: Short, human-readable summary of the problem type.
-          example: Not Found
-        status:
-          type: integer
-          format: int32
-          minimum: 100
-          maximum: 599
-          description: HTTP status code generated by the server for this occurrence.
-          example: 404
-        detail:
-          type: string
-          description: Human-readable explanation specific to this occurrence.
-        instance:
-          type: string
-          format: uri-reference
-          description: URI reference that identifies this specific occurrence.
-        requestId:
-          type: string
-          description: Request ID of this occurrence, also returned in the X-Request-ID header.
-        traceId:
-          type: string
-          description: OpenTelemetry trace ID (32 hex digits) of this occurrence, present when the request was traced.
-          pattern: "^[0-9a-f]{32}$"
-      required: [type, title, status]
-    Liveness:
-      type: object
-      properties:
-        status:
-          type: string
-          enum: [ok]
-      required: [status]
-    Readiness:
-      type: object
-      properties:
-        status:
-          $ref: "#/components/schemas/CheckStatus"
-        checks:
-          type: array
-          items:
-            $ref: "#/components/schemas/CheckResult"
-      required: [status, checks]
-    CheckResult:
-      type: object
-      properties:
-        name:
-          type: string
-          example: database
-        status:
-          $ref: "#/components/schemas/CheckStatus"
-      required: [name, status]
-    CheckStatus:
-      type: string
-      enum: [ok, unavailable]
-    VersionInfo:
-      type: object
-      properties:
-        version:
-          type: string
-          description: Semantic version of the build, or "dev" for local builds.
-          example: 0.1.0
-        commit:
-          type: string
-          description: VCS revision the binary was built from, if known.
-          example: d51b28c
-        buildTime:
-          type: string
-          description: RFC 3339 build timestamp, if known.
-          example: "2026-12-15T12:00:00Z"
-      required: [version, commit, buildTime]
-    QueryResult:
-      type: object
-      description: |
-        Columnar query result, the input of every visualisation. Values are
-        column-major: `data[c][r]` is row `r` of column `c`. Encoding is
-        lossless: `integer` values outside the IEEE 754 safe range
-        (±2^53−1) and every `decimal` value are strings; `date` is
-        `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
-        `HH:MM:SS[.fff]`; SQL NULL is `null`.
-      properties:
-        queryId:
-          type: string
-          description: Identifier of the execution, for cancellation, cache and audit display.
-        columns:
-          type: array
-          items:
-            $ref: "#/components/schemas/ResultColumn"
-        data:
-          type: array
-          description: One array per column, each with `rowCount` cells.
-          items:
-            type: array
-            items:
-              $ref: "#/components/schemas/ResultCell"
-        rowCount:
-          type: integer
-          format: int64
-          minimum: 0
-        truncated:
-          type: boolean
-          description: True when the engine stopped at a row limit.
-        durationMs:
-          type: integer
-          format: int64
-          minimum: 0
-          description: Execution time on the server in milliseconds.
-      required: [columns, data, rowCount, truncated]
-    ResultCell:
-      description: One value; see QueryResult for the encoding per column type.
-      type: [string, number, boolean, "null"]
-    ResultColumn:
-      type: object
-      properties:
-        name:
-          type: string
-        type:
-          $ref: "#/components/schemas/ResultColumnType"
-        dbType:
-          type: string
-          description: The database's own type name, for display only.
-          example: numeric(12,2)
-        label:
-          type: string
-          description: Human-readable label; clients fall back to `name`.
-        timezone:
-          type: string
-          description: IANA time zone that `timestamp` values were converted to for display.
-          example: Europe/Stockholm
-        semantic:
-          $ref: "#/components/schemas/ColumnSemantic"
-      required: [name, type]
-    ResultColumnType:
-      type: string
-      enum: [string, integer, decimal, float, boolean, date, timestamp, time, json, unknown]
-    ColumnSemantic:
-      type: object
-      description: Hints from the semantic layer about what a column means.
-      properties:
-        role:
-          type: string
-          enum: [dimension, measure]
-        unit:
-          type: string
-          enum: [currency, percent, duration]
-        currency:
-          type: string
-          description: ISO 4217 code when `unit` is `currency`.
-          pattern: "^[A-Z]{3}$"
-          example: EUR
-        format:
-          type: string
-          description: Format hint from the model, for example `0.0%`.
