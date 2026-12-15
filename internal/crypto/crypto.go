@@ -58,8 +58,15 @@ func NewService(kek KEKProvider) *Service {
 // ActiveKeyID returns the ID of the KEK used for new ciphertexts.
 func (s *Service) ActiveKeyID() string { return s.kek.ActiveKeyID() }
 
+// MaxPlaintextSize bounds what Encrypt seals: secrets are small, and the
+// bound keeps the ciphertext size computation far from overflow.
+const MaxPlaintextSize = 16 << 20
+
 // Encrypt seals plaintext under a fresh data key bound to aad.
 func (s *Service) Encrypt(ctx context.Context, plaintext, aad []byte) ([]byte, error) {
+	if len(plaintext) > MaxPlaintextSize {
+		return nil, fmt.Errorf("crypto: plaintext of %d bytes exceeds %d", len(plaintext), MaxPlaintextSize)
+	}
 	dek := make([]byte, KeySize)
 	if _, err := rand.Read(dek); err != nil {
 		return nil, fmt.Errorf("crypto: generate data key: %w", err)

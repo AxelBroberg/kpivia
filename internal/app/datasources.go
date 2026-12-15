@@ -1,0 +1,73 @@
+package app
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/authz"
+
+	"github.com/AxelBroberg/kpivia/internal/datasource"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mssql"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mysql"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/postgres"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/sqlite"
+	"github.com/AxelBroberg/kpivia/internal/datasource/netguard"
+	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/query"
+)
+
+// Connectors returns every built-in connector.
+func Connectors() *datasource.Registry {
+	return datasource.NewRegistry(postgres.New(), mysql.New(), mssql.New(), sqlite.New())
+}
+
+func newDataSources(a *App) (*sources.Service, error) {
+	allow, err := netguard.ParsePrefixes(a.Config.DataSource.EgressAllow)
+	if err != nil {
+		return nil, fmt.Errorf("data source egress allow list: %w", err)
+	}
+	deny, err := netguard.ParsePrefixes(a.Config.DataSource.EgressDeny)
+	if err != nil {
+		return nil, fmt.Errorf("data source egress deny list: %w", err)
+	}
+	deps := sources.Deps{
+		DB:       a.DB,
+		Registry: Connectors(),
+		Audit:    a.Audit,
+		Actor:    a.actor,
+		Logger:   a.Logger,
+		Open: datasource.OpenOptions{
+			Egress:  netguard.Policy{Allow: allow, Deny: deny},
+			Logger:  a.Logger,
+			DataDir: a.Config.DataSource.DataDir,
+		},
+	}
+	if a.Crypto != nil {
+		deps.Cipher = a.Crypto
+	}
+	return sources.New(deps), nil
+}
+
+// actor describes the signed-in caller for audit events.
+func (a *App) actor(ctx context.Context) audit.Actor {
+	s, ok := a.subject(ctx)
+	if !ok {
+		return audit.Actor{Type: audit.ActorAnonymous}
+	}
+	typ := audit.ActorUser
+	if s.Kind == authz.KindServiceAccount {
+		typ = audit.ActorServiceAccount
+	}
+	return audit.Actor{Type: typ, ID: s.UserID.String()}
+}
+
+// principal identifies the caller of a query for queuing, cancellation
+// and history.
+func (a *App) principal(ctx context.Context) query.Principal {
+	key := "anonymous"
+	if s, ok := a.subject(ctx); ok {
+		key = s.UserID.String()
+	}
+	return query.Principal{Key: key, Actor: a.actor(ctx)}
+}

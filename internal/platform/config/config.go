@@ -55,6 +55,9 @@
 //	KPIVIA_SMTP_PASSWORD_FILE         (unset)           file containing the SMTP password
 //	KPIVIA_SMTP_FROM                  (unset)           sender address, e.g. "Kpivia <bi@example.com>"; required with SMTP_HOST
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
+//	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
+//	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
+//	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET (unset)          HMAC-SHA256 signing secret, at least 32 characters; required with the URL
 //	KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR   (unset)           syslog receiver: tcp+tls://host:port, tcp://host:port or udp://host:port
@@ -98,12 +101,13 @@ type Config struct {
 	AuditExport AuditExport
 	// PublicURL is the externally visible base URL, without a trailing
 	// slash. Empty: links in emails cannot be generated.
-	PublicURL string
-	Auth      Auth
-	SMTP      SMTP
-	Audit     Audit
-	Roles     Roles
-	Jobs      Jobs
+	PublicURL  string
+	Auth       Auth
+	SMTP       SMTP
+	Audit      Audit
+	Roles      Roles
+	Jobs       Jobs
+	DataSource DataSource
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -152,6 +156,17 @@ func ParseRoles(s string) (Roles, error) {
 type Jobs struct {
 	// MaxWorkers bounds the jobs a worker process works at once.
 	MaxWorkers int
+}
+
+// DataSource configures connections to customer data sources.
+type DataSource struct {
+	// DataDir holds files of file-based data sources; empty disables them.
+	DataDir string
+	// EgressAllow, when non-empty, lists the only CIDR prefixes (or IPs)
+	// data sources may connect to. EgressDeny lists further forbidden ones.
+	// Link-local and cloud metadata addresses are always forbidden.
+	EgressAllow []string
+	EgressDeny  []string
 }
 
 // Audit configures retention of the audit log.
@@ -448,6 +463,9 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("SMTP_FROM", &cfg.SMTP.From)
 	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
 	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
+	p.string("DATA_DIR", &cfg.DataSource.DataDir)
+	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
+	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
 
 	p.string("AUDIT_EXPORT_WEBHOOK_URL", &cfg.AuditExport.WebhookURL)
 	p.string("AUDIT_EXPORT_WEBHOOK_SECRET", &cfg.AuditExport.WebhookSecret)
@@ -478,6 +496,20 @@ func (c Config) Validate() error {
 	var errs []error
 	add := func(name, format string, args ...any) {
 		errs = append(errs, fmt.Errorf("%s%s: %s", Prefix, name, fmt.Sprintf(format, args...)))
+	}
+
+	for _, l := range []struct {
+		name  string
+		items []string
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}} {
+		for _, item := range l.items {
+			if _, err := netip.ParsePrefix(item); err == nil {
+				continue
+			}
+			if _, err := netip.ParseAddr(item); err != nil {
+				add(l.name, "%q is neither a CIDR prefix nor an IP address", item)
+			}
+		}
 	}
 
 	switch c.Log.Format {
@@ -688,6 +720,21 @@ func (p *parser) string(name string, dst *string) {
 	if v, ok := p.get(name); ok {
 		*dst = v
 	}
+}
+
+// list parses a comma-separated list, dropping empty items.
+func (p *parser) list(name string, dst *[]string) {
+	v, ok := p.get(name)
+	if !ok {
+		return
+	}
+	var out []string
+	for _, item := range strings.Split(v, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	*dst = out
 }
 
 // secret reads NAME, or the contents of the file named by NAME_FILE (one

@@ -14,13 +14,19 @@ type Querier interface {
 	DeleteModel(ctx context.Context, arg DeleteModelParams) (int64, error)
 	GetModel(ctx context.Context, id uuid.UUID) (SemanticModel, error)
 	GetModelByName(ctx context.Context, name string) (SemanticModel, error)
+	GetPolicies(ctx context.Context) (GetPoliciesRow, error)
 	InsertModel(ctx context.Context, arg InsertModelParams) (SemanticModel, error)
 	InsertModelVersion(ctx context.Context, arg InsertModelVersionParams) error
+	InsertPolicyVersion(ctx context.Context, arg InsertPolicyVersionParams) error
 	ListModelVersions(ctx context.Context, modelID uuid.UUID) ([]SemanticModelVersion, error)
 	ListModels(ctx context.Context) ([]SemanticModel, error)
+	ListPolicyVersions(ctx context.Context) ([]SemanticPolicyVersion, error)
 	// Serialises writers: a model is only valid within the whole project, so
 	// concurrent saves must not validate against each other's stale state.
 	LockModels(ctx context.Context, lockID int64) error
+	// Inserts the first version (expected_version 0) or replaces the current
+	// one if it is still at expected_version; returns no row otherwise.
+	SavePolicies(ctx context.Context, arg SavePoliciesParams) (SavePoliciesRow, error)
 	UpdateModel(ctx context.Context, arg UpdateModelParams) (SemanticModel, error)
 }
 

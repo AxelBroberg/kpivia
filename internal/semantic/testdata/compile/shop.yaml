@@ -8,10 +8,13 @@ models:
     dimensions:
       - { name: id, type: integer }
       - { name: name, type: string, pii: name }
+      - { name: email, type: string, pii: email }
+      - { name: contact, type: string, column: email }
       - { name: country, type: string }
       - { name: signup_date, type: date, column: created_on }
     measures:
       - { name: customer_count, agg: count }
+      - { name: emails, agg: count_distinct, column: email }
     segments:
       - name: nordic
         filters:
