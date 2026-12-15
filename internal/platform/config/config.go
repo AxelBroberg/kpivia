@@ -55,6 +55,12 @@
 //	KPIVIA_SMTP_PASSWORD_FILE         (unset)           file containing the SMTP password
 //	KPIVIA_SMTP_FROM                  (unset)           sender address, e.g. "Kpivia <bi@example.com>"; required with SMTP_HOST
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
+//	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
+//	KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET (unset)          HMAC-SHA256 signing secret, at least 32 characters; required with the URL
+//	KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR   (unset)           syslog receiver: tcp+tls://host:port, tcp://host:port or udp://host:port
+//	KPIVIA_AUDIT_EXPORT_OTLP          false             send audit events as OTLP logs to OTEL_EXPORTER_OTLP_{LOGS_}*
+//	KPIVIA_AUDIT_EXPORT_PERSONAL      true              include actor names, client IPs and user agents in exports
+//	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
 //
 // Exporter details (endpoint, protocol, headers, TLS, sampler, resource
 // attributes) use the standard OTEL_* variables; see
@@ -80,11 +86,12 @@ const Prefix = "KPIVIA_"
 
 // Config is the complete runtime configuration.
 type Config struct {
-	Log        Log
-	HTTP       HTTP
-	Database   Database
-	Telemetry  Telemetry
-	Encryption Encryption
+	Log         Log
+	HTTP        HTTP
+	Database    Database
+	Telemetry   Telemetry
+	Encryption  Encryption
+	AuditExport AuditExport
 	// PublicURL is the externally visible base URL, without a trailing
 	// slash. Empty: links in emails cannot be generated.
 	PublicURL string
@@ -139,6 +146,35 @@ func (e Encryption) LogValue() slog.Value {
 	return slog.GroupValue(
 		slog.Bool("keys_set", e.Keys != ""),
 		slog.String("keys_file", e.KeysFile),
+	)
+}
+
+// AuditExport configures forwarding of the audit log to SIEM systems. All
+// sinks are off by default. WebhookURL and WebhookSecret are secrets: never
+// log them (LogValue redacts them).
+type AuditExport struct {
+	WebhookURL    string
+	WebhookSecret string
+	SyslogAddr    string
+	OTLP          bool
+	// Personal includes personal data (actor name, client IP, user agent),
+	// which SIEM correlation usually needs.
+	Personal bool
+	Interval time.Duration
+}
+
+// Enabled reports whether any sink is configured.
+func (a AuditExport) Enabled() bool { return a.WebhookURL != "" || a.SyslogAddr != "" || a.OTLP }
+
+// LogValue implements slog.LogValuer without exposing the webhook URL or
+// secret.
+func (a AuditExport) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.Bool("webhook", a.WebhookURL != ""),
+		slog.Bool("syslog", a.SyslogAddr != ""),
+		slog.Bool("otlp", a.OTLP),
+		slog.Bool("personal", a.Personal),
+		slog.Duration("interval", a.Interval),
 	)
 }
 
@@ -266,6 +302,10 @@ func Default() Config {
 			TracesExporter:  ExporterNone,
 			MetricsExporter: ExporterNone,
 		},
+		AuditExport: AuditExport{
+			Personal: true,
+			Interval: 5 * time.Second,
+		},
 		Auth: Auth{
 			// OWASP ASVS L2 (3.3.2): re-authenticate after 30 minutes idle or 12 hours.
 			SessionIdleTimeout: 30 * time.Minute,
@@ -338,6 +378,13 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("SMTP_FROM", &cfg.SMTP.From)
 	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
 	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
+
+	p.string("AUDIT_EXPORT_WEBHOOK_URL", &cfg.AuditExport.WebhookURL)
+	p.string("AUDIT_EXPORT_WEBHOOK_SECRET", &cfg.AuditExport.WebhookSecret)
+	p.string("AUDIT_EXPORT_SYSLOG_ADDR", &cfg.AuditExport.SyslogAddr)
+	p.bool("AUDIT_EXPORT_OTLP", &cfg.AuditExport.OTLP)
+	p.bool("AUDIT_EXPORT_PERSONAL", &cfg.AuditExport.Personal)
+	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -462,7 +509,7 @@ func (c Config) Validate() error {
 		add("ENCRYPTION_KEYS", "set only one of ENCRYPTION_KEYS and ENCRYPTION_KEYS_FILE")
 	}
 
-	errs = append(errs, c.Database.validate())
+	errs = append(errs, c.Database.validate(), c.AuditExport.validate())
 	return errors.Join(errs...)
 }
 
@@ -653,4 +700,34 @@ func (p *parser) logLevel(name string, dst *slog.Level) {
 		return
 	}
 	*dst = l
+}
+
+// validate checks the audit export section. The sinks re-check their
+// addresses when they are created; errors never echo the webhook URL.
+func (a AuditExport) validate() error {
+	var errs []error
+	add := func(name, format string, args ...any) {
+		errs = append(errs, fmt.Errorf("%s%s: %s", Prefix, name, fmt.Sprintf(format, args...)))
+	}
+	if a.WebhookURL != "" {
+		if !strings.HasPrefix(a.WebhookURL, "https://") && !strings.HasPrefix(a.WebhookURL, "http://") {
+			add("AUDIT_EXPORT_WEBHOOK_URL", "must be an https URL")
+		}
+		if len(a.WebhookSecret) < 32 {
+			add("AUDIT_EXPORT_WEBHOOK_SECRET", "must be set to at least 32 characters when AUDIT_EXPORT_WEBHOOK_URL is set")
+		}
+	}
+	if a.SyslogAddr != "" {
+		ok := false
+		for _, scheme := range []string{"tcp+tls://", "tls://", "tcp://", "udp://"} {
+			ok = ok || strings.HasPrefix(a.SyslogAddr, scheme)
+		}
+		if !ok {
+			add("AUDIT_EXPORT_SYSLOG_ADDR", "must start with tcp+tls://, tcp:// or udp://")
+		}
+	}
+	if a.Interval < 100*time.Millisecond || a.Interval > time.Hour {
+		add("AUDIT_EXPORT_INTERVAL", "must be between 100ms and 1h, got %s", a.Interval)
+	}
+	return errors.Join(errs...)
 }

@@ -25,12 +25,18 @@ func TestRun(t *testing.T) {
 		{[]string{"serve", "extra"}, 1, "", "unexpected arguments"},
 		{[]string{"migrate"}, 1, "", "expected one of up, down or status"},
 		{[]string{"migrate", "sideways"}, 1, "", `unknown action "sideways"`},
-		{[]string{"audit"}, 1, "", "expected subcommand verify"},
+		{[]string{"audit"}, 1, "", "expected subcommand verify or export"},
+		{[]string{"audit", "export", "-after", "5", "-to", "2"}, 1, "", "-to must be greater"},
 		{[]string{"audit", "verify", "extra"}, 1, "", "unexpected arguments"},
 		{[]string{"keys"}, 1, "", "expected generate or rotate"},
 		{[]string{"keys", "spin"}, 1, "", `unknown action "spin"`},
 		{[]string{"keys", "generate", "-id", "k1"}, 0, "k1:", ""},
 		{[]string{"keys", "generate", "-id", "bad id"}, 1, "", "may only contain"},
+		{[]string{"validate"}, 1, "Usage: kpivia validate", "expected at least one file"},
+		{[]string{"validate", "../../internal/semantic/testdata/shop"}, 0, "ok: 2 models valid (0 warnings)", ""},
+		{[]string{"validate", "-json", "../../internal/semantic/testdata/shop"}, 0, `"valid": true`, ""},
+		{[]string{"validate", "testdata/invalid.yaml"}, 1, `testdata/invalid.yaml:7: error: models[0].dimensions[0].type: unknown type "strng" (did you mean "string"?)`, "1 errors, 0 warnings"},
+		{[]string{"validate", "no/such/dir"}, 1, "no such file", ""},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -145,6 +151,14 @@ func TestIntegrationAuditVerifyCommand(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "audit log: OK") || !strings.Contains(stdout.String(), "events: 3") {
 		t.Errorf("stdout %q", stdout.String())
+	}
+
+	stdout.Reset()
+	if code := run([]string{"audit", "export", "-after", "1"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("export: exit %d: %s", code, stderr.String())
+	}
+	if lines := strings.Split(strings.TrimSpace(stdout.String()), "\n"); len(lines) != 2 || !strings.Contains(lines[0], `"seq":2`) {
+		t.Errorf("export output %q", stdout.String())
 	}
 
 	// Tamper with an event, bypassing the append-only triggers.

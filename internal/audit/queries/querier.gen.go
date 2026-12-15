@@ -10,11 +10,17 @@ import (
 
 type Querier interface {
 	AdvanceChainHead(ctx context.Context, arg AdvanceChainHeadParams) error
+	AdvanceExportCursor(ctx context.Context, arg AdvanceExportCursorParams) error
+	EnsureExportCursor(ctx context.Context, sink string) error
 	GetChainHead(ctx context.Context) (GetChainHeadRow, error)
 	InsertEvent(ctx context.Context, arg InsertEventParams) error
 	InsertPersonal(ctx context.Context, arg InsertPersonalParams) error
+	// Events after a sequence number, with personal data where it still exists.
+	ListEventsAfter(ctx context.Context, arg ListEventsAfterParams) ([]ListEventsAfterRow, error)
 	// Locks the chain head until the transaction ends; serialises appends.
 	LockChainHead(ctx context.Context) (LockChainHeadRow, error)
+	// Skips the row if another replica is exporting to this sink right now.
+	LockExportCursor(ctx context.Context, sink string) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

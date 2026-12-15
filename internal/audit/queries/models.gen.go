@@ -50,6 +50,14 @@ type AuditEventPersonal struct {
 	CreatedAt time.Time
 }
 
+// Last audit event delivered to each export sink.
+type AuditExportCursor struct {
+	Sink      string
+	Seq       int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Group struct {
 	ID          uuid.UUID
 	Name        string
@@ -98,6 +106,28 @@ type RoleAssignment struct {
 	PrincipalType string
 	PrincipalID   uuid.UUID
 	CreatedAt     time.Time
+}
+
+// Current definition of each semantic model (internal/semantic).
+type SemanticModel struct {
+	ID         uuid.UUID
+	Name       string
+	DataSource string
+	Definition []byte
+	Version    int32
+	CreatedBy  pgtype.UUID
+	UpdatedBy  pgtype.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// Every saved version of each semantic model.
+type SemanticModelVersion struct {
+	ModelID    uuid.UUID
+	Version    int32
+	Definition []byte
+	CreatedBy  pgtype.UUID
+	CreatedAt  time.Time
 }
 
 // Server-side browser sessions. Rows past expires_at are purged.

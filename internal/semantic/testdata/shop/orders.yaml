@@ -1,0 +1,41 @@
+version: 1
+models:
+  - name: orders
+    label: Orders
+    description: One row per order.
+    data_source: warehouse
+    table: { schema: shop, name: orders }
+    primary_key: [id]
+    dimensions:
+      - name: id
+        type: integer
+        hidden: true
+      - name: status
+        type: string
+      - name: ordered_at
+        type: timestamptz
+        time_grains: [day, week, month, quarter, year]
+      - name: customer_id
+        type: integer
+        hidden: true
+    measures:
+      - name: order_count
+        agg: count
+      - name: revenue
+        agg: sum
+        column: amount
+        format: currency
+      - name: completed_revenue
+        agg: sum
+        column: amount
+        filters:
+          - { dimension: status, op: eq, values: [completed] }
+    joins:
+      - model: customers
+        relationship: many_to_one
+        on: [{ from: customer_id, to: id }]
+    segments:
+      - name: big_orders_from_sweden
+        filters:
+          - { dimension: customers.country, op: eq, values: [SE] }
+          - { dimension: status, op: in, values: [completed, shipped] }

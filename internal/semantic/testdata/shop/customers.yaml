@@ -1,0 +1,22 @@
+version: 1
+models:
+  - name: customers
+    data_source: warehouse
+    table: { schema: shop, name: customers }
+    primary_key: [id]
+    dimensions:
+      - name: id
+        type: integer
+      - name: email
+        type: string
+        pii: email
+      - name: country
+        type: string
+      - name: signup_date
+        type: date
+        column: created_on
+        time_grains: [month, year]
+    measures:
+      - name: customer_count
+        agg: count_distinct
+        column: id

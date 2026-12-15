@@ -1,0 +1,282 @@
+package semantic
+
+// CurrentVersion is the version of the model definition format. Files declare
+// it as `version: 1`; the loader rejects versions it does not know.
+const CurrentVersion = 1
+
+// Project is a set of models that can reference each other through joins. It
+// is the unit of validation: a model is only valid within its project.
+type Project struct {
+	Version int      `json:"version" yaml:"version"`
+	Models  []*Model `json:"models" yaml:"models"`
+}
+
+// Model wraps one table (or SQL query) of a data source and declares the
+// business vocabulary on top of it.
+type Model struct {
+	// Name is the model's identifier: lower-case letters, digits and
+	// underscores, starting with a letter (see ValidName).
+	Name        string `json:"name" yaml:"name"`
+	Label       string `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string `json:"description,omitempty" yaml:"description,omitempty"`
+	// DataSource names the data source the model reads from.
+	DataSource string `json:"data_source" yaml:"data_source"`
+	// Table is the source table. Exactly one of Table and SQL is set.
+	Table *TableRef `json:"table,omitempty" yaml:"table,omitempty"`
+	// SQL is a SELECT statement used as the model's source. It is raw SQL:
+	// saving a model with SQL needs the raw SQL permission on the data source.
+	SQL string `json:"sql,omitempty" yaml:"sql,omitempty"`
+	// PrimaryKey lists the columns that identify a row. It enables fan-out
+	// protection when the model is on the "many" side of a join.
+	PrimaryKey []string `json:"primary_key,omitempty" yaml:"primary_key,omitempty"`
+
+	Dimensions []*Dimension `json:"dimensions,omitempty" yaml:"dimensions,omitempty"`
+	Measures   []*Measure   `json:"measures,omitempty" yaml:"measures,omitempty"`
+	Joins      []*Join      `json:"joins,omitempty" yaml:"joins,omitempty"`
+	Segments   []*Segment   `json:"segments,omitempty" yaml:"segments,omitempty"`
+
+	// Owner is an optional contact (user or team) responsible for the model.
+	Owner string `json:"owner,omitempty" yaml:"owner,omitempty"`
+	// Certified marks a model reviewed by its owner.
+	Certified bool     `json:"certified,omitempty" yaml:"certified,omitempty"`
+	Tags      []string `json:"tags,omitempty" yaml:"tags,omitempty"`
+}
+
+// TableRef names a table in a data source.
+type TableRef struct {
+	Catalog string `json:"catalog,omitempty" yaml:"catalog,omitempty"`
+	Schema  string `json:"schema,omitempty" yaml:"schema,omitempty"`
+	Name    string `json:"name" yaml:"name"`
+}
+
+// Parts returns the non-empty name parts, outermost first.
+func (t TableRef) Parts() []string {
+	var p []string
+	for _, s := range []string{t.Catalog, t.Schema, t.Name} {
+		if s != "" {
+			p = append(p, s)
+		}
+	}
+	return p
+}
+
+// Dimension is an attribute to group or filter by.
+type Dimension struct {
+	Name        string   `json:"name" yaml:"name"`
+	Label       string   `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string   `json:"description,omitempty" yaml:"description,omitempty"`
+	Type        DataType `json:"type" yaml:"type"`
+	// Column is the source column. Defaults to Name when neither Column nor
+	// Expr is set.
+	Column string `json:"column,omitempty" yaml:"column,omitempty"`
+	// Expr is a raw SQL expression over the model's columns, which are
+	// referenced as ${column}. Saving it needs the raw SQL permission.
+	Expr string `json:"expr,omitempty" yaml:"expr,omitempty"`
+	// TimeGrains restricts the grains offered for a temporal dimension.
+	// Empty means every grain the type supports.
+	TimeGrains []TimeGrain `json:"time_grains,omitempty" yaml:"time_grains,omitempty"`
+	Format     string      `json:"format,omitempty" yaml:"format,omitempty"`
+	Hidden     bool        `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+	// PII tags personal data so that column policies can mask it.
+	PII PIIKind `json:"pii,omitempty" yaml:"pii,omitempty"`
+}
+
+// Measure is an aggregation over a model's rows.
+type Measure struct {
+	Name        string  `json:"name" yaml:"name"`
+	Label       string  `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string  `json:"description,omitempty" yaml:"description,omitempty"`
+	Agg         AggFunc `json:"agg" yaml:"agg"`
+	// Column is the aggregated column; empty with agg count means COUNT(*).
+	Column string `json:"column,omitempty" yaml:"column,omitempty"`
+	// Expr is a raw SQL expression to aggregate (see Dimension.Expr).
+	Expr string `json:"expr,omitempty" yaml:"expr,omitempty"`
+	// Filters restrict the rows the measure aggregates (for example
+	// "revenue from completed orders").
+	Filters []*Filter `json:"filters,omitempty" yaml:"filters,omitempty"`
+	Format  string    `json:"format,omitempty" yaml:"format,omitempty"`
+	Hidden  bool      `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+}
+
+// Join links a model to another model. Joins are declared on the model that
+// holds the foreign key, usually the "many" side.
+type Join struct {
+	// Model is the name of the joined model.
+	Model string `json:"model" yaml:"model"`
+	// Relationship is the cardinality from this model to the joined model.
+	Relationship Relationship `json:"relationship" yaml:"relationship"`
+	// On lists column pairs that must be equal.
+	On []JoinKey `json:"on" yaml:"on"`
+	// Type is left (default) or inner.
+	Type JoinType `json:"type,omitempty" yaml:"type,omitempty"`
+}
+
+// JoinKey equates a column of this model with a column of the joined model.
+type JoinKey struct {
+	From string `json:"from" yaml:"from"`
+	To   string `json:"to" yaml:"to"`
+}
+
+// Segment is a named, reusable filter.
+type Segment struct {
+	Name        string    `json:"name" yaml:"name"`
+	Label       string    `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string    `json:"description,omitempty" yaml:"description,omitempty"`
+	Filters     []*Filter `json:"filters" yaml:"filters"`
+}
+
+// Filter compares a dimension with values. Filters in a list are ANDed.
+type Filter struct {
+	// Dimension is a dimension name, optionally qualified with a joined
+	// model as "model.dimension".
+	Dimension string   `json:"dimension" yaml:"dimension"`
+	Op        FilterOp `json:"op" yaml:"op"`
+	// Values are scalars (string, number, boolean). Their count depends on Op.
+	Values []any `json:"values,omitempty" yaml:"values,omitempty"`
+}
+
+// Relationship is a join cardinality.
+type Relationship string
+
+// Relationships.
+const (
+	ManyToOne  Relationship = "many_to_one"
+	OneToOne   Relationship = "one_to_one"
+	OneToMany  Relationship = "one_to_many"
+	ManyToMany Relationship = "many_to_many"
+)
+
+// Fans reports whether following the join can multiply rows of the source model.
+func (r Relationship) Fans() bool { return r == OneToMany || r == ManyToMany }
+
+// JoinType is the SQL join type.
+type JoinType string
+
+// Join types.
+const (
+	JoinLeft  JoinType = "left"
+	JoinInner JoinType = "inner"
+)
+
+// PIIKind classifies personal data in a dimension.
+type PIIKind string
+
+// PII kinds. PIIOther covers personal data without a more specific kind.
+const (
+	PIINone    PIIKind = ""
+	PIIName    PIIKind = "name"
+	PIIEmail   PIIKind = "email"
+	PIIPhone   PIIKind = "phone"
+	PIIAddress PIIKind = "address"
+	PIIID      PIIKind = "national_id"
+	PIIIP      PIIKind = "ip_address"
+	PIIOther   PIIKind = "other"
+)
+
+// PIIKinds lists every PII kind except PIINone.
+var PIIKinds = []PIIKind{PIIName, PIIEmail, PIIPhone, PIIAddress, PIIID, PIIIP, PIIOther}
+
+// FilterOp is a filter operator.
+type FilterOp string
+
+// Filter operators.
+const (
+	OpEq          FilterOp = "eq"
+	OpNeq         FilterOp = "neq"
+	OpIn          FilterOp = "in"
+	OpNotIn       FilterOp = "not_in"
+	OpGt          FilterOp = "gt"
+	OpGte         FilterOp = "gte"
+	OpLt          FilterOp = "lt"
+	OpLte         FilterOp = "lte"
+	OpBetween     FilterOp = "between"
+	OpContains    FilterOp = "contains"
+	OpNotContains FilterOp = "not_contains"
+	OpStartsWith  FilterOp = "starts_with"
+	OpIsNull      FilterOp = "is_null"
+	OpNotNull     FilterOp = "not_null"
+)
+
+// FilterOps lists every operator.
+var FilterOps = []FilterOp{OpEq, OpNeq, OpIn, OpNotIn, OpGt, OpGte, OpLt, OpLte, OpBetween, OpContains, OpNotContains, OpStartsWith, OpIsNull, OpNotNull}
+
+// Arity returns the number of values op takes: min and max (-1 means unbounded).
+func (op FilterOp) Arity() (lo, hi int) {
+	switch op {
+	case OpIsNull, OpNotNull:
+		return 0, 0
+	case OpIn, OpNotIn:
+		return 1, -1
+	case OpBetween:
+		return 2, 2
+	default:
+		return 1, 1
+	}
+}
+
+// Model returns the model with the given name, or nil.
+func (p *Project) Model(name string) *Model {
+	for _, m := range p.Models {
+		if m.Name == name {
+			return m
+		}
+	}
+	return nil
+}
+
+// Dimension returns the dimension with the given name, or nil.
+func (m *Model) Dimension(name string) *Dimension {
+	for _, d := range m.Dimensions {
+		if d.Name == name {
+			return d
+		}
+	}
+	return nil
+}
+
+// Measure returns the measure with the given name, or nil.
+func (m *Model) Measure(name string) *Measure {
+	for _, x := range m.Measures {
+		if x.Name == name {
+			return x
+		}
+	}
+	return nil
+}
+
+// Segment returns the segment with the given name, or nil.
+func (m *Model) Segment(name string) *Segment {
+	for _, s := range m.Segments {
+		if s.Name == name {
+			return s
+		}
+	}
+	return nil
+}
+
+// SourceColumn returns the column a dimension reads, defaulting to its name.
+func (d *Dimension) SourceColumn() string {
+	if d.Column == "" && d.Expr == "" {
+		return d.Name
+	}
+	return d.Column
+}
+
+// UsesRawSQL reports whether the model contains raw SQL (a SQL source or an
+// expression), which needs the raw SQL permission to save.
+func (m *Model) UsesRawSQL() bool {
+	if m.SQL != "" {
+		return true
+	}
+	for _, d := range m.Dimensions {
+		if d.Expr != "" {
+			return true
+		}
+	}
+	for _, x := range m.Measures {
+		if x.Expr != "" {
+			return true
+		}
+	}
+	return false
+}

@@ -6,6 +6,7 @@
 //	kpivia migrate   apply, roll back or list database migrations
 //	kpivia audit     verify the integrity of the audit log
 //	kpivia keys      generate and rotate encryption keys
+//	kpivia validate  check semantic model YAML files
 //	kpivia version   print build information
 package main
 
@@ -39,6 +40,7 @@ Commands:
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
+  validate  Check semantic model YAML files: validate <file or directory>...
   version   Print build information.
   help      Show this help.
 `
@@ -64,6 +66,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
 		err = keys(rest, stdout, stderr)
+	case "validate":
+		err = validate(rest, stdout)
 	case "version", "--version", "-version":
 		err = version(rest, stdout)
 	case "help", "-h", "-help", "--help":
