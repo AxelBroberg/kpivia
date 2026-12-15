@@ -5,6 +5,8 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 GO        ?= go
+# cgo links the embedded DuckDB engine; CGO_ENABLED=0 builds without it.
+CGO_ENABLED ?= 1
 PNPM      ?= pnpm
 GOTOOL    := $(GO) tool -modfile=tools/go.mod
 BIN       := bin/kpivia
@@ -37,6 +39,9 @@ deps: ## Install JavaScript dependencies and download Go modules
 # `make dev` expects a local PostgreSQL without TLS; override as needed.
 dev: export KPIVIA_DATABASE_URL ?= postgres://kpivia:kpivia@localhost:5432/kpivia?sslmode=disable
 dev: export KPIVIA_DATABASE_AUTO_MIGRATE ?= true
+# Plain-HTTP development: session cookies without Secure, links to Vite.
+dev: export KPIVIA_AUTH_COOKIE_SECURE ?= false
+dev: export KPIVIA_PUBLIC_URL ?= http://localhost:5173
 # Publicly known development key: never use it for real data.
 dev: export KPIVIA_ENCRYPTION_KEYS ?= dev-insecure:a3BpdmlhLWRldmVsb3BtZW50LWtleS1ub3QtcHJvZCE=
 
@@ -59,7 +64,7 @@ build-web:
 
 .PHONY: build-go
 build-go:
-	CGO_ENABLED=0 $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
+	CGO_ENABLED=$(CGO_ENABLED) $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
 
 .PHONY: generate
 generate: ## Regenerate code (OpenAPI server and client, sqlc queries)

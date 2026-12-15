@@ -250,3 +250,33 @@ func Load(sources []Source, opts ValidateOptions) (*Project, Issues) {
 	}
 	return merged, issues
 }
+
+// ParsePolicies decodes a policy file (row_policies and column_policies).
+// Unknown fields, aliases and multiple documents are rejected, as in model
+// files. Check the result with ValidatePolicies.
+func ParsePolicies(data []byte) (*PolicySet, error) {
+	if len(data) > MaxFileSize {
+		return nil, fmt.Errorf("file is larger than %d bytes", MaxFileSize)
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return nil, err
+	}
+	if root.Kind == 0 {
+		return &PolicySet{}, nil
+	}
+	if n := countAliases(&root); n > 0 {
+		return nil, errors.New("YAML aliases (*name) are not supported in policy files")
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	var ps PolicySet
+	if err := dec.Decode(&ps); err != nil {
+		return nil, err
+	}
+	var extra yaml.Node
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return nil, errors.New("a policy file must contain exactly one YAML document")
+	}
+	return &ps, nil
+}

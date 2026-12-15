@@ -54,6 +54,7 @@ type compiler struct {
 	q    *Query
 	opts CompileOptions
 
+	guard      *policyGuard
 	args       []any
 	columns    []OutputColumn
 	dataSource string
@@ -120,9 +121,10 @@ func (c *compiler) modelNames() []string {
 
 // selDim is a requested dimension with its grain and output alias.
 type selDim struct {
-	f     field
-	grain TimeGrain
-	alias string
+	f      field
+	grain  TimeGrain
+	alias  string
+	masked bool // a column policy masks it
 }
 
 // rowFilter is a dimension filter, owned by the model that declares the dimension.
@@ -156,6 +158,10 @@ func (c *compiler) compile() (string, error) {
 	if _, err := time.LoadLocation(tz); err != nil || tz == "Local" {
 		return "", queryErr("unknown time zone %q", q.TimeZone)
 	}
+	var err error
+	if c.guard, err = newPolicyGuard(c.p, c.opts.Policies, c.opts.Principal); err != nil {
+		return "", err
+	}
 
 	// Resolve selected dimensions.
 	var dims []selDim
@@ -178,7 +184,14 @@ func (c *compiler) compile() (string, error) {
 			return "", queryErr("dimension %q is selected twice", qd.Field)
 		}
 		seen[key] = true
-		dims = append(dims, selDim{f: f, grain: qd.Grain})
+		masked := false
+		switch c.guard.dimAction(f.dim) {
+		case ColumnDeny:
+			return "", fmt.Errorf("%w: selecting %q", ErrPolicyDenied, qd.Field)
+		case ColumnMask:
+			masked = true
+		}
+		dims = append(dims, selDim{f: f, grain: qd.Grain, masked: masked})
 	}
 	// Resolve selected measures and metrics.
 	var selected []field
@@ -205,6 +218,16 @@ func (c *compiler) compile() (string, error) {
 			return "", err
 		}
 	}
+	for _, f := range base {
+		if err := c.checkMeasure(f); err != nil {
+			return "", err
+		}
+	}
+	for _, pr := range prevs {
+		if err := c.checkMeasure(pr.measure); err != nil {
+			return "", err
+		}
+	}
 	// Filters: dimension filters apply to rows, measure filters to results.
 	var rowFilters []rowFilter
 	var resultFilters []*QueryFilter
@@ -227,6 +250,9 @@ func (c *compiler) compile() (string, error) {
 			resultFilters = append(resultFilters, &QueryFilter{Field: qf.Field, Op: qf.Op, Values: vals})
 			continue
 		}
+		if err := c.guard.checkFilterDim(f); err != nil {
+			return "", err
+		}
 		rowFilters = append(rowFilters, rowFilter{f: f, op: qf.Op, values: vals})
 	}
 	for _, ref := range q.Segments {
@@ -243,6 +269,9 @@ func (c *compiler) compile() (string, error) {
 			vals, err := checkFilter(sf.Dimension, f, sf.Op, sf.Values)
 			if err != nil {
 				return "", err
+			}
+			if err := c.guard.checkFilterDim(f); err != nil {
+				return "", fmt.Errorf("segment %q: %w", ref, err)
 			}
 			rowFilters = append(rowFilters, rowFilter{f: f, op: sf.Op, values: vals})
 		}
@@ -1126,6 +1155,13 @@ func (c *compiler) selectedDim(x selDim, tz string, shift *prevReq) (string, err
 	return c.d.TruncateTime(e, typ, x.grain)
 }
 
+// maskedDim renders a masked dimension: always NULL, with the type the
+// dimension would have, so every dialect can group, sort and combine it.
+// The branch is never taken, so no value of the column is returned.
+func maskedDim(e string) string {
+	return "CASE WHEN 1 = 0 THEN " + e + " END"
+}
+
 // subquery aggregates the measures of model root (or, with no measures,
 // groups the dimensions) and returns SQL with one column per output column.
 func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []rowFilter, measAlias map[string]string, tz string, shift *prevReq) (string, error) {
@@ -1161,6 +1197,25 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 			}
 			mfs[f.name] = append(mfs[f.name], measFilter{ff, mf.Op, vals})
 			add(ff.model)
+		}
+	}
+	// Row policies of every model taking part, including models joined
+	// only to reach policy filters (whose own policies apply too).
+	var policies []policyCond
+	for i := 0; i <= len(targets); i++ {
+		m := root
+		if i > 0 {
+			m = targets[i-1]
+		}
+		for _, rp := range c.guard.rowPolicies(m) {
+			for _, pf := range rp.Filters {
+				ff, err := c.resolveIn(m, pf.Dimension)
+				if err != nil || ff.dim == nil {
+					return "", fmt.Errorf("%w: row policy %q: unknown dimension %q", ErrPolicyDenied, rp.Name, pf.Dimension)
+				}
+				policies = append(policies, policyCond{policy: rp, filter: pf, f: ff})
+				add(ff.model)
+			}
 		}
 	}
 	tree, err := c.joinTree(root, targets)
@@ -1208,8 +1263,15 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 		from += " " + kind + " " + src + " " + c.qi(e.child.Name) + " ON " + strings.Join(on, " AND ")
 	}
 
-	// WHERE.
+	// WHERE: row policies first, then the query's filters.
 	var conds []string
+	for _, pc := range policies {
+		cond, err := c.policyCondition(pc)
+		if err != nil {
+			return "", err
+		}
+		conds = append(conds, cond)
+	}
 	for _, f := range filters {
 		e, err := c.dimExpr(f.f.model, f.f.dim)
 		if err != nil {
@@ -1242,6 +1304,9 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 	for i, x := range dims {
 		if dimSQL[i], err = c.selectedDim(x, tz, shift); err != nil {
 			return "", err
+		}
+		if x.masked {
+			dimSQL[i] = maskedDim(dimSQL[i])
 		}
 	}
 

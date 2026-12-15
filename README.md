@@ -59,6 +59,7 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 | `internal/api` | Handlers implementing the generated strict server (`internal/api/gen`) |
 | `internal/app` | Composition root: wires modules, routes and readiness checks |
 | `internal/platform` | Config, logging, HTTP server and middleware, health, problem details |
+| `internal/auth` | Local accounts (Argon2id), sessions, CSRF, invites, password resets; `CurrentUser(ctx)` |
 | `internal/crypto` | Envelope encryption (AES-256-GCM) of secrets stored in the database, key rotation |
 | `internal/platform/database` | PostgreSQL pool, migrations runner; sqlc queries in `queries/` (config in `sqlc.yaml`) |
 | `internal/testutil/pgtest` | Integration test harness: PostgreSQL in Docker, one fresh database per test |
@@ -71,6 +72,8 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 ### Configuration
 
 The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. `KPIVIA_DATABASE_URL` is required; see [docs/operations/database.md](docs/operations/database.md). It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.
+
+Sign-in, sessions, invites and password resets are described in [docs/operations/authentication.md](docs/operations/authentication.md); set `KPIVIA_PUBLIC_URL` to the address users reach Kpivia at.
 
 `serve` also requires an encryption keyring in `KPIVIA_ENCRYPTION_KEYS` or `KPIVIA_ENCRYPTION_KEYS_FILE`; create one with `kpivia keys generate`. See [docs/operations/encryption.md](docs/operations/encryption.md).
 

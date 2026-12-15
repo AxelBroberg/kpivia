@@ -151,6 +151,14 @@ func TestLoadInvalid(t *testing.T) {
 		{"bad metrics addr", map[string]string{"KPIVIA_METRICS_ADDR": "9464"}, []string{"KPIVIA_METRICS_ADDR"}},
 		{"metrics on public port", map[string]string{"KPIVIA_METRICS_ADDR": "127.0.0.1:8080"}, []string{"KPIVIA_METRICS_ADDR: must differ"}},
 		{"both encryption keys", map[string]string{"KPIVIA_ENCRYPTION_KEYS": "a:x", "KPIVIA_ENCRYPTION_KEYS_FILE": "/k"}, []string{"KPIVIA_ENCRYPTION_KEYS: set only one"}},
+		{"public url scheme", map[string]string{"KPIVIA_PUBLIC_URL": "ftp://x"}, []string{"KPIVIA_PUBLIC_URL"}},
+		{"public url http with secure cookies", map[string]string{"KPIVIA_PUBLIC_URL": "http://bi.example.com"}, []string{"KPIVIA_PUBLIC_URL: uses http"}},
+		{"bad proxies", map[string]string{"KPIVIA_HTTP_TRUSTED_PROXIES": "10.0.0.0/8,nope"}, []string{"KPIVIA_HTTP_TRUSTED_PROXIES"}},
+		{"idle > max", map[string]string{"KPIVIA_AUTH_SESSION_IDLE_TIMEOUT": "13h"}, []string{"KPIVIA_AUTH_SESSION_IDLE_TIMEOUT"}},
+		{"short passwords", map[string]string{"KPIVIA_AUTH_PASSWORD_MIN_LENGTH": "6"}, []string{"KPIVIA_AUTH_PASSWORD_MIN_LENGTH"}},
+		{"smtp without from", map[string]string{"KPIVIA_SMTP_HOST": "smtp.example.com"}, []string{"KPIVIA_SMTP_FROM"}},
+		{"smtp tls", map[string]string{"KPIVIA_SMTP_HOST": "smtp.example.com", "KPIVIA_SMTP_FROM": "a@example.com", "KPIVIA_SMTP_TLS": "ssl"}, []string{"KPIVIA_SMTP_TLS"}},
+		{"smtp password twice", map[string]string{"KPIVIA_SMTP_PASSWORD": "x", "KPIVIA_SMTP_PASSWORD_FILE": "/x"}, []string{"set only one"}},
 		{"tls half", map[string]string{"KPIVIA_TLS_CERT_FILE": "/nonexistent/cert.pem"}, []string{"must be set together", "KPIVIA_TLS_CERT_FILE: cannot read"}},
 		{
 			"multiple errors reported together",
@@ -170,27 +178,6 @@ func TestLoadInvalid(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestDataSourceConfig(t *testing.T) {
-	env := map[string]string{
-		"KPIVIA_DATA_DIR":                "/var/lib/kpivia",
-		"KPIVIA_DATASOURCE_EGRESS_ALLOW": "10.0.0.0/8, 192.168.1.5",
-		"KPIVIA_DATASOURCE_EGRESS_DENY":  "10.9.0.0/16,",
-	}
-	cfg, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.DataSource.DataDir != "/var/lib/kpivia" ||
-		len(cfg.DataSource.EgressAllow) != 2 || cfg.DataSource.EgressAllow[1] != "192.168.1.5" ||
-		len(cfg.DataSource.EgressDeny) != 1 {
-		t.Fatalf("DataSource = %+v", cfg.DataSource)
-	}
-	env["KPIVIA_DATASOURCE_EGRESS_DENY"] = "not-a-cidr"
-	if _, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok }); err == nil {
-		t.Fatal("invalid CIDR accepted")
 	}
 }
 
@@ -217,5 +204,52 @@ func TestRolesAndJobs(t *testing.T) {
 		if _, err := Load(env(bad)); err == nil {
 			t.Errorf("%v accepted", bad)
 		}
+	}
+}
+
+func TestDataSourceConfig(t *testing.T) {
+	env := map[string]string{
+		"KPIVIA_DATA_DIR":                "/var/lib/kpivia",
+		"KPIVIA_DATASOURCE_EGRESS_ALLOW": "10.0.0.0/8, 192.168.1.5",
+		"KPIVIA_DATASOURCE_EGRESS_DENY":  "10.9.0.0/16,",
+	}
+	cfg, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DataSource.DataDir != "/var/lib/kpivia" ||
+		len(cfg.DataSource.EgressAllow) != 2 || cfg.DataSource.EgressAllow[1] != "192.168.1.5" ||
+		len(cfg.DataSource.EgressDeny) != 1 {
+		t.Fatalf("DataSource = %+v", cfg.DataSource)
+	}
+	env["KPIVIA_DATASOURCE_EGRESS_DENY"] = "not-a-cidr"
+	if _, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok }); err == nil {
+		t.Fatal("invalid CIDR accepted")
+	}
+}
+
+func TestLoadAuth(t *testing.T) {
+	pw := t.TempDir() + "/smtp"
+	if err := os.WriteFile(pw, []byte("hunter2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(env(map[string]string{
+		"KPIVIA_PUBLIC_URL":           "http://localhost:5173/",
+		"KPIVIA_HTTP_TRUSTED_PROXIES": "10.0.0.0/8, 192.168.1.7",
+		"KPIVIA_SMTP_HOST":            "smtp.example.com",
+		"KPIVIA_SMTP_FROM":            "Kpivia <bi@example.com>",
+		"KPIVIA_SMTP_PASSWORD_FILE":   pw,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.PublicURL != "http://localhost:5173" || cfg.SMTP.Password != "hunter2" || len(cfg.HTTP.TrustedProxies) != 2 ||
+		cfg.HTTP.TrustedProxies[1].String() != "192.168.1.7/32" {
+		t.Fatalf("got %+v %+v", cfg.PublicURL, cfg.HTTP.TrustedProxies)
+	}
+	var buf strings.Builder
+	slog.New(slog.NewTextHandler(&buf, nil)).Info("cfg", "smtp", cfg.SMTP)
+	if strings.Contains(buf.String(), "hunter2") {
+		t.Errorf("log leaks SMTP password: %s", buf.String())
 	}
 }

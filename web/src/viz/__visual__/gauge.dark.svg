@@ -1,0 +1,23 @@
+<svg width="640" height="240" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 640 240"><rect width="100%" height="100%" fill="#0a0a0a"/>
+<rect width="640" height="240" x="0" y="0" fill="none"></rect>
+<path d="M383.5 51.8A108 108 0 0 1 413.5 193.2L401.4 186.2A94 94 0 0 0 375.3 63.2Z" fill="#0aac23" class="zr-cls-0"></path>
+<path d="M320 31.2A108 108 0 0 1 383.5 51.8L375.3 63.2A94 94 0 0 0 320 45.2Z" fill="#fbb315" class="zr-cls-0"></path>
+<path d="M226.5 193.2A108 108 0 0 1 320 31.2L320 45.2A94 94 0 0 0 238.6 186.2Z" fill="#dc3c3d" class="zr-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;" xml:space="preserve" x="320" y="223.44" fill="#9c9c9c">Net promoter score  (-100 – 100)</text>
+<path d="M260 167.8l120 0l0 40l-120 0Z" fill="rgb(0,0,0)" fill-opacity="0" class="zr-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:26px;font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;font-weight:600;" x="320" y="187.79999999999998" fill="#efefef">46</text>
+<path d="M325 139.2A5 5 0 1 1 325 138.7A5 5 0 0 1 325 139.2" fill="#efefef" stroke="#5070dd" stroke-width="0" class="zr-cls-1"></path>
+<path d="M0 8L-4 0L0 -64.8L4 0L0 8" transform="matrix(0.571,0.821,-0.821,0.571,320,139.2)" fill="#efefef" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr-cls-1"></path>
+<style ><![CDATA[
+.zr-cls-0:hover {
+pointer-events:none;
+}
+.zr-cls-1:hover {
+cursor:pointer;
+fill:rgba(255,255,255,1);
+}
+
+]]>
+
+</style>
+</svg>

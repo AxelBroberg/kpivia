@@ -14,6 +14,7 @@ import (
 	"net/http"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
@@ -39,6 +40,10 @@ type Deps struct {
 	// Authz checks the permission every operation declares; nil denies
 	// everything except public operations.
 	Authz authz.Checker
+	// Auth handles sign-in, sessions and users; nil disables those operations.
+	Auth *auth.Service
+	// Cookies configures the session cookie.
+	Cookies auth.Cookies
 }
 
 // Server implements gen.StrictServerInterface.
@@ -79,6 +84,10 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 // become 401 or 403; other details are logged, not returned, so that
 // internal information does not leak to clients.
 func responseError(w http.ResponseWriter, r *http.Request, err error) {
+	if p, ok := authProblem(err); ok {
+		writeAuthProblem(w, r, p)
+		return
+	}
 	switch {
 	case errors.Is(err, authz.ErrUnauthenticated):
 		problem.Error(w, r, http.StatusUnauthorized, "Sign in to use this operation.")
