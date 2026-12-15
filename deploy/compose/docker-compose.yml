@@ -1,40 +1,68 @@
 # Kpivia with PostgreSQL. Quick start (see docs/operations/install.md):
 #
 #   cp .env.example .env    # then set POSTGRES_PASSWORD
-#   docker compose up -d
-#   curl -fsS http://127.0.0.1:8080/healthz
+#   docker compose up -d --wait   # migrate runs first, then kpivia starts
+#   curl -fsS http://127.0.0.1:8080/readyz
 #
 # From a source checkout, `make compose-up` builds the image locally and starts
 # this stack with it.
 
 name: kpivia
 
+# Settings shared by the kpivia server and the one-shot migrate job.
+x-kpivia: &kpivia
+  image: ${KPIVIA_IMAGE:-ghcr.io/axelbroberg/kpivia:latest}
+  environment: &kpivia-env
+    KPIVIA_LOG_LEVEL: ${KPIVIA_LOG_LEVEL:-info}
+    KPIVIA_LOG_FORMAT: ${KPIVIA_LOG_FORMAT:-json}
+    # sslmode=disable: Kpivia otherwise requires verify-full. Here the
+    # connection never leaves the internal "backend" network (PostgreSQL is
+    # not published on the host and that network has no outside access), so
+    # TLS would add no protection. Use verify-full with an external database.
+    KPIVIA_DATABASE_URL: postgres://${POSTGRES_USER:-kpivia}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-kpivia}?sslmode=disable
+  # Hardening: non-root (set by the image), immutable root filesystem, no
+  # Linux capabilities, no privilege escalation.
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+
 services:
+  # Applies pending database migrations, then exits. kpivia starts only after
+  # it succeeded: the server refuses to start with an outdated schema, and
+  # schema changes stay an explicit step rather than a side effect of serve.
+  migrate:
+    <<: *kpivia
+    command: ["migrate", "up"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
   kpivia:
-    image: ${KPIVIA_IMAGE:-ghcr.io/axelbroberg/kpivia:latest}
+    <<: *kpivia
+    command: ["serve"]
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
+      <<: *kpivia-env
       KPIVIA_HTTP_ADDR: ":8080"
-      KPIVIA_LOG_LEVEL: ${KPIVIA_LOG_LEVEL:-info}
-      KPIVIA_LOG_FORMAT: ${KPIVIA_LOG_FORMAT:-json}
-      # Read by releases with database support; ignored by older ones.
-      KPIVIA_DATABASE_URL: postgres://${POSTGRES_USER:-kpivia}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-kpivia}?sslmode=disable
+      # Prometheus /metrics, off unless set (e.g. ":9464"). The port is not
+      # published: only containers on the backend network can scrape it.
+      KPIVIA_METRICS_ADDR: ${KPIVIA_METRICS_ADDR:-}
     ports:
       # Loopback only by default: put a TLS-terminating reverse proxy in front,
       # or set KPIVIA_BIND=0.0.0.0 to expose the port directly.
       - "${KPIVIA_BIND:-127.0.0.1}:${KPIVIA_PORT:-8080}:8080"
-    networks: [backend]
-    # Hardening: non-root (set by the image), immutable root filesystem, no
-    # Linux capabilities, no privilege escalation.
-    user: "65532:65532"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs:
-      - /tmp:size=64m,mode=1777
+    # frontend carries the published port; backend reaches PostgreSQL.
+    networks: [frontend, backend]
     # The image is distroless (no shell or curl), so there is no container
     # healthcheck; probe GET /healthz and GET /readyz from outside.
     stop_grace_period: 30s
@@ -74,4 +102,8 @@ volumes:
   postgres-data:
 
 networks:
+  frontend:
+  # Internal: no route to or from the outside world. PostgreSQL, the migrate
+  # job and the metrics port live here.
   backend:
+    internal: true

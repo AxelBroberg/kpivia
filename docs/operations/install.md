@@ -17,7 +17,7 @@ curl -fsSL -o .env https://raw.githubusercontent.com/AxelBroberg/kpivia/main/dep
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" .env
 
 docker compose up -d --wait
-curl -fsS http://127.0.0.1:8080/healthz    # {"status":"ok"}
+curl -fsS http://127.0.0.1:8080/readyz     # {"checks":[{"name":"database","status":"ok"}],"status":"ok"}
 ```
 
 Open http://127.0.0.1:8080. From a source checkout, `make compose-up` does the same with a locally built image (`make docker`) and creates `deploy/compose/.env` with a random password on first use.
@@ -26,8 +26,13 @@ What the compose file sets up:
 
 | Service | Details |
 |---|---|
-| `kpivia` | Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
-| `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; reachable only from `kpivia` on the internal network. |
+| `migrate` | One-shot job with the same image: `kpivia migrate up` applies pending database migrations and exits. Runs on every `docker compose up`; a no-op when the schema is current. |
+| `kpivia` | Starts only after `migrate` succeeded (the server refuses to start with pending migrations). Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
+| `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; only on the `backend` network, which is `internal` (no outside access). |
+
+Database TLS: Kpivia verifies the database server certificate by default (`sslmode=verify-full`). The compose file sets `sslmode=disable` because the connection never leaves the internal `backend` network. When you point Kpivia at an external database, use `verify-full` (see [database.md](database.md)).
+
+Metrics: set `KPIVIA_METRICS_ADDR=:9464` in `.env` to enable the Prometheus endpoint. The port is not published; scrape `http://kpivia:9464/metrics` from a container attached to the `backend` network. See [observability.md](observability.md).
 
 Settings live in `.env` (see the comments in `.env.example`): the image (`KPIVIA_IMAGE`; pin a version and digest in production), the host address and port (`KPIVIA_BIND`, `KPIVIA_PORT`), logging, and the database credentials. All server settings are listed in `internal/platform/config/config.go`.
 
@@ -39,6 +44,7 @@ The compose file publishes the port on loopback only. To serve users, put a TLS-
 
 ```sh
 # Upgrade: change KPIVIA_IMAGE in .env (or pull a moving tag), then
+# (the migrate job applies the new release's migrations before kpivia starts)
 docker compose pull && docker compose up -d --wait
 
 # Back up the database
@@ -72,7 +78,7 @@ readinessProbe:
   periodSeconds: 5
 ```
 
-Mount an `emptyDir` at `/tmp` when the root filesystem is read-only.
+Mount an `emptyDir` at `/tmp` when the root filesystem is read-only. Run `kpivia migrate up` (same image, `args: [migrate, up]`) as an init container or a Job before the new version starts, or set `KPIVIA_DATABASE_AUTO_MIGRATE=true`.
 
 ## Verifying a release
 
@@ -119,7 +125,7 @@ gh attestation verify kpivia_0.1.0_linux_amd64 \
   --signer-workflow AxelBroberg/kpivia/.github/workflows/release.yml
 ```
 
-On macOS use `shasum -a 256 --check --ignore-missing`. Run the binary with `kpivia serve`; it listens on `127.0.0.1:8080` unless `KPIVIA_HTTP_ADDR` says otherwise.
+On macOS use `shasum -a 256 --check --ignore-missing`. Run `kpivia migrate up`, then `kpivia serve`, with `KPIVIA_DATABASE_URL` set; it listens on `127.0.0.1:8080` unless `KPIVIA_HTTP_ADDR` says otherwise.
 
 ## Building the image yourself
 
