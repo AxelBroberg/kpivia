@@ -8,6 +8,10 @@ Kpivia is a self-hosted BI platform (AGPL-3.0-only). Read `docs/architecture.md`
 - PRs follow `.github/pull_request_template.md` (incl. security checklist) and say `Closes #N`.
 - Required checks: `ci-ok`, `security-ok`, CodeQL. Never skip, disable or weaken a test or security check; fix the root cause (for OSV/govulncheck findings, upgrade the dependency).
 
+## Keeping a branch current
+
+Generated files (`internal/api/gen/*.gen.go`, sqlc `models.gen.go`, `web/src/api/schema.gen.ts`, `go.sum`, `web/pnpm-lock.yaml`) conflict constantly between parallel PRs. Never resolve them by hand: run `scripts/sync-main.sh` (merges `origin/main`, takes main's copy of generated files, runs `make generate`, tidies, commits). Source-file conflicts stop the script for you to resolve. Merge main instead of rebasing PR branches; PRs are squash-merged. Merge your PR as soon as it is green (use `gh api repos/AxelBroberg/kpivia/pulls/N/ccr/auto_merge -X PUT -f merge_method=squash` right after pushing if the repository allows auto-merge) so main does not move under it again.
+
 ## Commands
 
 - `make dev` (server + Vite), `make build`, `make test`, `make test-integration` (Docker, Testcontainers Postgres 18), `make lint`, `make lint-api`, `make generate` (must leave no diff), `make docker`, `make compose-up`.
