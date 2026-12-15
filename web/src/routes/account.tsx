@@ -9,6 +9,7 @@ import { api, unwrap } from '@/api/client'
 import { FormError, FormNotice, PasswordField } from '@/components/auth/fields'
 import { useErrorMessage, usePasswordMinLength } from '@/components/auth/hooks'
 import { PageHeader } from '@/components/shell/page'
+import { TokensCard } from '@/components/tokens/tokens-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatRelative } from '@/lib/format-time'
 import { formText } from '@/lib/form'
 import { describeUserAgent } from '@/lib/user-agent'
+
+const ME = { kind: 'me' } as const
 
 export const Route = createFileRoute('/account')({
   component: AccountPage,
@@ -37,6 +40,9 @@ function AccountPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <ChangePasswordCard />
         <SessionsCard />
+        <div className="lg:col-span-2">
+          <TokensCard owner={ME} description={t('tokens.mineDescription')} />
+        </div>
       </div>
     </>
   )

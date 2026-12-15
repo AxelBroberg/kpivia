@@ -67,6 +67,12 @@ func authProblem(err error) (p problem.Details, ok bool) {
 		return mk(http.StatusConflict, "no_public_url", "Set KPIVIA_PUBLIC_URL so that Kpivia can create links.")
 	case errors.Is(err, auth.ErrSelf):
 		return mk(http.StatusConflict, "self", "You cannot do this to your own account.")
+	case errors.Is(err, auth.ErrInvalidExpiry):
+		return mk(http.StatusUnprocessableEntity, "invalid_expiry", "Choose an expiry in the future and within the maximum token lifetime.")
+	case errors.Is(err, auth.ErrSessionRequired):
+		return mk(http.StatusForbidden, "session_required", "Sign in with a browser to do this; API tokens cannot.")
+	case errors.Is(err, auth.ErrInvalidScope):
+		return mk(http.StatusUnprocessableEntity, "invalid_scope", "One of the scopes is not a known permission.")
 	}
 	return problem.Details{}, false
 }
@@ -175,7 +181,7 @@ func (s *Server) LogoutEverywhere(ctx context.Context, _ gen.LogoutEverywhereReq
 // GetSession returns the current session.
 func (s *Server) GetSession(ctx context.Context, _ gen.GetSessionRequestObject) (gen.GetSessionResponseObject, error) {
 	p, ok := auth.PrincipalFrom(ctx)
-	if !ok || p.CSRFToken == "" {
+	if !ok {
 		return nil, auth.ErrUnauthenticated
 	}
 	return gen.GetSession200JSONResponse(toAPISession(p)), nil
