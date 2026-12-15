@@ -16,6 +16,7 @@ package dialecttest
 
 import (
 	"context"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"math"
@@ -131,19 +132,27 @@ func Static(t *testing.T, d semantic.Dialect) {
 	t.Run("AddInterval", func(t *testing.T) {
 		for _, g := range semantic.TimeGrains {
 			for _, n := range []int{-1, 0, 12} {
-				s, err := d.AddInterval("x", g, n)
-				if err != nil || !strings.Contains(s, "x") {
-					t.Errorf("AddInterval(x, %s, %d) = %q, %v", g, n, s, err)
+				for _, typ := range []semantic.DataType{semantic.TypeDate, semantic.TypeTimestamp} {
+					if typ == semantic.TypeDate && g.Finer(semantic.GrainDay) {
+						continue
+					}
+					s, err := d.AddInterval("x", typ, g, n)
+					if err != nil || !strings.Contains(s, "x") {
+						t.Errorf("AddInterval(x, %s, %s, %d) = %q, %v", typ, g, n, s, err)
+					}
 				}
 			}
 		}
-		if _, err := d.AddInterval("x", "fortnight", 1); err == nil {
+		if _, err := d.AddInterval("x", semantic.TypeTimestamp, "fortnight", 1); err == nil {
 			t.Error("AddInterval accepted an unknown grain")
 		}
 	})
 	t.Run("ConvertTimeZone", func(t *testing.T) {
 		for _, typ := range []semantic.DataType{semantic.TypeTimestamp, semantic.TypeTimestampTZ} {
 			s, err := d.ConvertTimeZone("x", typ, d.Placeholder(1))
+			if errors.Is(err, semantic.ErrUnsupported) {
+				continue // e.g. SQLite has no time zone database
+			}
 			if err != nil || !strings.Contains(s, "x") || !strings.Contains(s, d.Placeholder(1)) {
 				t.Errorf("ConvertTimeZone(x, %s) = %q, %v", typ, s, err)
 			}
@@ -205,7 +214,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 		names := append(TrickyIdentifiers, strings.Repeat("x", d.Capabilities().MaxIdentifierLength))
 		for _, name := range names {
 			qi := must(t)(d.QuoteIdent(name))
-			cols, rows, err := q.Query(t.Context(), "SELECT 1 AS "+qi)
+			cols, rows, err := l.query(t.Context(), "SELECT 1 AS "+qi)
 			if err != nil {
 				t.Errorf("alias %q (%s): %v", name, qi, err)
 				continue
@@ -217,8 +226,8 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 	})
 
 	t.Run("Placeholders", func(t *testing.T) {
-		sql := "SELECT " + must(t)(d.Cast(d.Placeholder(1), semantic.TypeInteger)) + ", " +
-			must(t)(d.Cast(d.Placeholder(2), semantic.TypeString))
+		sql := "SELECT " + must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeInteger)) + ", " +
+			must(t)(d.Cast(semantic.ParamMarker(1), semantic.TypeString))
 		row := l.row(t, sql, 7, "x'); DROP TABLE t; --")
 		l.expect(t, "placeholder 1", row[0], "7")
 		l.expect(t, "placeholder 2", row[1], "x'); DROP TABLE t; --")
@@ -236,7 +245,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 			semantic.GrainQuarter: "2024-01-01 00:00:00",
 			semantic.GrainYear:    "2024-01-01 00:00:00",
 		}
-		ts := must(t)(d.Cast(d.Placeholder(1), semantic.TypeTimestamp))
+		ts := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeTimestamp))
 		for _, g := range semantic.TimeGrains {
 			expr := must(t)(d.TruncateTime(ts, semantic.TypeTimestamp, g))
 			l.expect(t, string(g), l.scalar(t, "SELECT "+expr, "2024-03-14 15:09:26.5"), want[g])
@@ -244,7 +253,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 	})
 
 	t.Run("TruncateTimestampTZ", func(t *testing.T) {
-		ts := must(t)(d.Cast(d.Placeholder(1), semantic.TypeTimestampTZ))
+		ts := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeTimestampTZ))
 		expr := must(t)(d.TruncateTime(ts, semantic.TypeTimestampTZ, semantic.GrainDay))
 		// 01:30 in UTC+02:00 is still the previous day in UTC.
 		l.expect(t, "day", l.scalar(t, "SELECT "+expr, "2024-03-14 01:30:00+02:00"), "2024-03-13 00:00:00")
@@ -258,7 +267,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 			semantic.GrainQuarter: "2024-01-01 00:00:00",
 			semantic.GrainYear:    "2024-01-01 00:00:00",
 		}
-		dt := must(t)(d.Cast(d.Placeholder(1), semantic.TypeDate))
+		dt := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeDate))
 		for g, w := range want {
 			expr := must(t)(d.TruncateTime(dt, semantic.TypeDate, g))
 			l.expect(t, string(g), l.scalar(t, "SELECT "+expr, "2024-03-14"), w)
@@ -278,21 +287,33 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 			{"2024-01-31", semantic.GrainWeek, 1, "2024-02-07 00:00:00"},
 			{"2024-03-01", semantic.GrainDay, -1, "2024-02-29 00:00:00"},
 		}
-		dt := must(t)(d.Cast(d.Placeholder(1), semantic.TypeDate))
+		dt := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeDate))
 		for _, c := range cases {
-			expr := must(t)(d.Cast(must(t)(d.AddInterval(dt, c.grain, c.n)), semantic.TypeDate))
+			expr := must(t)(d.AddInterval(dt, semantic.TypeDate, c.grain, c.n))
 			l.expect(t, fmt.Sprintf("%s %+d %s", c.from, c.n, c.grain), l.scalar(t, "SELECT "+expr, c.from), c.want)
 		}
-		ts := must(t)(d.Cast(d.Placeholder(1), semantic.TypeTimestamp))
-		expr := must(t)(d.AddInterval(ts, semantic.GrainHour, -3))
+		ts := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeTimestamp))
+		expr := must(t)(d.AddInterval(ts, semantic.TypeTimestamp, semantic.GrainHour, -3))
 		l.expect(t, "timestamp -3 hour", l.scalar(t, "SELECT "+expr, "2024-03-01 01:00:00"), "2024-02-29 22:00:00")
+		expr = must(t)(d.AddInterval(ts, semantic.TypeTimestamp, semantic.GrainMonth, 1))
+		l.expect(t, "timestamp +1 month", l.scalar(t, "SELECT "+expr, "2024-01-31 13:14:15"), "2024-02-29 13:14:15")
 	})
 
 	t.Run("ConvertTimeZone", func(t *testing.T) {
-		tz := must(t)(d.ConvertTimeZone(must(t)(d.Cast(d.Placeholder(1), semantic.TypeTimestampTZ)), semantic.TypeTimestampTZ, d.Placeholder(2)))
-		l.expect(t, "timestamptz", l.scalar(t, "SELECT "+tz, "2024-07-01 12:00:00+00:00", "Europe/Stockholm"), "2024-07-01 14:00:00")
-		naive := must(t)(d.ConvertTimeZone(must(t)(d.Cast(d.Placeholder(1), semantic.TypeTimestamp)), semantic.TypeTimestamp, d.Placeholder(2)))
-		l.expect(t, "timestamp", l.scalar(t, "SELECT "+naive, "2024-01-01 12:00:00", "America/New_York"), "2024-01-01 07:00:00")
+		tz, err := d.ConvertTimeZone(must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeTimestampTZ)), semantic.TypeTimestampTZ, semantic.ParamMarker(1))
+		if errors.Is(err, semantic.ErrUnsupported) {
+			t.Skip(err)
+		}
+		tz = must(t)(tz, err)
+		zone := func(iana string) string {
+			if n, ok := d.(semantic.TimeZoneNamer); ok {
+				return must(t)(n.TimeZoneName(iana))
+			}
+			return iana
+		}
+		l.expect(t, "timestamptz", l.scalar(t, "SELECT "+tz, "2024-07-01 12:00:00+00:00", zone("Europe/Stockholm")), "2024-07-01 14:00:00")
+		naive := must(t)(d.ConvertTimeZone(must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeTimestamp)), semantic.TypeTimestamp, semantic.ParamMarker(1)))
+		l.expect(t, "timestamp", l.scalar(t, "SELECT "+naive, "2024-01-01 12:00:00", zone("America/New_York")), "2024-01-01 07:00:00")
 	})
 
 	values := l.values(t, "1", "2", "2", "", "5")
@@ -320,8 +341,8 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 	})
 
 	t.Run("SafeDivide", func(t *testing.T) {
-		p1 := must(t)(d.Cast(d.Placeholder(1), semantic.TypeInteger))
-		p2 := must(t)(d.Cast(d.Placeholder(2), semantic.TypeInteger))
+		p1 := must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeInteger))
+		p2 := must(t)(d.Cast(semantic.ParamMarker(1), semantic.TypeInteger))
 		l.expect(t, "1/4", l.scalar(t, "SELECT "+d.SafeDivide(p1, p2), 1, 4), "0.25")
 		l.expect(t, "1/0", l.scalar(t, "SELECT "+d.SafeDivide(p1, p2), 1, 0), "NULL")
 		l.expect(t, "1/NULL", l.scalar(t, "SELECT "+d.SafeDivide(p1, p2), 1, nil), "NULL")
@@ -337,12 +358,14 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 			{"100% sure", "0% S", true},
 			{"1000 sure", "0% s", false}, // '%' must match literally
 			{`a\b`, `\`, true},
+			{"[x]", "[x", true},
+			{"x", "[x]", false}, // '[' must match literally (SQL Server)
 		}
-		expr := d.ContainsInsensitive(must(t)(d.Cast(d.Placeholder(1), semantic.TypeString)), d.Placeholder(2))
+		expr := d.ContainsInsensitive(must(t)(d.Cast(semantic.ParamMarker(0), semantic.TypeString)), semantic.ParamMarker(1))
 		v := must(t)(d.QuoteIdent("v"))
 		for _, c := range cases {
 			sql := "SELECT 1 AS " + v + " FROM (SELECT 1 AS " + v + ") s WHERE " + expr
-			_, rows, err := q.Query(t.Context(), sql, c.value, "%"+semantic.EscapeLike(c.needle)+"%")
+			_, rows, err := l.query(t.Context(), sql, c.value, "%"+semantic.EscapeLikeFor(d, c.needle)+"%")
 			if err != nil {
 				t.Fatalf("%s: %v", sql, err)
 			}
@@ -367,7 +390,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 	t.Run("BoolLiteral", func(t *testing.T) {
 		v := must(t)(d.QuoteIdent("v"))
 		for _, b := range []bool{true, false} {
-			_, rows, err := q.Query(t.Context(), "SELECT "+v+" FROM "+values+" WHERE "+d.BoolLiteral(b))
+			_, rows, err := l.query(t.Context(), "SELECT "+v+" FROM "+values+" WHERE "+d.BoolLiteral(b))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -381,6 +404,15 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 type live struct {
 	d semantic.Dialect
 	q Querier
+}
+
+// query binds parameter markers with the dialect and runs the statement.
+func (l *live) query(ctx context.Context, sql string, args ...any) ([]string, [][]any, error) {
+	sql, args, err := semantic.BindParams(l.d, sql, args)
+	if err != nil {
+		return nil, nil, err
+	}
+	return l.q.Query(ctx, sql, args...)
 }
 
 // values returns a derived table with one integer column "v"; "" is NULL.
@@ -400,7 +432,7 @@ func (l *live) values(t *testing.T, vals ...string) string {
 
 func (l *live) rows(t *testing.T, sql string, args ...any) [][]any {
 	t.Helper()
-	_, rows, err := l.q.Query(t.Context(), sql, args...)
+	_, rows, err := l.query(t.Context(), sql, args...)
 	if err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
@@ -462,6 +494,13 @@ func Normalise(v any) string {
 		return normaliseFloat(x)
 	case fmt.Stringer:
 		return normaliseString(x.String())
+	case driver.Valuer:
+		// Driver-specific types such as pgtype.Numeric.
+		dv, err := x.Value()
+		if err != nil {
+			return fmt.Sprintf("!%v", err)
+		}
+		return Normalise(dv)
 	default:
 		return normaliseString(fmt.Sprint(x))
 	}

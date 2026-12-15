@@ -14,6 +14,7 @@ func TestEscapeLike(t *testing.T) {
 		"a_b":     `a\_b`,
 		`c:\dir`:  `c:\\dir`,
 		`%_\`:     `\%\_\\`,
+		"[a]":     `\[a]`,
 		"ünïcødé": "ünïcødé",
 	}
 	for in, want := range cases {

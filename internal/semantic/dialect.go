@@ -3,6 +3,7 @@ package semantic
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -55,9 +56,10 @@ type Dialect interface {
 	// local wall-clock time in the IANA zone bound at placeholder tz.
 	ConvertTimeZone(expr string, from DataType, tz string) (string, error)
 
-	// AddInterval adds n units of grain (n may be negative) to a date or
-	// timestamp expression. Adding months clamps to the end of the month.
-	AddInterval(expr string, grain TimeGrain, n int) (string, error)
+	// AddInterval adds n units of grain (n may be negative) to expr, of type
+	// t (TypeDate or TypeTimestamp). Adding months clamps to the end of the
+	// month. A date stays a date for grains of a day or coarser.
+	AddInterval(expr string, t DataType, grain TimeGrain, n int) (string, error)
 
 	// Aggregate applies fn to expr. For AggCount an empty expr means COUNT(*).
 	Aggregate(fn AggFunc, expr string) (string, error)
@@ -71,7 +73,7 @@ type Dialect interface {
 
 	// ContainsInsensitive matches expr case-insensitively against the LIKE
 	// pattern bound at placeholder pattern, using '\' as the escape character
-	// (see EscapeLike).
+	// (see EscapeLike), independent of server SQL modes.
 	ContainsInsensitive(expr, pattern string) string
 
 	// OrderBy renders one ORDER BY term with an explicit NULL placement, so
@@ -85,6 +87,44 @@ type Dialect interface {
 
 	// BoolLiteral renders a boolean constant usable in a WHERE clause.
 	BoolLiteral(b bool) string
+}
+
+// TimeZoneNamer is implemented by dialects whose engines name time zones
+// differently from IANA (SQL Server uses Windows names) or support only some
+// zones. The compiler calls it to translate the IANA zone it binds for
+// ConvertTimeZone; an error means the zone is unsupported.
+type TimeZoneNamer interface {
+	TimeZoneName(iana string) (string, error)
+}
+
+// LikeEscaper is implemented by dialects whose LIKE treats escapes
+// differently from EscapeLike (ClickHouse has no [ wildcard and does not
+// accept escaping other characters). Use EscapeLikeFor rather than calling it.
+type LikeEscaper interface {
+	EscapeLike(s string) string
+}
+
+// EscapeLikeFor escapes s for a LIKE pattern in dialect d.
+func EscapeLikeFor(d Dialect, s string) string {
+	if e, ok := d.(LikeEscaper); ok {
+		return e.EscapeLike(s)
+	}
+	return EscapeLike(s)
+}
+
+// NullSafeEqualer is implemented by dialects with a native NULL-safe
+// equality. Use NullSafeEqual rather than calling it.
+type NullSafeEqualer interface {
+	NullSafeEqual(a, b string) string
+}
+
+// NullSafeEqual renders a condition that is true when a and b are equal or
+// both NULL, suitable for a JOIN ON clause.
+func NullSafeEqual(d Dialect, a, b string) string {
+	if n, ok := d.(NullSafeEqualer); ok {
+		return n.NullSafeEqual(a, b)
+	}
+	return "(" + a + " = " + b + " OR (" + a + " IS NULL AND " + b + " IS NULL))"
 }
 
 // Capabilities lists optional features and limits of a database engine.
@@ -250,13 +290,14 @@ func QuoteQualified(d Dialect, parts ...string) (string, error) {
 	return strings.Join(quoted, "."), nil
 }
 
-// EscapeLike escapes the LIKE wildcards % and _ and the escape character '\'
-// in s, so s can be embedded in a bound LIKE pattern and match literally.
+// EscapeLike escapes the LIKE wildcards % and _, SQL Server's [ and the
+// escape character '\' in s, so s can be embedded in a bound LIKE pattern
+// and match literally.
 func EscapeLike(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
 	for _, r := range s {
-		if r == '\\' || r == '%' || r == '_' {
+		if r == '\\' || r == '%' || r == '_' || r == '[' {
 			b.WriteByte('\\')
 		}
 		b.WriteRune(r)
@@ -282,4 +323,42 @@ func CheckIdent(name string, maxLen int) error {
 		}
 	}
 	return nil
+}
+
+// Parameter markers stand for bound values while SQL is being assembled.
+// NUL bytes cannot occur in quoted identifiers (CheckIdent rejects control
+// characters), in dialect constants or in checked raw SQL, so markers are
+// unambiguous. BindParams turns them into the dialect's placeholders in
+// textual order, which also handles dialects with positional "?"
+// placeholders when a dialect method repeats an expression.
+const paramMarker = "\x00"
+
+// ParamMarker returns the marker for args[i] (0-based) in SQL passed to BindParams.
+func ParamMarker(i int) string { return paramMarker + strconv.Itoa(i) + paramMarker }
+
+// BindParams replaces parameter markers in sql with d's placeholders,
+// numbered in textual order, and returns the arguments in that order. A
+// marker that occurs twice binds its value twice.
+func BindParams(d Dialect, sql string, args []any) (string, []any, error) {
+	var b strings.Builder
+	var out []any
+	for {
+		i := strings.Index(sql, paramMarker)
+		if i < 0 {
+			b.WriteString(sql)
+			return b.String(), out, nil
+		}
+		j := strings.Index(sql[i+1:], paramMarker)
+		if j < 0 {
+			return "", nil, errors.New("semantic: unterminated parameter marker")
+		}
+		n, err := strconv.Atoi(sql[i+1 : i+1+j])
+		if err != nil || n < 0 || n >= len(args) {
+			return "", nil, errors.New("semantic: bad parameter marker")
+		}
+		b.WriteString(sql[:i])
+		out = append(out, args[n])
+		b.WriteString(d.Placeholder(len(out)))
+		sql = sql[i+1+j+1:]
+	}
 }

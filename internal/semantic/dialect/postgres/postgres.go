@@ -13,7 +13,10 @@ import (
 // Dialect is the PostgreSQL dialect. The zero value is ready to use.
 type Dialect struct{}
 
-var _ semantic.Dialect = Dialect{}
+var (
+	_ semantic.Dialect         = Dialect{}
+	_ semantic.NullSafeEqualer = Dialect{}
+)
 
 // New returns the PostgreSQL dialect.
 func New() Dialect { return Dialect{} }
@@ -87,7 +90,7 @@ func (Dialect) ConvertTimeZone(expr string, from semantic.DataType, tz string) (
 }
 
 // AddInterval implements semantic.Dialect.
-func (Dialect) AddInterval(expr string, grain semantic.TimeGrain, n int) (string, error) {
+func (Dialect) AddInterval(expr string, t semantic.DataType, grain semantic.TimeGrain, n int) (string, error) {
 	var unit string
 	switch grain {
 	case semantic.GrainSecond, semantic.GrainMinute, semantic.GrainHour, semantic.GrainDay, semantic.GrainMonth, semantic.GrainYear:
@@ -99,7 +102,11 @@ func (Dialect) AddInterval(expr string, grain semantic.TimeGrain, n int) (string
 	default:
 		return "", fmt.Errorf("postgres: unknown time grain %q", grain)
 	}
-	return "(" + expr + " + " + strconv.Itoa(n) + " * INTERVAL '1 " + unit + "')", nil
+	sum := "(" + expr + " + " + strconv.Itoa(n) + " * INTERVAL '1 " + unit + "')"
+	if t == semantic.TypeDate && !grain.Finer(semantic.GrainDay) {
+		return "CAST(" + sum + " AS date)", nil // date + interval is a timestamp
+	}
+	return sum, nil
 }
 
 // Aggregate implements semantic.Dialect.
@@ -157,6 +164,9 @@ func (Dialect) SafeDivide(num, den string) string {
 func (Dialect) ContainsInsensitive(expr, pattern string) string {
 	return "(" + expr + ` ILIKE ` + pattern + ` ESCAPE '\')`
 }
+
+// NullSafeEqual implements semantic.NullSafeEqualer.
+func (Dialect) NullSafeEqual(a, b string) string { return "(" + a + " IS NOT DISTINCT FROM " + b + ")" }
 
 // OrderBy implements semantic.Dialect.
 func (Dialect) OrderBy(expr string, desc bool, nulls semantic.NullsOrder) string {
