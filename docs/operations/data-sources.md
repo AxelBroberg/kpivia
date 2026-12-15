@@ -7,12 +7,32 @@ database's own permissions are the strongest guarantee.
 | Engine | Connector | Kpivia's own read-only enforcement | Cancellation |
 | --- | --- | --- | --- |
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
+| Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
 | DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 | Uploaded files | `uploads` | as DuckDB; only the upload API writes, to a fresh copy | interrupt |
+
+## Amazon Redshift
+
+Provisioned clusters and Serverless workgroups connect on port 5439 with a
+database user and password over TLS (the default verifies the certificate).
+IAM and federated sign-in are not supported yet. Introspection reads
+`SVV_TABLES`/`SVV_COLUMNS`, so Spectrum external tables appear too. The
+connector uses the `redshift` dialect: `DATEADD` for intervals, `MEDIAN`, no
+aggregate `FILTER`, `varchar(max)` casts.
+
+Redshift cannot run in CI. Verify manually against a test cluster or
+workgroup with a user that may create schemas:
+
+```sh
+KPIVIA_TEST_REDSHIFT_URL='postgres://user:pass@host:5439/dev?sslmode=require' \
+  go test ./internal/datasource/connectors/redshift -run Conformance -v
+```
+
+The test creates and drops its own schema. Never commit credentials.
 
 ## Recommended grants
 
@@ -21,6 +41,15 @@ PostgreSQL:
 ```sql
 CREATE ROLE kpivia_reader LOGIN PASSWORD '...';
 GRANT CONNECT ON DATABASE analytics TO kpivia_reader;
+GRANT USAGE ON SCHEMA public TO kpivia_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;
+```
+
+Redshift:
+
+```sql
+CREATE USER kpivia_reader PASSWORD '...';
 GRANT USAGE ON SCHEMA public TO kpivia_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO kpivia_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO kpivia_reader;

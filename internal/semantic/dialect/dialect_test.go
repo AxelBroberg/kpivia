@@ -16,7 +16,7 @@ func TestConformance(t *testing.T) {
 }
 
 func TestByName(t *testing.T) {
-	for _, name := range []string{"postgres", "mysql", "mssql", "sqlite", "clickhouse", "duckdb"} {
+	for _, name := range []string{"postgres", "redshift", "mysql", "mssql", "sqlite", "clickhouse", "duckdb"} {
 		if d, ok := dialect.ByName(name); !ok || d.Name() != name {
 			t.Errorf("ByName(%q) = %v, %v", name, d, ok)
 		}
