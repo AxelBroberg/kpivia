@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/testcontainers/testcontainers-go"
+	tcclickhouse "github.com/testcontainers/testcontainers-go/modules/clickhouse"
 	tcmssql "github.com/testcontainers/testcontainers-go/modules/mssql"
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -81,6 +82,21 @@ var MSSQL = &Server{
 		}
 		u := url.URL{Scheme: "sqlserver", User: url.UserPassword("sa", MSSQLPassword), Host: addr}
 		return u.String(), c, nil
+	},
+}
+
+// ClickHouse is ClickHouse 25.8 LTS. Addr returns a clickhouse:// URL
+// (native protocol, no TLS) for a user with full rights.
+var ClickHouse = &Server{
+	EnvVar: "KPIVIA_TEST_CLICKHOUSE_URL",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := tcclickhouse.Run(ctx, "clickhouse/clickhouse-server:25.8",
+			tcclickhouse.WithUsername("kpivia"), tcclickhouse.WithPassword("kpivia"))
+		if err != nil {
+			return "", c, err
+		}
+		u, err := c.ConnectionString(ctx)
+		return u, c, err
 	},
 }
 
