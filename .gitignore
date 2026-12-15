@@ -18,6 +18,7 @@ build-errors.log
 .env
 .env.*
 !.env.example
+deploy/compose/secrets/
 *.local
 *.pem
 *.key

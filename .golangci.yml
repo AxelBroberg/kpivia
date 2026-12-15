@@ -41,6 +41,9 @@ linters:
               desc: platform packages must not depend on the composition root
     misspell:
       locale: UK
+      # US spellings in third-party identifiers, e.g. pgx.Identifier.Sanitize.
+      ignore-rules:
+        - sanitize
     revive:
       rules:
         - name: blank-imports

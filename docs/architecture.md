@@ -105,19 +105,22 @@ Modules communicate through Go interfaces inside one process (a modular monolith
 
 ### 5.1 Data sources and connectors
 
-A connector implements a small SDK interface:
+A connector implements a small SDK interface (`internal/datasource`):
 
 ```go
 type Connector interface {
-    Dialect() semantic.Dialect                 // SQL generation rules, quoting, functions, limits
-    Open(ctx context.Context, cfg Config) (Conn, error)
+    Info() Info                                                  // kind, dialect name, capabilities, options
+    Open(ctx context.Context, cfg Config, env Env) (Conn, error) // env.Dialer enforces egress policy and SSH tunnels
 }
 type Conn interface {
-    Introspect(ctx context.Context, scope Scope) (*Schema, error) // schemas, tables, columns, FKs, stats
-    Query(ctx context.Context, q Query) (ResultStream, error)     // streaming Arrow batches, cancellable
+    Ping(ctx context.Context) error
+    Introspect(ctx context.Context, scope Scope) (*Schema, error) // tables, columns, PKs, FKs
+    Query(ctx context.Context, q Query) (ResultStream, error)      // streaming Arrow record batches, cancellable
     Close() error
 }
 ```
+
+`Info.Dialect` names the `semantic.Dialect` used to compile SQL for the source. `datasource.Source` wraps every connection with the per-source limits, and `internal/datasource/conformance` is the suite every connector must pass.
 
 - Credentials are encrypted at rest (see security doc), never returned by the API, and validated with a "test connection" flow.
 - Each source has its own bounded connection pool, statement timeout, max rows and max concurrent queries.
