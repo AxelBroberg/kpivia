@@ -101,9 +101,13 @@ func Skip(t testing.TB) {
 }
 
 // Main runs the tests and terminates the container afterwards. Call it from
-// TestMain in every package that uses New.
-func Main(m *testing.M) {
+// TestMain in every package that uses New. cleanup runs after the tests,
+// for example to stop other test servers.
+func Main(m *testing.M, cleanup ...func()) {
 	code := m.Run()
+	for _, f := range cleanup {
+		f()
+	}
 	if srv != nil && srv.container == nil {
 		srv.dropTemplate()
 	}
