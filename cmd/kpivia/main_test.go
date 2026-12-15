@@ -208,4 +208,8 @@ func TestIntegrationKeysRotate(t *testing.T) {
 			t.Errorf("%v: stdout %q", args, stdout.String())
 		}
 	}
+	var n int
+	if err := db.Pool.QueryRow(t.Context(), `SELECT count(*) FROM audit_events WHERE action = 'crypto.keys.rotate'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("audit events: %d %v", n, err)
+	}
 }

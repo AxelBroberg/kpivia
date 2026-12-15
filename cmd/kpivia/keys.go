@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"syscall"
 
 	"github.com/AxelBroberg/kpivia/internal/app"
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
@@ -94,6 +96,25 @@ func keysRotate(args []string, stdout, stderr io.Writer) error {
 
 	svc := crypto.NewService(ring)
 	stats, err := crypto.Rotate(ctx, pool, svc, app.EncryptedFields(), *dryRun)
+	if !*dryRun {
+		total := 0
+		for _, st := range stats {
+			total += st.Rewrapped
+		}
+		outcome := audit.Success
+		if err != nil {
+			outcome = audit.Failure
+		}
+		if aerr := audit.NewStore(pool).Record(ctx, audit.Event{
+			Actor:   audit.Actor{Type: audit.ActorSystem, Name: "kpivia keys rotate"},
+			Action:  "crypto.keys.rotate",
+			Target:  audit.Target{Type: "encryption_key", ID: svc.ActiveKeyID()},
+			Outcome: outcome,
+			Details: map[string]any{"rewrapped": total},
+		}); aerr != nil {
+			err = errors.Join(err, fmt.Errorf("record audit event: %w", aerr))
+		}
+	}
 	verb := "re-wrapped"
 	if *dryRun {
 		verb = "would re-wrap"
