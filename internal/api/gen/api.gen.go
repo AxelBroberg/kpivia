@@ -1181,6 +1181,30 @@ func (e SessionAuthMethod) Valid() bool {
 	}
 }
 
+// Defines values for SsoTestResultCode.
+const (
+	SsoTestResultCodeInvalidResponse SsoTestResultCode = "invalid_response"
+	SsoTestResultCodeInvalidUrl      SsoTestResultCode = "invalid_url"
+	SsoTestResultCodeOk              SsoTestResultCode = "ok"
+	SsoTestResultCodeUnreachable     SsoTestResultCode = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the SsoTestResultCode enum.
+func (e SsoTestResultCode) Valid() bool {
+	switch e {
+	case SsoTestResultCodeInvalidResponse:
+		return true
+	case SsoTestResultCodeInvalidUrl:
+		return true
+	case SsoTestResultCodeOk:
+		return true
+	case SsoTestResultCodeUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SubscriptionFormat.
 const (
 	SubscriptionFormatCsv  SubscriptionFormat = "csv"
@@ -3208,6 +3232,117 @@ type SnoozeInput struct {
 	Until *time.Time `json:"until"`
 }
 
+// SsoGroupRole defines model for SsoGroupRole.
+type SsoGroupRole struct {
+	// Group A value of the provider's groups claim, matched exactly.
+	Group string `json:"group"`
+
+	// Role Role key.
+	Role string `json:"role"`
+}
+
+// SsoLoginProviders defines model for SsoLoginProviders.
+type SsoLoginProviders struct {
+	// Enforced Password sign-in is refused except for break-glass accounts.
+	Enforced bool `json:"enforced"`
+	Items    []struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"items"`
+}
+
+// SsoProvider defines model for SsoProvider.
+type SsoProvider struct {
+	// CallbackUrl Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	CallbackUrl *string   `json:"callbackUrl,omitempty"`
+	ClientId    string    `json:"clientId"`
+	CreatedAt   time.Time `json:"createdAt"`
+
+	// DefaultRole Role of newly provisioned users; absent for none.
+	DefaultRole          *string            `json:"defaultRole,omitempty"`
+	EmailClaim           string             `json:"emailClaim"`
+	Enabled              bool               `json:"enabled"`
+	GroupRoleMappings    []SsoGroupRole     `json:"groupRoleMappings"`
+	GroupsClaim          string             `json:"groupsClaim"`
+	Id                   openapi_types.UUID `json:"id"`
+	IssuerUrl            string             `json:"issuerUrl"`
+	JitProvisioning      bool               `json:"jitProvisioning"`
+	Name                 string             `json:"name"`
+	NameClaim            string             `json:"nameClaim"`
+	RequireEmailVerified bool               `json:"requireEmailVerified"`
+	Scopes               []string           `json:"scopes"`
+
+	// SecretSet A client secret is stored. The secret itself is never returned.
+	SecretSet bool      `json:"secretSet"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// SsoProviderInput defines model for SsoProviderInput.
+type SsoProviderInput struct {
+	ClientId string `json:"clientId"`
+
+	// ClientSecret Write-only. Omit to keep the stored secret (or to register a public client).
+	ClientSecret *string `json:"clientSecret,omitempty"`
+
+	// DefaultRole Role given to newly provisioned users (never Admin).
+	DefaultRole       *string         `json:"defaultRole,omitempty"`
+	EmailClaim        *string         `json:"emailClaim,omitempty"`
+	Enabled           bool            `json:"enabled"`
+	GroupRoleMappings *[]SsoGroupRole `json:"groupRoleMappings,omitempty"`
+
+	// GroupsClaim Claim holding the person's groups; a dotted path reaches nested claims such as `realm_access.roles`.
+	GroupsClaim *string `json:"groupsClaim,omitempty"`
+
+	// IssuerUrl https URL of the issuer (http only for localhost). Discovery happens at `<issuer>/.well-known/openid-configuration`.
+	IssuerUrl string `json:"issuerUrl"`
+
+	// JitProvisioning Create an account at the first sign-in of somebody who has none.
+	JitProvisioning bool    `json:"jitProvisioning"`
+	Name            string  `json:"name"`
+	NameClaim       *string `json:"nameClaim,omitempty"`
+
+	// RequireEmailVerified Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+	RequireEmailVerified *bool `json:"requireEmailVerified,omitempty"`
+
+	// Scopes Defaults to openid, email and profile; `openid` is always requested.
+	Scopes *[]string `json:"scopes,omitempty"`
+}
+
+// SsoSettings defines model for SsoSettings.
+type SsoSettings struct {
+	// Available SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled.
+	Available        bool     `json:"available"`
+	BreakGlassEmails []string `json:"breakGlassEmails"`
+
+	// CallbackUrl The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	CallbackUrl *string `json:"callbackUrl,omitempty"`
+	Enforce     bool    `json:"enforce"`
+}
+
+// SsoSettingsInput defines model for SsoSettingsInput.
+type SsoSettingsInput struct {
+	BreakGlassEmails []string `json:"breakGlassEmails"`
+	Enforce          bool     `json:"enforce"`
+}
+
+// SsoTestRequest defines model for SsoTestRequest.
+type SsoTestRequest struct {
+	IssuerUrl string `json:"issuerUrl"`
+}
+
+// SsoTestResult defines model for SsoTestResult.
+type SsoTestResult struct {
+	Code    SsoTestResultCode `json:"code"`
+	Message string            `json:"message"`
+	Ok      bool              `json:"ok"`
+
+	// Pkce The provider advertises S256 PKCE (or does not say). Only when ok.
+	Pkce *bool `json:"pkce,omitempty"`
+}
+
+// SsoTestResultCode defines model for SsoTestResult.Code.
+type SsoTestResultCode string
+
 // Subscription defines model for Subscription.
 type Subscription struct {
 	CreatedAt   time.Time               `json:"createdAt"`
@@ -3513,6 +3648,9 @@ type ServiceAccountId = openapi_types.UUID
 // SessionId defines model for SessionId.
 type SessionId = openapi_types.UUID
 
+// SsoProviderId defines model for SsoProviderId.
+type SsoProviderId = openapi_types.UUID
+
 // SubscriptionId defines model for SubscriptionId.
 type SubscriptionId = openapi_types.UUID
 
@@ -3561,6 +3699,18 @@ type ListAuditEventsParams struct {
 // Login200JSONResponseBody defines the 200 response body for Login for application/json ContentType.
 type Login200JSONResponseBody struct {
 	union json.RawMessage
+}
+
+// CompleteSsoLoginParams defines parameters for CompleteSsoLogin.
+type CompleteSsoLoginParams struct {
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// StartSsoLoginParams defines parameters for StartSsoLogin.
+type StartSsoLoginParams struct {
+	Redirect *string `form:"redirect,omitempty" json:"redirect,omitempty"`
 }
 
 // ListContentParams defines parameters for ListContent.
@@ -3792,6 +3942,18 @@ type CreateServiceAccountTokenJSONRequestBody = CreateAPITokenRequest
 
 // UpdateMfaSettingsJSONRequestBody defines body for UpdateMfaSettings for application/json ContentType.
 type UpdateMfaSettingsJSONRequestBody = MfaSettings
+
+// UpdateSsoSettingsJSONRequestBody defines body for UpdateSsoSettings for application/json ContentType.
+type UpdateSsoSettingsJSONRequestBody = SsoSettingsInput
+
+// CreateSsoProviderJSONRequestBody defines body for CreateSsoProvider for application/json ContentType.
+type CreateSsoProviderJSONRequestBody = SsoProviderInput
+
+// TestSsoIssuerJSONRequestBody defines body for TestSsoIssuer for application/json ContentType.
+type TestSsoIssuerJSONRequestBody = SsoTestRequest
+
+// UpdateSsoProviderJSONRequestBody defines body for UpdateSsoProvider for application/json ContentType.
+type UpdateSsoProviderJSONRequestBody = SsoProviderInput
 
 // CreateSubscriptionJSONRequestBody defines body for CreateSubscription for application/json ContentType.
 type CreateSubscriptionJSONRequestBody = SubscriptionInput
@@ -4247,6 +4409,15 @@ type ServerInterface interface {
 	// CompleteSetup Create the first administrator
 	// (POST /api/v1/auth/setup)
 	CompleteSetup(w http.ResponseWriter, r *http.Request)
+	// CompleteSsoLogin Finish a single sign-on
+	// (GET /api/v1/auth/sso/callback)
+	CompleteSsoLogin(w http.ResponseWriter, r *http.Request, params CompleteSsoLoginParams)
+	// ListSsoLoginProviders List the identity providers people can sign in with
+	// (GET /api/v1/auth/sso/providers)
+	ListSsoLoginProviders(w http.ResponseWriter, r *http.Request)
+	// StartSsoLogin Start a single sign-on
+	// (GET /api/v1/auth/sso/{providerId}/start)
+	StartSsoLogin(w http.ResponseWriter, r *http.Request, providerId SsoProviderId, params StartSsoLoginParams)
 	// UpdateCatalogColumn Override a column's semantic type and personal-data flag
 	// (PUT /api/v1/catalog/columns/{columnId})
 	UpdateCatalogColumn(w http.ResponseWriter, r *http.Request, columnId openapi_types.UUID)
@@ -4532,6 +4703,33 @@ type ServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(w http.ResponseWriter, r *http.Request)
+	// GetSsoSettings Read the single sign-on policy
+	// (GET /api/v1/settings/sso)
+	GetSsoSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateSsoSettings Change the single sign-on policy
+	// (PUT /api/v1/settings/sso)
+	UpdateSsoSettings(w http.ResponseWriter, r *http.Request)
+	// ListSsoProviders List identity providers
+	// (GET /api/v1/settings/sso/providers)
+	ListSsoProviders(w http.ResponseWriter, r *http.Request)
+	// CreateSsoProvider Add an identity provider
+	// (POST /api/v1/settings/sso/providers)
+	CreateSsoProvider(w http.ResponseWriter, r *http.Request)
+	// TestSsoIssuer Test discovery for an issuer URL
+	// (POST /api/v1/settings/sso/providers/test)
+	TestSsoIssuer(w http.ResponseWriter, r *http.Request)
+	// DeleteSsoProvider Delete an identity provider
+	// (DELETE /api/v1/settings/sso/providers/{providerId})
+	DeleteSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// GetSsoProvider Get an identity provider
+	// (GET /api/v1/settings/sso/providers/{providerId})
+	GetSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// UpdateSsoProvider Change an identity provider
+	// (PUT /api/v1/settings/sso/providers/{providerId})
+	UpdateSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// TestSsoProvider Test a saved identity provider
+	// (POST /api/v1/settings/sso/providers/{providerId}/test)
+	TestSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
 	// ListSubscriptions List report subscriptions
 	// (GET /api/v1/subscriptions)
 	ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams)
@@ -5435,6 +5633,121 @@ func (siw *ServerInterfaceWrapper) CompleteSetup(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteSsoLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteSsoLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteSsoLoginParams
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteSsoLogin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSsoLoginProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListSsoLoginProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSsoLoginProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSsoLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartSsoLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartSsoLoginParams
+
+	// ------------- Optional query parameter "redirect" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "redirect", r.URL.Query(), &params.Redirect, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "redirect"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "redirect", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSsoLogin(w, r, providerId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7813,6 +8126,180 @@ func (siw *ServerInterfaceWrapper) UpdateMfaSettings(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetSsoSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSsoSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSsoSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSsoSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSsoSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSsoSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSsoProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListSsoProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSsoProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) CreateSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSsoProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestSsoIssuer operation middleware
+func (siw *ServerInterfaceWrapper) TestSsoIssuer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestSsoIssuer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) TestSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSubscriptions operation middleware
 func (siw *ServerInterfaceWrapper) ListSubscriptions(w http.ResponseWriter, r *http.Request) {
 
@@ -8486,6 +8973,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/users/{userId}/mfa", wrapper.ResetUserMfa)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.GetMfaSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.UpdateMfaSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/providers", wrapper.ListSsoLoginProviders)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/{providerId}/start", wrapper.StartSsoLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/callback", wrapper.CompleteSsoLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.GetSsoSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.UpdateSsoSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.ListSsoProviders)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.CreateSsoProvider)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers/test", wrapper.TestSsoIssuer)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/settings/sso/providers/{providerId}", wrapper.DeleteSsoProvider)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso/providers/{providerId}", wrapper.GetSsoProvider)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/sso/providers/{providerId}", wrapper.UpdateSsoProvider)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers/{providerId}/test", wrapper.TestSsoProvider)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/password-reset", wrapper.RequestPasswordReset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/password-reset/confirm", wrapper.ConfirmPasswordReset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/invite/lookup", wrapper.LookupInvite)
@@ -9977,6 +10476,20 @@ func (response Login401ApplicationProblemPlusJSONResponse) VisitLoginResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login403ApplicationProblemPlusJSONResponse Problem
+
+func (response Login403ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -11840,6 +12353,159 @@ type CompleteSetupdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CompleteSetupdefaultApplicationProblemPlusJSONResponse) VisitCompleteSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteSsoLoginRequestObject struct {
+	Params CompleteSsoLoginParams
+}
+
+type CompleteSsoLoginResponseObject interface {
+	VisitCompleteSsoLoginResponse(w http.ResponseWriter) error
+}
+
+type CompleteSsoLogin302ResponseHeaders struct {
+	Location  *string
+	SetCookie *string
+}
+
+type CompleteSsoLogin302Response struct {
+	Headers CompleteSsoLogin302ResponseHeaders
+}
+
+func (response CompleteSsoLogin302Response) VisitCompleteSsoLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type CompleteSsoLogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompleteSsoLogindefaultApplicationProblemPlusJSONResponse) VisitCompleteSsoLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoLoginProvidersRequestObject struct {
+}
+
+type ListSsoLoginProvidersResponseObject interface {
+	VisitListSsoLoginProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListSsoLoginProviders200JSONResponse SsoLoginProviders
+
+func (response ListSsoLoginProviders200JSONResponse) VisitListSsoLoginProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoLoginProvidersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSsoLoginProvidersdefaultApplicationProblemPlusJSONResponse) VisitListSsoLoginProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSsoLoginRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+	Params     StartSsoLoginParams
+}
+
+type StartSsoLoginResponseObject interface {
+	VisitStartSsoLoginResponse(w http.ResponseWriter) error
+}
+
+type StartSsoLogin302ResponseHeaders struct {
+	Location  *string
+	SetCookie *string
+}
+
+type StartSsoLogin302Response struct {
+	Headers StartSsoLogin302ResponseHeaders
+}
+
+func (response StartSsoLogin302Response) VisitStartSsoLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type StartSsoLogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response StartSsoLogindefaultApplicationProblemPlusJSONResponse) VisitStartSsoLoginResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -20564,6 +21230,748 @@ func (response UpdateMfaSettingsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetSsoSettingsRequestObject struct {
+}
+
+type GetSsoSettingsResponseObject interface {
+	VisitGetSsoSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetSsoSettings200JSONResponse SsoSettings
+
+func (response GetSsoSettings200JSONResponse) VisitGetSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSsoSettings401ApplicationProblemPlusJSONResponse) VisitGetSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSsoSettings403ApplicationProblemPlusJSONResponse) VisitGetSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSsoSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoSettingsRequestObject struct {
+	Body *UpdateSsoSettingsJSONRequestBody
+}
+
+type UpdateSsoSettingsResponseObject interface {
+	VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateSsoSettings200JSONResponse SsoSettings
+
+func (response UpdateSsoSettings200JSONResponse) VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSsoSettings401ApplicationProblemPlusJSONResponse) VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoSettings403ApplicationProblemPlusJSONResponse) VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoSettings422ApplicationProblemPlusJSONResponse) VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSsoSettingsdefaultApplicationProblemPlusJSONResponse) VisitUpdateSsoSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoProvidersRequestObject struct {
+}
+
+type ListSsoProvidersResponseObject interface {
+	VisitListSsoProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListSsoProviders200JSONResponse struct {
+	Items []SsoProvider `json:"items"`
+}
+
+func (response ListSsoProviders200JSONResponse) VisitListSsoProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoProviders401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSsoProviders401ApplicationProblemPlusJSONResponse) VisitListSsoProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoProviders403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSsoProviders403ApplicationProblemPlusJSONResponse) VisitListSsoProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSsoProvidersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSsoProvidersdefaultApplicationProblemPlusJSONResponse) VisitListSsoProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProviderRequestObject struct {
+	Body *CreateSsoProviderJSONRequestBody
+}
+
+type CreateSsoProviderResponseObject interface {
+	VisitCreateSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type CreateSsoProvider201JSONResponse SsoProvider
+
+func (response CreateSsoProvider201JSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSsoProvider401ApplicationProblemPlusJSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSsoProvider403ApplicationProblemPlusJSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProvider409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSsoProvider409ApplicationProblemPlusJSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProvider422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSsoProvider422ApplicationProblemPlusJSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSsoProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSsoProviderdefaultApplicationProblemPlusJSONResponse) VisitCreateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoIssuerRequestObject struct {
+	Body *TestSsoIssuerJSONRequestBody
+}
+
+type TestSsoIssuerResponseObject interface {
+	VisitTestSsoIssuerResponse(w http.ResponseWriter) error
+}
+
+type TestSsoIssuer200JSONResponse SsoTestResult
+
+func (response TestSsoIssuer200JSONResponse) VisitTestSsoIssuerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoIssuer401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response TestSsoIssuer401ApplicationProblemPlusJSONResponse) VisitTestSsoIssuerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoIssuer403ApplicationProblemPlusJSONResponse Problem
+
+func (response TestSsoIssuer403ApplicationProblemPlusJSONResponse) VisitTestSsoIssuerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoIssuerdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response TestSsoIssuerdefaultApplicationProblemPlusJSONResponse) VisitTestSsoIssuerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSsoProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+}
+
+type DeleteSsoProviderResponseObject interface {
+	VisitDeleteSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteSsoProvider204Response struct {
+}
+
+func (response DeleteSsoProvider204Response) VisitDeleteSsoProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSsoProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSsoProvider401ApplicationProblemPlusJSONResponse) VisitDeleteSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSsoProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSsoProvider403ApplicationProblemPlusJSONResponse) VisitDeleteSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSsoProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSsoProvider404ApplicationProblemPlusJSONResponse) VisitDeleteSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSsoProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSsoProviderdefaultApplicationProblemPlusJSONResponse) VisitDeleteSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+}
+
+type GetSsoProviderResponseObject interface {
+	VisitGetSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type GetSsoProvider200JSONResponse SsoProvider
+
+func (response GetSsoProvider200JSONResponse) VisitGetSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSsoProvider401ApplicationProblemPlusJSONResponse) VisitGetSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSsoProvider403ApplicationProblemPlusJSONResponse) VisitGetSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSsoProvider404ApplicationProblemPlusJSONResponse) VisitGetSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSsoProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSsoProviderdefaultApplicationProblemPlusJSONResponse) VisitGetSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+	Body       *UpdateSsoProviderJSONRequestBody
+}
+
+type UpdateSsoProviderResponseObject interface {
+	VisitUpdateSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateSsoProvider200JSONResponse SsoProvider
+
+func (response UpdateSsoProvider200JSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSsoProvider401ApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoProvider403ApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoProvider404ApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProvider409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoProvider409ApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProvider422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSsoProvider422ApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSsoProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSsoProviderdefaultApplicationProblemPlusJSONResponse) VisitUpdateSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+}
+
+type TestSsoProviderResponseObject interface {
+	VisitTestSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type TestSsoProvider200JSONResponse SsoTestResult
+
+func (response TestSsoProvider200JSONResponse) VisitTestSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response TestSsoProvider401ApplicationProblemPlusJSONResponse) VisitTestSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response TestSsoProvider403ApplicationProblemPlusJSONResponse) VisitTestSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response TestSsoProvider404ApplicationProblemPlusJSONResponse) VisitTestSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSsoProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response TestSsoProviderdefaultApplicationProblemPlusJSONResponse) VisitTestSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSubscriptionsRequestObject struct {
 	Params ListSubscriptionsParams
 }
@@ -22775,6 +24183,15 @@ type StrictServerInterface interface {
 	// CompleteSetup Create the first administrator
 	// (POST /api/v1/auth/setup)
 	CompleteSetup(ctx context.Context, request CompleteSetupRequestObject) (CompleteSetupResponseObject, error)
+	// CompleteSsoLogin Finish a single sign-on
+	// (GET /api/v1/auth/sso/callback)
+	CompleteSsoLogin(ctx context.Context, request CompleteSsoLoginRequestObject) (CompleteSsoLoginResponseObject, error)
+	// ListSsoLoginProviders List the identity providers people can sign in with
+	// (GET /api/v1/auth/sso/providers)
+	ListSsoLoginProviders(ctx context.Context, request ListSsoLoginProvidersRequestObject) (ListSsoLoginProvidersResponseObject, error)
+	// StartSsoLogin Start a single sign-on
+	// (GET /api/v1/auth/sso/{providerId}/start)
+	StartSsoLogin(ctx context.Context, request StartSsoLoginRequestObject) (StartSsoLoginResponseObject, error)
 	// UpdateCatalogColumn Override a column's semantic type and personal-data flag
 	// (PUT /api/v1/catalog/columns/{columnId})
 	UpdateCatalogColumn(ctx context.Context, request UpdateCatalogColumnRequestObject) (UpdateCatalogColumnResponseObject, error)
@@ -23060,6 +24477,33 @@ type StrictServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(ctx context.Context, request UpdateMfaSettingsRequestObject) (UpdateMfaSettingsResponseObject, error)
+	// GetSsoSettings Read the single sign-on policy
+	// (GET /api/v1/settings/sso)
+	GetSsoSettings(ctx context.Context, request GetSsoSettingsRequestObject) (GetSsoSettingsResponseObject, error)
+	// UpdateSsoSettings Change the single sign-on policy
+	// (PUT /api/v1/settings/sso)
+	UpdateSsoSettings(ctx context.Context, request UpdateSsoSettingsRequestObject) (UpdateSsoSettingsResponseObject, error)
+	// ListSsoProviders List identity providers
+	// (GET /api/v1/settings/sso/providers)
+	ListSsoProviders(ctx context.Context, request ListSsoProvidersRequestObject) (ListSsoProvidersResponseObject, error)
+	// CreateSsoProvider Add an identity provider
+	// (POST /api/v1/settings/sso/providers)
+	CreateSsoProvider(ctx context.Context, request CreateSsoProviderRequestObject) (CreateSsoProviderResponseObject, error)
+	// TestSsoIssuer Test discovery for an issuer URL
+	// (POST /api/v1/settings/sso/providers/test)
+	TestSsoIssuer(ctx context.Context, request TestSsoIssuerRequestObject) (TestSsoIssuerResponseObject, error)
+	// DeleteSsoProvider Delete an identity provider
+	// (DELETE /api/v1/settings/sso/providers/{providerId})
+	DeleteSsoProvider(ctx context.Context, request DeleteSsoProviderRequestObject) (DeleteSsoProviderResponseObject, error)
+	// GetSsoProvider Get an identity provider
+	// (GET /api/v1/settings/sso/providers/{providerId})
+	GetSsoProvider(ctx context.Context, request GetSsoProviderRequestObject) (GetSsoProviderResponseObject, error)
+	// UpdateSsoProvider Change an identity provider
+	// (PUT /api/v1/settings/sso/providers/{providerId})
+	UpdateSsoProvider(ctx context.Context, request UpdateSsoProviderRequestObject) (UpdateSsoProviderResponseObject, error)
+	// TestSsoProvider Test a saved identity provider
+	// (POST /api/v1/settings/sso/providers/{providerId}/test)
+	TestSsoProvider(ctx context.Context, request TestSsoProviderRequestObject) (TestSsoProviderResponseObject, error)
 	// ListSubscriptions List report subscriptions
 	// (GET /api/v1/subscriptions)
 	ListSubscriptions(ctx context.Context, request ListSubscriptionsRequestObject) (ListSubscriptionsResponseObject, error)
@@ -24272,6 +25716,83 @@ func (sh *strictHandler) CompleteSetup(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteSetupResponseObject); ok {
 		if err := validResponse.VisitCompleteSetupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteSsoLogin operation middleware
+func (sh *strictHandler) CompleteSsoLogin(w http.ResponseWriter, r *http.Request, params CompleteSsoLoginParams) {
+	var request CompleteSsoLoginRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteSsoLogin(ctx, request.(CompleteSsoLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteSsoLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteSsoLoginResponseObject); ok {
+		if err := validResponse.VisitCompleteSsoLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSsoLoginProviders operation middleware
+func (sh *strictHandler) ListSsoLoginProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListSsoLoginProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSsoLoginProviders(ctx, request.(ListSsoLoginProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSsoLoginProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSsoLoginProvidersResponseObject); ok {
+		if err := validResponse.VisitListSsoLoginProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartSsoLogin operation middleware
+func (sh *strictHandler) StartSsoLogin(w http.ResponseWriter, r *http.Request, providerId SsoProviderId, params StartSsoLoginParams) {
+	var request StartSsoLoginRequestObject
+
+	request.ProviderId = providerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartSsoLogin(ctx, request.(StartSsoLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartSsoLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartSsoLoginResponseObject); ok {
+		if err := validResponse.VisitStartSsoLoginResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -26974,6 +28495,258 @@ func (sh *strictHandler) UpdateMfaSettings(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMfaSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateMfaSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSsoSettings operation middleware
+func (sh *strictHandler) GetSsoSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetSsoSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSsoSettings(ctx, request.(GetSsoSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSsoSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSsoSettingsResponseObject); ok {
+		if err := validResponse.VisitGetSsoSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSsoSettings operation middleware
+func (sh *strictHandler) UpdateSsoSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateSsoSettingsRequestObject
+
+	var body UpdateSsoSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSsoSettings(ctx, request.(UpdateSsoSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSsoSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSsoSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateSsoSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSsoProviders operation middleware
+func (sh *strictHandler) ListSsoProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListSsoProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSsoProviders(ctx, request.(ListSsoProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSsoProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSsoProvidersResponseObject); ok {
+		if err := validResponse.VisitListSsoProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSsoProvider operation middleware
+func (sh *strictHandler) CreateSsoProvider(w http.ResponseWriter, r *http.Request) {
+	var request CreateSsoProviderRequestObject
+
+	var body CreateSsoProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSsoProvider(ctx, request.(CreateSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSsoProviderResponseObject); ok {
+		if err := validResponse.VisitCreateSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestSsoIssuer operation middleware
+func (sh *strictHandler) TestSsoIssuer(w http.ResponseWriter, r *http.Request) {
+	var request TestSsoIssuerRequestObject
+
+	var body TestSsoIssuerJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestSsoIssuer(ctx, request.(TestSsoIssuerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestSsoIssuer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestSsoIssuerResponseObject); ok {
+		if err := validResponse.VisitTestSsoIssuerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSsoProvider operation middleware
+func (sh *strictHandler) DeleteSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request DeleteSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSsoProvider(ctx, request.(DeleteSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSsoProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSsoProvider operation middleware
+func (sh *strictHandler) GetSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request GetSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSsoProvider(ctx, request.(GetSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSsoProviderResponseObject); ok {
+		if err := validResponse.VisitGetSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSsoProvider operation middleware
+func (sh *strictHandler) UpdateSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request UpdateSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	var body UpdateSsoProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSsoProvider(ctx, request.(UpdateSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSsoProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestSsoProvider operation middleware
+func (sh *strictHandler) TestSsoProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request TestSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestSsoProvider(ctx, request.(TestSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestSsoProviderResponseObject); ok {
+		if err := validResponse.VisitTestSsoProviderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

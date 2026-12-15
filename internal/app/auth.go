@@ -12,6 +12,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
 // newAuth builds the authentication service from the configuration. It
@@ -128,4 +129,21 @@ func authSubject(ctx context.Context) (authz.Subject, bool) {
 		}
 	}
 	return sub, true
+}
+
+// newSSO builds the single sign-on service; nil without a database.
+// Without KPIVIA_PUBLIC_URL or encryption keys it exists but reports SSO as
+// unavailable.
+func (a *App) newSSO() *sso.Service {
+	txRec, ok := a.Audit.(sso.Auditor)
+	if a.DB == nil || a.Auth == nil || a.AuthzService == nil || !ok {
+		return nil
+	}
+	d := sso.Deps{
+		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
+	}
+	if a.Crypto != nil {
+		d.Cipher = a.Crypto
+	}
+	return sso.New(d)
 }
