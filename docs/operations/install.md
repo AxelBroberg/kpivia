@@ -84,7 +84,7 @@ readinessProbe:
   periodSeconds: 5
 ```
 
-Mount an `emptyDir` at `/tmp` when the root filesystem is read-only. Run `kpivia migrate up` (same image, `args: [migrate, up]`) as an init container or a Job before the new version starts, or set `KPIVIA_DATABASE_AUTO_MIGRATE=true`.
+Mount an `emptyDir` at `/tmp` when the root filesystem is read-only. On Kubernetes, use the [Helm chart](kubernetes.md), which does this for you. Otherwise run `kpivia migrate up` (same image, `args: [migrate, up]`) as an init container or a Job before the new version starts, or set `KPIVIA_DATABASE_AUTO_MIGRATE=true`.
 
 ## Verifying a release
 

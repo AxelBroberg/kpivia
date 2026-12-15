@@ -1,0 +1,22 @@
+# Values for the kind install test (kindnet does not enforce NetworkPolicies,
+# the policies are still rendered and validated).
+image:
+  repository: kpivia
+  tag: ci
+  pullPolicy: Never
+secrets:
+  database: { existingSecret: kpivia-db }
+  encryptionKeys: { existingSecret: kpivia-keys }
+config:
+  publicUrl: http://localhost:8080
+web:
+  replicaCount: 1
+  autoscaling: { enabled: false }
+  podDisruptionBudget: { enabled: false }
+worker:
+  replicaCount: 1
+networkPolicy:
+  egress:
+    database:
+      to:
+        - podSelector: { matchLabels: { app: postgres } }

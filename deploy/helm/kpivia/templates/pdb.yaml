@@ -1,0 +1,18 @@
+{{- range $role, $cfg := dict "web" .Values.web "worker" (ternary .Values.worker dict .Values.worker.enabled) }}
+{{- if and $cfg $cfg.podDisruptionBudget $cfg.podDisruptionBudget.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kpivia.fullname" $ }}-{{ $role }}
+  labels:
+    {{- include "kpivia.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  minAvailable: {{ $cfg.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "kpivia.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $role }}
+{{- end }}
+{{- end }}
