@@ -93,6 +93,10 @@ sql:
             go_type: encoding/json.RawMessage
           - column: semantic_model_versions.definition
             go_type: encoding/json.RawMessage
+          - column: semantic_policies.definition
+            go_type: encoding/json.RawMessage
+          - column: semantic_policy_versions.definition
+            go_type: encoding/json.RawMessage
   - engine: postgresql
     schema: migrations
     queries: internal/auth/queries

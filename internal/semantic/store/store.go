@@ -1,4 +1,4 @@
-// Package store persists semantic models in the PostgreSQL metadata
+// Package store persists semantic models and data policies in the PostgreSQL metadata
 // database. Every write validates the whole project (all stored models plus
 // the change) inside one transaction, so the stored project is always valid,
 // and keeps the previous definition as a version for history and rollback.
@@ -229,6 +229,15 @@ func (s *Store) write(ctx context.Context, plan func(context.Context, *queries.Q
 		if p != nil {
 			issues = semantic.Validate(p, s.opts)
 			if err := issues.Err(); err != nil {
+				return err
+			}
+			// Models must not change under the policies: a policy on a
+			// removed model or dimension would silently stop protecting.
+			pol, err := policies(ctx, q)
+			if err != nil {
+				return err
+			}
+			if err := semantic.ValidatePolicies(p, pol.Set).Err(); err != nil {
 				return err
 			}
 		}

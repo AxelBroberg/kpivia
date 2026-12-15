@@ -121,34 +121,40 @@ func TestCompileGolden(t *testing.T) {
 	for _, d := range dialect.All() {
 		for name, q := range compileCases {
 			t.Run(d.Name()+"/"+name, func(t *testing.T) {
-				var got string
-				c, err := semantic.Compile(p, d, q, semantic.CompileOptions{})
-				switch {
-				case errors.Is(err, semantic.ErrInvalidQuery):
-					got = "-- error: " + err.Error() + "\n" // e.g. no time zones in SQLite
-				case err != nil:
-					t.Fatal(err)
-				default:
-					got = c.SQL + "\n"
-				}
-				path := filepath.Join("testdata", "golden", d.Name(), name+".sql")
-				if *update {
-					if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-						t.Fatal(err)
-					}
-					if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
-						t.Fatal(err)
-					}
-				}
-				want, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatalf("%v (run with -update to create)", err)
-				}
-				if got != string(want) {
-					t.Errorf("SQL changed (run with -update to accept):\ngot:  %s\nwant: %s", got, want)
-				}
+				checkGolden(t, p, d, name, q, semantic.CompileOptions{})
 			})
 		}
+	}
+}
+
+// checkGolden compares the SQL for q with testdata/golden/<dialect>/<name>.sql.
+func checkGolden(t *testing.T, p *semantic.Project, d semantic.Dialect, name string, q *semantic.Query, opts semantic.CompileOptions) {
+	t.Helper()
+	var got string
+	c, err := semantic.Compile(p, d, q, opts)
+	switch {
+	case errors.Is(err, semantic.ErrInvalidQuery):
+		got = "-- error: " + err.Error() + "\n" // e.g. no time zones in SQLite
+	case err != nil:
+		t.Fatal(err)
+	default:
+		got = c.SQL + "\n"
+	}
+	path := filepath.Join("testdata", "golden", d.Name(), name+".sql")
+	if *update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v (run with -update to create)", err)
+	}
+	if got != string(want) {
+		t.Errorf("SQL changed (run with -update to accept):\ngot:  %s\nwant: %s", got, want)
 	}
 }
 

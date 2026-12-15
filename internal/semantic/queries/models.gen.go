@@ -33,3 +33,11 @@ type SemanticModelVersion struct {
 	CreatedBy  pgtype.UUID
 	CreatedAt  time.Time
 }
+
+// Every saved version of the semantic layer policies.
+type SemanticPolicyVersion struct {
+	Version    int32
+	Definition json.RawMessage
+	CreatedBy  pgtype.UUID
+	CreatedAt  time.Time
+}

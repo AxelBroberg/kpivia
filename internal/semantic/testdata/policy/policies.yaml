@@ -1,0 +1,33 @@
+# Policies for the compile fixture (testdata/compile/shop.yaml).
+row_policies:
+  # Sales staff see customers in their own countries...
+  - name: own_customers
+    model: customers
+    groups: [sales]
+    exempt_groups: [managers]
+    filters:
+      - { dimension: country, op: in, user_attribute: country }
+  # ...and the orders of those customers, whether or not the query
+  # mentions customers: the policy joins them in.
+  - name: own_orders
+    model: orders
+    groups: [sales]
+    exempt_groups: [managers]
+    filters:
+      - { dimension: customers.country, op: in, user_attribute: country }
+  # Nobody but exempt groups sees cancelled orders.
+  - name: no_cancelled
+    model: orders
+    exempt_groups: [finance]
+    filters:
+      - { dimension: status, op: neq, values: [cancelled] }
+column_policies:
+  - name: mask_emails
+    pii: [email]
+    action: mask
+    exempt_groups: [support]
+  - name: no_names
+    model: customers
+    dimensions: [name]
+    action: deny
+    exempt_groups: [support]
