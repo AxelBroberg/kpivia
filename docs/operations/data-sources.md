@@ -9,6 +9,7 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
+| Trino, Starburst | `trino` | statements must be queries (checked by Kpivia); catalog access control is the real protection | query deleted on the coordinator |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
@@ -61,6 +62,32 @@ KPIVIA_TEST_SNOWFLAKE_DATABASE=... \
 
 OAuth and external browser sign-in are not supported yet.
 
+## Trino and Starburst
+
+Kpivia speaks the Trino client REST protocol directly, so it adds no driver
+dependency. Set **host**, **port** (8443 with TLS, 8080 without), the
+**database** as the Trino *catalog* and the **username**; the optional
+`schema` option sets the default schema. A password is sent as HTTP basic
+authentication and a `access_token` option (secret) as a bearer token
+(JWT or OAuth2); both are refused without TLS, like Trino itself.
+Bound values are sent as `EXECUTE ... USING` literals of a prepared
+statement, so the query text never contains user values. The connection's
+statement timeout becomes `query_max_run_time`; cancelling a query, or
+closing a result early, deletes the query on the coordinator. Kpivia only
+follows `nextUri` paths on the configured host, never the host the
+coordinator advertises.
+
+Trino has no read-only session. Kpivia refuses statements that are not
+queries, but the real protection is access control: give the user only
+`SELECT` on the catalogs to read (file based or Ranger rules, or Starburst
+built-in access control) and keep write switches of the connectors off. The
+semantic layer has no `median` for Trino (no exact aggregate).
+
+The conformance suite runs in CI against a Trino container with the
+in-memory catalog (`make test-integration`), or against your own server with
+`KPIVIA_TEST_TRINO_URL=http://host:8080` (it needs a writable `memory`
+catalog).
+
 ## Recommended grants
 
 PostgreSQL:
@@ -93,6 +120,12 @@ GRANT SELECT ON ALL TABLES IN DATABASE analytics TO ROLE kpivia_reader;
 GRANT SELECT ON FUTURE TABLES IN DATABASE analytics TO ROLE kpivia_reader;
 CREATE USER kpivia_user DEFAULT_ROLE = kpivia_reader RSA_PUBLIC_KEY = '...';
 GRANT ROLE kpivia_reader TO USER kpivia_user;
+```
+
+Trino (file based access control, `rules.json`):
+
+```json
+{"catalogs": [{"user": "kpivia", "catalog": "hive", "allow": "read-only"}]}
 ```
 
 MySQL / MariaDB:
