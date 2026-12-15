@@ -47,6 +47,8 @@
 //	KPIVIA_AUTH_HIBP                  false             check new passwords against Have I Been Pwned (k-anonymity; sends a 5-character hash prefix)
 //	KPIVIA_AUTH_BREACHED_PASSWORDS_FILE (unset)         local Pwned Passwords SHA-1 file (sorted) checked offline
 //	KPIVIA_AUTH_LOCKOUT_THRESHOLD     5                 failed sign-ins before an account is temporarily locked (backoff doubles)
+//	KPIVIA_AUTH_TOKEN_DEFAULT_LIFETIME 2160h            lifetime of API tokens created without an expiry (90 days)
+//	KPIVIA_AUTH_TOKEN_MAX_LIFETIME    8760h             longest allowed API token lifetime (365 days)
 //	KPIVIA_SMTP_HOST                  (unset)           SMTP server for invites and password resets; unset disables email
 //	KPIVIA_SMTP_PORT                  587               SMTP port
 //	KPIVIA_SMTP_TLS                   starttls          starttls, tls (implicit, port 465) or none
@@ -58,6 +60,8 @@
 //	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
+//	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
+//	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
 //	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
 //	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
 //	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
@@ -116,7 +120,18 @@ type Config struct {
 	Roles      Roles
 	Jobs       Jobs
 	DataSource DataSource
+	Delivery   Delivery
 	QueryCache QueryCache
+}
+
+// Delivery configures report and alert delivery (internal/delivery).
+type Delivery struct {
+	// EgressAllow lists CIDR prefixes or IPs that HTTP deliveries (Slack,
+	// Teams, webhooks) may reach even though they are private. Without it
+	// loopback, private and link-local ranges are denied.
+	EgressAllow []string
+	// MaxAttachmentMB bounds one attachment.
+	MaxAttachmentMB int
 }
 
 // QueryCache configures the query result cache (internal/query/cache).
@@ -214,6 +229,8 @@ type Auth struct {
 	HIBP                  bool
 	BreachedPasswordsFile string
 	LockoutThreshold      int
+	TokenDefaultLifetime  time.Duration
+	TokenMaxLifetime      time.Duration
 }
 
 // SMTP configures outgoing email. Password is a secret: never log it.
@@ -419,8 +436,12 @@ func Default() Config {
 			CookieSecure:       true,
 			PasswordMinLength:  12,
 			LockoutThreshold:   5,
+			// API tokens always expire; see internal/auth.
+			TokenDefaultLifetime: 90 * 24 * time.Hour,
+			TokenMaxLifetime:     365 * 24 * time.Hour,
 		},
-		SMTP: SMTP{Port: 587, TLS: "starttls"},
+		SMTP:     SMTP{Port: 587, TLS: "starttls"},
+		Delivery: Delivery{MaxAttachmentMB: 10},
 		QueryCache: QueryCache{
 			TTL:        5 * time.Minute,
 			MemoryMB:   256,
@@ -492,6 +513,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("AUTH_HIBP", &cfg.Auth.HIBP)
 	p.string("AUTH_BREACHED_PASSWORDS_FILE", &cfg.Auth.BreachedPasswordsFile)
 	p.int("AUTH_LOCKOUT_THRESHOLD", &cfg.Auth.LockoutThreshold)
+	p.duration("AUTH_TOKEN_DEFAULT_LIFETIME", &cfg.Auth.TokenDefaultLifetime)
+	p.duration("AUTH_TOKEN_MAX_LIFETIME", &cfg.Auth.TokenMaxLifetime)
 	p.string("SMTP_HOST", &cfg.SMTP.Host)
 	p.int("SMTP_PORT", &cfg.SMTP.Port)
 	p.string("SMTP_TLS", &cfg.SMTP.TLS)
@@ -503,6 +526,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
+	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
+	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
 	p.int("QUERY_CACHE_MEMORY_MB", &cfg.QueryCache.MemoryMB)
 	p.string("QUERY_CACHE_DIR", &cfg.QueryCache.Dir)
@@ -545,7 +570,7 @@ func (c Config) Validate() error {
 	for _, l := range []struct {
 		name  string
 		items []string
-	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}} {
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}} {
 		for _, item := range l.items {
 			if _, err := netip.ParsePrefix(item); err == nil {
 				continue
@@ -556,6 +581,9 @@ func (c Config) Validate() error {
 		}
 	}
 
+	if c.Delivery.MaxAttachmentMB < 1 || c.Delivery.MaxAttachmentMB > 100 {
+		add("DELIVERY_MAX_ATTACHMENT_MB", "must be between 1 and 100, got %d", c.Delivery.MaxAttachmentMB)
+	}
 	if c.QueryCache.TTL < 0 || c.QueryCache.TTL > 24*time.Hour {
 		add("QUERY_CACHE_TTL", "must be between 0 and 24h, got %s", c.QueryCache.TTL)
 	}
@@ -673,6 +701,9 @@ func (c Config) Validate() error {
 	}
 	if n := c.Auth.LockoutThreshold; n < 3 || n > 100 {
 		add("AUTH_LOCKOUT_THRESHOLD", "must be between 3 and 100, got %d", n)
+	}
+	if a := c.Auth; a.TokenMaxLifetime < time.Hour || a.TokenDefaultLifetime < time.Hour || a.TokenDefaultLifetime > a.TokenMaxLifetime {
+		add("AUTH_TOKEN_DEFAULT_LIFETIME", "API token lifetimes must be at least 1h, and the default must not exceed KPIVIA_AUTH_TOKEN_MAX_LIFETIME")
 	}
 	if c.SMTP.Enabled() {
 		switch c.SMTP.TLS {

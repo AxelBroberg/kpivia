@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -24,6 +25,17 @@ type Message struct {
 	To      string
 	Subject string
 	Text    string
+	// Attachments are sent as a multipart/mixed message when present.
+	Attachments []Attachment
+}
+
+// Attachment is a file attached to a Message.
+type Attachment struct {
+	// Name is the file name; it must not contain control characters, quotes
+	// or path separators.
+	Name        string
+	ContentType string
+	Data        []byte
 }
 
 // Sender sends email.
@@ -154,14 +166,53 @@ func (s *SMTP) render(to *mail.Address, m Message) ([]byte, error) {
 	h("Date", time.Now().UTC().Format(time.RFC1123Z))
 	h("Message-ID", "<"+hex.EncodeToString(id)+"@"+domain+">")
 	h("MIME-Version", "1.0")
-	h("Content-Type", "text/plain; charset=utf-8")
-	h("Content-Transfer-Encoding", "8bit")
 	h("Auto-Submitted", "auto-generated")
-	b.WriteString("\r\n")
 	body := strings.ReplaceAll(strings.ReplaceAll(m.Text, "\r\n", "\n"), "\n", "\r\n")
-	b.WriteString(body)
 	if !strings.HasSuffix(body, "\r\n") {
-		b.WriteString("\r\n")
+		body += "\r\n"
 	}
+	if len(m.Attachments) == 0 {
+		h("Content-Type", "text/plain; charset=utf-8")
+		h("Content-Transfer-Encoding", "8bit")
+		b.WriteString("\r\n")
+		b.WriteString(body)
+		return []byte(b.String()), nil
+	}
+	for _, a := range m.Attachments {
+		if err := checkAttachment(a); err != nil {
+			return nil, err
+		}
+	}
+	bnd := make([]byte, 16)
+	_, _ = rand.Read(bnd)
+	boundary := "kpivia-" + hex.EncodeToString(bnd)
+	h("Content-Type", `multipart/mixed; boundary="`+boundary+`"`)
+	b.WriteString("\r\n")
+	b.WriteString("--" + boundary + "\r\n")
+	b.WriteString("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
+	b.WriteString(body)
+	for _, a := range m.Attachments {
+		b.WriteString("--" + boundary + "\r\n")
+		b.WriteString("Content-Type: " + a.ContentType + "; name=\"" + a.Name + "\"\r\n")
+		b.WriteString("Content-Disposition: attachment; filename=\"" + a.Name + "\"\r\n")
+		b.WriteString("Content-Transfer-Encoding: base64\r\n\r\n")
+		enc := base64.StdEncoding.EncodeToString(a.Data)
+		for len(enc) > 76 {
+			b.WriteString(enc[:76] + "\r\n")
+			enc = enc[76:]
+		}
+		b.WriteString(enc + "\r\n")
+	}
+	b.WriteString("--" + boundary + "--\r\n")
 	return []byte(b.String()), nil
+}
+
+func checkAttachment(a Attachment) error {
+	if a.Name == "" || strings.ContainsAny(a.Name, "\r\n\"/\\;") {
+		return errors.New("mail: invalid attachment name")
+	}
+	if a.ContentType == "" || strings.ContainsAny(a.ContentType, "\r\n\";") {
+		return errors.New("mail: invalid attachment content type")
+	}
+	return nil
 }
