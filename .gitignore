@@ -1,0 +1,28 @@
+# Build output
+/bin/
+/tmp/
+/web/dist/
+/coverage/
+/web/coverage/
+
+# Dependencies
+node_modules/
+
+# Tooling caches
+*.tsbuildinfo
+build-errors.log
+.eslintcache
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store

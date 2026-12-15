@@ -1,0 +1,22 @@
+# Live reload for the Go server in development (`make dev`).
+# Run directly with: go tool -modfile=tools/go.mod air
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/kpivia ./cmd/kpivia"
+  entrypoint = ["./tmp/kpivia", "serve"]
+  include_ext = ["go", "html", "yaml"]
+  exclude_dir = ["bin", "tmp", "web", "tools", "docs", "deploy", "migrations"]
+  exclude_regex = ["_test\\.go$"]
+  delay = 500
+  # Give the server time to shut down gracefully before restarting it.
+  send_interrupt = true
+  kill_delay = "5s"
+  stop_on_error = true
+
+[log]
+  main_only = true
+
+[misc]
+  clean_on_exit = true

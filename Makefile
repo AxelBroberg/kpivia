@@ -1,0 +1,91 @@
+# Kpivia developer tasks. Run `make help` for a list.
+
+SHELL := /usr/bin/env bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+GO        ?= go
+PNPM      ?= pnpm
+GOTOOL    := $(GO) tool -modfile=tools/go.mod
+BIN       := bin/kpivia
+WEB       := web
+
+VERSION    ?= $(shell git describe --tags --match 'v*' --dirty 2>/dev/null || echo dev)
+COMMIT     ?= $(shell git rev-parse HEAD 2>/dev/null)
+BUILD_TIME ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+BUILDINFO  := github.com/AxelBroberg/kpivia/internal/platform/buildinfo
+LDFLAGS    := -s -w -X $(BUILDINFO).version=$(VERSION) -X $(BUILDINFO).commit=$(COMMIT) -X $(BUILDINFO).buildTime=$(BUILD_TIME)
+
+# Development defaults; override in the environment as needed.
+export KPIVIA_LOG_FORMAT ?= text
+export KPIVIA_LOG_LEVEL  ?= debug
+
+.PHONY: help
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+.PHONY: deps
+deps: ## Install JavaScript dependencies and download Go modules
+	$(PNPM) -C $(WEB) install --frozen-lockfile
+	$(GO) mod download
+	$(GO) mod download -modfile=tools/go.mod
+
+.PHONY: dev
+dev: ## Run the Go server (live reload) and the Vite dev server together
+	@test -d $(WEB)/node_modules || $(PNPM) -C $(WEB) install --frozen-lockfile
+	@echo "UI: http://localhost:5173 (proxies /api, /healthz, /readyz)  API: http://127.0.0.1:8080"
+	@air="$$($(GOTOOL) -n air)"; \
+	  trap 'kill $$(jobs -p) 2>/dev/null; wait' EXIT INT TERM; \
+	  "$$air" & \
+	  $(PNPM) -C $(WEB) exec vite & \
+	  wait -n
+
+.PHONY: build
+build: build-web build-go ## Build the web UI, then a server binary embedding it (bin/kpivia)
+
+.PHONY: build-web
+build-web:
+	$(PNPM) -C $(WEB) build
+
+.PHONY: build-go
+build-go:
+	CGO_ENABLED=0 $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
+
+.PHONY: generate
+generate: ## Regenerate code from api/openapi.yaml (Go server and TypeScript client)
+	$(GO) generate ./...
+	$(PNPM) -C $(WEB) gen:api
+
+.PHONY: test
+test: test-go test-web ## Run all tests
+
+.PHONY: test-go
+test-go:
+	$(GO) test -race ./...
+
+.PHONY: test-web
+test-web:
+	$(PNPM) -C $(WEB) test
+
+.PHONY: lint
+lint: lint-go lint-web ## Run all linters and type checks
+
+.PHONY: lint-go
+lint-go:
+	$(GO) vet ./...
+	$(GOTOOL) golangci-lint run ./...
+
+.PHONY: lint-web
+lint-web:
+	$(PNPM) -C $(WEB) typecheck
+	$(PNPM) -C $(WEB) lint
+	$(PNPM) -C $(WEB) format:check
+
+.PHONY: fmt
+fmt: ## Format Go and web sources
+	$(GOTOOL) golangci-lint fmt ./...
+	$(PNPM) -C $(WEB) format
+
+.PHONY: clean
+clean: ## Remove build output
+	rm -rf bin tmp $(WEB)/dist

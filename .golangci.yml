@@ -1,0 +1,86 @@
+# golangci-lint v2 configuration. Run with `make lint`.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - unconvert
+    - usestdlibvars
+  settings:
+    depguard:
+      rules:
+        all:
+          list-mode: lax
+          deny:
+            - pkg: github.com/pkg/errors
+              desc: use the standard library errors package and fmt.Errorf with %w
+            - pkg: io/ioutil
+              desc: deprecated; use io and os
+            - pkg: math/rand$
+              desc: use crypto/rand for anything security-relevant, math/rand/v2 otherwise
+            - pkg: log$
+              desc: use log/slog (see internal/platform/logging)
+        platform:
+          files:
+            - "**/internal/platform/**"
+          deny:
+            - pkg: github.com/AxelBroberg/kpivia/internal/api
+              desc: platform packages must not depend on the API layer
+            - pkg: github.com/AxelBroberg/kpivia/internal/app
+              desc: platform packages must not depend on the composition root
+    misspell:
+      locale: UK
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: var-naming
+  exclusions:
+    generated: strict
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - noctx
+          - bodyclose
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/AxelBroberg/kpivia
