@@ -216,6 +216,13 @@ func (s *Service) AcceptInvite(ctx context.Context, token, name, password string
 	if err != nil {
 		return nil, err
 	}
+	set, err := s.SSOSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if blocked, _ := passwordBlocked(set, peek.User.Email); blocked {
+		return nil, s.ssoRefused(ctx, MethodPassword)
+	}
 	if err := s.checkPassword(ctx, password, peek.User.Email, name); err != nil {
 		return nil, err
 	}

@@ -1,6 +1,6 @@
 -- name: CreateSession :one
-INSERT INTO sessions (id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent)
-VALUES ($1, $2, $3, $4, now(), now(), $5, $6, $7)
+INSERT INTO sessions (id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, mfa_verified)
+VALUES ($1, $2, $3, $4, now(), now(), $5, $6, $7, $8)
 RETURNING *;
 
 -- name: GetSessionByTokenHash :one

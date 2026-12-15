@@ -92,6 +92,7 @@ type Service struct {
 	privileged PrivilegedFunc
 	wa         *webauthn.WebAuthn
 	mfaPolicy  policyCache
+	sso        ssoCache
 	// Per user: attempts at confirming a second factor while enrolling.
 	userLimit *limiter
 

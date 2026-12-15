@@ -396,12 +396,16 @@ func (s *Service) PasskeyLogin(ctx context.Context, token string, response []byt
 	if err := s.limitIP(ctx, "passkey-login"); err != nil {
 		return nil, err
 	}
+	set, err := s.SSOSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var (
 		sess    *NewSession
 		failure string
 		actor   *User
 	)
-	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
 		ch, err := q.GetChallengeForUpdate(ctx, queries.GetChallengeForUpdateParams{TokenHash: hashToken(token), Kind: "passkey_login"})
 		if errors.Is(err, pgx.ErrNoRows) {
 			failure = "invalid_challenge"
@@ -461,6 +465,10 @@ func (s *Service) PasskeyLogin(ctx context.Context, token string, response []byt
 			return nil
 		}
 		actor = &u
+		if blocked, _ := passwordBlocked(set, u.Email); blocked {
+			failure = "sso_enforced"
+			return nil
+		}
 		if err := s.saveCredential(ctx, q, []queries.UserPasskey{found}, cred); err != nil {
 			return err
 		}
