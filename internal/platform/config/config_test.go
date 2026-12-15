@@ -193,3 +193,29 @@ func TestDataSourceConfig(t *testing.T) {
 		t.Fatal("invalid CIDR accepted")
 	}
 }
+
+func TestRolesAndJobs(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Roles.Web || !cfg.Roles.Worker || cfg.Jobs.MaxWorkers != 10 || cfg.Roles.String() != "web,worker" {
+		t.Fatalf("defaults: %+v %+v", cfg.Roles, cfg.Jobs)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_ROLES": " Worker ", "KPIVIA_JOBS_MAX_WORKERS": "3"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Roles.Web || !cfg.Roles.Worker || cfg.Jobs.MaxWorkers != 3 {
+		t.Fatalf("worker only: %+v %+v", cfg.Roles, cfg.Jobs)
+	}
+	for _, bad := range []map[string]string{
+		{"KPIVIA_ROLES": "web,cron"},
+		{"KPIVIA_ROLES": ","},
+		{"KPIVIA_JOBS_MAX_WORKERS": "0"},
+	} {
+		if _, err := Load(env(bad)); err == nil {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+}
