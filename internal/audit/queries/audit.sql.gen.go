@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const advanceChainHead = `-- name: AdvanceChainHead :exec
@@ -297,4 +298,108 @@ func (q *Queries) Pseudonymise(ctx context.Context, cutoff time.Time) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const searchEvents = `-- name: SearchEvents :many
+SELECT e.seq, e.id, e.occurred_at, e.actor_type, e.actor_id, e.action,
+       e.target_type, e.target_id, e.outcome, e.request_id, e.trace_id,
+       e.details, e.personal_digest, e.prev_hash, e.hash,
+       p.actor_name, p.client_ip, p.user_agent
+FROM audit_events e
+LEFT JOIN audit_event_personal p ON p.seq = e.seq
+WHERE e.seq > $1
+  AND ($2::text = '' OR e.action = $2::text
+       OR (right($2::text, 1) = '.' AND starts_with(e.action, $2::text)))
+  AND ($3::text = '' OR e.actor_id = $3::text)
+  AND ($4::text = '' OR e.target_type = $4::text)
+  AND ($5::text = '' OR e.target_id = $5::text)
+  AND ($6::text = '' OR e.outcome = $6::text)
+  AND ($7::timestamptz IS NULL OR e.occurred_at >= $7::timestamptz)
+  AND ($8::timestamptz IS NULL OR e.occurred_at < $8::timestamptz)
+ORDER BY e.seq
+LIMIT $9
+`
+
+type SearchEventsParams struct {
+	AfterSeq   int64
+	Action     string
+	ActorID    string
+	TargetType string
+	TargetID   string
+	Outcome    string
+	Since      pgtype.Timestamptz
+	Until      pgtype.Timestamptz
+	MaxEvents  int32
+}
+
+type SearchEventsRow struct {
+	Seq            int64
+	ID             uuid.UUID
+	OccurredAt     time.Time
+	ActorType      string
+	ActorID        string
+	Action         string
+	TargetType     string
+	TargetID       string
+	Outcome        string
+	RequestID      string
+	TraceID        string
+	Details        string
+	PersonalDigest string
+	PrevHash       []byte
+	Hash           []byte
+	ActorName      *string
+	ClientIp       *string
+	UserAgent      *string
+}
+
+// Filtered page of events for the admin API. An action ending in a dot
+// matches as a prefix ("auth." matches "auth.login").
+func (q *Queries) SearchEvents(ctx context.Context, arg SearchEventsParams) ([]SearchEventsRow, error) {
+	rows, err := q.db.Query(ctx, searchEvents,
+		arg.AfterSeq,
+		arg.Action,
+		arg.ActorID,
+		arg.TargetType,
+		arg.TargetID,
+		arg.Outcome,
+		arg.Since,
+		arg.Until,
+		arg.MaxEvents,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchEventsRow{}
+	for rows.Next() {
+		var i SearchEventsRow
+		if err := rows.Scan(
+			&i.Seq,
+			&i.ID,
+			&i.OccurredAt,
+			&i.ActorType,
+			&i.ActorID,
+			&i.Action,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Outcome,
+			&i.RequestID,
+			&i.TraceID,
+			&i.Details,
+			&i.PersonalDigest,
+			&i.PrevHash,
+			&i.Hash,
+			&i.ActorName,
+			&i.ClientIp,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

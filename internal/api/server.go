@@ -13,6 +13,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -44,6 +46,10 @@ type Deps struct {
 	Auth *auth.Service
 	// Cookies configures the session cookie.
 	Cookies auth.Cookies
+	// AuthzService manages roles and groups; nil without a database.
+	AuthzService *authz.Service
+	// AuditDB reads the audit log; nil without a database.
+	AuditDB *pgxpool.Pool
 }
 
 // Server implements gen.StrictServerInterface.
@@ -61,13 +67,14 @@ func NewServer(deps Deps) *Server {
 // Register mounts every operation of the spec on mux, plus a catch-all for
 // unknown /api/ paths that returns a problem+json 404 instead of the SPA.
 func Register(mux *http.ServeMux, s *Server) {
-	strict := gen.NewStrictHandlerWithOptions(s, []gen.StrictMiddlewareFunc{authorize(s.deps.Authz)}, gen.StrictHTTPServerOptions{
+	strict := gen.NewStrictHandlerWithOptions(s, nil, gen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError,
 	})
 	gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
 		BaseRouter:       mux,
 		ErrorHandlerFunc: requestError,
+		Middlewares:      []gen.MiddlewareFunc{authorize(s.deps.Authz)},
 	})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		problem.Error(w, r, http.StatusNotFound, "No API operation matches this path.")
@@ -94,6 +101,19 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	case errors.Is(err, authz.ErrDenied):
 		problem.Error(w, r, http.StatusForbidden, "You do not have permission for this operation.")
+		return
+	// Domain errors carry messages written for clients (no internals).
+	case errors.Is(err, authz.ErrInvalid), errors.Is(err, errMissingBody):
+		problem.Error(w, r, http.StatusBadRequest, err.Error())
+		return
+	case errors.Is(err, authz.ErrNotFound):
+		problem.Error(w, r, http.StatusNotFound, err.Error())
+		return
+	case errors.Is(err, authz.ErrConflict), errors.Is(err, authz.ErrLastAdmin):
+		problem.Error(w, r, http.StatusConflict, err.Error())
+		return
+	case errors.Is(err, errUnavailable):
+		problem.Error(w, r, http.StatusServiceUnavailable, "This feature needs the metadata database.")
 		return
 	}
 	if he, ok := asHTTPError(err); ok {
