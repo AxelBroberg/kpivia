@@ -49,7 +49,12 @@ describe.each(['light', 'dark'] as const)('%s theme', (theme) => {
       width: WIDTH,
       height: sample.height ?? HEIGHT,
     })
-    const option = impl.buildOption(ctx) as { aria?: { label?: { description?: string } } }
+    const option = impl.buildOption(ctx) as {
+      aria?: { label?: { description?: string } }
+      tooltip?: { renderMode?: string }
+    }
+    // HTML tooltips need inline styles, which the CSP blocks.
+    expect(option.tooltip?.renderMode).toBe('richText')
     // Screen readers get a text summary of every chart.
     expect(option.aria?.label?.description?.length).toBeGreaterThan(20)
     chart.setOption(option)

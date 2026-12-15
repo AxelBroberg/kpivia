@@ -10,7 +10,7 @@ import {
   toTime,
 } from '../result'
 import type { EChartsVisualization } from '../visualization'
-import { asOption, baseOption, categoryAxis, measureFormatter } from './common'
+import { asOption, baseOption, bold, categoryAxis, measureFormatter, plainText } from './common'
 
 const heatmap: EChartsVisualization = {
   type: 'heatmap',
@@ -63,7 +63,7 @@ const heatmap: EChartsVisualization = {
         trigger: 'item',
         formatter: (x: { value: number[] }) => {
           const [a = 0, b = 0, v = 0] = x.value
-          return `${label(fx, xKeys[a] ?? null)} · ${label(fy, yKeys[b] ?? null)}<br/><strong>${fmt(v)}</strong>`
+          return `${plainText(label(fx, xKeys[a] ?? null))} · ${plainText(label(fy, yKeys[b] ?? null))}\n${bold(fmt(v))}`
         },
       },
       grid: {

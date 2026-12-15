@@ -39,13 +39,25 @@ export function baseOption(ctx: VizContext, description: string): Option {
       label: { enabled: true, description },
       decal: { show: ctx.decal },
     },
+    // Rich-text tooltips are drawn by ECharts itself. HTML tooltips need
+    // inline style attributes, which the CSP (style-src 'self') blocks.
     tooltip: {
+      renderMode: 'richText',
       confine: true,
       backgroundColor: p.surface,
-      borderColor: p.grid,
+      borderColor: p.axis,
       borderWidth: 1,
-      textStyle: { color: p.textPrimary, fontFamily: FONT_FAMILY, fontSize: 12 },
-      extraCssText: 'box-shadow: 0 2px 8px rgba(0,0,0,0.12); border-radius: 6px;',
+      borderRadius: 6,
+      padding: [6, 10],
+      textStyle: {
+        color: p.textPrimary,
+        fontFamily: FONT_FAMILY,
+        fontSize: 12,
+        lineHeight: 18,
+        rich: {
+          b: { fontWeight: 600, color: p.textPrimary, fontFamily: FONT_FAMILY, fontSize: 12 },
+        },
+      },
     },
   }
 }
@@ -387,7 +399,13 @@ export function asOption(o: Option): EChartsOption {
   return o
 }
 
-/** Escapes text for ECharts rich tooltips, which render HTML. */
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+/**
+ * Neutralises ECharts rich-text markup (`{style|text}`) in data values shown
+ * in tooltips, so a value cannot restyle or hide the tooltip text.
+ */
+export function plainText(s: string): string {
+  return s.replace(/[{}]/g, (c) => (c === '{' ? '(' : ')'))
 }
+
+/** Bold line in a rich-text tooltip. */
+export const bold = (s: string) => `{b|${plainText(s)}}`

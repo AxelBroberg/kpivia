@@ -4,7 +4,8 @@ import {
   annotationMarks,
   asOption,
   baseOption,
-  escapeHtml,
+  bold,
+  plainText,
   gridOption,
   legendOption,
   MAX_SERIES,
@@ -71,15 +72,15 @@ const scatter: EChartsVisualization = {
           const head =
             typeof label === 'string' || typeof label === 'number' ? String(label) : x.seriesName
           return [
-            `<strong>${escapeHtml(head)}</strong>`,
-            `${escapeHtml(columnLabel(xCol))}: ${fx(vx)}`,
-            `${escapeHtml(columnLabel(yCol))}: ${fy(vy)}`,
+            bold(head),
+            `${plainText(columnLabel(xCol))}: ${fx(vx)}`,
+            `${plainText(columnLabel(yCol))}: ${fy(vy)}`,
             fs && settings.size
-              ? `${escapeHtml(columnLabel(getColumn(result, settings.size)))}: ${fs(vs)}`
+              ? `${plainText(columnLabel(getColumn(result, settings.size)))}: ${fs(vs)}`
               : '',
           ]
             .filter(Boolean)
-            .join('<br/>')
+            .join('\n')
         },
       },
       xAxis: {

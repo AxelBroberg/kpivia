@@ -5,6 +5,8 @@ import {
   annotationMarks,
   asOption,
   baseOption,
+  bold,
+  plainText,
   cartesianData,
   categoryAxis,
   gridOption,
@@ -73,7 +75,7 @@ const waterfall: EChartsVisualization = {
           if (!it) return ''
           const bar = bars[it.dataIndex]
           const sign = bar && bar.delta > 0 && it.dataIndex < steps.length ? '+' : ''
-          return `${labels[it.dataIndex] ?? ''}<br/><strong>${sign}${fmt(bar?.delta ?? 0)}</strong>`
+          return `${plainText(labels[it.dataIndex] ?? '')}\n${bold(`${sign}${fmt(bar?.delta ?? 0)}`)}`
         },
       },
       xAxis: categoryAxis(ctx, labels),

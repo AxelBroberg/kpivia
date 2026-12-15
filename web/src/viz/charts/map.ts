@@ -1,7 +1,7 @@
 import { readableTextOn } from '../color'
 import { column, columnLabel, getColumn, numericStats, toNumber } from '../result'
 import type { EChartsVisualization } from '../visualization'
-import { asOption, baseOption, escapeHtml, measureFormatter } from './common'
+import { asOption, baseOption, bold, measureFormatter, plainText } from './common'
 import { loadedWorld, loadWorld, resolveCountry, WORLD_MAP } from './geo'
 
 const map: EChartsVisualization = {
@@ -69,7 +69,7 @@ const map: EChartsVisualization = {
           ...(baseOption(ctx, '').tooltip as object),
           trigger: 'item',
           formatter: (x: { name: string; value: number[] }) =>
-            `${escapeHtml(x.name)}${measure ? `<br/><strong>${fmt(x.value[2])}</strong>` : ''}`,
+            `${plainText(x.name)}${measure ? `\n${bold(fmt(x.value[2]))}` : ''}`,
         },
         geo,
         series: [
@@ -116,8 +116,8 @@ const map: EChartsVisualization = {
         trigger: 'item',
         formatter: (x: { name: string; value: unknown }) =>
           typeof x.value === 'number' && !Number.isNaN(x.value)
-            ? `${escapeHtml(x.name)}<br/><strong>${fmt(x.value)}</strong>`
-            : escapeHtml(x.name),
+            ? `${plainText(x.name)}\n${bold(fmt(x.value))}`
+            : plainText(x.name),
       },
       visualMap: {
         type: 'continuous',
