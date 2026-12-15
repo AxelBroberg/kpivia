@@ -29,6 +29,33 @@ type Details struct {
 	RequestID string `json:"requestId,omitempty"`
 	// TraceID is the OpenTelemetry trace ID of the request, if it is traced.
 	TraceID string `json:"traceId,omitempty"`
+	// Code is a stable, machine-readable error code (for example
+	// "password_too_short") that clients use to pick a translated message.
+	Code string `json:"code,omitempty"`
+	// Extensions are additional members (RFC 9457 section 3.2), for example
+	// {"minLength": 12}. They must not shadow the standard members.
+	Extensions map[string]any `json:"-"`
+}
+
+// MarshalJSON encodes the standard members and Extensions as one object.
+func (d Details) MarshalJSON() ([]byte, error) {
+	type plain Details
+	b, err := json.Marshal(plain(d))
+	if err != nil || len(d.Extensions) == 0 {
+		return b, err
+	}
+	m := map[string]any{}
+	for k, v := range d.Extensions {
+		m[k] = v
+	}
+	var std map[string]any
+	if err := json.Unmarshal(b, &std); err != nil {
+		return nil, err
+	}
+	for k, v := range std {
+		m[k] = v // standard members win
+	}
+	return json.Marshal(m)
 }
 
 // New returns problem details for the given HTTP status with the standard

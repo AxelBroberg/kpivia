@@ -1,0 +1,442 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/auth/queries"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
+)
+
+// Token purposes.
+const (
+	purposeInvite = "invite"
+	purposeReset  = "password_reset"
+)
+
+// Link paths in the web UI; the token travels in the URL fragment so that it
+// is not sent to the server in requests for the page, nor logged by proxies.
+const (
+	invitePath = "/invite#token="
+	resetPath  = "/reset-password#token="
+)
+
+func (s *Service) link(path, token string) string {
+	if s.cfg.PublicURL == "" {
+		return ""
+	}
+	return s.cfg.PublicURL + path + token
+}
+
+// ListUsers returns all users.
+func (s *Service) ListUsers(ctx context.Context) ([]User, error) {
+	rows, err := s.q.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]User, len(rows))
+	for i, r := range rows {
+		out[i] = toUser(r)
+	}
+	return out, nil
+}
+
+// GetUser returns one user.
+func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
+	r, err := s.q.GetUserByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrNotFound
+	}
+	if err != nil {
+		return User{}, err
+	}
+	return toUser(r), nil
+}
+
+// Invitation is the result of Invite. Link is empty when no public URL is
+// configured; Emailed reports whether the invite was sent by email.
+type Invitation struct {
+	User    User
+	Link    string
+	Emailed bool
+}
+
+// Invite creates an invited user and a single-use invite link. The caller
+// must hold users.manage (checked by the API layer).
+func (s *Service) Invite(ctx context.Context, email, name string) (*Invitation, error) {
+	email, err := NormaliseEmail(email)
+	if err != nil {
+		return nil, err
+	}
+	if name, err = normaliseName(name); err != nil {
+		return nil, err
+	}
+	actor := currentActor(ctx)
+	token, hash := newToken()
+	var u User
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.CreateUser(ctx, queries.CreateUserParams{
+			ID: uuid.Must(uuid.NewV7()), Kind: string(KindUser), Email: email, DisplayName: name, Status: string(StatusInvited),
+		})
+		if isUniqueViolation(err) {
+			return ErrEmailTaken
+		}
+		if err != nil {
+			return err
+		}
+		u = toUser(row)
+		if err := s.createToken(ctx, q, u.ID, purposeInvite, hash, s.cfg.InviteTTL); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: actor, Action: "user.invite", Target: userTarget(u.ID), Outcome: audit.Success})
+	})
+	if err != nil {
+		return nil, err
+	}
+	inv := &Invitation{User: u, Link: s.link(invitePath, token)}
+	if inv.Link != "" && s.mailer != nil {
+		inv.Emailed = s.send(ctx, kmail.Message{
+			To:      email,
+			Subject: fmt.Sprintf("You're invited to %s", s.cfg.ProductName),
+			Text: fmt.Sprintf("Hello %s,\n\nYou have been invited to %s. Open this link to choose a password and sign in:\n\n%s\n\nThe link works once and expires in %s.\n",
+				name, s.cfg.ProductName, inv.Link, humanDuration(s.cfg.InviteTTL)),
+		})
+	}
+	return inv, nil
+}
+
+// ResendInvite replaces a pending invite's link (the old one stops working).
+func (s *Service) ResendInvite(ctx context.Context, id uuid.UUID) (*Invitation, error) {
+	u, err := s.GetUser(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if u.Status != StatusInvited {
+		return nil, ErrNotFound
+	}
+	token, hash := newToken()
+	if err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		if err := q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: id, Purpose: purposeInvite}); err != nil {
+			return err
+		}
+		if err := s.createToken(ctx, q, id, purposeInvite, hash, s.cfg.InviteTTL); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.invite", Target: userTarget(id), Outcome: audit.Success, Details: map[string]any{"resend": true}})
+	}); err != nil {
+		return nil, err
+	}
+	inv := &Invitation{User: u, Link: s.link(invitePath, token)}
+	if inv.Link != "" && s.mailer != nil {
+		inv.Emailed = s.send(ctx, kmail.Message{
+			To:      u.Email,
+			Subject: fmt.Sprintf("You're invited to %s", s.cfg.ProductName),
+			Text: fmt.Sprintf("Hello %s,\n\nYou have been invited to %s. Open this link to choose a password and sign in:\n\n%s\n\nThe link works once and expires in %s.\n",
+				u.DisplayName, s.cfg.ProductName, inv.Link, humanDuration(s.cfg.InviteTTL)),
+		})
+	}
+	return inv, nil
+}
+
+func (s *Service) createToken(ctx context.Context, q *queries.Queries, userID uuid.UUID, purpose string, hash []byte, ttl time.Duration) error {
+	var by *uuid.UUID
+	if u, ok := CurrentUser(ctx); ok {
+		by = &u.ID
+	}
+	return q.CreateUserToken(ctx, queries.CreateUserTokenParams{
+		ID: uuid.Must(uuid.NewV7()), UserID: userID, Purpose: purpose, TokenHash: hash,
+		ExpiresAt: time.Now().Add(ttl), CreatedBy: by,
+	})
+}
+
+// send delivers mail and logs (without the message) when that fails.
+func (s *Service) send(ctx context.Context, m kmail.Message) bool {
+	if err := s.mailer.Send(ctx, m); err != nil {
+		logging.FromContext(ctx).WarnContext(ctx, "sending email failed", "error", err)
+		return false
+	}
+	return true
+}
+
+// InviteDetails returns the invited user of a valid invite token, so the
+// accept page can greet them, without consuming the token.
+func (s *Service) InviteDetails(ctx context.Context, token string) (User, error) {
+	if err := s.limitIP(ctx, "token"); err != nil {
+		return User{}, err
+	}
+	row, err := s.q.PeekUserToken(ctx, queries.PeekUserTokenParams{TokenHash: hashToken(token), Purpose: purposeInvite})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.User.Status != string(StatusInvited)) {
+		return User{}, ErrInvalidToken
+	}
+	if err != nil {
+		return User{}, err
+	}
+	return toUser(row.User), nil
+}
+
+// AcceptInvite sets the invited user's name and password, activates the
+// account and signs them in.
+func (s *Service) AcceptInvite(ctx context.Context, token, name, password string) (*NewSession, error) {
+	if err := s.limitIP(ctx, "token"); err != nil {
+		return nil, err
+	}
+	name, err := normaliseName(name)
+	if err != nil {
+		return nil, err
+	}
+	peek, err := s.q.PeekUserToken(ctx, queries.PeekUserTokenParams{TokenHash: hashToken(token), Purpose: purposeInvite})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := s.checkPassword(ctx, password, peek.User.Email, name); err != nil {
+		return nil, err
+	}
+	hash, err := s.hasher.Hash(ctx, password)
+	if err != nil {
+		return nil, err
+	}
+	var sess *NewSession
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		t, err := q.ConsumeUserToken(ctx, queries.ConsumeUserTokenParams{TokenHash: hashToken(token), Purpose: purposeInvite})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidToken
+		}
+		if err != nil {
+			return err
+		}
+		if err := q.ActivateInvitedUser(ctx, queries.ActivateInvitedUserParams{ID: t.UserID, DisplayName: name, PasswordHash: &hash}); err != nil {
+			return err
+		}
+		row, err := q.GetUserByID(ctx, t.UserID)
+		if err != nil {
+			return err
+		}
+		if row.Status != string(StatusActive) {
+			return ErrInvalidToken // disabled while the invite was pending
+		}
+		if err := q.RecordLoginSuccess(ctx, row.ID); err != nil {
+			return err
+		}
+		u := toUser(row)
+		if sess, err = s.createSession(ctx, q, u, MethodPassword); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: actorOf(u), Action: "user.invite.accept", Target: userTarget(u.ID), Outcome: audit.Success})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return sess, nil
+}
+
+// RequestPasswordReset emails a reset link if the address belongs to an
+// active user with a password and email is configured. It always succeeds
+// from the caller's point of view, so it reveals nothing about accounts.
+func (s *Service) RequestPasswordReset(ctx context.Context, email string) error {
+	if err := s.limitIP(ctx, "reset"); err != nil {
+		return err
+	}
+	email, err := NormaliseEmail(email)
+	if err != nil || s.mailer == nil || s.cfg.PublicURL == "" {
+		return nil
+	}
+	if ok, _ := s.mailLimit.allow(email); !ok {
+		return nil
+	}
+	row, err := s.q.GetUserByEmail(ctx, email)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.Status != string(StatusActive) || row.Kind != string(KindUser))) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	token, hash := newToken()
+	if err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		if err := q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: row.ID, Purpose: purposeReset}); err != nil {
+			return err
+		}
+		if err := s.createToken(ctx, q, row.ID, purposeReset, hash, s.cfg.ResetTTL); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: audit.Actor{Type: audit.ActorAnonymous}, Action: "auth.password_reset.request", Target: userTarget(row.ID), Outcome: audit.Success})
+	}); err != nil {
+		return err
+	}
+	s.send(ctx, kmail.Message{
+		To:      email,
+		Subject: fmt.Sprintf("Reset your %s password", s.cfg.ProductName),
+		Text: fmt.Sprintf("Hello %s,\n\nSomeone, hopefully you, asked to reset your %s password. Open this link to choose a new one:\n\n%s\n\nThe link works once and expires in %s. If you did not ask for this, ignore this email; your password stays the same.\n",
+			row.DisplayName, s.cfg.ProductName, s.link(resetPath, token), humanDuration(s.cfg.ResetTTL)),
+	})
+	return nil
+}
+
+// CreateResetLink creates a password reset link for a user, for an
+// administrator to pass on. It requires users.manage (API layer).
+func (s *Service) CreateResetLink(ctx context.Context, id uuid.UUID) (string, error) {
+	if s.cfg.PublicURL == "" {
+		return "", ErrNoPublicURL
+	}
+	u, err := s.GetUser(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	if u.Status != StatusActive || u.Kind != KindUser {
+		return "", ErrNotFound
+	}
+	token, hash := newToken()
+	if err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		if err := q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: id, Purpose: purposeReset}); err != nil {
+			return err
+		}
+		if err := s.createToken(ctx, q, id, purposeReset, hash, s.cfg.ResetTTL); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "auth.password_reset.link", Target: userTarget(id), Outcome: audit.Success})
+	}); err != nil {
+		return "", err
+	}
+	return s.link(resetPath, token), nil
+}
+
+// ResetPassword sets a new password with a reset token and ends all of the
+// user's sessions. The user signs in afterwards.
+func (s *Service) ResetPassword(ctx context.Context, token, password string) error {
+	if err := s.limitIP(ctx, "token"); err != nil {
+		return err
+	}
+	peek, err := s.q.PeekUserToken(ctx, queries.PeekUserTokenParams{TokenHash: hashToken(token), Purpose: purposeReset})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidToken
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.checkPassword(ctx, password, peek.User.Email, peek.User.DisplayName); err != nil {
+		return err
+	}
+	hash, err := s.hasher.Hash(ctx, password)
+	if err != nil {
+		return err
+	}
+	return s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		t, err := q.ConsumeUserToken(ctx, queries.ConsumeUserTokenParams{TokenHash: hashToken(token), Purpose: purposeReset})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidToken
+		}
+		if err != nil {
+			return err
+		}
+		if err := q.SetPassword(ctx, queries.SetPasswordParams{ID: t.UserID, PasswordHash: &hash}); err != nil {
+			return err
+		}
+		if _, err := q.DeleteUserSessions(ctx, t.UserID); err != nil {
+			return err
+		}
+		u := toUser(peek.User)
+		return s.record(ctx, tx, audit.Event{Actor: actorOf(u), Action: "auth.password_reset", Target: userTarget(u.ID), Outcome: audit.Success})
+	})
+}
+
+// UserUpdate is a partial update of a user by an administrator.
+type UserUpdate struct {
+	DisplayName *string
+	// Disabled true disables the user and ends their sessions; false
+	// re-enables a disabled user.
+	Disabled *bool
+}
+
+// UpdateUser changes a user's profile or status. It requires users.manage
+// (API layer). Administrators cannot disable themselves.
+func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) (User, error) {
+	var out User
+	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.GetUserByID(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if upd.DisplayName != nil {
+			name, err := normaliseName(*upd.DisplayName)
+			if err != nil {
+				return err
+			}
+			if row, err = q.UpdateUserProfile(ctx, queries.UpdateUserProfileParams{ID: id, DisplayName: name}); err != nil {
+				return err
+			}
+			if err := s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.update", Target: userTarget(id), Outcome: audit.Success, Details: map[string]any{"fields": []string{"display_name"}}}); err != nil {
+				return err
+			}
+		}
+		if upd.Disabled != nil {
+			if me, ok := CurrentUser(ctx); ok && me.ID == id && *upd.Disabled {
+				return ErrSelf
+			}
+			switch {
+			case *upd.Disabled && row.Status != string(StatusDisabled):
+				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusDisabled)}); err != nil {
+					return err
+				}
+				if _, err := q.DeleteUserSessions(ctx, id); err != nil {
+					return err
+				}
+				if err := s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.disable", Target: userTarget(id), Outcome: audit.Success}); err != nil {
+					return err
+				}
+			case !*upd.Disabled && row.Status == string(StatusDisabled):
+				status := StatusActive
+				if row.PasswordHash == nil && row.LastLoginAt == nil {
+					status = StatusInvited
+				}
+				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(status)}); err != nil {
+					return err
+				}
+				if err := s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.enable", Target: userTarget(id), Outcome: audit.Success}); err != nil {
+					return err
+				}
+			}
+		}
+		out = toUser(row)
+		return nil
+	})
+	return out, err
+}
+
+// RevokeUserSessions ends all sessions of a user (administrators).
+func (s *Service) RevokeUserSessions(ctx context.Context, id uuid.UUID) (int64, error) {
+	if _, err := s.GetUser(ctx, id); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		var err error
+		if n, err = q.DeleteUserSessions(ctx, id); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "auth.session.revoke_all", Target: userTarget(id), Outcome: audit.Success, Details: map[string]any{"sessions": n}})
+	})
+	return n, err
+}
+
+func humanDuration(d time.Duration) string {
+	switch {
+	case d >= 48*time.Hour:
+		return fmt.Sprintf("%d days", int(d.Hours()/24))
+	case d >= 2*time.Hour:
+		return fmt.Sprintf("%d hours", int(d.Hours()))
+	default:
+		return fmt.Sprintf("%d minutes", int(d.Minutes()))
+	}
+}
