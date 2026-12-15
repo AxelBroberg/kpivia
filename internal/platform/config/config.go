@@ -22,6 +22,17 @@
 //	KPIVIA_HTTP_MAX_HEADER_BYTES      65536             max request header size
 //	KPIVIA_TLS_CERT_FILE              (unset)           PEM certificate; enables TLS with KEY_FILE
 //	KPIVIA_TLS_KEY_FILE               (unset)           PEM private key
+//	KPIVIA_DATABASE_URL               (unset)           PostgreSQL DSN (URL or key=value); required by serve and migrate
+//	KPIVIA_DATABASE_MIGRATE_URL       (unset)           optional DSN of a separate migration role; defaults to DATABASE_URL
+//	KPIVIA_DATABASE_SSLMODE           (unset)           overrides sslmode; else the DSN's, else PGSSLMODE, else verify-full
+//	KPIVIA_DATABASE_MAX_CONNS         10                maximum pool size
+//	KPIVIA_DATABASE_MIN_CONNS         0                 connections kept open when idle
+//	KPIVIA_DATABASE_MAX_CONN_LIFETIME 1h                connections are recycled after this age
+//	KPIVIA_DATABASE_MAX_CONN_IDLE_TIME 30m              idle connections are closed after this time
+//	KPIVIA_DATABASE_STATEMENT_TIMEOUT 30s               server-side statement_timeout for pool connections (0 disables)
+//	KPIVIA_DATABASE_CONNECT_TIMEOUT   5s                timeout of a single connection attempt
+//	KPIVIA_DATABASE_STARTUP_TIMEOUT   30s               how long serve retries the initial connection (0: one attempt)
+//	KPIVIA_DATABASE_AUTO_MIGRATE      false             apply pending migrations when serve starts
 package config
 
 import (
@@ -40,8 +51,9 @@ const Prefix = "KPIVIA_"
 
 // Config is the complete runtime configuration.
 type Config struct {
-	Log  Log
-	HTTP HTTP
+	Log      Log
+	HTTP     HTTP
+	Database Database
 }
 
 // Log configures structured logging.
@@ -82,6 +94,35 @@ type TLS struct {
 // Enabled reports whether the server terminates TLS itself.
 func (t TLS) Enabled() bool { return t.CertFile != "" || t.KeyFile != "" }
 
+// Database configures the PostgreSQL metadata store. URL and MigrateURL
+// contain credentials: never log them (LogValue redacts them).
+type Database struct {
+	URL        string
+	MigrateURL string
+	// SSLMode overrides the DSN's sslmode when set; see internal/platform/database.
+	SSLMode          string
+	MaxConns         int
+	MinConns         int
+	MaxConnLifetime  time.Duration
+	MaxConnIdleTime  time.Duration
+	StatementTimeout time.Duration
+	ConnectTimeout   time.Duration
+	StartupTimeout   time.Duration
+	AutoMigrate      bool
+}
+
+// LogValue implements slog.LogValuer without exposing the DSNs.
+func (d Database) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.Bool("url_set", d.URL != ""),
+		slog.Bool("migrate_url_set", d.MigrateURL != ""),
+		slog.String("sslmode", d.SSLMode),
+		slog.Int("max_conns", d.MaxConns),
+		slog.Duration("statement_timeout", d.StatementTimeout),
+		slog.Bool("auto_migrate", d.AutoMigrate),
+	)
+}
+
 // Default returns the configuration used when no variables are set.
 func Default() Config {
 	return Config{
@@ -99,6 +140,15 @@ func Default() Config {
 			IdleTimeout:       120 * time.Second,
 			ShutdownTimeout:   20 * time.Second,
 			MaxHeaderBytes:    64 << 10,
+		},
+		Database: Database{
+			MaxConns:         10,
+			MinConns:         0,
+			MaxConnLifetime:  time.Hour,
+			MaxConnIdleTime:  30 * time.Minute,
+			StatementTimeout: 30 * time.Second,
+			ConnectTimeout:   5 * time.Second,
+			StartupTimeout:   30 * time.Second,
 		},
 	}
 }
@@ -129,6 +179,18 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.int("HTTP_MAX_HEADER_BYTES", &cfg.HTTP.MaxHeaderBytes)
 	p.string("TLS_CERT_FILE", &cfg.HTTP.TLS.CertFile)
 	p.string("TLS_KEY_FILE", &cfg.HTTP.TLS.KeyFile)
+
+	p.string("DATABASE_URL", &cfg.Database.URL)
+	p.string("DATABASE_MIGRATE_URL", &cfg.Database.MigrateURL)
+	p.string("DATABASE_SSLMODE", &cfg.Database.SSLMode)
+	p.int("DATABASE_MAX_CONNS", &cfg.Database.MaxConns)
+	p.int("DATABASE_MIN_CONNS", &cfg.Database.MinConns)
+	p.duration("DATABASE_MAX_CONN_LIFETIME", &cfg.Database.MaxConnLifetime)
+	p.duration("DATABASE_MAX_CONN_IDLE_TIME", &cfg.Database.MaxConnIdleTime)
+	p.duration("DATABASE_STATEMENT_TIMEOUT", &cfg.Database.StatementTimeout)
+	p.duration("DATABASE_CONNECT_TIMEOUT", &cfg.Database.ConnectTimeout)
+	p.duration("DATABASE_STARTUP_TIMEOUT", &cfg.Database.StartupTimeout)
+	p.bool("DATABASE_AUTO_MIGRATE", &cfg.Database.AutoMigrate)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -194,6 +256,52 @@ func (c Config) Validate() error {
 		}
 	}
 
+	errs = append(errs, c.Database.validate())
+	return errors.Join(errs...)
+}
+
+// validate checks the database section. The URL itself is not required here
+// (commands that need the database check for it) and is only syntax-checked
+// by the database package, so that errors never echo credentials.
+func (d Database) validate() error {
+	var errs []error
+	add := func(name, format string, args ...any) {
+		errs = append(errs, fmt.Errorf("%s%s: %s", Prefix, name, fmt.Sprintf(format, args...)))
+	}
+	switch d.SSLMode {
+	case "", "disable", "allow", "prefer", "require", "verify-ca", "verify-full":
+	default:
+		add("DATABASE_SSLMODE", "must be one of disable, allow, prefer, require, verify-ca or verify-full, got %q", d.SSLMode)
+	}
+	if d.MaxConns < 1 || d.MaxConns > 1000 {
+		add("DATABASE_MAX_CONNS", "must be between 1 and 1000, got %d", d.MaxConns)
+	}
+	if d.MinConns < 0 || d.MinConns > d.MaxConns {
+		add("DATABASE_MIN_CONNS", "must be between 0 and DATABASE_MAX_CONNS, got %d", d.MinConns)
+	}
+	for _, t := range []struct {
+		name string
+		d    time.Duration
+	}{
+		{"DATABASE_MAX_CONN_LIFETIME", d.MaxConnLifetime},
+		{"DATABASE_MAX_CONN_IDLE_TIME", d.MaxConnIdleTime},
+		{"DATABASE_CONNECT_TIMEOUT", d.ConnectTimeout},
+	} {
+		if t.d <= 0 {
+			add(t.name, "must be positive, got %s", t.d)
+		}
+	}
+	for _, t := range []struct {
+		name string
+		d    time.Duration
+	}{
+		{"DATABASE_STATEMENT_TIMEOUT", d.StatementTimeout},
+		{"DATABASE_STARTUP_TIMEOUT", d.StartupTimeout},
+	} {
+		if t.d < 0 {
+			add(t.name, "must not be negative, got %s", t.d)
+		}
+	}
 	return errors.Join(errs...)
 }
 
@@ -246,6 +354,19 @@ func (p *parser) int(name string, dst *int) {
 		return
 	}
 	*dst = n
+}
+
+func (p *parser) bool(name string, dst *bool) {
+	v, ok := p.get(name)
+	if !ok {
+		return
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		p.fail(name, fmt.Errorf("invalid boolean %q (use true or false)", v))
+		return
+	}
+	*dst = b
 }
 
 func (p *parser) logLevel(name string, dst *slog.Level) {

@@ -8,7 +8,10 @@ import (
 	"testing"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
+
+func TestMain(m *testing.M) { pgtest.Main(m) }
 
 func TestRoutes(t *testing.T) {
 	a, err := New(config.Default(), slog.New(slog.DiscardHandler))
@@ -45,5 +48,25 @@ func TestRoutes(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestIntegrationDatabaseReadiness(t *testing.T) {
+	db := pgtest.New(t)
+	a, err := New(config.Default(), slog.New(slog.DiscardHandler), WithDatabase(db.Pool))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready := func() (int, string) {
+		rec := httptest.NewRecorder()
+		a.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+		return rec.Code, rec.Body.String()
+	}
+	if code, body := ready(); code != http.StatusOK || !strings.Contains(body, `"database"`) {
+		t.Fatalf("readyz = %d %s", code, body)
+	}
+	db.Pool.Close()
+	if code, _ := ready(); code != http.StatusServiceUnavailable {
+		t.Errorf("readyz with closed pool = %d, want 503", code)
 	}
 }

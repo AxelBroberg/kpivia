@@ -5,7 +5,11 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
+
+func TestMain(m *testing.M) { pgtest.Main(m) }
 
 func TestRun(t *testing.T) {
 	tests := []struct {
@@ -18,6 +22,8 @@ func TestRun(t *testing.T) {
 		{[]string{"version"}, 0, "kpivia dev", ""},
 		{[]string{"bogus"}, 2, "", `unknown command "bogus"`},
 		{[]string{"serve", "extra"}, 1, "", "unexpected arguments"},
+		{[]string{"migrate"}, 1, "", "expected one of up, down or status"},
+		{[]string{"migrate", "sideways"}, 1, "", `unknown action "sideways"`},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -57,5 +63,57 @@ func TestServeInvalidConfig(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "KPIVIA_LOG_LEVEL") {
 		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestServeRequiresDatabaseURL(t *testing.T) {
+	t.Setenv("KPIVIA_DATABASE_URL", "")
+	var stderr bytes.Buffer
+	if code := run([]string{"serve"}, &bytes.Buffer{}, &stderr); code != 1 {
+		t.Fatalf("exit code %d", code)
+	}
+	if !strings.Contains(stderr.String(), "KPIVIA_DATABASE_URL is not set") {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestServeUnreachableDatabaseFailsFast(t *testing.T) {
+	t.Setenv("KPIVIA_DATABASE_URL", "postgres://kpivia:s3cret@127.0.0.1:1/kpivia?sslmode=disable")
+	t.Setenv("KPIVIA_DATABASE_STARTUP_TIMEOUT", "0s")
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+	var stderr bytes.Buffer
+	if code := run([]string{"serve"}, &bytes.Buffer{}, &stderr); code != 1 {
+		t.Fatalf("exit code %d", code)
+	}
+	if !strings.Contains(stderr.String(), "unreachable") || strings.Contains(stderr.String(), "s3cret") {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestIntegrationMigrateCommand(t *testing.T) {
+	db := pgtest.NewEmpty(t)
+	t.Setenv("KPIVIA_DATABASE_URL", "")
+	t.Setenv("KPIVIA_DATABASE_MIGRATE_URL", db.URL)
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+
+	steps := []struct {
+		action string
+		want   string
+	}{
+		{"status", "pending"},
+		{"up", "up 00001 00001_bootstrap.sql"},
+		{"up", "no migrations to apply"},
+		{"status", "applied"},
+		{"down", "down"},
+		{"status", "pending"},
+	}
+	for _, s := range steps {
+		var stdout, stderr bytes.Buffer
+		if code := run([]string{"migrate", s.action}, &stdout, &stderr); code != 0 {
+			t.Fatalf("migrate %s: exit %d: %s", s.action, code, stderr.String())
+		}
+		if !strings.Contains(stdout.String(), s.want) {
+			t.Errorf("migrate %s: stdout %q lacks %q", s.action, stdout.String(), s.want)
+		}
 	}
 }

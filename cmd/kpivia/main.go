@@ -3,6 +3,7 @@
 // Usage:
 //
 //	kpivia serve     start the HTTP server (configured via KPIVIA_* variables)
+//	kpivia migrate   apply, roll back or list database migrations
 //	kpivia version   print build information
 package main
 
@@ -20,6 +21,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/app"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 )
 
@@ -30,6 +32,7 @@ Usage:
 
 Commands:
   serve     Start the HTTP server. Configure it with KPIVIA_* environment variables.
+  migrate   Manage the database schema: migrate up|down|status.
   version   Print build information.
   help      Show this help.
 `
@@ -49,6 +52,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch cmd, rest := args[0], args[1:]; cmd {
 	case "serve":
 		err = serve(rest, stderr)
+	case "migrate":
+		err = migrate(rest, stdout, stderr)
 	case "version", "--version", "-version":
 		err = version(rest, stdout)
 	case "help", "-h", "-help", "--help":
@@ -94,7 +99,19 @@ func serve(args []string, stderr io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	a, err := app.New(cfg, logger)
+	if cfg.Database.URL == "" {
+		return database.ErrNoURL
+	}
+	pool, err := database.Connect(ctx, cfg.Database, logger)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := database.EnsureSchema(ctx, cfg.Database, pool, logger); err != nil {
+		return err
+	}
+
+	a, err := app.New(cfg, logger, app.WithDatabase(pool))
 	if err != nil {
 		return err
 	}

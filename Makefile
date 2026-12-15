@@ -24,13 +24,17 @@ export KPIVIA_LOG_LEVEL  ?= debug
 
 .PHONY: help
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 .PHONY: deps
 deps: ## Install JavaScript dependencies and download Go modules
 	$(PNPM) -C $(WEB) install --frozen-lockfile
 	$(GO) mod download
 	$(GO) mod download -modfile=tools/go.mod
+
+# `make dev` expects a local PostgreSQL without TLS; override as needed.
+dev: export KPIVIA_DATABASE_URL ?= postgres://kpivia:kpivia@localhost:5432/kpivia?sslmode=disable
+dev: export KPIVIA_DATABASE_AUTO_MIGRATE ?= true
 
 .PHONY: dev
 dev: ## Run the Go server (live reload) and the Vite dev server together
@@ -54,7 +58,7 @@ build-go:
 	CGO_ENABLED=0 $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
 
 .PHONY: generate
-generate: ## Regenerate code from api/openapi.yaml (Go server and TypeScript client)
+generate: ## Regenerate code (OpenAPI server and client, sqlc queries)
 	$(GO) generate ./...
 	$(PNPM) -C $(WEB) gen:api
 
@@ -64,6 +68,10 @@ test: test-go test-web ## Run all tests
 .PHONY: test-go
 test-go:
 	$(GO) test -race ./...
+
+.PHONY: test-integration
+test-integration: ## Run Go tests including integration tests against PostgreSQL in Docker
+	KPIVIA_INTEGRATION=1 $(GO) test -race -count=1 ./...
 
 .PHONY: test-web
 test-web:

@@ -52,7 +52,7 @@ jobs:
         # govulncheck can emit duplicate call stacks, which code scanning rejects as invalid SARIF.
         run: |
           go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.raw.sarif
-          jq '(.runs[].results[]?.stacks) |= (if . == null then . else unique end)' govulncheck.raw.sarif > govulncheck.sarif
+          jq '(.runs[].results[]? | select(has("stacks")) | .stacks) |= unique' govulncheck.raw.sarif > govulncheck.sarif
       - name: govulncheck
         # Fails only on vulnerabilities in code that is actually reachable.
         run: go tool -modfile=tools/go.mod govulncheck ./...
