@@ -26,8 +26,7 @@ if [ -n "$sources" ]; then
   exit 1
 fi
 
-for f in $conflicts; do git checkout --ours -- "$f" 2>/dev/null || true; done
-# During a merge, "ours" is this branch; main's version is "theirs". Take main's
+# During a merge "theirs" is main. Take main's
 # copy, then regenerate so this branch's spec/query changes are applied on top.
 for f in $conflicts; do git checkout --theirs -- "$f"; done
 git add -- $conflicts
