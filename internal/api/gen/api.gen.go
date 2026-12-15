@@ -61,28 +61,28 @@ func (e AlertTargetKind) Valid() bool {
 
 // Defines values for AlertConditionAggregate.
 const (
-	Avg   AlertConditionAggregate = "avg"
-	Count AlertConditionAggregate = "count"
-	First AlertConditionAggregate = "first"
-	Max   AlertConditionAggregate = "max"
-	Min   AlertConditionAggregate = "min"
-	Sum   AlertConditionAggregate = "sum"
+	AlertConditionAggregateAvg   AlertConditionAggregate = "avg"
+	AlertConditionAggregateCount AlertConditionAggregate = "count"
+	AlertConditionAggregateFirst AlertConditionAggregate = "first"
+	AlertConditionAggregateMax   AlertConditionAggregate = "max"
+	AlertConditionAggregateMin   AlertConditionAggregate = "min"
+	AlertConditionAggregateSum   AlertConditionAggregate = "sum"
 )
 
 // Valid indicates whether the value is a known member of the AlertConditionAggregate enum.
 func (e AlertConditionAggregate) Valid() bool {
 	switch e {
-	case Avg:
+	case AlertConditionAggregateAvg:
 		return true
-	case Count:
+	case AlertConditionAggregateCount:
 		return true
-	case First:
+	case AlertConditionAggregateFirst:
 		return true
-	case Max:
+	case AlertConditionAggregateMax:
 		return true
-	case Min:
+	case AlertConditionAggregateMin:
 		return true
-	case Sum:
+	case AlertConditionAggregateSum:
 		return true
 	default:
 		return false
@@ -133,28 +133,28 @@ func (e AlertConditionKind) Valid() bool {
 
 // Defines values for AlertConditionOp.
 const (
-	Eq  AlertConditionOp = "eq"
-	Gt  AlertConditionOp = "gt"
-	Gte AlertConditionOp = "gte"
-	Lt  AlertConditionOp = "lt"
-	Lte AlertConditionOp = "lte"
-	Neq AlertConditionOp = "neq"
+	AlertConditionOpEq  AlertConditionOp = "eq"
+	AlertConditionOpGt  AlertConditionOp = "gt"
+	AlertConditionOpGte AlertConditionOp = "gte"
+	AlertConditionOpLt  AlertConditionOp = "lt"
+	AlertConditionOpLte AlertConditionOp = "lte"
+	AlertConditionOpNeq AlertConditionOp = "neq"
 )
 
 // Valid indicates whether the value is a known member of the AlertConditionOp enum.
 func (e AlertConditionOp) Valid() bool {
 	switch e {
-	case Eq:
+	case AlertConditionOpEq:
 		return true
-	case Gt:
+	case AlertConditionOpGt:
 		return true
-	case Gte:
+	case AlertConditionOpGte:
 		return true
-	case Lt:
+	case AlertConditionOpLt:
 		return true
-	case Lte:
+	case AlertConditionOpLte:
 		return true
-	case Neq:
+	case AlertConditionOpNeq:
 		return true
 	default:
 		return false
@@ -298,16 +298,16 @@ func (e CheckStatus) Valid() bool {
 
 // Defines values for ColumnSemanticRole.
 const (
-	Dimension ColumnSemanticRole = "dimension"
-	Measure   ColumnSemanticRole = "measure"
+	ColumnSemanticRoleDimension ColumnSemanticRole = "dimension"
+	ColumnSemanticRoleMeasure   ColumnSemanticRole = "measure"
 )
 
 // Valid indicates whether the value is a known member of the ColumnSemanticRole enum.
 func (e ColumnSemanticRole) Valid() bool {
 	switch e {
-	case Dimension:
+	case ColumnSemanticRoleDimension:
 		return true
-	case Measure:
+	case ColumnSemanticRoleMeasure:
 		return true
 	default:
 		return false
@@ -335,6 +335,27 @@ func (e ColumnSemanticUnit) Valid() bool {
 	}
 }
 
+// Defines values for CompiledSemanticQueryColumnsKind.
+const (
+	CompiledSemanticQueryColumnsKindDimension CompiledSemanticQueryColumnsKind = "dimension"
+	CompiledSemanticQueryColumnsKindMeasure   CompiledSemanticQueryColumnsKind = "measure"
+	CompiledSemanticQueryColumnsKindMetric    CompiledSemanticQueryColumnsKind = "metric"
+)
+
+// Valid indicates whether the value is a known member of the CompiledSemanticQueryColumnsKind enum.
+func (e CompiledSemanticQueryColumnsKind) Valid() bool {
+	switch e {
+	case CompiledSemanticQueryColumnsKindDimension:
+		return true
+	case CompiledSemanticQueryColumnsKindMeasure:
+		return true
+	case CompiledSemanticQueryColumnsKindMetric:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContentItemKind.
 const (
 	ContentItemKindQuestion ContentItemKind = "question"
@@ -344,6 +365,24 @@ const (
 func (e ContentItemKind) Valid() bool {
 	switch e {
 	case ContentItemKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataPolicyDefinitionColumnPoliciesAction.
+const (
+	Deny DataPolicyDefinitionColumnPoliciesAction = "deny"
+	Mask DataPolicyDefinitionColumnPoliciesAction = "mask"
+)
+
+// Valid indicates whether the value is a known member of the DataPolicyDefinitionColumnPoliciesAction enum.
+func (e DataPolicyDefinitionColumnPoliciesAction) Valid() bool {
+	switch e {
+	case Deny:
+		return true
+	case Mask:
 		return true
 	default:
 		return false
@@ -610,40 +649,40 @@ func (e ResourceGrantLevel) Valid() bool {
 
 // Defines values for ResultColumnType.
 const (
-	Boolean   ResultColumnType = "boolean"
-	Date      ResultColumnType = "date"
-	Decimal   ResultColumnType = "decimal"
-	Float     ResultColumnType = "float"
-	Integer   ResultColumnType = "integer"
-	Json      ResultColumnType = "json"
-	String    ResultColumnType = "string"
-	Time      ResultColumnType = "time"
-	Timestamp ResultColumnType = "timestamp"
-	Unknown   ResultColumnType = "unknown"
+	ResultColumnTypeBoolean   ResultColumnType = "boolean"
+	ResultColumnTypeDate      ResultColumnType = "date"
+	ResultColumnTypeDecimal   ResultColumnType = "decimal"
+	ResultColumnTypeFloat     ResultColumnType = "float"
+	ResultColumnTypeInteger   ResultColumnType = "integer"
+	ResultColumnTypeJson      ResultColumnType = "json"
+	ResultColumnTypeString    ResultColumnType = "string"
+	ResultColumnTypeTime      ResultColumnType = "time"
+	ResultColumnTypeTimestamp ResultColumnType = "timestamp"
+	ResultColumnTypeUnknown   ResultColumnType = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the ResultColumnType enum.
 func (e ResultColumnType) Valid() bool {
 	switch e {
-	case Boolean:
+	case ResultColumnTypeBoolean:
 		return true
-	case Date:
+	case ResultColumnTypeDate:
 		return true
-	case Decimal:
+	case ResultColumnTypeDecimal:
 		return true
-	case Float:
+	case ResultColumnTypeFloat:
 		return true
-	case Integer:
+	case ResultColumnTypeInteger:
 		return true
-	case Json:
+	case ResultColumnTypeJson:
 		return true
-	case String:
+	case ResultColumnTypeString:
 		return true
-	case Time:
+	case ResultColumnTypeTime:
 		return true
-	case Timestamp:
+	case ResultColumnTypeTimestamp:
 		return true
-	case Unknown:
+	case ResultColumnTypeUnknown:
 		return true
 	default:
 		return false
@@ -662,6 +701,333 @@ func (e SearchResultType) Valid() bool {
 	case SearchResultTypeCollection:
 		return true
 	case SearchResultTypeQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticAggregation.
+const (
+	SemanticAggregationAvg           SemanticAggregation = "avg"
+	SemanticAggregationCount         SemanticAggregation = "count"
+	SemanticAggregationCountDistinct SemanticAggregation = "count_distinct"
+	SemanticAggregationMax           SemanticAggregation = "max"
+	SemanticAggregationMedian        SemanticAggregation = "median"
+	SemanticAggregationMin           SemanticAggregation = "min"
+	SemanticAggregationSum           SemanticAggregation = "sum"
+)
+
+// Valid indicates whether the value is a known member of the SemanticAggregation enum.
+func (e SemanticAggregation) Valid() bool {
+	switch e {
+	case SemanticAggregationAvg:
+		return true
+	case SemanticAggregationCount:
+		return true
+	case SemanticAggregationCountDistinct:
+		return true
+	case SemanticAggregationMax:
+		return true
+	case SemanticAggregationMedian:
+		return true
+	case SemanticAggregationMin:
+		return true
+	case SemanticAggregationSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticDataType.
+const (
+	SemanticDataTypeBoolean     SemanticDataType = "boolean"
+	SemanticDataTypeDate        SemanticDataType = "date"
+	SemanticDataTypeDecimal     SemanticDataType = "decimal"
+	SemanticDataTypeFloat       SemanticDataType = "float"
+	SemanticDataTypeInteger     SemanticDataType = "integer"
+	SemanticDataTypeString      SemanticDataType = "string"
+	SemanticDataTypeTimestamp   SemanticDataType = "timestamp"
+	SemanticDataTypeTimestamptz SemanticDataType = "timestamptz"
+)
+
+// Valid indicates whether the value is a known member of the SemanticDataType enum.
+func (e SemanticDataType) Valid() bool {
+	switch e {
+	case SemanticDataTypeBoolean:
+		return true
+	case SemanticDataTypeDate:
+		return true
+	case SemanticDataTypeDecimal:
+		return true
+	case SemanticDataTypeFloat:
+		return true
+	case SemanticDataTypeInteger:
+		return true
+	case SemanticDataTypeString:
+		return true
+	case SemanticDataTypeTimestamp:
+		return true
+	case SemanticDataTypeTimestamptz:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticDialect.
+const (
+	Clickhouse SemanticDialect = "clickhouse"
+	Duckdb     SemanticDialect = "duckdb"
+	Mssql      SemanticDialect = "mssql"
+	Mysql      SemanticDialect = "mysql"
+	Postgres   SemanticDialect = "postgres"
+	Sqlite     SemanticDialect = "sqlite"
+)
+
+// Valid indicates whether the value is a known member of the SemanticDialect enum.
+func (e SemanticDialect) Valid() bool {
+	switch e {
+	case Clickhouse:
+		return true
+	case Duckdb:
+		return true
+	case Mssql:
+		return true
+	case Mysql:
+		return true
+	case Postgres:
+		return true
+	case Sqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticFilterOp.
+const (
+	SemanticFilterOpBetween     SemanticFilterOp = "between"
+	SemanticFilterOpContains    SemanticFilterOp = "contains"
+	SemanticFilterOpEq          SemanticFilterOp = "eq"
+	SemanticFilterOpGt          SemanticFilterOp = "gt"
+	SemanticFilterOpGte         SemanticFilterOp = "gte"
+	SemanticFilterOpIn          SemanticFilterOp = "in"
+	SemanticFilterOpIsNull      SemanticFilterOp = "is_null"
+	SemanticFilterOpLt          SemanticFilterOp = "lt"
+	SemanticFilterOpLte         SemanticFilterOp = "lte"
+	SemanticFilterOpNeq         SemanticFilterOp = "neq"
+	SemanticFilterOpNotContains SemanticFilterOp = "not_contains"
+	SemanticFilterOpNotIn       SemanticFilterOp = "not_in"
+	SemanticFilterOpNotNull     SemanticFilterOp = "not_null"
+	SemanticFilterOpStartsWith  SemanticFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the SemanticFilterOp enum.
+func (e SemanticFilterOp) Valid() bool {
+	switch e {
+	case SemanticFilterOpBetween:
+		return true
+	case SemanticFilterOpContains:
+		return true
+	case SemanticFilterOpEq:
+		return true
+	case SemanticFilterOpGt:
+		return true
+	case SemanticFilterOpGte:
+		return true
+	case SemanticFilterOpIn:
+		return true
+	case SemanticFilterOpIsNull:
+		return true
+	case SemanticFilterOpLt:
+		return true
+	case SemanticFilterOpLte:
+		return true
+	case SemanticFilterOpNeq:
+		return true
+	case SemanticFilterOpNotContains:
+		return true
+	case SemanticFilterOpNotIn:
+		return true
+	case SemanticFilterOpNotNull:
+		return true
+	case SemanticFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticIssueSeverity.
+const (
+	Error   SemanticIssueSeverity = "error"
+	Warning SemanticIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the SemanticIssueSeverity enum.
+func (e SemanticIssueSeverity) Valid() bool {
+	switch e {
+	case Error:
+		return true
+	case Warning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticJoinRelationship.
+const (
+	ManyToMany SemanticJoinRelationship = "many_to_many"
+	ManyToOne  SemanticJoinRelationship = "many_to_one"
+	OneToMany  SemanticJoinRelationship = "one_to_many"
+	OneToOne   SemanticJoinRelationship = "one_to_one"
+)
+
+// Valid indicates whether the value is a known member of the SemanticJoinRelationship enum.
+func (e SemanticJoinRelationship) Valid() bool {
+	switch e {
+	case ManyToMany:
+		return true
+	case ManyToOne:
+		return true
+	case OneToMany:
+		return true
+	case OneToOne:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticJoinType.
+const (
+	Inner SemanticJoinType = "inner"
+	Left  SemanticJoinType = "left"
+)
+
+// Valid indicates whether the value is a known member of the SemanticJoinType enum.
+func (e SemanticJoinType) Valid() bool {
+	switch e {
+	case Inner:
+		return true
+	case Left:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticMetricComparison.
+const (
+	SemanticMetricComparisonDifference SemanticMetricComparison = "difference"
+	SemanticMetricComparisonPrevious   SemanticMetricComparison = "previous"
+	SemanticMetricComparisonRatio      SemanticMetricComparison = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the SemanticMetricComparison enum.
+func (e SemanticMetricComparison) Valid() bool {
+	switch e {
+	case SemanticMetricComparisonDifference:
+		return true
+	case SemanticMetricComparisonPrevious:
+		return true
+	case SemanticMetricComparisonRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticMetricType.
+const (
+	SemanticMetricTypeCumulative       SemanticMetricType = "cumulative"
+	SemanticMetricTypeDerived          SemanticMetricType = "derived"
+	SemanticMetricTypePeriodOverPeriod SemanticMetricType = "period_over_period"
+	SemanticMetricTypeRatio            SemanticMetricType = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the SemanticMetricType enum.
+func (e SemanticMetricType) Valid() bool {
+	switch e {
+	case SemanticMetricTypeCumulative:
+		return true
+	case SemanticMetricTypeDerived:
+		return true
+	case SemanticMetricTypePeriodOverPeriod:
+		return true
+	case SemanticMetricTypeRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticPIIKind.
+const (
+	SemanticPIIKindAddress    SemanticPIIKind = "address"
+	SemanticPIIKindEmail      SemanticPIIKind = "email"
+	SemanticPIIKindIpAddress  SemanticPIIKind = "ip_address"
+	SemanticPIIKindName       SemanticPIIKind = "name"
+	SemanticPIIKindNationalId SemanticPIIKind = "national_id"
+	SemanticPIIKindOther      SemanticPIIKind = "other"
+	SemanticPIIKindPhone      SemanticPIIKind = "phone"
+)
+
+// Valid indicates whether the value is a known member of the SemanticPIIKind enum.
+func (e SemanticPIIKind) Valid() bool {
+	switch e {
+	case SemanticPIIKindAddress:
+		return true
+	case SemanticPIIKindEmail:
+		return true
+	case SemanticPIIKindIpAddress:
+		return true
+	case SemanticPIIKindName:
+		return true
+	case SemanticPIIKindNationalId:
+		return true
+	case SemanticPIIKindOther:
+		return true
+	case SemanticPIIKindPhone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticTimeGrain.
+const (
+	Day     SemanticTimeGrain = "day"
+	Hour    SemanticTimeGrain = "hour"
+	Minute  SemanticTimeGrain = "minute"
+	Month   SemanticTimeGrain = "month"
+	Quarter SemanticTimeGrain = "quarter"
+	Second  SemanticTimeGrain = "second"
+	Week    SemanticTimeGrain = "week"
+	Year    SemanticTimeGrain = "year"
+)
+
+// Valid indicates whether the value is a known member of the SemanticTimeGrain enum.
+func (e SemanticTimeGrain) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Month:
+		return true
+	case Quarter:
+		return true
+	case Second:
+		return true
+	case Week:
+		return true
+	case Year:
 		return true
 	default:
 		return false
@@ -1308,6 +1674,37 @@ type ColumnSemanticRole string
 // ColumnSemanticUnit defines model for ColumnSemantic.Unit.
 type ColumnSemanticUnit string
 
+// CompileSemanticQueryRequest defines model for CompileSemanticQueryRequest.
+type CompileSemanticQueryRequest struct {
+	Dialect SemanticDialect `json:"dialect"`
+
+	// Draft A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Draft *SemanticModelDefinition `json:"draft,omitempty"`
+
+	// Query A semantic query (docs/semantic/queries.md); fields are model.field.
+	Query SemanticQuery `json:"query"`
+}
+
+// CompiledSemanticQuery defines model for CompiledSemanticQuery.
+type CompiledSemanticQuery struct {
+	Columns []struct {
+		Field string                           `json:"field"`
+		Grain *SemanticTimeGrain               `json:"grain,omitempty"`
+		Kind  CompiledSemanticQueryColumnsKind `json:"kind"`
+		Name  string                           `json:"name"`
+		Type  string                           `json:"type"`
+	} `json:"columns"`
+
+	// Parameters Bound parameter values in order, encoded as in QueryResult.
+	Parameters []*ResultCell `json:"parameters"`
+	Sql        string        `json:"sql"`
+}
+
+// CompiledSemanticQueryColumnsKind defines model for CompiledSemanticQuery.Columns.Kind.
+type CompiledSemanticQueryColumnsKind string
+
 // ConnectionTestResult defines model for ConnectionTestResult.
 type ConnectionTestResult struct {
 	// Error Why the connection failed; absent when ok.
@@ -1378,6 +1775,53 @@ type CreateAPITokenRequest struct {
 type CreateServiceAccountRequest struct {
 	Name DisplayName `json:"name"`
 }
+
+// DataPolicies defines model for DataPolicies.
+type DataPolicies struct {
+	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+	Policies  DataPolicyDefinition `json:"policies"`
+	UpdatedAt *time.Time           `json:"updatedAt,omitempty"`
+	UpdatedBy *openapi_types.UUID  `json:"updatedBy,omitempty"`
+	Version   int32                `json:"version"`
+}
+
+// DataPolicyDefinition Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+type DataPolicyDefinition struct {
+	ColumnPolicies *[]struct {
+		Action       DataPolicyDefinitionColumnPoliciesAction `json:"action"`
+		Description  *string                                  `json:"description,omitempty"`
+		Dimensions   *[]string                                `json:"dimensions,omitempty"`
+		ExemptGroups *[]string                                `json:"exempt_groups,omitempty"`
+		Groups       *[]string                                `json:"groups,omitempty"`
+
+		// Model Lowercase identifier.
+		Model *SemanticName `json:"model,omitempty"`
+
+		// Name Lowercase identifier.
+		Name SemanticName       `json:"name"`
+		Pii  *[]SemanticPIIKind `json:"pii,omitempty"`
+	} `json:"column_policies,omitempty"`
+	RowPolicies *[]struct {
+		Description  *string   `json:"description,omitempty"`
+		ExemptGroups *[]string `json:"exempt_groups,omitempty"`
+		Filters      []struct {
+			Dimension     string           `json:"dimension"`
+			Op            SemanticFilterOp `json:"op"`
+			UserAttribute *string          `json:"user_attribute,omitempty"`
+			Values        *[]SemanticValue `json:"values,omitempty"`
+		} `json:"filters"`
+		Groups *[]string `json:"groups,omitempty"`
+
+		// Model Lowercase identifier.
+		Model SemanticName `json:"model"`
+
+		// Name Lowercase identifier.
+		Name SemanticName `json:"name"`
+	} `json:"row_policies,omitempty"`
+}
+
+// DataPolicyDefinitionColumnPoliciesAction defines model for DataPolicyDefinition.ColumnPolicies.Action.
+type DataPolicyDefinitionColumnPoliciesAction string
 
 // DataSource defines model for DataSource.
 type DataSource struct {
@@ -2070,6 +2514,15 @@ type RunQueued struct {
 	RunId openapi_types.UUID `json:"runId"`
 }
 
+// SaveDataPoliciesRequest defines model for SaveDataPoliciesRequest.
+type SaveDataPoliciesRequest struct {
+	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+	Policies DataPolicyDefinition `json:"policies"`
+
+	// Version The version the caller last read (0 for the first save).
+	Version int32 `json:"version"`
+}
+
 // ScheduleSettings defines model for ScheduleSettings.
 type ScheduleSettings struct {
 	EmailEnabled  bool `json:"emailEnabled"`
@@ -2101,6 +2554,230 @@ type SearchResult struct {
 
 // SearchResultType defines model for SearchResult.Type.
 type SearchResultType string
+
+// SemanticAggregation defines model for SemanticAggregation.
+type SemanticAggregation string
+
+// SemanticDataType defines model for SemanticDataType.
+type SemanticDataType string
+
+// SemanticDialect defines model for SemanticDialect.
+type SemanticDialect string
+
+// SemanticDimension defines model for SemanticDimension.
+type SemanticDimension struct {
+	// Column Source column; defaults to the name when neither column nor expr is set.
+	Column      *string `json:"column,omitempty"`
+	Description *string `json:"description,omitempty"`
+
+	// Expr SQL expression over source columns, written as ${column}.
+	Expr   *string `json:"expr,omitempty"`
+	Format *string `json:"format,omitempty"`
+	Hidden *bool   `json:"hidden,omitempty"`
+	Label  *string `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name       SemanticName         `json:"name"`
+	Pii        *SemanticPIIKind     `json:"pii,omitempty"`
+	TimeGrains *[]SemanticTimeGrain `json:"time_grains,omitempty"`
+	Type       SemanticDataType     `json:"type"`
+}
+
+// SemanticFilter defines model for SemanticFilter.
+type SemanticFilter struct {
+	// Dimension A dimension of the model, or model.dimension of a joined model.
+	Dimension string           `json:"dimension"`
+	Op        SemanticFilterOp `json:"op"`
+	Values    *[]SemanticValue `json:"values,omitempty"`
+}
+
+// SemanticFilterOp defines model for SemanticFilterOp.
+type SemanticFilterOp string
+
+// SemanticIssue defines model for SemanticIssue.
+type SemanticIssue struct {
+	Message string `json:"message"`
+
+	// Path Field path, for example "dimensions[2].type".
+	Path     string                `json:"path"`
+	Severity SemanticIssueSeverity `json:"severity"`
+}
+
+// SemanticIssueSeverity defines model for SemanticIssue.Severity.
+type SemanticIssueSeverity string
+
+// SemanticJoin defines model for SemanticJoin.
+type SemanticJoin struct {
+	// Model Lowercase identifier.
+	Model SemanticName `json:"model"`
+	On    []struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	} `json:"on"`
+	Relationship SemanticJoinRelationship `json:"relationship"`
+	Type         *SemanticJoinType        `json:"type,omitempty"`
+}
+
+// SemanticJoinRelationship defines model for SemanticJoin.Relationship.
+type SemanticJoinRelationship string
+
+// SemanticJoinType defines model for SemanticJoin.Type.
+type SemanticJoinType string
+
+// SemanticMeasure defines model for SemanticMeasure.
+type SemanticMeasure struct {
+	Agg         SemanticAggregation `json:"agg"`
+	Column      *string             `json:"column,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Expr        *string             `json:"expr,omitempty"`
+	Filters     *[]SemanticFilter   `json:"filters,omitempty"`
+	Format      *string             `json:"format,omitempty"`
+	Hidden      *bool               `json:"hidden,omitempty"`
+	Label       *string             `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName `json:"name"`
+}
+
+// SemanticMetric See docs/semantic/models.md for which fields each type uses.
+type SemanticMetric struct {
+	Comparison  *SemanticMetricComparison `json:"comparison,omitempty"`
+	Denominator *string                   `json:"denominator,omitempty"`
+	Description *string                   `json:"description,omitempty"`
+	Expr        *string                   `json:"expr,omitempty"`
+	Format      *string                   `json:"format,omitempty"`
+	Grain       *SemanticTimeGrain        `json:"grain,omitempty"`
+	Hidden      *bool                     `json:"hidden,omitempty"`
+	Label       *string                   `json:"label,omitempty"`
+	Measure     *string                   `json:"measure,omitempty"`
+
+	// Name Lowercase identifier.
+	Name          SemanticName       `json:"name"`
+	Numerator     *string            `json:"numerator,omitempty"`
+	Offset        *int32             `json:"offset,omitempty"`
+	TimeDimension *string            `json:"time_dimension,omitempty"`
+	Type          SemanticMetricType `json:"type"`
+}
+
+// SemanticMetricComparison defines model for SemanticMetric.Comparison.
+type SemanticMetricComparison string
+
+// SemanticMetricType defines model for SemanticMetric.Type.
+type SemanticMetricType string
+
+// SemanticModel defines model for SemanticModel.
+type SemanticModel struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	CreatedBy *openapi_types.UUID `json:"createdBy,omitempty"`
+	Id        openapi_types.UUID  `json:"id"`
+
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model     SemanticModelDefinition `json:"model"`
+	UpdatedAt time.Time               `json:"updatedAt"`
+	UpdatedBy *openapi_types.UUID     `json:"updatedBy,omitempty"`
+	Version   int32                   `json:"version"`
+
+	// Warnings Validation warnings, returned by create and update only.
+	Warnings *[]SemanticIssue `json:"warnings,omitempty"`
+}
+
+// SemanticModelDefinition A semantic model, in the same form as a model in a YAML model file
+// (docs/semantic/models.md), hence snake_case members. Set either
+// `table` or `sql`.
+type SemanticModelDefinition struct {
+	Certified   *bool                `json:"certified,omitempty"`
+	DataSource  string               `json:"data_source"`
+	Description *string              `json:"description,omitempty"`
+	Dimensions  *[]SemanticDimension `json:"dimensions,omitempty"`
+	Joins       *[]SemanticJoin      `json:"joins,omitempty"`
+	Label       *string              `json:"label,omitempty"`
+	Measures    *[]SemanticMeasure   `json:"measures,omitempty"`
+	Metrics     *[]SemanticMetric    `json:"metrics,omitempty"`
+
+	// Name Lowercase identifier.
+	Name       SemanticName       `json:"name"`
+	Owner      *string            `json:"owner,omitempty"`
+	PrimaryKey *[]string          `json:"primary_key,omitempty"`
+	Segments   *[]SemanticSegment `json:"segments,omitempty"`
+
+	// Sql A SELECT statement used as the model's source.
+	Sql   *string `json:"sql,omitempty"`
+	Table *struct {
+		Catalog *string `json:"catalog,omitempty"`
+		Name    string  `json:"name"`
+		Schema  *string `json:"schema,omitempty"`
+	} `json:"table,omitempty"`
+	Tags *[]string `json:"tags,omitempty"`
+}
+
+// SemanticModelVersion defines model for SemanticModelVersion.
+type SemanticModelVersion struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	CreatedBy *openapi_types.UUID `json:"createdBy,omitempty"`
+
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model   SemanticModelDefinition `json:"model"`
+	Version int32                   `json:"version"`
+}
+
+// SemanticName Lowercase identifier.
+type SemanticName = string
+
+// SemanticPIIKind defines model for SemanticPIIKind.
+type SemanticPIIKind string
+
+// SemanticQuery A semantic query (docs/semantic/queries.md); fields are model.field.
+type SemanticQuery struct {
+	Dimensions *[]struct {
+		Field string             `json:"field"`
+		Grain *SemanticTimeGrain `json:"grain,omitempty"`
+	} `json:"dimensions,omitempty"`
+	Filters *[]struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters,omitempty"`
+	Limit    *int64    `json:"limit,omitempty"`
+	Measures *[]string `json:"measures,omitempty"`
+	Offset   *int64    `json:"offset,omitempty"`
+	Segments *[]string `json:"segments,omitempty"`
+	Sort     *[]struct {
+		Desc  *bool              `json:"desc,omitempty"`
+		Field string             `json:"field"`
+		Grain *SemanticTimeGrain `json:"grain,omitempty"`
+	} `json:"sort,omitempty"`
+
+	// TimeZone IANA time zone for time grains; default UTC.
+	TimeZone *string `json:"time_zone,omitempty"`
+}
+
+// SemanticSegment defines model for SemanticSegment.
+type SemanticSegment struct {
+	Description *string          `json:"description,omitempty"`
+	Filters     []SemanticFilter `json:"filters"`
+	Label       *string          `json:"label,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName `json:"name"`
+}
+
+// SemanticTimeGrain defines model for SemanticTimeGrain.
+type SemanticTimeGrain string
+
+// SemanticValidation defines model for SemanticValidation.
+type SemanticValidation struct {
+	Issues []SemanticIssue `json:"issues"`
+
+	// Valid True when there are no errors (warnings allowed).
+	Valid bool `json:"valid"`
+}
+
+// SemanticValue A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339).
+type SemanticValue = json.RawMessage
 
 // ServiceAccount defines model for ServiceAccount.
 type ServiceAccount struct {
@@ -2255,6 +2932,17 @@ type TokenRequest struct {
 	Token Token `json:"token"`
 }
 
+// UpdateSemanticModelRequest defines model for UpdateSemanticModelRequest.
+type UpdateSemanticModelRequest struct {
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model SemanticModelDefinition `json:"model"`
+
+	// Version The version the caller last read.
+	Version int32 `json:"version"`
+}
+
 // UpdateServiceAccountRequest defines model for UpdateServiceAccountRequest.
 type UpdateServiceAccountRequest struct {
 	Disabled *bool        `json:"disabled,omitempty"`
@@ -2346,6 +3034,17 @@ type UserAttributes struct {
 	Attributes map[string][]string `json:"attributes"`
 }
 
+// ValidateSemanticModelRequest defines model for ValidateSemanticModelRequest.
+type ValidateSemanticModelRequest struct {
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model SemanticModelDefinition `json:"model"`
+
+	// Replaces The stored model the draft would replace, when editing.
+	Replaces *openapi_types.UUID `json:"replaces,omitempty"`
+}
+
 // VersionChange One difference between two versions. `path` is `name`, `description` or `definition.<member path>`; arrays are compared as one value. `before` is absent for added values and `after` for removed ones.
 type VersionChange struct {
 	After  any    `json:"after,omitempty"`
@@ -2404,6 +3103,9 @@ type DataSourceId = openapi_types.UUID
 
 // GroupId defines model for GroupId.
 type GroupId = openapi_types.UUID
+
+// ModelId defines model for ModelId.
+type ModelId = openapi_types.UUID
 
 // QuestionId defines model for QuestionId.
 type QuestionId = openapi_types.UUID
@@ -2509,6 +3211,12 @@ type SearchContentParams struct {
 
 // SearchContentParamsTypes defines parameters for SearchContent.
 type SearchContentParamsTypes string
+
+// DeleteSemanticModelParams defines parameters for DeleteSemanticModel.
+type DeleteSemanticModelParams struct {
+	// Version The version the caller last read (required).
+	Version *int32 `form:"version,omitempty" json:"version,omitempty"`
+}
 
 // ListSubscriptionsParams defines parameters for ListSubscriptions.
 type ListSubscriptionsParams struct {
@@ -2619,6 +3327,21 @@ type UpdateRoleJSONRequestBody = RoleUpdate
 
 // AssignRoleJSONRequestBody defines body for AssignRole for application/json ContentType.
 type AssignRoleJSONRequestBody = Principal
+
+// CompileSemanticQueryJSONRequestBody defines body for CompileSemanticQuery for application/json ContentType.
+type CompileSemanticQueryJSONRequestBody = CompileSemanticQueryRequest
+
+// CreateSemanticModelJSONRequestBody defines body for CreateSemanticModel for application/json ContentType.
+type CreateSemanticModelJSONRequestBody = SemanticModelDefinition
+
+// UpdateSemanticModelJSONRequestBody defines body for UpdateSemanticModel for application/json ContentType.
+type UpdateSemanticModelJSONRequestBody = UpdateSemanticModelRequest
+
+// SaveDataPoliciesJSONRequestBody defines body for SaveDataPolicies for application/json ContentType.
+type SaveDataPoliciesJSONRequestBody = SaveDataPoliciesRequest
+
+// ValidateSemanticModelJSONRequestBody defines body for ValidateSemanticModel for application/json ContentType.
+type ValidateSemanticModelJSONRequestBody = ValidateSemanticModelRequest
 
 // CreateServiceAccountJSONRequestBody defines body for CreateServiceAccount for application/json ContentType.
 type CreateServiceAccountJSONRequestBody = CreateServiceAccountRequest
@@ -3075,6 +3798,36 @@ type ServerInterface interface {
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams)
+	// CompileSemanticQuery Preview the SQL of a semantic query
+	// (POST /api/v1/semantic/compile)
+	CompileSemanticQuery(w http.ResponseWriter, r *http.Request)
+	// ListSemanticModels List semantic models
+	// (GET /api/v1/semantic/models)
+	ListSemanticModels(w http.ResponseWriter, r *http.Request)
+	// CreateSemanticModel Create a semantic model
+	// (POST /api/v1/semantic/models)
+	CreateSemanticModel(w http.ResponseWriter, r *http.Request)
+	// DeleteSemanticModel Delete a semantic model
+	// (DELETE /api/v1/semantic/models/{modelId})
+	DeleteSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId, params DeleteSemanticModelParams)
+	// GetSemanticModel Get a semantic model
+	// (GET /api/v1/semantic/models/{modelId})
+	GetSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// UpdateSemanticModel Replace a semantic model
+	// (PUT /api/v1/semantic/models/{modelId})
+	UpdateSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// ListSemanticModelVersions List the versions of a semantic model
+	// (GET /api/v1/semantic/models/{modelId}/versions)
+	ListSemanticModelVersions(w http.ResponseWriter, r *http.Request, modelId ModelId)
+	// GetDataPolicies Get the data policies
+	// (GET /api/v1/semantic/policies)
+	GetDataPolicies(w http.ResponseWriter, r *http.Request)
+	// SaveDataPolicies Replace the data policies
+	// (PUT /api/v1/semantic/policies)
+	SaveDataPolicies(w http.ResponseWriter, r *http.Request)
+	// ValidateSemanticModel Validate a draft model
+	// (POST /api/v1/semantic/validate)
+	ValidateSemanticModel(w http.ResponseWriter, r *http.Request)
 	// ListServiceAccounts List service accounts
 	// (GET /api/v1/service-accounts)
 	ListServiceAccounts(w http.ResponseWriter, r *http.Request)
@@ -5429,6 +6182,210 @@ func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CompileSemanticQuery operation middleware
+func (siw *ServerInterfaceWrapper) CompileSemanticQuery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompileSemanticQuery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSemanticModels operation middleware
+func (siw *ServerInterfaceWrapper) ListSemanticModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSemanticModels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) CreateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSemanticModel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSemanticModelParams
+
+	// ------------- Optional query parameter "version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "version", r.URL.Query(), &params.Version, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSemanticModel(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) GetSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSemanticModel(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSemanticModel(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSemanticModelVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListSemanticModelVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId ModelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSemanticModelVersions(w, r, modelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataPolicies operation middleware
+func (siw *ServerInterfaceWrapper) GetDataPolicies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataPolicies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveDataPolicies operation middleware
+func (siw *ServerInterfaceWrapper) SaveDataPolicies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveDataPolicies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateSemanticModel operation middleware
+func (siw *ServerInterfaceWrapper) ValidateSemanticModel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateSemanticModel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListServiceAccounts operation middleware
 func (siw *ServerInterfaceWrapper) ListServiceAccounts(w http.ResponseWriter, r *http.Request) {
 
@@ -6310,6 +7267,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/delivery-channels", wrapper.CreateDeliveryChannel)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.DeleteDeliveryChannel)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/delivery-channels/{channelId}", wrapper.UpdateDeliveryChannel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models", wrapper.ListSemanticModels)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/models", wrapper.CreateSemanticModel)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.DeleteSemanticModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.GetSemanticModel)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}", wrapper.UpdateSemanticModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}/versions", wrapper.ListSemanticModelVersions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/validate", wrapper.ValidateSemanticModel)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts", wrapper.CreateAlert)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.DeleteAlert)
@@ -14326,6 +15293,872 @@ func (response SearchContentdefaultApplicationProblemPlusJSONResponse) VisitSear
 	return err
 }
 
+type CompileSemanticQueryRequestObject struct {
+	Body *CompileSemanticQueryJSONRequestBody
+}
+
+type CompileSemanticQueryResponseObject interface {
+	VisitCompileSemanticQueryResponse(w http.ResponseWriter) error
+}
+
+type CompileSemanticQuery200JSONResponse CompiledSemanticQuery
+
+func (response CompileSemanticQuery200JSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompileSemanticQuery401ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response CompileSemanticQuery403ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response CompileSemanticQuery422ApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelsRequestObject struct {
+}
+
+type ListSemanticModelsResponseObject interface {
+	VisitListSemanticModelsResponse(w http.ResponseWriter) error
+}
+
+type ListSemanticModels200JSONResponse []SemanticModel
+
+func (response ListSemanticModels200JSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModels401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSemanticModels401ApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModels403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModels403ApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSemanticModelsdefaultApplicationProblemPlusJSONResponse) VisitListSemanticModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModelRequestObject struct {
+	Body *CreateSemanticModelJSONRequestBody
+}
+
+type CreateSemanticModelResponseObject interface {
+	VisitCreateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type CreateSemanticModel201JSONResponse SemanticModel
+
+func (response CreateSemanticModel201JSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSemanticModel401ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel403ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel409ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSemanticModel422ApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitCreateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+	Params  DeleteSemanticModelParams
+}
+
+type DeleteSemanticModelResponseObject interface {
+	VisitDeleteSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type DeleteSemanticModel204Response struct {
+}
+
+func (response DeleteSemanticModel204Response) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSemanticModel401ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel403ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel404ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel409ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSemanticModel422ApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitDeleteSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+}
+
+type GetSemanticModelResponseObject interface {
+	VisitGetSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type GetSemanticModel200JSONResponse SemanticModel
+
+func (response GetSemanticModel200JSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSemanticModel401ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSemanticModel403ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSemanticModel404ApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitGetSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModelRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+	Body    *UpdateSemanticModelJSONRequestBody
+}
+
+type UpdateSemanticModelResponseObject interface {
+	VisitUpdateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type UpdateSemanticModel200JSONResponse SemanticModel
+
+func (response UpdateSemanticModel200JSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSemanticModel401ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel403ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel404ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel409ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModel422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSemanticModel422ApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitUpdateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersionsRequestObject struct {
+	ModelId ModelId `json:"modelId"`
+}
+
+type ListSemanticModelVersionsResponseObject interface {
+	VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListSemanticModelVersions200JSONResponse []SemanticModelVersion
+
+func (response ListSemanticModelVersions200JSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSemanticModelVersions401ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModelVersions403ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSemanticModelVersions404ApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSemanticModelVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSemanticModelVersionsdefaultApplicationProblemPlusJSONResponse) VisitListSemanticModelVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPoliciesRequestObject struct {
+}
+
+type GetDataPoliciesResponseObject interface {
+	VisitGetDataPoliciesResponse(w http.ResponseWriter) error
+}
+
+type GetDataPolicies200JSONResponse DataPolicies
+
+func (response GetDataPolicies200JSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPolicies401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDataPolicies401ApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPolicies403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDataPolicies403ApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataPoliciesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDataPoliciesdefaultApplicationProblemPlusJSONResponse) VisitGetDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPoliciesRequestObject struct {
+	Body *SaveDataPoliciesJSONRequestBody
+}
+
+type SaveDataPoliciesResponseObject interface {
+	VisitSaveDataPoliciesResponse(w http.ResponseWriter) error
+}
+
+type SaveDataPolicies200JSONResponse DataPolicies
+
+func (response SaveDataPolicies200JSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDataPolicies401ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies403ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies403ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies409ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies409ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPolicies422ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveDataPolicies422ApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDataPoliciesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveDataPoliciesdefaultApplicationProblemPlusJSONResponse) VisitSaveDataPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModelRequestObject struct {
+	Body *ValidateSemanticModelJSONRequestBody
+}
+
+type ValidateSemanticModelResponseObject interface {
+	VisitValidateSemanticModelResponse(w http.ResponseWriter) error
+}
+
+type ValidateSemanticModel200JSONResponse SemanticValidation
+
+func (response ValidateSemanticModel200JSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModel401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ValidateSemanticModel401ApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModel403ApplicationProblemPlusJSONResponse Problem
+
+func (response ValidateSemanticModel403ApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateSemanticModeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ValidateSemanticModeldefaultApplicationProblemPlusJSONResponse) VisitValidateSemanticModelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListServiceAccountsRequestObject struct {
 }
 
@@ -17186,6 +19019,36 @@ type StrictServerInterface interface {
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(ctx context.Context, request SearchContentRequestObject) (SearchContentResponseObject, error)
+	// CompileSemanticQuery Preview the SQL of a semantic query
+	// (POST /api/v1/semantic/compile)
+	CompileSemanticQuery(ctx context.Context, request CompileSemanticQueryRequestObject) (CompileSemanticQueryResponseObject, error)
+	// ListSemanticModels List semantic models
+	// (GET /api/v1/semantic/models)
+	ListSemanticModels(ctx context.Context, request ListSemanticModelsRequestObject) (ListSemanticModelsResponseObject, error)
+	// CreateSemanticModel Create a semantic model
+	// (POST /api/v1/semantic/models)
+	CreateSemanticModel(ctx context.Context, request CreateSemanticModelRequestObject) (CreateSemanticModelResponseObject, error)
+	// DeleteSemanticModel Delete a semantic model
+	// (DELETE /api/v1/semantic/models/{modelId})
+	DeleteSemanticModel(ctx context.Context, request DeleteSemanticModelRequestObject) (DeleteSemanticModelResponseObject, error)
+	// GetSemanticModel Get a semantic model
+	// (GET /api/v1/semantic/models/{modelId})
+	GetSemanticModel(ctx context.Context, request GetSemanticModelRequestObject) (GetSemanticModelResponseObject, error)
+	// UpdateSemanticModel Replace a semantic model
+	// (PUT /api/v1/semantic/models/{modelId})
+	UpdateSemanticModel(ctx context.Context, request UpdateSemanticModelRequestObject) (UpdateSemanticModelResponseObject, error)
+	// ListSemanticModelVersions List the versions of a semantic model
+	// (GET /api/v1/semantic/models/{modelId}/versions)
+	ListSemanticModelVersions(ctx context.Context, request ListSemanticModelVersionsRequestObject) (ListSemanticModelVersionsResponseObject, error)
+	// GetDataPolicies Get the data policies
+	// (GET /api/v1/semantic/policies)
+	GetDataPolicies(ctx context.Context, request GetDataPoliciesRequestObject) (GetDataPoliciesResponseObject, error)
+	// SaveDataPolicies Replace the data policies
+	// (PUT /api/v1/semantic/policies)
+	SaveDataPolicies(ctx context.Context, request SaveDataPoliciesRequestObject) (SaveDataPoliciesResponseObject, error)
+	// ValidateSemanticModel Validate a draft model
+	// (POST /api/v1/semantic/validate)
+	ValidateSemanticModel(ctx context.Context, request ValidateSemanticModelRequestObject) (ValidateSemanticModelResponseObject, error)
 	// ListServiceAccounts List service accounts
 	// (GET /api/v1/service-accounts)
 	ListServiceAccounts(ctx context.Context, request ListServiceAccountsRequestObject) (ListServiceAccountsResponseObject, error)
@@ -19845,6 +21708,290 @@ func (sh *strictHandler) SearchContent(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchContentResponseObject); ok {
 		if err := validResponse.VisitSearchContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompileSemanticQuery operation middleware
+func (sh *strictHandler) CompileSemanticQuery(w http.ResponseWriter, r *http.Request) {
+	var request CompileSemanticQueryRequestObject
+
+	var body CompileSemanticQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompileSemanticQuery(ctx, request.(CompileSemanticQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompileSemanticQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompileSemanticQueryResponseObject); ok {
+		if err := validResponse.VisitCompileSemanticQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSemanticModels operation middleware
+func (sh *strictHandler) ListSemanticModels(w http.ResponseWriter, r *http.Request) {
+	var request ListSemanticModelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSemanticModels(ctx, request.(ListSemanticModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSemanticModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSemanticModelsResponseObject); ok {
+		if err := validResponse.VisitListSemanticModelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSemanticModel operation middleware
+func (sh *strictHandler) CreateSemanticModel(w http.ResponseWriter, r *http.Request) {
+	var request CreateSemanticModelRequestObject
+
+	var body CreateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSemanticModel(ctx, request.(CreateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitCreateSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSemanticModel operation middleware
+func (sh *strictHandler) DeleteSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId, params DeleteSemanticModelParams) {
+	var request DeleteSemanticModelRequestObject
+
+	request.ModelId = modelId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSemanticModel(ctx, request.(DeleteSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSemanticModelResponseObject); ok {
+		if err := validResponse.VisitDeleteSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSemanticModel operation middleware
+func (sh *strictHandler) GetSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request GetSemanticModelRequestObject
+
+	request.ModelId = modelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSemanticModel(ctx, request.(GetSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSemanticModelResponseObject); ok {
+		if err := validResponse.VisitGetSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSemanticModel operation middleware
+func (sh *strictHandler) UpdateSemanticModel(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request UpdateSemanticModelRequestObject
+
+	request.ModelId = modelId
+
+	var body UpdateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSemanticModel(ctx, request.(UpdateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitUpdateSemanticModelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSemanticModelVersions operation middleware
+func (sh *strictHandler) ListSemanticModelVersions(w http.ResponseWriter, r *http.Request, modelId ModelId) {
+	var request ListSemanticModelVersionsRequestObject
+
+	request.ModelId = modelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSemanticModelVersions(ctx, request.(ListSemanticModelVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSemanticModelVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSemanticModelVersionsResponseObject); ok {
+		if err := validResponse.VisitListSemanticModelVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDataPolicies operation middleware
+func (sh *strictHandler) GetDataPolicies(w http.ResponseWriter, r *http.Request) {
+	var request GetDataPoliciesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDataPolicies(ctx, request.(GetDataPoliciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDataPolicies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDataPoliciesResponseObject); ok {
+		if err := validResponse.VisitGetDataPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveDataPolicies operation middleware
+func (sh *strictHandler) SaveDataPolicies(w http.ResponseWriter, r *http.Request) {
+	var request SaveDataPoliciesRequestObject
+
+	var body SaveDataPoliciesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveDataPolicies(ctx, request.(SaveDataPoliciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveDataPolicies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveDataPoliciesResponseObject); ok {
+		if err := validResponse.VisitSaveDataPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ValidateSemanticModel operation middleware
+func (sh *strictHandler) ValidateSemanticModel(w http.ResponseWriter, r *http.Request) {
+	var request ValidateSemanticModelRequestObject
+
+	var body ValidateSemanticModelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ValidateSemanticModel(ctx, request.(ValidateSemanticModelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ValidateSemanticModel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ValidateSemanticModelResponseObject); ok {
+		if err := validResponse.VisitValidateSemanticModelResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
