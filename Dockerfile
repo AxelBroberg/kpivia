@@ -18,11 +18,11 @@
 ARG GO_IMAGE=golang:1.26.12-trixie@sha256:d4ca7b1da911392371dfaa6475e733b7a6426da36ab8d28ccc7b0899c8191cf9
 ARG NODE_IMAGE=node:26.15.0-trixie-slim@sha256:a1d9d671994fc2d26e297ac56b4b1522a8bc7fa71c43b14cd1b1fe6c5116f7dc
 
-# cgo switch. 0 builds a fully static binary on distroless/static. Set it to 1
-# (here, or with --build-arg CGO_ENABLED=1) once DuckDB lands: the binary is
-# then linked against glibc and the runtime switches to distroless/cc
-# (glibc, libgcc, libstdc++). Both runtimes are Debian 13, like the builder.
-ARG CGO_ENABLED=0
+# cgo switch. 1 (the default) links the embedded DuckDB engine against glibc
+# and runs on distroless/cc (glibc, libgcc, libstdc++). 0 builds a fully
+# static binary on distroless/static without DuckDB support. Both runtimes
+# are Debian 13, like the builder.
+ARG CGO_ENABLED=1
 
 # ---------------------------------------------------------------------------
 # Web UI

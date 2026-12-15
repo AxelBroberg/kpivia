@@ -8,6 +8,8 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/authz"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/clickhouse"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/duckdb"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mssql"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mysql"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/postgres"
@@ -19,7 +21,7 @@ import (
 
 // Connectors returns every built-in connector.
 func Connectors() *datasource.Registry {
-	return datasource.NewRegistry(postgres.New(), mysql.New(), mssql.New(), sqlite.New())
+	return datasource.NewRegistry(postgres.New(), mysql.New(), mssql.New(), clickhouse.New(), duckdb.New(), sqlite.New())
 }
 
 func newDataSources(a *App) (*sources.Service, error) {
