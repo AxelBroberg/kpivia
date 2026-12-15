@@ -15,3 +15,43 @@ Kpivia is a modern, self-hosted business intelligence platform: connect your dat
 ## Stack at a glance
 
 Go modular monolith · PostgreSQL (only required dependency) · embedded DuckDB + Apache Arrow · React 19 + TypeScript + Vite · TanStack Router/Query · Tailwind + shadcn/ui · Apache ECharts · OpenAPI 3.1 · OpenTelemetry · distroless signed images with SBOM.
+
+## Development
+
+### Prerequisites
+
+- Go 1.26 or newer (`go.mod` pins the toolchain; with `GOTOOLCHAIN=auto`, the default, an older `go` downloads it)
+- Node.js 26 LTS (see `.nvmrc`; 22.12 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned by `packageManager` in `web/package.json`)
+- GNU Make and Bash
+
+Development tools (oapi-codegen, golangci-lint, air) are pinned in `tools/go.mod` and run through `go tool`; nothing needs a global install.
+
+### Common tasks
+
+```sh
+make dev        # Go server with live reload on :8080 + Vite on http://localhost:5173
+make build      # web UI, then bin/kpivia with the UI embedded
+make test       # go test -race ./... and Vitest
+make lint       # go vet, golangci-lint, tsc, ESLint, Prettier check
+make generate   # regenerate Go server and TypeScript client from api/openapi.yaml
+make fmt        # format Go and web sources
+```
+
+Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` and `/readyz` to the Go server. `go build ./...` and `go run ./cmd/kpivia serve` work without building the UI: the binary then serves a placeholder page. Release binaries are built with `-tags embedui`, which embeds `web/dist`.
+
+### Layout
+
+| Path | Contents |
+|---|---|
+| `cmd/kpivia` | CLI entry point (`serve`, `version`) |
+| `api/openapi.yaml` | HTTP API contract, the source of truth (ADR-0006) |
+| `internal/api` | Handlers implementing the generated strict server (`internal/api/gen`) |
+| `internal/app` | Composition root: wires modules, routes and readiness checks |
+| `internal/platform` | Config, logging, HTTP server and middleware, health, problem details |
+| `internal/webui` | Serves the embedded SPA with client-side routing fallback |
+| `web` | React SPA (Vite, TanStack Router and Query, Tailwind CSS, shadcn/ui) |
+| `tools` | Pinned Go development tools |
+
+### Configuration
+
+The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.

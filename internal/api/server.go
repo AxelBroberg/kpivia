@@ -1,0 +1,65 @@
+// Package api implements the HTTP API described by api/openapi.yaml.
+//
+// The spec is the source of truth: add or change an operation there, run
+// `make generate`, then implement the new method of gen.StrictServerInterface
+// on Server in a file named after the operation's tag (health.go, meta.go,
+// ...). Handlers stay thin: they translate between generated types and the
+// domain packages under internal/.
+package api
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/platform/health"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	"github.com/AxelBroberg/kpivia/internal/platform/problem"
+)
+
+// Deps are the collaborators the API handlers need.
+type Deps struct {
+	Logger    *slog.Logger
+	Readiness *health.Registry
+}
+
+// Server implements gen.StrictServerInterface.
+type Server struct {
+	deps Deps
+}
+
+var _ gen.StrictServerInterface = (*Server)(nil)
+
+// NewServer returns the API implementation.
+func NewServer(deps Deps) *Server {
+	return &Server{deps: deps}
+}
+
+// Register mounts every operation of the spec on mux, plus a catch-all for
+// unknown /api/ paths that returns a problem+json 404 instead of the SPA.
+func Register(mux *http.ServeMux, s *Server) {
+	strict := gen.NewStrictHandlerWithOptions(s, nil, gen.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  requestError,
+		ResponseErrorHandlerFunc: responseError,
+	})
+	gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
+		BaseRouter:       mux,
+		ErrorHandlerFunc: requestError,
+	})
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		problem.Error(w, r, http.StatusNotFound, "No API operation matches this path.")
+	})
+}
+
+// requestError handles malformed requests (bad parameters or bodies). The
+// error text is generated from the spec and is safe to return.
+func requestError(w http.ResponseWriter, r *http.Request, err error) {
+	problem.Error(w, r, http.StatusBadRequest, err.Error())
+}
+
+// responseError handles errors returned by handlers. Details are logged, not
+// returned, so that internal information does not leak to clients.
+func responseError(w http.ResponseWriter, r *http.Request, err error) {
+	logging.FromContext(r.Context()).ErrorContext(r.Context(), "api handler failed", slog.Any("error", err))
+	problem.Error(w, r, http.StatusInternalServerError, "")
+}

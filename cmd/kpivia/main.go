@@ -1,0 +1,124 @@
+// Command kpivia is the Kpivia BI server.
+//
+// Usage:
+//
+//	kpivia serve     start the HTTP server (configured via KPIVIA_* variables)
+//	kpivia version   print build information
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/AxelBroberg/kpivia/internal/app"
+	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
+	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+)
+
+const usage = `Kpivia, self-hosted business intelligence.
+
+Usage:
+  kpivia <command> [flags]
+
+Commands:
+  serve     Start the HTTP server. Configure it with KPIVIA_* environment variables.
+  version   Print build information.
+  help      Show this help.
+`
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// run executes the CLI and returns the process exit code.
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		_, _ = fmt.Fprint(stderr, usage)
+		return 2
+	}
+
+	var err error
+	switch cmd, rest := args[0], args[1:]; cmd {
+	case "serve":
+		err = serve(rest, stderr)
+	case "version", "--version", "-version":
+		err = version(rest, stdout)
+	case "help", "-h", "-help", "--help":
+		_, _ = fmt.Fprint(stdout, usage)
+		return 0
+	default:
+		_, _ = fmt.Fprintf(stderr, "kpivia: unknown command %q\n\n%s", cmd, usage)
+		return 2
+	}
+
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, flag.ErrHelp):
+		return 0
+	default:
+		_, _ = fmt.Fprintf(stderr, "kpivia: %v\n", err)
+		return 1
+	}
+}
+
+func serve(args []string, stderr io.Writer) error {
+	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		_, _ = fmt.Fprintln(stderr, "Usage: kpivia serve\n\nStarts the HTTP server. All settings come from KPIVIA_* environment variables.")
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("serve: unexpected arguments %q", fs.Args())
+	}
+
+	cfg, err := config.FromEnv()
+	if err != nil {
+		return err
+	}
+	logger := logging.New(os.Stderr, cfg.Log)
+	bi := buildinfo.Get()
+	logger.Info("starting kpivia", "version", bi.Version, "commit", bi.Commit, "go", bi.GoVersion)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	a, err := app.New(cfg, logger)
+	if err != nil {
+		return err
+	}
+	return a.Run(ctx)
+}
+
+func version(args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("version", flag.ContinueOnError)
+	fs.SetOutput(stdout)
+	asJSON := fs.Bool("json", false, "print as JSON")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	bi := buildinfo.Get()
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(map[string]string{
+			"version":   bi.Version,
+			"commit":    bi.Commit,
+			"buildTime": bi.BuildTime,
+			"goVersion": bi.GoVersion,
+		})
+	}
+	_, err := fmt.Fprintf(stdout, "kpivia %s (commit %s, built %s, %s)\n", bi.Version, bi.Commit, bi.BuildTime, bi.GoVersion)
+	return err
+}

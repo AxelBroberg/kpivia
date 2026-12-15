@@ -1,0 +1,11 @@
+# pnpm settings for the web package (it is not a multi-package workspace).
+overrides:
+  # Widen peer ranges that lag behind; both combinations are verified by
+  # `pnpm lint` and `pnpm gen:api`.
+  eslint-plugin-jsx-a11y>eslint:peer: ^9 || ^10
+  openapi-typescript>typescript:peer: ^5 || ^6
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false

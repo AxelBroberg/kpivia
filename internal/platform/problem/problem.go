@@ -1,0 +1,68 @@
+// Package problem writes RFC 9457 problem details (application/problem+json).
+//
+// Every error response produced by the Kpivia HTTP API uses this format, which
+// is described by the Problem schema in api/openapi.yaml.
+package problem
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/AxelBroberg/kpivia/internal/platform/requestid"
+)
+
+// ContentType is the media type of an RFC 9457 problem details document.
+const ContentType = "application/problem+json"
+
+// DefaultType is the problem type used when no more specific type applies.
+const DefaultType = "about:blank"
+
+// Details is an RFC 9457 problem details object.
+type Details struct {
+	Type      string `json:"type"`
+	Title     string `json:"title"`
+	Status    int    `json:"status"`
+	Detail    string `json:"detail,omitempty"`
+	Instance  string `json:"instance,omitempty"`
+	RequestID string `json:"requestId,omitempty"`
+}
+
+// New returns problem details for the given HTTP status with the standard
+// status text as title and the "about:blank" type.
+func New(status int, detail string) Details {
+	return Details{
+		Type:   DefaultType,
+		Title:  http.StatusText(status),
+		Status: status,
+		Detail: detail,
+	}
+}
+
+// Write writes p as the response. If p.RequestID is empty, the request ID of
+// r (set by the request ID middleware) is added. Write never adds internal
+// error details: callers must put only client-safe text in Detail.
+func Write(w http.ResponseWriter, r *http.Request, p Details) {
+	if p.Type == "" {
+		p.Type = DefaultType
+	}
+	if p.Title == "" {
+		p.Title = http.StatusText(p.Status)
+	}
+	if p.RequestID == "" && r != nil {
+		p.RequestID = requestid.FromContext(r.Context())
+	}
+	h := w.Header()
+	h.Set("Content-Type", ContentType)
+	h.Set("Cache-Control", "no-store")
+	h.Del("Content-Length")
+	w.WriteHeader(p.Status)
+	// The status line is already sent, so an encoding error cannot be
+	// reported to the client; Details always encodes.
+	_ = json.NewEncoder(w).Encode(p)
+}
+
+// Error writes a problem with the standard title for status and the given
+// client-safe detail.
+func Error(w http.ResponseWriter, r *http.Request, status int, detail string) {
+	Write(w, r, New(status, detail))
+}
