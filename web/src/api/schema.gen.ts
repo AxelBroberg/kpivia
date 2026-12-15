@@ -1441,10 +1441,50 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Search collections and questions
+     * @description Finds what you may open by name and description, best match first.
+     *     Words match by prefix and similar spellings still match. Only content
+     *     you can view is returned; the filter is part of the database query.
+     *     An empty `q` lists the most recently changed content.
+     */
+    get: operations['searchContent']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    SearchResult: {
+      /** @enum {string} */
+      type: 'collection' | 'question'
+      /** Format: uuid */
+      id: string
+      name: string
+      description: string
+      /**
+       * Format: uuid
+       * @description The collection holding it (the parent, for a collection).
+       */
+      collectionId: string | null
+      /** @description Its name, empty at the root or when it is not visible. */
+      collectionName: string
+      /** Format: date-time */
+      updatedAt: string
+    }
     Collection: {
       /** Format: uuid */
       id: string
@@ -4848,6 +4888,38 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  searchContent: {
+    parameters: {
+      query?: {
+        q?: string
+        /** @description Limit results to these types. */
+        types?: ('collection' | 'question')[]
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Matches, best first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SearchResult'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
