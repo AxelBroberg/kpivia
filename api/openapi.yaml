@@ -556,6 +556,276 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/tokens:
+    get:
+      operationId: listMyAPITokens
+      summary: List your API tokens
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Your unrevoked tokens, newest first. Secrets are never returned.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/APIToken"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createMyAPIToken
+      summary: Create an API token for yourself
+      description: |
+        The token acts as you, limited to `scopes` when given. Its secret is in
+        the response only; Kpivia stores just a hash. Needs a browser session:
+        API tokens cannot create tokens.
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAPITokenRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The token, with its secret shown this once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAPIToken"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens/scopes:
+    get:
+      operationId: listTokenScopes
+      summary: List the permissions a token can be limited to
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Every permission, by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Scope"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens/{tokenId}:
+    delete:
+      operationId: revokeAPIToken
+      summary: Revoke an API token
+      description: Your own tokens; others' tokens need tokens.manage.
+      tags: [tokens]
+      x-kpivia-permission: authenticated
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Revoked. It stops working immediately.
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts:
+    get:
+      operationId: listServiceAccounts
+      summary: List service accounts
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: All service accounts, ordered by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceAccount"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createServiceAccount
+      summary: Create a service account
+      description: |
+        A non-human identity for integrations. It cannot sign in and acts only
+        through its API tokens. Assign it roles like a user.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceAccountRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The new service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts/{serviceAccountId}:
+    get:
+      operationId: getServiceAccount
+      summary: Get a service account
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateServiceAccount
+      summary: Rename, disable or enable a service account
+      description: A disabled service account's tokens stop working until it is enabled again.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceAccountRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The updated service account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAccount"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteServiceAccount
+      summary: Delete a service account and its tokens
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/service-accounts/{serviceAccountId}/tokens:
+    get:
+      operationId: listServiceAccountTokens
+      summary: List a service account's API tokens
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Unrevoked tokens, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/APIToken"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createServiceAccountToken
+      summary: Create an API token for a service account
+      description: The secret is in the response only. Needs a browser session.
+      tags: [tokens]
+      x-kpivia-permission: tokens.manage
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAPITokenRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The token, with its secret shown this once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAPIToken"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/datasource-kinds:
     get:
       operationId: listDataSourceKinds
@@ -834,6 +1104,55 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DataSourceId"
+    get:
+      operationId: listDataSourceAccess
+      summary: List who may use a data source
+      description: Grants on the data source. `view` lets a user see the source and query it (raw SQL also needs `query.sql`); `manage` lets them change, test and delete it (also needs `datasources.manage`) and change these grants. Admins have access to every source.
+      tags: [access]
+      x-kpivia-permission: datasources.manage
+      responses:
+        "200":
+          description: The grants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDataSourceAccess
+      summary: Grant or revoke access to a data source
+      description: Sets one user's or group's level on the data source; `none` revokes it. Needs `manage` on the source.
+      tags: [access]
+      x-kpivia-permission: datasources.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -1474,276 +1793,6 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /api/v1/tokens:
-    get:
-      operationId: listMyAPITokens
-      summary: List your API tokens
-      tags: [tokens]
-      x-kpivia-permission: authenticated
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: Your unrevoked tokens, newest first. Secrets are never returned.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/APIToken"
-        default:
-          $ref: "#/components/responses/Problem"
-    post:
-      operationId: createMyAPIToken
-      summary: Create an API token for yourself
-      description: |
-        The token acts as you, limited to `scopes` when given. Its secret is in
-        the response only; Kpivia stores just a hash. Needs a browser session:
-        API tokens cannot create tokens.
-      tags: [tokens]
-      x-kpivia-permission: authenticated
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateAPITokenRequest"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "201":
-          description: The token, with its secret shown this once.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/NewAPIToken"
-        "422":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /api/v1/tokens/scopes:
-    get:
-      operationId: listTokenScopes
-      summary: List the permissions a token can be limited to
-      tags: [tokens]
-      x-kpivia-permission: authenticated
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: Every permission, by name.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Scope"
-        default:
-          $ref: "#/components/responses/Problem"
-  /api/v1/tokens/{tokenId}:
-    delete:
-      operationId: revokeAPIToken
-      summary: Revoke an API token
-      description: Your own tokens; others' tokens need tokens.manage.
-      tags: [tokens]
-      x-kpivia-permission: authenticated
-      parameters:
-        - $ref: "#/components/parameters/TokenId"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "204":
-          description: Revoked. It stops working immediately.
-        "404":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /api/v1/service-accounts:
-    get:
-      operationId: listServiceAccounts
-      summary: List service accounts
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: All service accounts, ordered by name.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ServiceAccount"
-        default:
-          $ref: "#/components/responses/Problem"
-    post:
-      operationId: createServiceAccount
-      summary: Create a service account
-      description: |
-        A non-human identity for integrations. It cannot sign in and acts only
-        through its API tokens. Assign it roles like a user.
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateServiceAccountRequest"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "201":
-          description: The new service account.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ServiceAccount"
-        "422":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /api/v1/service-accounts/{serviceAccountId}:
-    get:
-      operationId: getServiceAccount
-      summary: Get a service account
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountId"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: The service account.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ServiceAccount"
-        "404":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-    patch:
-      operationId: updateServiceAccount
-      summary: Rename, disable or enable a service account
-      description: A disabled service account's tokens stop working until it is enabled again.
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateServiceAccountRequest"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: The updated service account.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ServiceAccount"
-        "404":
-          $ref: "#/components/responses/Problem"
-        "422":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-    delete:
-      operationId: deleteServiceAccount
-      summary: Delete a service account and its tokens
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountId"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "204":
-          description: Deleted.
-        "404":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /api/v1/service-accounts/{serviceAccountId}/tokens:
-    get:
-      operationId: listServiceAccountTokens
-      summary: List a service account's API tokens
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountId"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "200":
-          description: Unrevoked tokens, newest first.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/APIToken"
-        "404":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-    post:
-      operationId: createServiceAccountToken
-      summary: Create an API token for a service account
-      description: The secret is in the response only. Needs a browser session.
-      tags: [tokens]
-      x-kpivia-permission: tokens.manage
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateAPITokenRequest"
-      responses:
-        "401":
-          $ref: "#/components/responses/Problem"
-        "403":
-          $ref: "#/components/responses/Problem"
-        "201":
-          description: The token, with its secret shown this once.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/NewAPIToken"
-        "404":
-          $ref: "#/components/responses/Problem"
-        "422":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
 components:
   parameters:
     RoleKey:
@@ -2204,6 +2253,98 @@ components:
           type: string
           format: uri
       required: [url]
+    APIToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          description: The first characters of the token, to recognise it.
+          example: kpv_Ab3dEf9h
+        scopes:
+          type: array
+          description: Permissions the token is limited to. Absent - all permissions of its owner.
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+      required: [id, name, prefix, expiresAt, createdAt]
+    NewAPIToken:
+      allOf:
+        - $ref: "#/components/schemas/APIToken"
+        - type: object
+          properties:
+            token:
+              type: string
+              description: Send as "Authorization - Bearer <token>". Shown only now.
+          required: [token]
+    CreateAPITokenRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        scopes:
+          type: array
+          description: Limit the token to these permissions (see listTokenScopes). Omit for all of the owner's permissions.
+          maxItems: 64
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: Defaults to 90 days from now; at most KPIVIA_AUTH_TOKEN_MAX_LIFETIME (365 days by default).
+      required: [name]
+    Scope:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required: [name, description]
+    ServiceAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        disabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, disabled, createdAt]
+    CreateServiceAccountRequest:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/DisplayName"
+      required: [name]
+    UpdateServiceAccountRequest:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/DisplayName"
+        disabled:
+          type: boolean
+
     QueryRequest:
       type: object
       properties:
@@ -2967,94 +3108,20 @@ components:
           example:
             region: [EU, US]
       required: [attributes]
-    APIToken:
+    ResourceGrant:
       type: object
       properties:
-        id:
+        principal:
+          $ref: "#/components/schemas/Principal"
+        level:
           type: string
-          format: uuid
-        name:
-          type: string
-        prefix:
-          type: string
-          description: The first characters of the token, to recognise it.
-          example: kpv_Ab3dEf9h
-        scopes:
+          enum: [none, view, edit, manage]
+      required: [principal, level]
+    ResourceGrantList:
+      type: object
+      properties:
+        grants:
           type: array
-          description: Permissions the token is limited to. Absent - all permissions of its owner.
           items:
-            type: string
-        expiresAt:
-          type: string
-          format: date-time
-        createdAt:
-          type: string
-          format: date-time
-        lastUsedAt:
-          type: string
-          format: date-time
-        lastUsedIp:
-          type: string
-      required: [id, name, prefix, expiresAt, createdAt]
-    NewAPIToken:
-      allOf:
-        - $ref: "#/components/schemas/APIToken"
-        - type: object
-          properties:
-            token:
-              type: string
-              description: Send as "Authorization - Bearer <token>". Shown only now.
-          required: [token]
-    CreateAPITokenRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-        scopes:
-          type: array
-          description: Limit the token to these permissions (see listTokenScopes). Omit for all of the owner's permissions.
-          maxItems: 64
-          items:
-            type: string
-        expiresAt:
-          type: string
-          format: date-time
-          description: Defaults to 90 days from now; at most KPIVIA_AUTH_TOKEN_MAX_LIFETIME (365 days by default).
-      required: [name]
-    Scope:
-      type: object
-      properties:
-        name:
-          type: string
-        description:
-          type: string
-      required: [name, description]
-    ServiceAccount:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        disabled:
-          type: boolean
-        createdAt:
-          type: string
-          format: date-time
-      required: [id, name, disabled, createdAt]
-    CreateServiceAccountRequest:
-      type: object
-      properties:
-        name:
-          $ref: "#/components/schemas/DisplayName"
-      required: [name]
-    UpdateServiceAccountRequest:
-      type: object
-      properties:
-        name:
-          $ref: "#/components/schemas/DisplayName"
-        disabled:
-          type: boolean
+            $ref: "#/components/schemas/ResourceGrant"
+      required: [grants]

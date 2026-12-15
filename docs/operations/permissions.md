@@ -40,3 +40,15 @@ The API under `/api/v1/roles`, `/api/v1/groups` and `/api/v1/permissions` lists 
 ## User attributes
 
 Administrators can give users attributes, for example `region = EU, US`, with `PUT /api/v1/users/{userId}/attributes` (`users.manage`). Row-level data policies compare query rows against them. Keys are lowercase letters, digits and underscores; a user has at most 50 attributes with 1 to 100 values each. The audit log records which keys changed, not the values. Administrators are not restricted by data policies unless they use an API token with scopes.
+
+## Data source access
+
+Data sources are protected per source (resource type `datasource`), on top of the role permissions:
+
+| Grant on the source | With permission | Allows |
+| --- | --- | --- |
+| view | `datasources.read` | See the source in lists and open it |
+| view | `query.sql` | Run SQL against it, see its query history |
+| manage | `datasources.manage` | Change, test and delete it; grant and revoke access (`/api/v1/datasources/{id}/access`) |
+
+Whoever creates a source manages it. Admins can use every source. Sources without a grant are hidden from lists; asking for one directly returns 403, whether it exists or not. Deleting a source removes its grants. Access to individual schemas and tables is controlled through semantic models and data policies, not per table for raw SQL: give raw SQL access only to people who may read everything the source's credentials can read.

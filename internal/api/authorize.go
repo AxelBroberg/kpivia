@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 )
@@ -16,6 +18,10 @@ func (denyAll) Require(context.Context, authz.Permission) error { return authz.E
 
 func (denyAll) RequireResource(context.Context, authz.Level, authz.Resource) error {
 	return authz.ErrUnauthenticated
+}
+
+func (denyAll) Filter(context.Context, authz.Level, string, []uuid.UUID) ([]uuid.UUID, error) {
+	return nil, authz.ErrUnauthenticated
 }
 
 // authorize enforces the permission each operation declares in the spec
