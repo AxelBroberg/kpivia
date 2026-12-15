@@ -9,6 +9,8 @@ PNPM      ?= pnpm
 GOTOOL    := $(GO) tool -modfile=tools/go.mod
 BIN       := bin/kpivia
 WEB       := web
+# OpenAPI linter, pinned by digest (Renovate updates it; see renovate.json).
+REDOCLY_IMAGE ?= redocly/cli:2.93.0@sha256:2c27fb71165caf9d6d5ccbe85e04b25369da51adc44f41759f9e11259e8f6667
 
 VERSION    ?= $(shell git describe --tags --match 'v*' --dirty 2>/dev/null || echo dev)
 COMMIT     ?= $(shell git rev-parse HEAD 2>/dev/null)
@@ -80,6 +82,11 @@ lint-web:
 	$(PNPM) -C $(WEB) typecheck
 	$(PNPM) -C $(WEB) lint
 	$(PNPM) -C $(WEB) format:check
+
+.PHONY: lint-api
+lint-api: ## Lint api/openapi.yaml with Redocly CLI (runs in Docker; config in redocly.yaml)
+	docker run --rm --network none -e REDOCLY_TELEMETRY=off -e REDOCLY_SUPPRESS_UPDATE_NOTICE=true \
+	  -v "$(CURDIR):/spec:ro" -w /spec $(REDOCLY_IMAGE) lint $(REDOCLY_FLAGS) api/openapi.yaml
 
 .PHONY: fmt
 fmt: ## Format Go and web sources

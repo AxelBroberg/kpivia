@@ -1,0 +1,5 @@
+# Redocly CLI configuration for `redocly lint` (the OpenAPI lint job in
+# .github/workflows/ci.yml). recommended-strict turns every warning into an error.
+# Deliberate exceptions for individual operations live in .redocly.lint-ignore.yaml.
+extends:
+  - recommended-strict

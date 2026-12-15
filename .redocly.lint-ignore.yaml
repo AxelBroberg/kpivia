@@ -1,0 +1,9 @@
+# Operations exempt from a rule, one JSON pointer each. Regenerate with
+# `redocly lint --generate-ignore-file api/openapi.yaml` only after reviewing every new entry.
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+api/openapi.yaml:
+  operation-4xx-response:
+    - '#/paths/~1healthz/get/responses'
+    - '#/paths/~1readyz/get/responses'
+    - '#/paths/~1api~1v1~1version/get/responses'
