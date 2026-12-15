@@ -92,7 +92,9 @@ paths:
     get:
       operationId: getSetupStatus
       summary: First-run setup status
-      description: Reports whether Kpivia has no users yet, in which case the web UI shows the setup form.
+      description: |
+        Reports whether Kpivia has no users yet, in which case the web UI shows
+        the setup form, and the password policy that sign-up forms display.
       tags: [auth]
       security: []
       x-kpivia-permission: public
@@ -764,7 +766,10 @@ components:
         required:
           type: boolean
           description: True while no user exists.
-      required: [required]
+        passwordMinLength:
+          type: integer
+          description: Minimum password length enforced by this server, for forms to show.
+      required: [required, passwordMinLength]
     Email:
       type: string
       format: email
