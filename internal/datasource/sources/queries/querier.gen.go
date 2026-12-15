@@ -15,6 +15,8 @@ type Querier interface {
 	DeleteSource(ctx context.Context, id uuid.UUID) (int64, error)
 	GetSource(ctx context.Context, id uuid.UUID) (DataSource, error)
 	ListSources(ctx context.Context) ([]DataSource, error)
+	// Bumps the version so every server process reopens the source.
+	TouchSource(ctx context.Context, id uuid.UUID) (int64, error)
 	UpdateSource(ctx context.Context, arg UpdateSourceParams) (DataSource, error)
 }
 
