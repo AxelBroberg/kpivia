@@ -1,0 +1,32 @@
+# Keep the build context small and free of secrets: everything not needed to
+# build the image is excluded.
+.git
+.github
+.vscode
+.idea
+**/.DS_Store
+
+# Build output and dependencies (rebuilt inside the image)
+bin
+tmp
+coverage
+web/dist
+web/coverage
+**/node_modules
+**/*.tsbuildinfo
+**/.eslintcache
+
+# Local environment and secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.local
+
+# Not needed for the build
+deploy
+docs
+*.md
+Dockerfile
+.dockerignore

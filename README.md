@@ -6,6 +6,7 @@ Kpivia is a modern, self-hosted business intelligence platform: connect your dat
 
 ## Documentation
 
+- [Installation](docs/operations/install.md) (Docker Compose, verifying release signatures)
 - [Architecture](docs/architecture.md)
 - [Security and compliance design](docs/security-compliance.md) (ISO/IEC 27001, NIS2, GDPR, CRA)
 - [Roadmap](docs/roadmap.md)
@@ -39,6 +40,8 @@ make lint       # go vet, golangci-lint, tsc, ESLint, Prettier check
 make lint-api   # lint api/openapi.yaml with Redocly CLI (Docker)
 make generate   # regenerate Go server and TypeScript client from api/openapi.yaml, and sqlc queries
 make fmt        # format Go and web sources
+make docker     # container image kpivia:dev
+make compose-up # kpivia:dev + PostgreSQL via deploy/compose (http://127.0.0.1:8080)
 ```
 
 Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` and `/readyz` to the Go server. `go build ./...` and `go run ./cmd/kpivia serve` work without building the UI: the binary then serves a placeholder page. Release binaries are built with `-tags embedui`, which embeds `web/dist`.
@@ -58,6 +61,7 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 | `internal/webui` | Serves the embedded SPA with client-side routing fallback |
 | `web` | React SPA (Vite, TanStack Router and Query, Tailwind CSS, shadcn/ui) |
 | `tools` | Pinned Go development tools |
+| `deploy/compose` | Docker Compose stack (Kpivia + PostgreSQL) |
 
 ### Configuration
 

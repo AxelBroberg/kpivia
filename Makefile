@@ -15,6 +15,8 @@ REDOCLY_IMAGE ?= redocly/cli:2.93.0@sha256:2c27fb71165caf9d6d5ccbe85e04b25369da5
 VERSION    ?= $(shell git describe --tags --match 'v*' --dirty 2>/dev/null || echo dev)
 COMMIT     ?= $(shell git rev-parse HEAD 2>/dev/null)
 BUILD_TIME ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+IMAGE      ?= kpivia:dev
+COMPOSE    := docker compose --project-directory deploy/compose -f deploy/compose/docker-compose.yml
 BUILDINFO  := github.com/AxelBroberg/kpivia/internal/platform/buildinfo
 LDFLAGS    := -s -w -X $(BUILDINFO).version=$(VERSION) -X $(BUILDINFO).commit=$(COMMIT) -X $(BUILDINFO).buildTime=$(BUILD_TIME)
 
@@ -100,6 +102,19 @@ lint-api: ## Lint api/openapi.yaml with Redocly CLI (runs in Docker; config in r
 fmt: ## Format Go and web sources
 	$(GOTOOL) golangci-lint fmt ./...
 	$(PNPM) -C $(WEB) format
+
+.PHONY: docker
+docker: ## Build the container image (IMAGE, default kpivia:dev)
+	docker build -t $(IMAGE) \
+	  --build-arg VERSION=$(VERSION) --build-arg REVISION=$(COMMIT) --build-arg CREATED=$(BUILD_TIME) .
+
+.PHONY: compose-up
+compose-up: docker ## Build the image and start Kpivia + PostgreSQL with docker compose
+	@test -f deploy/compose/.env || { \
+	  sed "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$(openssl rand -hex 32)/" deploy/compose/.env.example > deploy/compose/.env; \
+	  echo "Created deploy/compose/.env with a random POSTGRES_PASSWORD"; }
+	KPIVIA_IMAGE=$(IMAGE) $(COMPOSE) up -d --wait
+	@echo "Kpivia: http://127.0.0.1:$${KPIVIA_PORT:-8080}  (stop with: $(COMPOSE) down)"
 
 .PHONY: clean
 clean: ## Remove build output
