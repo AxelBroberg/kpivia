@@ -1,0 +1,265 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/mail"
+	"net/netip"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
+	"github.com/AxelBroberg/kpivia/internal/auth/queries"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
+)
+
+// Config holds the settings of Service.
+type Config struct {
+	IdleTimeout time.Duration
+	MaxAge      time.Duration
+	// LockoutThreshold failed sign-ins lock an account for LockoutBase,
+	// doubling with each further failure up to LockoutMax.
+	LockoutThreshold int
+	LockoutBase      time.Duration
+	LockoutMax       time.Duration
+	InviteTTL        time.Duration
+	ResetTTL         time.Duration
+	// PublicURL is the external base URL for links in emails ("" disables them).
+	PublicURL string
+	// ProductName appears in emails.
+	ProductName string
+}
+
+// DefaultConfig returns secure defaults.
+func DefaultConfig() Config {
+	return Config{
+		IdleTimeout:      30 * time.Minute,
+		MaxAge:           12 * time.Hour,
+		LockoutThreshold: 5,
+		LockoutBase:      30 * time.Second,
+		LockoutMax:       time.Hour,
+		InviteTTL:        7 * 24 * time.Hour,
+		ResetTTL:         time.Hour,
+		ProductName:      "Kpivia",
+	}
+}
+
+// FirstUserHook runs in the transaction that creates the first user, so
+// that internal/authz can grant it the Admin role atomically.
+type FirstUserHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
+
+// Service implements local accounts and sessions.
+type Service struct {
+	pool      *pgxpool.Pool
+	q         *queries.Queries
+	cfg       Config
+	hasher    *passwords.Hasher
+	policy    passwords.Policy
+	mailer    kmail.Sender
+	audit     audit.Recorder
+	firstUser FirstUserHook
+	logger    *slog.Logger
+
+	// Per client IP: sign-in, setup and token redemption attempts.
+	ipLimit *limiter
+	// Per email address: reset emails, so nobody can flood an inbox.
+	mailLimit *limiter
+}
+
+// Option configures NewService.
+type Option func(*Service)
+
+// WithMailer enables emails for invites and password resets.
+func WithMailer(m kmail.Sender) Option { return func(s *Service) { s.mailer = m } }
+
+// WithAudit sets the audit recorder (default audit.Nop).
+func WithAudit(r audit.Recorder) Option { return func(s *Service) { s.audit = r } }
+
+// WithFirstUserHook registers h; see FirstUserHook.
+func WithFirstUserHook(h FirstUserHook) Option { return func(s *Service) { s.firstUser = h } }
+
+// WithPasswordPolicy replaces the default policy (minimum length 12).
+func WithPasswordPolicy(p passwords.Policy) Option { return func(s *Service) { s.policy = p } }
+
+// WithHasher replaces the default Argon2id hasher; tests use cheap parameters.
+func WithHasher(h *passwords.Hasher) Option { return func(s *Service) { s.hasher = h } }
+
+// WithLogger sets the logger for background work (requests use the request logger).
+func WithLogger(l *slog.Logger) Option { return func(s *Service) { s.logger = l } }
+
+// NewService returns a Service on pool.
+func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
+	s := &Service{
+		pool:      pool,
+		q:         queries.New(pool),
+		cfg:       cfg,
+		hasher:    passwords.NewHasher(passwords.DefaultParams, 4),
+		policy:    passwords.Policy{MinLength: 12},
+		audit:     audit.Nop{},
+		logger:    slog.New(slog.DiscardHandler),
+		ipLimit:   newLimiter(20, 10, time.Now),
+		mailLimit: newLimiter(2, 3, time.Now),
+	}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
+}
+
+// PasswordMinLength is the minimum length new passwords must have.
+func (s *Service) PasswordMinLength() int { return s.policy.MinLength }
+
+// ClientInfo describes the client of a request, for sessions and limits.
+type ClientInfo struct {
+	IP        string
+	UserAgent string
+}
+
+func clientFrom(ctx context.Context) ClientInfo {
+	c := audit.ClientFromContext(ctx)
+	return ClientInfo{IP: c.IP, UserAgent: c.UserAgent}
+}
+
+// RateLimitError carries the time until the next attempt is allowed.
+type RateLimitError struct{ RetryAfter time.Duration }
+
+func (e *RateLimitError) Error() string { return ErrRateLimited.Error() }
+
+// Unwrap makes errors.Is(err, ErrRateLimited) work.
+func (e *RateLimitError) Unwrap() error { return ErrRateLimited }
+
+func (s *Service) limitIP(ctx context.Context, op string) error {
+	ok, wait := s.ipLimit.allow(op + "|" + clientFrom(ctx).IP)
+	if !ok {
+		return &RateLimitError{RetryAfter: wait}
+	}
+	return nil
+}
+
+// NormaliseEmail trims and lower-cases an address and checks its syntax.
+func NormaliseEmail(email string) (string, error) {
+	e := strings.ToLower(strings.TrimSpace(email))
+	if len(e) < 3 || len(e) > 254 {
+		return "", ErrInvalidEmail
+	}
+	a, err := mail.ParseAddress(e)
+	if err != nil || a.Address != e || a.Name != "" {
+		return "", ErrInvalidEmail
+	}
+	return e, nil
+}
+
+func normaliseName(name string) (string, error) {
+	n := strings.Join(strings.Fields(name), " ")
+	if n == "" || utf8.RuneCountInString(n) > 200 {
+		return "", ErrInvalidName
+	}
+	for _, r := range n {
+		if r < 0x20 || r == 0x7f {
+			return "", ErrInvalidName
+		}
+	}
+	return n, nil
+}
+
+func toUser(u queries.User) User {
+	return User{
+		ID:          u.ID,
+		Kind:        Kind(u.Kind),
+		Email:       u.Email,
+		DisplayName: u.DisplayName,
+		Status:      Status(u.Status),
+		HasPassword: u.PasswordHash != nil,
+		LastLoginAt: u.LastLoginAt,
+		CreatedAt:   u.CreatedAt,
+	}
+}
+
+func actorOf(u User) audit.Actor {
+	t := audit.ActorUser
+	if u.Kind == KindServiceAccount {
+		t = audit.ActorServiceAccount
+	}
+	return audit.Actor{Type: t, ID: u.ID.String(), Name: u.Email}
+}
+
+func currentActor(ctx context.Context) audit.Actor {
+	if u, ok := CurrentUser(ctx); ok {
+		return actorOf(u)
+	}
+	return audit.Actor{Type: audit.ActorAnonymous}
+}
+
+func userTarget(id uuid.UUID) audit.Target { return audit.Target{Type: "user", ID: id.String()} }
+
+// record writes an audit event. Failing to audit a security event fails the
+// operation (the caller returns the error).
+func (s *Service) record(ctx context.Context, tx pgx.Tx, e audit.Event) error {
+	if tx != nil {
+		if txr, ok := s.audit.(interface {
+			RecordTx(context.Context, pgx.Tx, audit.Event) error
+		}); ok {
+			return txr.RecordTx(ctx, tx, e)
+		}
+	}
+	if err := s.audit.Record(ctx, e); err != nil {
+		return fmt.Errorf("record audit event %s: %w", e.Action, err)
+	}
+	return nil
+}
+
+func (s *Service) inTx(ctx context.Context, fn func(pgx.Tx, *queries.Queries) error) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return fn(tx, s.q.WithTx(tx)) })
+}
+
+func isUniqueViolation(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23505"
+}
+
+// checkPassword applies the password policy. A failing breach service does
+// not block the change (it is logged).
+func (s *Service) checkPassword(ctx context.Context, password string, context ...string) error {
+	err := s.policy.Check(ctx, password, context...)
+	if err == nil {
+		return nil
+	}
+	if _, rejected := passwords.IsRejected(err); rejected {
+		return err
+	}
+	logging.FromContext(ctx).WarnContext(ctx, "breached-password check unavailable; password accepted", slog.Any("error", err))
+	return nil
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func parseIP(s string) *netip.Addr {
+	a, err := netip.ParseAddr(s)
+	if err != nil {
+		return nil
+	}
+	return ptr(a.Unmap())
+}
+
+func truncateUA(ua string) *string {
+	if ua == "" {
+		return nil
+	}
+	if len(ua) > 512 {
+		ua = ua[:512]
+		for !utf8.ValidString(ua) {
+			ua = ua[:len(ua)-1]
+		}
+	}
+	return &ua
+}

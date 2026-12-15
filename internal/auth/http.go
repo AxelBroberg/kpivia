@@ -1,0 +1,151 @@
+package auth
+
+import (
+	"context"
+	"crypto/subtle"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	"github.com/AxelBroberg/kpivia/internal/platform/problem"
+)
+
+// CSRFHeader carries the session's CSRF token on unsafe requests.
+const CSRFHeader = "X-CSRF-Token"
+
+// Cookies configures the session cookie.
+type Cookies struct {
+	// Secure sends the cookie only over HTTPS and uses the __Host- prefix,
+	// which also pins it to this host and path "/". Only local plain-HTTP
+	// development turns it off.
+	Secure bool
+}
+
+// Name returns the session cookie name.
+func (c Cookies) Name() string {
+	if c.Secure {
+		return "__Host-kpivia_session"
+	}
+	return "kpivia_session"
+}
+
+func (c Cookies) cookie(value string, expires time.Time) *http.Cookie {
+	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+		Name:     c.Name(),
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   c.Secure,
+		// Lax: the cookie accompanies top-level navigation from other sites
+		// (links in emails), never cross-site subresource or POST requests.
+		SameSite: http.SameSiteLaxMode,
+	}
+	if value == "" {
+		ck.MaxAge = -1
+	} else {
+		ck.Expires = expires
+	}
+	return ck
+}
+
+// cookieSink collects Set-Cookie headers from handlers that do not see the
+// ResponseWriter (the generated strict API handlers).
+type cookieSink struct {
+	cookies []*http.Cookie
+}
+
+type sinkKey struct{}
+
+// SetSessionCookie asks Middleware to set the session cookie on the
+// response of the current request.
+func SetSessionCookie(ctx context.Context, c Cookies, s *NewSession) {
+	if sink, ok := ctx.Value(sinkKey{}).(*cookieSink); ok {
+		sink.cookies = append(sink.cookies, c.cookie(s.Token, s.ExpiresAt))
+	}
+}
+
+// ClearSessionCookie asks Middleware to delete the session cookie.
+func ClearSessionCookie(ctx context.Context, c Cookies) {
+	if sink, ok := ctx.Value(sinkKey{}).(*cookieSink); ok {
+		sink.cookies = append(sink.cookies, c.cookie("", time.Time{}))
+	}
+}
+
+type sinkWriter struct {
+	http.ResponseWriter
+	sink    *cookieSink
+	flushed bool
+}
+
+func (w *sinkWriter) flush() {
+	if w.flushed {
+		return
+	}
+	w.flushed = true
+	for _, c := range w.sink.cookies {
+		http.SetCookie(w.ResponseWriter, c)
+	}
+	if len(w.sink.cookies) > 0 {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+}
+
+func (w *sinkWriter) WriteHeader(code int) { w.flush(); w.ResponseWriter.WriteHeader(code) }
+func (w *sinkWriter) Write(b []byte) (int, error) {
+	w.flush()
+	return w.ResponseWriter.Write(b)
+}
+func (w *sinkWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// Middleware authenticates requests that carry a session cookie and
+// enforces CSRF protection for them:
+//
+//   - a valid session puts a *Principal in the context (CurrentUser);
+//   - an invalid or expired session cookie is cleared, and the request
+//     continues unauthenticated;
+//   - unsafe methods (anything but GET, HEAD, OPTIONS) with a valid session
+//     must send the session's CSRF token in X-CSRF-Token, else 403.
+//
+// Requests that authenticate otherwise (API tokens) are handled by
+// authenticators placed before it that set the principal themselves.
+func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			sink := &cookieSink{}
+			sw := &sinkWriter{ResponseWriter: w, sink: sink}
+			ctx := context.WithValue(r.Context(), sinkKey{}, sink)
+
+			if _, already := PrincipalFrom(ctx); !already {
+				if ck, err := r.Cookie(c.Name()); err == nil && ck.Value != "" {
+					p, err := svc.Authenticate(ctx, ck.Value)
+					switch {
+					case err == nil:
+						if !safeMethod(r.Method) && !validCSRF(r.Header.Get(CSRFHeader), p.CSRFToken) {
+							problem.Error(sw, r, http.StatusForbidden, "Missing or invalid CSRF token. Reload the page and try again.")
+							return
+						}
+						ctx = WithPrincipal(ctx, p)
+						ctx = logging.NewContext(ctx, logging.FromContext(ctx).With("user_id", p.User.ID.String()))
+					case errors.Is(err, ErrUnauthenticated):
+						ClearSessionCookie(ctx, c)
+					default:
+						logging.FromContext(ctx).ErrorContext(ctx, "session lookup failed", "error", err)
+						problem.Error(sw, r, http.StatusServiceUnavailable, "")
+						return
+					}
+				}
+			}
+			next.ServeHTTP(sw, r.WithContext(ctx))
+			sw.flush()
+		})
+	}
+}
+
+func safeMethod(m string) bool {
+	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
+}
+
+func validCSRF(got, want string) bool {
+	return got != "" && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
+}

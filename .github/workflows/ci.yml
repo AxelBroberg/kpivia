@@ -113,6 +113,8 @@ jobs:
         run: pnpm build
       - name: Bundle size budget
         run: node scripts/check-bundle-size.js
+      - name: Storybook build
+        run: pnpm build-storybook --quiet
       - name: Generated route tree is committed
         # The router plugin regenerates src/routeTree.gen.ts during the build.
         run: |

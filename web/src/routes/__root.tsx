@@ -1,24 +1,77 @@
-import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
+import {
+  createRootRouteWithContext,
+  Link,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/react-router'
 import { ArrowLeft, SearchX } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import {
+  sessionQueryOptions,
+  setupStatusQueryOptions,
+  signedOut,
+  UNAUTHENTICATED_EVENT,
+} from '@/api/auth'
 
 import { AppShell } from '@/components/shell/app-shell'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Toaster } from '@/components/ui/sonner'
+import { isPublicPath } from '@/lib/safe-redirect'
 
 export interface RouterContext {
   queryClient: QueryClient
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // Every page except the sign-in pages needs a session. Without one, go to
+  // first-run setup (no users yet) or to the sign-in page, which returns here.
+  beforeLoad: async ({ context, location }) => {
+    if (isPublicPath(location.pathname)) return
+    const session = await context.queryClient.query({ ...sessionQueryOptions, staleTime: 'static' })
+    if (session) return
+    const setup = await context.queryClient.query(setupStatusQueryOptions)
+    if (setup.required) redirect({ to: '/setup', throw: true })
+    redirect({ to: '/login', search: { redirect: location.href }, throw: true })
+  },
   component: RootLayout,
   notFoundComponent: NotFound,
   pendingComponent: PagePending,
 })
 
 function RootLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const href = useRouterState({ select: (s) => s.location.href })
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  // An API call answered 401: the session expired or was ended elsewhere.
+  useEffect(() => {
+    const onUnauthenticated = () => {
+      if (isPublicPath(globalThis.location.pathname)) return
+      signedOut(queryClient)
+      void navigate({ to: '/login', search: { redirect: href } })
+    }
+    globalThis.addEventListener(UNAUTHENTICATED_EVENT, onUnauthenticated)
+    return () => {
+      globalThis.removeEventListener(UNAUTHENTICATED_EVENT, onUnauthenticated)
+    }
+  }, [queryClient, navigate, href])
+
+  if (isPublicPath(pathname)) {
+    return (
+      <>
+        <Outlet />
+        <Toaster />
+      </>
+    )
+  }
   return (
     <AppShell>
       <Outlet />

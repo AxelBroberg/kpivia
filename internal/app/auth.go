@@ -1,0 +1,108 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/AxelBroberg/kpivia/internal/auth"
+	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
+	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/platform/mail"
+)
+
+// newAuth builds the authentication service from the configuration. It
+// needs the database; without one, sign-in operations are unavailable.
+func (a *App) newAuth() (*auth.Service, error) {
+	if a.DB == nil {
+		return nil, nil
+	}
+	c := a.Config
+	cfg := auth.DefaultConfig()
+	cfg.IdleTimeout = c.Auth.SessionIdleTimeout
+	cfg.MaxAge = c.Auth.SessionMaxAge
+	cfg.LockoutThreshold = c.Auth.LockoutThreshold
+	cfg.PublicURL = c.PublicURL
+
+	policy := passwords.Policy{MinLength: c.Auth.PasswordMinLength}
+	switch {
+	case c.Auth.BreachedPasswordsFile != "":
+		f, err := passwords.OpenFile(c.Auth.BreachedPasswordsFile)
+		if err != nil {
+			return nil, fmt.Errorf("KPIVIA_AUTH_BREACHED_PASSWORDS_FILE: %w", err)
+		}
+		a.closers = append(a.closers, f.Close)
+		policy.Breach = f
+	case c.Auth.HIBP:
+		policy.Breach = passwords.HIBP{}
+	}
+
+	opts := []auth.Option{
+		auth.WithAudit(a.Audit),
+		auth.WithPasswordPolicy(policy),
+		auth.WithLogger(a.Logger),
+	}
+	if a.authHasher != nil {
+		opts = append(opts, auth.WithHasher(a.authHasher))
+	}
+	if c.SMTP.Enabled() {
+		m, err := mail.NewSMTP(mail.Config{
+			Host: c.SMTP.Host, Port: c.SMTP.Port, Username: c.SMTP.Username, Password: c.SMTP.Password,
+			From: c.SMTP.From, TLS: mail.TLSMode(c.SMTP.TLS),
+		})
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, auth.WithMailer(m))
+	}
+	if a.firstUserHook != nil {
+		opts = append(opts, auth.WithFirstUserHook(a.firstUserHook))
+	}
+	return auth.NewService(a.DB, cfg, opts...), nil
+}
+
+// WithPasswordHasher replaces the Argon2id hasher; tests use cheap
+// parameters to stay fast.
+func WithPasswordHasher(h *passwords.Hasher) Option {
+	return func(a *App) { a.authHasher = h }
+}
+
+// WithFirstUserHook runs h in the transaction that creates the first user
+// (first-run setup), for example to grant the Admin role.
+func WithFirstUserHook(h auth.FirstUserHook) Option {
+	return func(a *App) { a.firstUserHook = h }
+}
+
+// authMiddleware authenticates browser sessions. Cross-origin unsafe
+// requests are rejected first (Sec-Fetch-Site / Origin), then sessions are
+// resolved and their CSRF tokens checked.
+func (a *App) authMiddleware(next http.Handler) http.Handler {
+	if a.Auth == nil {
+		return next
+	}
+	h := http.NewCrossOriginProtection().Handler(auth.Middleware(a.Auth, a.cookies())(next))
+	// Only the API uses sessions; static files and probes skip the lookup.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			h.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (a *App) cookies() auth.Cookies { return auth.Cookies{Secure: a.Config.Auth.CookieSecure} }
+
+// authSubject tells authz who is signed in, from the request's principal.
+func authSubject(ctx context.Context) (authz.Subject, bool) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return authz.Subject{}, false
+	}
+	kind := authz.KindUser
+	if u.Kind == auth.KindServiceAccount {
+		kind = authz.KindServiceAccount
+	}
+	return authz.Subject{UserID: u.ID, Kind: kind}, true
+}

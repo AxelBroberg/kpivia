@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"go.opentelemetry.io/otel/trace"
@@ -29,7 +30,7 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Details{Type: DefaultType, Title: "Conflict", Status: 409, Detail: "already exists", RequestID: "rid-1"}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -51,5 +52,20 @@ func TestWriteAddsTraceID(t *testing.T) {
 	}
 	if got.TraceID != sc.TraceID().String() || got.RequestID != "rid-1" {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestExtensions(t *testing.T) {
+	d := New(422, "too short")
+	d.Code = "password_too_short"
+	d.Extensions = map[string]any{"minLength": 12, "status": 999}
+	b, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	if m["minLength"] != float64(12) || m["status"] != float64(422) || m["code"] != "password_too_short" {
+		t.Fatalf("got %s", b)
 	}
 }

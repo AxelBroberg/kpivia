@@ -8,5 +8,5 @@ export const Route = createFileRoute('/admin')({
 })
 
 function AdminPage() {
-  return <SectionPage section="admin" icon={ShieldCheck} actionTo="/" />
+  return <SectionPage section="admin" icon={ShieldCheck} actionTo="/admin/users" />
 }
