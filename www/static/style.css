@@ -25,3 +25,46 @@ form{display:grid;gap:1rem;max-width:36rem}label{display:grid;gap:.25rem;font-we
 input,select,textarea{font:inherit;padding:.5rem .6rem;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);color:var(--foreground)}
 .check{display:flex;gap:.5rem;font-weight:400;align-items:flex-start}.hp{position:absolute;left:-9999px}
 .foot{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;border-top:1px solid var(--border);margin-top:4rem;padding-top:1.5rem;padding-bottom:2rem;color:var(--muted-foreground);font-size:.9rem}
+
+/* ---- Landing redesign ---- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hero2{position:relative;text-align:center;padding:4.5rem 0 1rem;isolation:isolate}
+.glow{position:absolute;inset:-6rem 0 auto;height:42rem;z-index:-1;background:radial-gradient(40% 55% at 30% 30%,color-mix(in oklab,var(--brand) 45%,transparent),transparent 70%),radial-gradient(35% 50% at 72% 25%,color-mix(in oklab,oklch(.7 .2 330) 35%,transparent),transparent 70%),radial-gradient(60% 60% at 50% 100%,color-mix(in oklab,oklch(.7 .15 220) 25%,transparent),transparent 70%);filter:blur(30px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(2%,3%,0) scale(1.06)}}
+.badge{display:inline-block;margin:0;padding:.3rem .9rem;border:1px solid var(--border);border-radius:99px;background:color-mix(in oklab,var(--card) 70%,transparent);backdrop-filter:blur(8px);font-size:.85rem;color:var(--muted-foreground)}
+.hero2 h1{font-size:clamp(2.6rem,7.5vw,5.5rem);line-height:1.02;letter-spacing:-.035em;margin:1.2rem auto;max-width:15ch}
+.hero2 h1 span{display:inline}.grad{background:linear-gradient(100deg,var(--brand),oklch(.7 .2 330) 55%,oklch(.72 .15 220));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead2{font-size:clamp(1.05rem,2vw,1.3rem);color:var(--muted-foreground);max-width:40rem;margin:0 auto 2rem}
+.cta{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}.btn.big{padding:.85rem 1.6rem;font-size:1.05rem;border-radius:99px;box-shadow:0 8px 30px -8px color-mix(in oklab,var(--brand) 70%,transparent);transition:transform .2s,box-shadow .2s}
+.btn.big:hover{transform:translateY(-2px)}.btn.ghost2{background:transparent;color:var(--foreground);border-color:var(--input);box-shadow:none}
+.shot{margin:3.5rem auto 0;max-width:62rem;perspective:1600px}
+.shot img{width:100%;height:auto;display:block;border-radius:1rem;border:1px solid color-mix(in oklab,white 14%,transparent);box-shadow:0 40px 120px -20px color-mix(in oklab,var(--brand) 55%,transparent),0 10px 40px rgba(0,0,0,.35);transform:rotateX(9deg) scale(.96);transform-origin:50% 0}
+.trust{list-style:none;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;justify-content:center;padding:0;margin:3rem 0 0;color:var(--muted-foreground);font-size:.92rem}.trust li::before{content:"✓ ";color:var(--success)}
+.sec{margin-top:6rem}.sec-h{font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em;text-align:center;margin:0 0 2rem;line-height:1.15}
+.bento{display:grid;gap:1rem;grid-template-columns:repeat(6,1fr)}
+.tile{grid-column:span 3;border:1px solid var(--border);border-radius:1.25rem;padding:1.5rem;background:linear-gradient(160deg,color-mix(in oklab,var(--brand) 9%,var(--card)),var(--card));overflow:hidden;transition:transform .25s,border-color .25s}
+.tile:hover{transform:translateY(-4px);border-color:color-mix(in oklab,var(--brand) 50%,var(--border))}
+.tile.t0{grid-column:span 4}.tile.t1{grid-column:span 2}.tile.t2{grid-column:span 2}.tile.t3{grid-column:span 4}
+.tile h3{margin:.6rem 0 .2rem;font-size:1.25rem}.tile p{margin:0;color:var(--muted-foreground)}
+.tv{height:11rem;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:.8rem;background:color-mix(in oklab,var(--muted) 60%,transparent)}
+.tv img{width:100%;height:100%;object-fit:cover;object-position:top left}.viz{height:8.5rem;width:auto}
+.bar{fill:var(--brand);opacity:.9}.bar.b1{fill:oklch(.7 .2 330)}.bar.b2{fill:oklch(.72 .15 220)}.line{fill:none;stroke:var(--foreground);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:400;animation:draw 2.4s ease-out both}
+@keyframes draw{from{stroke-dashoffset:400}}
+.shield{fill:color-mix(in oklab,var(--brand) 25%,transparent);stroke:var(--brand);stroke-width:3}.tick{fill:none;stroke:var(--success);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+pre.code{margin:0;padding:1rem 1.2rem;font:.85rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;height:auto;text-align:left;background:oklch(.16 0 0);color:oklch(.9 0 0);border-radius:.6rem}.code .c{color:oklch(.65 0 0)}.code .ok{color:oklch(.75 .2 150)}
+.steps{list-style:none;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));padding:0;counter-reset:s}
+.steps li{padding:1.5rem;border-left:2px solid var(--brand);background:var(--card);border-radius:0 1rem 1rem 0}.steps h3{margin:.4rem 0}.steps p{margin:0;color:var(--muted-foreground)}
+.num{display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--brand);color:var(--brand-foreground);font-weight:700}
+.cmp th,.cmp td{padding:.8rem}.cmp .us{background:var(--brand-subtle);font-weight:700}.m{font-size:1.2rem}.m.y{color:var(--success)}.m.n{color:var(--muted-foreground)}.m.p{color:var(--warning)}
+.fine{font-size:.85rem;color:var(--muted-foreground);text-align:center}
+.quote blockquote{margin:0 0 .6rem;font-size:1.2rem;font-weight:600}.quote figcaption{color:var(--muted-foreground);font-size:.9rem}.quote{margin:0}
+.final{margin:6rem 0 0;padding:4rem 1.5rem;text-align:center;border-radius:1.5rem;background:radial-gradient(70% 120% at 50% 0%,color-mix(in oklab,var(--brand) 35%,var(--card)),var(--card))}.final h2{font-size:clamp(1.8rem,4vw,2.8rem);margin:0 0 .4rem}.final p{color:var(--muted-foreground)}
+@media (max-width:48rem){.bento{grid-template-columns:1fr}.tile,.tile.t0,.tile.t1,.tile.t2,.tile.t3{grid-column:auto}.shot img{transform:none}}
+@supports (animation-timeline:view()){
+.reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
+@keyframes rise{from{opacity:0;transform:translateY(2.5rem)}}
+.shot img{animation:flat linear both;animation-timeline:view();animation-range:entry 10% cover 45%}
+@keyframes flat{to{transform:rotateX(0) scale(1)}}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.shot img{transform:none}}
+html,body{overflow-x:clip}
