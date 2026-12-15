@@ -68,6 +68,14 @@
 //	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
 //	KPIVIA_QUERY_CACHE_DISK_MB        2048              size limit of the Parquet tier
 //	KPIVIA_QUERY_CACHE_MAX_ENTRY_MB   64                largest single result that is cached (1 to 1024)
+//	KPIVIA_EXTRACTS_DIR               (unset)           directory for extract generation files (DuckDB); unset disables extracts
+//	KPIVIA_EXTRACTS_QUOTA_MB          10240             size limit of all extract generations together
+//	KPIVIA_EXTRACTS_MAX_EXTRACT_MB    2048              size limit of one extract (its serving and building generations together)
+//	KPIVIA_EXTRACTS_MEMORY_LIMIT_MB   1024              DuckDB memory limit per extract build or read
+//	KPIVIA_EXTRACTS_THREADS           4                 DuckDB threads per extract build or read
+//	KPIVIA_EXTRACTS_MIN_FREE_MB       1024              free disk space that must remain after a refresh
+//	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
+//	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
 //	KPIVIA_UPLOAD_MAX_MB              1024              largest file accepted for upload into an uploads data source (1 to 102400)
 //	KPIVIA_UPLOAD_TIMEOUT             10m               how long a client may take to send one upload
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
@@ -124,6 +132,7 @@ type Config struct {
 	Delivery   Delivery
 	Schedule   Schedule
 	QueryCache QueryCache
+	Extracts   Extracts
 }
 
 // Schedule configures scheduled reports and alerts (internal/schedule).
@@ -155,6 +164,29 @@ type QueryCache struct {
 	DiskMB int
 	// MaxEntryMB is the largest result kept.
 	MaxEntryMB int
+}
+
+// Extracts configures extract storage (internal/extract/store, ADR-0010).
+type Extracts struct {
+	// Dir holds one DuckDB file per extract generation; empty disables
+	// extracts.
+	Dir string
+	// QuotaMB bounds all generations together; MaxExtractMB bounds one extract
+	// (serving and building generations together).
+	QuotaMB, MaxExtractMB int
+	// MemoryLimitMB, Threads limit each DuckDB instance that builds or reads.
+	MemoryLimitMB, Threads int
+	// MinFreeMB is the free disk space that must remain after a refresh.
+	MinFreeMB int
+	// Grace is how long a retired generation stays readable for queries that
+	// still use it.
+	Grace time.Duration
+	// Encryption is "required" (DuckDB native encryption with OpenSSL),
+	// "mbedtls" (native encryption with the built-in mbedTLS, which DuckDB
+	// does not consider side-channel hardened) or "volume" (no file
+	// encryption; the administrator accepts volume-level encryption and
+	// erasure by deletion only).
+	Encryption string
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -457,6 +489,15 @@ func Default() Config {
 			DiskMB:     2048,
 			MaxEntryMB: 64,
 		},
+		Extracts: Extracts{
+			QuotaMB:       10240,
+			MaxExtractMB:  2048,
+			MemoryLimitMB: 1024,
+			Threads:       4,
+			MinFreeMB:     1024,
+			Grace:         10 * time.Minute,
+			Encryption:    "required",
+		},
 		DataSource: DataSource{
 			UploadMaxMB:   1024,
 			UploadTimeout: 10 * time.Minute,
@@ -543,6 +584,14 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("QUERY_CACHE_DIR", &cfg.QueryCache.Dir)
 	p.int("QUERY_CACHE_DISK_MB", &cfg.QueryCache.DiskMB)
 	p.int("QUERY_CACHE_MAX_ENTRY_MB", &cfg.QueryCache.MaxEntryMB)
+	p.string("EXTRACTS_DIR", &cfg.Extracts.Dir)
+	p.int("EXTRACTS_QUOTA_MB", &cfg.Extracts.QuotaMB)
+	p.int("EXTRACTS_MAX_EXTRACT_MB", &cfg.Extracts.MaxExtractMB)
+	p.int("EXTRACTS_MEMORY_LIMIT_MB", &cfg.Extracts.MemoryLimitMB)
+	p.int("EXTRACTS_THREADS", &cfg.Extracts.Threads)
+	p.int("EXTRACTS_MIN_FREE_MB", &cfg.Extracts.MinFreeMB)
+	p.duration("EXTRACTS_GRACE", &cfg.Extracts.Grace)
+	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
 	p.int("UPLOAD_MAX_MB", &cfg.DataSource.UploadMaxMB)
 	p.duration("UPLOAD_TIMEOUT", &cfg.DataSource.UploadTimeout)
 
@@ -608,6 +657,32 @@ func (c Config) Validate() error {
 	}
 	if c.QueryCache.Dir != "" && !filepath.IsAbs(c.QueryCache.Dir) {
 		add("QUERY_CACHE_DIR", "must be an absolute path")
+	}
+	if c.Extracts.Dir != "" && !filepath.IsAbs(c.Extracts.Dir) {
+		add("EXTRACTS_DIR", "must be an absolute path")
+	}
+	if c.Extracts.QuotaMB < 1 || c.Extracts.QuotaMB > 1<<24 {
+		add("EXTRACTS_QUOTA_MB", "must be between 1 and %d, got %d", 1<<24, c.Extracts.QuotaMB)
+	}
+	if c.Extracts.MaxExtractMB < 1 || c.Extracts.MaxExtractMB > c.Extracts.QuotaMB {
+		add("EXTRACTS_MAX_EXTRACT_MB", "must be between 1 and EXTRACTS_QUOTA_MB, got %d", c.Extracts.MaxExtractMB)
+	}
+	if c.Extracts.MemoryLimitMB < 64 || c.Extracts.MemoryLimitMB > 1<<20 {
+		add("EXTRACTS_MEMORY_LIMIT_MB", "must be between 64 and %d, got %d", 1<<20, c.Extracts.MemoryLimitMB)
+	}
+	if c.Extracts.Threads < 1 || c.Extracts.Threads > 256 {
+		add("EXTRACTS_THREADS", "must be between 1 and 256, got %d", c.Extracts.Threads)
+	}
+	if c.Extracts.MinFreeMB < 0 || c.Extracts.MinFreeMB > 1<<24 {
+		add("EXTRACTS_MIN_FREE_MB", "must be between 0 and %d, got %d", 1<<24, c.Extracts.MinFreeMB)
+	}
+	if c.Extracts.Grace < 0 || c.Extracts.Grace > 24*time.Hour {
+		add("EXTRACTS_GRACE", "must be between 0 and 24h, got %s", c.Extracts.Grace)
+	}
+	switch c.Extracts.Encryption {
+	case "required", "mbedtls", "volume":
+	default:
+		add("EXTRACTS_ENCRYPTION", "must be required, mbedtls or volume, got %q", c.Extracts.Encryption)
 	}
 	if c.DataSource.UploadMaxMB < 1 || c.DataSource.UploadMaxMB > 102400 {
 		add("UPLOAD_MAX_MB", "must be between 1 and 102400, got %d", c.DataSource.UploadMaxMB)

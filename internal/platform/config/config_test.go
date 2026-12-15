@@ -303,3 +303,32 @@ func TestUploadConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestExtractsConfig(t *testing.T) {
+	cfg, err := Load(env(map[string]string{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cfg.Extracts; c.Dir != "" || c.QuotaMB != 10240 || c.Encryption != "required" || c.Grace != 10*time.Minute {
+		t.Fatalf("defaults: %+v", c)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_EXTRACTS_DIR": "/var/lib/kpivia/extracts", "KPIVIA_EXTRACTS_ENCRYPTION": "volume", "KPIVIA_EXTRACTS_QUOTA_MB": "500", "KPIVIA_EXTRACTS_MAX_EXTRACT_MB": "100"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cfg.Extracts; c.Dir != "/var/lib/kpivia/extracts" || c.Encryption != "volume" || c.QuotaMB != 500 {
+		t.Fatalf("set: %+v", c)
+	}
+	for _, bad := range []map[string]string{
+		{"KPIVIA_EXTRACTS_DIR": "relative"},
+		{"KPIVIA_EXTRACTS_ENCRYPTION": "none"},
+		{"KPIVIA_EXTRACTS_QUOTA_MB": "0"},
+		{"KPIVIA_EXTRACTS_MAX_EXTRACT_MB": "99999"},
+		{"KPIVIA_EXTRACTS_THREADS": "0"},
+		{"KPIVIA_EXTRACTS_GRACE": "48h"},
+	} {
+		if _, err := Load(env(bad)); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+}

@@ -36,3 +36,13 @@ Dashboards over slow or busy sources (OLTP databases, remote warehouses) are lim
 ## Consequences
 
 Dashboards on slow sources become fast, and sources see one scheduled read instead of many live queries. Users see stale data by design, so freshness is always visible and `live` stays available. The servers need disk and memory for extracts, and extracts add a second copy of data that must be governed: it is encrypted per generation, deleted on schedule and erasable on request. Correctness depends on policy parity, which is why the differential test suite is part of the first delivery, not an afterthought.
+
+## Amendment (issue #133): encryption modes
+
+DuckDB 1.4 only writes natively encrypted files when its OpenSSL-backed crypto is loaded (the `httpfs` extension); the built-in mbedTLS is read-only unless `force_mbedtls_unsafe` is set, because it is not hardened against side channels. The store therefore has three modes, selected with `KPIVIA_EXTRACTS_ENCRYPTION`, and checks the chosen one at startup by writing an encrypted scratch database, so a misconfiguration stops the server instead of silently storing plaintext:
+
+- `required` (default): native encryption with OpenSSL. Needs the `httpfs` extension installed for the service user (the container image will bundle it). Fails closed if it cannot be loaded.
+- `mbedtls`: native encryption with the built-in mbedTLS. The administrator accepts the missing side-channel hardening. Cryptographic erasure still works.
+- `volume`: no file encryption; the administrator accepts volume-level encryption. Erasure is by deleting the file only, so backups of the volume keep the data until they expire.
+
+The generation row records the mode, and it is shown in the audit trail.
