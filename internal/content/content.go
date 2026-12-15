@@ -61,7 +61,10 @@ type Deps struct {
 	DB      *pgxpool.Pool
 	Checker authz.Checker
 	Grants  Grants
-	Audit   audit.Recorder
+	// Scoper identifies whose grants apply to search; search is unavailable
+	// without it.
+	Scoper Scoper
+	Audit  audit.Recorder
 	// Actor identifies who performs a change; defaults to anonymous.
 	Actor func(ctx context.Context) audit.Actor
 	// Validators check definitions per item kind. Kinds without a validator

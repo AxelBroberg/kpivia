@@ -362,6 +362,24 @@ func (e ResultColumnType) Valid() bool {
 	}
 }
 
+// Defines values for SearchResultType.
+const (
+	SearchResultTypeCollection SearchResultType = "collection"
+	SearchResultTypeQuestion   SearchResultType = "question"
+)
+
+// Valid indicates whether the value is a known member of the SearchResultType enum.
+func (e SearchResultType) Valid() bool {
+	switch e {
+	case SearchResultTypeCollection:
+		return true
+	case SearchResultTypeQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionAuthMethod.
 const (
 	SessionAuthMethodOidc     SessionAuthMethod = "oidc"
@@ -518,6 +536,24 @@ const (
 func (e ListContentParamsKind) Valid() bool {
 	switch e {
 	case ListContentParamsKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchContentParamsTypes.
+const (
+	SearchContentParamsTypesCollection SearchContentParamsTypes = "collection"
+	SearchContentParamsTypesQuestion   SearchContentParamsTypes = "question"
+)
+
+// Valid indicates whether the value is a known member of the SearchContentParamsTypes enum.
+func (e SearchContentParamsTypes) Valid() bool {
+	switch e {
+	case SearchContentParamsTypesCollection:
+		return true
+	case SearchContentParamsTypesQuestion:
 		return true
 	default:
 		return false
@@ -1369,6 +1405,23 @@ type RoleUpdate struct {
 	Permissions []string `json:"permissions"`
 }
 
+// SearchResult defines model for SearchResult.
+type SearchResult struct {
+	// CollectionId The collection holding it (the parent, for a collection).
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+
+	// CollectionName Its name, empty at the root or when it is not visible.
+	CollectionName string             `json:"collectionName"`
+	Description    string             `json:"description"`
+	Id             openapi_types.UUID `json:"id"`
+	Name           string             `json:"name"`
+	Type           SearchResultType   `json:"type"`
+	UpdatedAt      time.Time          `json:"updatedAt"`
+}
+
+// SearchResultType defines model for SearchResult.Type.
+type SearchResultType string
+
 // Session defines model for Session.
 type Session struct {
 	AuthMethod      SessionAuthMethod `json:"authMethod"`
@@ -1640,6 +1693,18 @@ type DiffQuestionVersionsParams struct {
 	From int `form:"from" json:"from"`
 	To   int `form:"to" json:"to"`
 }
+
+// SearchContentParams defines parameters for SearchContent.
+type SearchContentParams struct {
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Types Limit results to these types.
+	Types *[]SearchContentParamsTypes `form:"types,omitempty" json:"types,omitempty"`
+	Limit *int                        `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SearchContentParamsTypes defines parameters for SearchContent.
+type SearchContentParamsTypes string
 
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
@@ -2102,6 +2167,9 @@ type ServerInterface interface {
 	// UnassignRole Remove a role
 	// (DELETE /api/v1/roles/{roleKey}/assignments/{principalType}/{principalId})
 	UnassignRole(w http.ResponseWriter, r *http.Request, roleKey RoleKey, principalType PrincipalType, principalId openapi_types.UUID)
+	// SearchContent Search collections and questions
+	// (GET /api/v1/search)
+	SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -3914,6 +3982,65 @@ func (siw *ServerInterfaceWrapper) UnassignRole(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// SearchContent operation middleware
+func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchContentParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "types" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "types", r.URL.Query(), &params.Types, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "types"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "types", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchContent(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -4368,6 +4495,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/diff", wrapper.DiffQuestionVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.ListQuestionAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.SetQuestionAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 
 	return m
 }
@@ -10183,6 +10311,105 @@ func (response UnassignRoledefaultApplicationProblemPlusJSONResponse) VisitUnass
 	return err
 }
 
+type SearchContentRequestObject struct {
+	Params SearchContentParams
+}
+
+type SearchContentResponseObject interface {
+	VisitSearchContentResponse(w http.ResponseWriter) error
+}
+
+type SearchContent200JSONResponse struct {
+	Items []SearchResult `json:"items"`
+}
+
+func (response SearchContent200JSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchContent400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SearchContent400ApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchContent401ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchContent401ApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchContent403ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchContent403ApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchContent422ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchContent422ApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SearchContentdefaultApplicationProblemPlusJSONResponse) VisitSearchContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -11321,6 +11548,9 @@ type StrictServerInterface interface {
 	// UnassignRole Remove a role
 	// (DELETE /api/v1/roles/{roleKey}/assignments/{principalType}/{principalId})
 	UnassignRole(ctx context.Context, request UnassignRoleRequestObject) (UnassignRoleResponseObject, error)
+	// SearchContent Search collections and questions
+	// (GET /api/v1/search)
+	SearchContent(ctx context.Context, request SearchContentRequestObject) (SearchContentResponseObject, error)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -13369,6 +13599,32 @@ func (sh *strictHandler) UnassignRole(w http.ResponseWriter, r *http.Request, ro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnassignRoleResponseObject); ok {
 		if err := validResponse.VisitUnassignRoleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchContent operation middleware
+func (sh *strictHandler) SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams) {
+	var request SearchContentRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchContent(ctx, request.(SearchContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchContentResponseObject); ok {
+		if err := validResponse.VisitSearchContentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

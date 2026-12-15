@@ -80,6 +80,7 @@ var Operations = map[string]Operation{
 	"RevokeSession":           {Method: "DELETE", Path: "/api/v1/auth/sessions/{sessionId}", Permission: "authenticated"},
 	"RevokeUserSessions":      {Method: "DELETE", Path: "/api/v1/users/{userId}/sessions", Permission: "users.manage"},
 	"RunQuery":                {Method: "POST", Path: "/api/v1/queries", Permission: "query.sql"},
+	"SearchContent":           {Method: "GET", Path: "/api/v1/search", Permission: "content.read"},
 	"SetCollectionAccess":     {Method: "PUT", Path: "/api/v1/collections/{collectionId}/access", Permission: "content.create"},
 	"SetDataSourceAccess":     {Method: "PUT", Path: "/api/v1/datasources/{dataSourceId}/access", Permission: "datasources.manage"},
 	"SetQuestionAccess":       {Method: "PUT", Path: "/api/v1/questions/{questionId}/access", Permission: "content.create"},
