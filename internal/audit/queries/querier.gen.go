@@ -6,6 +6,7 @@ package queries
 
 import (
 	"context"
+	"time"
 )
 
 type Querier interface {
@@ -15,12 +16,16 @@ type Querier interface {
 	GetChainHead(ctx context.Context) (GetChainHeadRow, error)
 	InsertEvent(ctx context.Context, arg InsertEventParams) error
 	InsertPersonal(ctx context.Context, arg InsertPersonalParams) error
+	LatestCheckpoint(ctx context.Context) (LatestCheckpointRow, error)
 	// Events after a sequence number, with personal data where it still exists.
 	ListEventsAfter(ctx context.Context, arg ListEventsAfterParams) ([]ListEventsAfterRow, error)
 	// Locks the chain head until the transaction ends; serialises appends.
 	LockChainHead(ctx context.Context) (LockChainHeadRow, error)
 	// Skips the row if another replica is exporting to this sink right now.
 	LockExportCursor(ctx context.Context, sink string) (int64, error)
+	Prune(ctx context.Context, cutoff time.Time) (int64, error)
+	// Removes personal data of events that occurred before the cutoff.
+	Pseudonymise(ctx context.Context, cutoff time.Time) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

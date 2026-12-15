@@ -1,0 +1,1 @@
+-- error: semantic: invalid query: sqlite cannot bucket times in zone "Europe/Stockholm"; use UTC

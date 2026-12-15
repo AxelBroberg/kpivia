@@ -40,6 +40,11 @@ type Harness struct {
 	// Schema is the namespace the fixture tables live in, as reported by
 	// Introspect; empty for engines without schemas.
 	Schema string
+	// SessionEscapes are statements that try to make the session
+	// writable (for example "SET SESSION TRANSACTION READ WRITE"); the
+	// read-only test runs its writes after each of them. The empty
+	// statement is always tried first.
+	SessionEscapes []string
 	// Expect overrides the expected logical type of kp_types columns for
 	// engines without a native type (for example SQLite has no DECIMAL).
 	Expect map[string]datasource.Type
@@ -213,8 +218,11 @@ func testTypes(t *testing.T, h Harness, src *datasource.Source) {
 		}
 		got := res.columns[i][0]
 		wantV := w.value
-		if typ == datasource.TypeFloat && w.typ == datasource.TypeDecimal {
+		switch {
+		case typ == datasource.TypeFloat && w.typ == datasource.TypeDecimal:
 			wantV = 12.34
+		case typ == datasource.TypeInteger && w.typ == datasource.TypeBoolean:
+			wantV = int64(1)
 		}
 		if got != wantV {
 			t.Errorf("column %s: value %#v, want %#v", w.col, got, wantV)
@@ -297,10 +305,17 @@ func testReadOnly(t *testing.T, h Harness, src *datasource.Source) {
 		"DELETE FROM " + h.table(TableCustomers),
 		"CREATE TABLE " + h.table("kp_evil") + " (x " + h.Dialect.Integer + ")" + h.Dialect.TableSuffix,
 	}
-	for _, s := range stmts {
-		res, err := collect(t.Context(), src, datasource.Query{SQL: s})
-		if err == nil {
-			t.Errorf("write succeeded on a read-only source: %q (rows %d)", s, res.rows)
+	// Try to weaken the session first: the next statements may reuse the
+	// same pooled connection.
+	for _, weaken := range append([]string{""}, h.SessionEscapes...) {
+		if weaken != "" {
+			_, _ = collect(t.Context(), src, datasource.Query{SQL: weaken})
+		}
+		for _, s := range stmts {
+			res, err := collect(t.Context(), src, datasource.Query{SQL: s})
+			if err == nil {
+				t.Errorf("after %q: write succeeded on a read-only source: %q (rows %d)", weaken, s, res.rows)
+			}
 		}
 	}
 	res, err := collect(t.Context(), src, datasource.Query{SQL: "SELECT id FROM " + h.table(TableCustomers)})
