@@ -544,7 +544,21 @@ func removeStale(dir, live string) {
 func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 // ident returns a quoted identifier; names are validated already.
-func ident(s string) string { return `"` + strings.ReplaceAll(s, `"`, `""`) + `"` }
+func ident(s string) string {
+	// Rebuild the name from a fixed alphabet so that nothing but known
+	// characters can reach the SQL text; identifiers cannot be bound as
+	// parameters. Names outside the alphabet were refused earlier.
+	const alphabet = "_0123456789abcdefghijklmnopqrstuvwxyz"
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		if j := strings.IndexByte(alphabet, s[i]); j >= 0 {
+			b.WriteByte(alphabet[j])
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
 
 // reader returns the table function reading a staged file.
 func reader(st *Staged) string {
