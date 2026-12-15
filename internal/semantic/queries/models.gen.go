@@ -12,110 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type AuditChainHead struct {
-	Singleton bool
-	Seq       int64
-	Hash      []byte
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
-// Last event removed by each audit retention run; verification starts after the latest.
-type AuditCheckpoint struct {
-	Seq        int64
-	Hash       []byte
-	OccurredAt time.Time
-	CreatedAt  time.Time
-}
-
-// Append-only, hash-chained audit trail; see internal/audit.
-type AuditEvent struct {
-	Seq            int64
-	ID             uuid.UUID
-	OccurredAt     time.Time
-	ActorType      string
-	ActorID        string
-	Action         string
-	TargetType     string
-	TargetID       string
-	Outcome        string
-	RequestID      string
-	TraceID        string
-	Details        string
-	PersonalDigest string
-	PrevHash       []byte
-	Hash           []byte
-	CreatedAt      time.Time
-}
-
-// Personal data of audit events; rows are deleted to pseudonymise, never updated.
-type AuditEventPersonal struct {
-	Seq       int64
-	Salt      []byte
-	ActorName string
-	ClientIp  string
-	UserAgent string
-	CreatedAt time.Time
-}
-
-// Last audit event delivered to each export sink.
-type AuditExportCursor struct {
-	Sink      string
-	Seq       int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
-type Group struct {
-	ID          uuid.UUID
-	Name        string
-	Description string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-}
-
-type GroupMember struct {
-	GroupID   uuid.UUID
-	UserID    uuid.UUID
-	CreatedAt time.Time
-}
-
-// One row identifying this Kpivia installation.
-type KpiviaInstance struct {
-	Singleton  bool
-	InstanceID uuid.UUID
-	CreatedAt  time.Time
-}
-
-type ResourceGrant struct {
-	ResourceType  string
-	ResourceID    uuid.UUID
-	PrincipalType string
-	PrincipalID   uuid.UUID
-	Level         string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-}
-
-// Built-in and custom roles; see internal/authz.
-type Role struct {
-	ID          uuid.UUID
-	Key         string
-	Name        string
-	Description string
-	BuiltIn     bool
-	Permissions []string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-}
-
-type RoleAssignment struct {
-	RoleID        uuid.UUID
-	PrincipalType string
-	PrincipalID   uuid.UUID
-	CreatedAt     time.Time
-}
-
 // Current definition of each semantic model (internal/semantic).
 type SemanticModel struct {
 	ID         uuid.UUID
@@ -136,15 +32,6 @@ type SemanticModelVersion struct {
 	Definition json.RawMessage
 	CreatedBy  pgtype.UUID
 	CreatedAt  time.Time
-}
-
-// Current row and column policies of the semantic layer (internal/semantic).
-type SemanticPolicy struct {
-	ID         int16
-	Definition json.RawMessage
-	Version    int32
-	UpdatedBy  pgtype.UUID
-	UpdatedAt  time.Time
 }
 
 // Every saved version of the semantic layer policies.
