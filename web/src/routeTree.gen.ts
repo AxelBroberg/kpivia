@@ -22,9 +22,11 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
+import { Route as AdminSecurityRouteImport } from './routes/admin_.security'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
@@ -95,6 +97,11 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/account_/security',
+  path: '/account/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/admin_/audit',
   path: '/admin/audit',
@@ -108,6 +115,11 @@ const AdminGroupsRoute = AdminGroupsRouteImport.update({
 const AdminRolesRoute = AdminRolesRouteImport.update({
   id: '/admin_/roles',
   path: '/admin/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSecurityRoute = AdminSecurityRouteImport.update({
+  id: '/admin_/security',
+  path: '/admin/security',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminServiceAccountsRoute = AdminServiceAccountsRouteImport.update({
@@ -145,9 +157,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -167,9 +181,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -190,9 +206,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/account_/security': typeof AccountSecurityRoute
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
+  '/admin_/security': typeof AdminSecurityRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -214,9 +232,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/account/security'
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
@@ -236,9 +256,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/account/security'
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/users'
     | '/data-sources/$dataSourceId'
@@ -258,9 +280,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/account_/security'
     | '/admin_/audit'
     | '/admin_/groups'
     | '/admin_/roles'
+    | '/admin_/security'
     | '/admin_/service-accounts'
     | '/admin_/users'
     | '/data-sources_/$dataSourceId'
@@ -281,9 +305,11 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
+  AccountSecurityRoute: typeof AccountSecurityRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
+  AdminSecurityRoute: typeof AdminSecurityRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
@@ -383,6 +409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account_/security': {
+      id: '/account_/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/audit': {
       id: '/admin_/audit'
       path: '/admin/audit'
@@ -402,6 +435,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/roles'
       fullPath: '/admin/roles'
       preLoaderRoute: typeof AdminRolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/security': {
+      id: '/admin_/security'
+      path: '/admin/security'
+      fullPath: '/admin/security'
+      preLoaderRoute: typeof AdminSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin_/service-accounts': {
@@ -449,9 +489,11 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
+  AccountSecurityRoute: AccountSecurityRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
+  AdminSecurityRoute: AdminSecurityRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,

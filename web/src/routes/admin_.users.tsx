@@ -177,6 +177,22 @@ function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret)
     onError,
   })
 
+  const [resetting, setResetting] = useState<User>()
+  const resetMfa = useMutation({
+    mutationFn: async (user: User) => {
+      const result = await api.DELETE('/api/v1/users/{userId}/mfa', {
+        params: { path: { userId: user.id } },
+      })
+      if (result.response.status !== 204) unwrap(result)
+    },
+    onSuccess: async (_, user) => {
+      setResetting(undefined)
+      toast.success(t('mfa.users.resetDone', { name: user.displayName }))
+      await refresh()
+    },
+    onError,
+  })
+
   const signOut = useMutation({
     mutationFn: async (user: User) => {
       const result = await api.DELETE('/api/v1/users/{userId}/sessions', {
@@ -215,7 +231,10 @@ function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret)
               </TableCell>
               <TableCell className="text-muted-foreground">{user.email}</TableCell>
               <TableCell>
-                <StatusBadge status={user.status} />
+                <span className="inline-flex items-center gap-1.5">
+                  <StatusBadge status={user.status} />
+                  {user.mfaEnabled && <Badge variant="outline">{t('mfa.users.badge')}</Badge>}
+                </span>
               </TableCell>
               <TableCell className="hidden text-muted-foreground md:table-cell">
                 {user.lastLoginAt
@@ -261,6 +280,15 @@ function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret)
                         {t('users.signOut')}
                       </DropdownMenuItem>
                     )}
+                    {user.id !== me && user.mfaEnabled && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setResetting(user)
+                        }}
+                      >
+                        {t('mfa.users.reset')}
+                      </DropdownMenuItem>
+                    )}
                     {user.id !== me && (
                       <>
                         <DropdownMenuSeparator />
@@ -281,6 +309,30 @@ function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret)
           ))}
         </TableBody>
       </Table>
+      <Dialog
+        open={resetting !== undefined}
+        onOpenChange={(o) => {
+          if (!o) setResetting(undefined)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('mfa.users.resetTitle', { name: resetting?.displayName })}</DialogTitle>
+            <DialogDescription>{t('mfa.users.resetBody')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="destructive"
+              disabled={resetMfa.isPending}
+              onClick={() => {
+                if (resetting) resetMfa.mutate(resetting)
+              }}
+            >
+              {resetMfa.isPending ? t('auth.working') : t('mfa.users.resetConfirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

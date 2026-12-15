@@ -1726,6 +1726,9 @@ type SetupRequest struct {
 
 // SetupStatus defines model for SetupStatus.
 type SetupStatus struct {
+	// PasskeyLogin Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
+	PasskeyLogin *bool `json:"passkeyLogin,omitempty"`
+
 	// PasswordMinLength Minimum password length enforced by this server, for forms to show.
 	PasswordMinLength int `json:"passwordMinLength"`
 

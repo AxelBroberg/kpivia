@@ -2071,6 +2071,8 @@ export interface components {
       required: boolean
       /** @description Minimum password length enforced by this server, for forms to show. */
       passwordMinLength: number
+      /** @description Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them. */
+      passkeyLogin?: boolean
     }
     /** Format: email */
     Email: string

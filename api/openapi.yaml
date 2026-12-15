@@ -3524,6 +3524,9 @@ components:
         passwordMinLength:
           type: integer
           description: Minimum password length enforced by this server, for forms to show.
+        passkeyLogin:
+          type: boolean
+          description: Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
       required: [required, passwordMinLength]
     Email:
       type: string

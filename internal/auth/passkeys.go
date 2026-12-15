@@ -41,6 +41,9 @@ func newWebAuthn(cfg Config) *webauthn.WebAuthn {
 	return wa
 }
 
+// PasskeysAvailable reports whether WebAuthn is configured (the public URL is set).
+func (s *Service) PasskeysAvailable() bool { return s.wa != nil }
+
 // waUser adapts a user and their credentials to webauthn.User. The user
 // handle is the user's UUID, which carries no personal data.
 type waUser struct {
