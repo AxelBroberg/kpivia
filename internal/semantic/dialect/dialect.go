@@ -11,11 +11,13 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/mssql"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/mysql"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/postgres"
+	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/snowflake"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/sqlite"
 )
 
 var all = []semantic.Dialect{
 	postgres.New(),
+	snowflake.New(),
 	mysql.New(),
 	mssql.New(),
 	sqlite.New(),
