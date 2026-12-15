@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } fr
 import { Button } from '@/components/ui/button'
 
 import { autoVisualization } from './auto'
+import { ChartErrorBoundary } from './ChartErrorBoundary'
 import { createVizContext } from './context'
 import type { ThemeMode } from './palette'
 import { loadVisualization } from './registry'
@@ -80,6 +81,8 @@ export function Visualization({
   )
 
   const [state, setState] = useState<LoadState>({ status: 'loading' })
+  // A new result, settings, theme or type gets a fresh try after an error.
+  const resetKey = useMemo(() => ({ ctx, effectiveType }), [ctx, effectiveType])
   const loadKey = `${effectiveType}|${mode}`
   useEffect(() => {
     const run = { cancelled: false }
@@ -152,15 +155,24 @@ export function Visualization({
           </Button>
         </div>
       )}
-      <Suspense
-        fallback={
-          <Empty height={height} aria-busy="true">
-            {ctx.t('viz.loading')}
+      <ChartErrorBoundary
+        resetKey={resetKey}
+        fallback={(message) => (
+          <Empty height={height} role="alert">
+            {ctx.t('viz.error', { message })}
           </Empty>
-        }
+        )}
       >
-        {body}
-      </Suspense>
+        <Suspense
+          fallback={
+            <Empty height={height} aria-busy="true">
+              {ctx.t('viz.loading')}
+            </Empty>
+          }
+        >
+          {body}
+        </Suspense>
+      </ChartErrorBoundary>
     </div>
   )
 }

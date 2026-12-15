@@ -1,4 +1,4 @@
-import { registerMap } from 'echarts/core'
+import { registerMap } from '../echarts'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 
 /** World country shapes (Natural Earth 1:110m via world-atlas), loaded once. */

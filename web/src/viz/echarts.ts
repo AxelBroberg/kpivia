@@ -57,5 +57,7 @@ registerComponents([
   SVGRenderer,
 ])
 
-export { init } from 'echarts/core'
+// registerMap is a stub until the map and geo components above are installed,
+// so take it from here rather than from 'echarts/core'.
+export { init, registerMap } from 'echarts/core'
 export type { EChartsType } from 'echarts/core'
