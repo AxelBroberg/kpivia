@@ -12,6 +12,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
@@ -24,16 +26,34 @@ type App struct {
 	Config    config.Config
 	Logger    *slog.Logger
 	Readiness *health.Registry
+	// DB is the metadata database pool; nil only in tests that do not need it.
+	DB *pgxpool.Pool
 
 	server *httpserver.Server
 }
 
+// Option configures New.
+type Option func(*App)
+
+// WithDatabase supplies the metadata database pool (see
+// internal/platform/database) and registers its readiness check. The caller
+// owns the pool and closes it after Run returns.
+func WithDatabase(pool *pgxpool.Pool) Option {
+	return func(a *App) { a.DB = pool }
+}
+
 // New builds the application from cfg.
-func New(cfg config.Config, logger *slog.Logger) (*App, error) {
+func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	a := &App{
 		Config:    cfg,
 		Logger:    logger,
 		Readiness: health.NewRegistry(logger, health.DefaultTimeout),
+	}
+	for _, opt := range opts {
+		opt(a)
+	}
+	if a.DB != nil {
+		a.Readiness.Register("database", a.DB.Ping)
 	}
 
 	h, err := a.routes()

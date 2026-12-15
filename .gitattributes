@@ -2,6 +2,7 @@
 
 # Generated files: collapsed in diffs and excluded from language statistics.
 internal/api/gen/*.gen.go linguist-generated=true
+internal/platform/database/queries/*.gen.go linguist-generated=true
 web/src/api/schema.gen.ts linguist-generated=true
 web/src/routeTree.gen.ts linguist-generated=true
 web/pnpm-lock.yaml linguist-generated=true

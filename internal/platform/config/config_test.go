@@ -44,15 +44,20 @@ func TestLoadOverrides(t *testing.T) {
 	}
 
 	cfg, err := Load(env(map[string]string{
-		"KPIVIA_LOG_LEVEL":             "debug",
-		"KPIVIA_LOG_FORMAT":            "text",
-		"KPIVIA_HTTP_ADDR":             ":9000",
-		"KPIVIA_HTTP_READ_TIMEOUT":     "45s",
-		"KPIVIA_HTTP_SHUTDOWN_TIMEOUT": " 1m ",
-		"KPIVIA_HTTP_MAX_HEADER_BYTES": "8192",
-		"KPIVIA_TLS_CERT_FILE":         cert,
-		"KPIVIA_TLS_KEY_FILE":          key,
-		"KPIVIA_HTTP_IDLE_TIMEOUT":     "", // empty means unset
+		"KPIVIA_LOG_LEVEL":                "debug",
+		"KPIVIA_LOG_FORMAT":               "text",
+		"KPIVIA_HTTP_ADDR":                ":9000",
+		"KPIVIA_HTTP_READ_TIMEOUT":        "45s",
+		"KPIVIA_HTTP_SHUTDOWN_TIMEOUT":    " 1m ",
+		"KPIVIA_HTTP_MAX_HEADER_BYTES":    "8192",
+		"KPIVIA_TLS_CERT_FILE":            cert,
+		"KPIVIA_TLS_KEY_FILE":             key,
+		"KPIVIA_HTTP_IDLE_TIMEOUT":        "", // empty means unset
+		"KPIVIA_DATABASE_URL":             "postgres://u:p@db/kpivia",
+		"KPIVIA_DATABASE_SSLMODE":         "require",
+		"KPIVIA_DATABASE_MAX_CONNS":       "25",
+		"KPIVIA_DATABASE_AUTO_MIGRATE":    "true",
+		"KPIVIA_DATABASE_STARTUP_TIMEOUT": "0s",
 	}))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -69,6 +74,19 @@ func TestLoadOverrides(t *testing.T) {
 	}
 	if !cfg.HTTP.TLS.Enabled() {
 		t.Error("TLS should be enabled")
+	}
+	if db := cfg.Database; db.URL != "postgres://u:p@db/kpivia" || db.SSLMode != "require" ||
+		db.MaxConns != 25 || !db.AutoMigrate || db.StartupTimeout != 0 {
+		t.Errorf("database = %+v", db)
+	}
+}
+
+func TestDatabaseLogValueRedacts(t *testing.T) {
+	var buf strings.Builder
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	logger.Info("cfg", "db", Database{URL: "postgres://u:hunter2@db/x", MigrateURL: "postgres://m:hunter3@db/x"})
+	if strings.Contains(buf.String(), "hunter") {
+		t.Errorf("log leaks credentials: %s", buf.String())
 	}
 }
 
@@ -87,6 +105,12 @@ func TestLoadInvalid(t *testing.T) {
 		{"header > read", map[string]string{"KPIVIA_HTTP_READ_HEADER_TIMEOUT": "1m", "KPIVIA_HTTP_READ_TIMEOUT": "10s"}, []string{"KPIVIA_HTTP_READ_HEADER_TIMEOUT"}},
 		{"bad int", map[string]string{"KPIVIA_HTTP_MAX_HEADER_BYTES": "lots"}, []string{"KPIVIA_HTTP_MAX_HEADER_BYTES"}},
 		{"header bytes range", map[string]string{"KPIVIA_HTTP_MAX_HEADER_BYTES": "10"}, []string{"KPIVIA_HTTP_MAX_HEADER_BYTES"}},
+		{"bad sslmode", map[string]string{"KPIVIA_DATABASE_SSLMODE": "on"}, []string{"KPIVIA_DATABASE_SSLMODE"}},
+		{"bad bool", map[string]string{"KPIVIA_DATABASE_AUTO_MIGRATE": "maybe"}, []string{"KPIVIA_DATABASE_AUTO_MIGRATE"}},
+		{"max conns", map[string]string{"KPIVIA_DATABASE_MAX_CONNS": "0"}, []string{"KPIVIA_DATABASE_MAX_CONNS"}},
+		{"min > max", map[string]string{"KPIVIA_DATABASE_MAX_CONNS": "2", "KPIVIA_DATABASE_MIN_CONNS": "3"}, []string{"KPIVIA_DATABASE_MIN_CONNS"}},
+		{"negative startup", map[string]string{"KPIVIA_DATABASE_STARTUP_TIMEOUT": "-1s"}, []string{"KPIVIA_DATABASE_STARTUP_TIMEOUT"}},
+		{"zero connect timeout", map[string]string{"KPIVIA_DATABASE_CONNECT_TIMEOUT": "0s"}, []string{"KPIVIA_DATABASE_CONNECT_TIMEOUT"}},
 		{"tls half", map[string]string{"KPIVIA_TLS_CERT_FILE": "/nonexistent/cert.pem"}, []string{"must be set together", "KPIVIA_TLS_CERT_FILE: cannot read"}},
 		{
 			"multiple errors reported together",

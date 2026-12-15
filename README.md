@@ -9,6 +9,7 @@ Kpivia is a modern, self-hosted business intelligence platform: connect your dat
 - [Architecture](docs/architecture.md)
 - [Security and compliance design](docs/security-compliance.md) (ISO/IEC 27001, NIS2, GDPR, CRA)
 - [Roadmap](docs/roadmap.md)
+- [Operations: metadata database](docs/operations/database.md)
 - [Architecture decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
@@ -23,8 +24,9 @@ Go modular monolith · PostgreSQL (only required dependency) · embedded DuckDB 
 - Go 1.26 or newer (`go.mod` pins the toolchain; with `GOTOOLCHAIN=auto`, the default, an older `go` downloads it)
 - Node.js 26 LTS (see `.nvmrc`; 22.12 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned by `packageManager` in `web/package.json`)
 - GNU Make and Bash
+- PostgreSQL 16+ for `make dev` (it expects `postgres://kpivia:kpivia@localhost:5432/kpivia` without TLS; override with `KPIVIA_DATABASE_URL`), and Docker for `make test-integration`
 
-Development tools (oapi-codegen, golangci-lint, air) are pinned in `tools/go.mod` and run through `go tool`; nothing needs a global install.
+Development tools (oapi-codegen, sqlc, golangci-lint, air) are pinned in `tools/go.mod` and run through `go tool`; nothing needs a global install.
 
 ### Common tasks
 
@@ -32,9 +34,10 @@ Development tools (oapi-codegen, golangci-lint, air) are pinned in `tools/go.mod
 make dev        # Go server with live reload on :8080 + Vite on http://localhost:5173
 make build      # web UI, then bin/kpivia with the UI embedded
 make test       # go test -race ./... and Vitest
+make test-integration  # Go tests including integration tests (PostgreSQL 18 via Testcontainers; needs Docker)
 make lint       # go vet, golangci-lint, tsc, ESLint, Prettier check
 make lint-api   # lint api/openapi.yaml with Redocly CLI (Docker)
-make generate   # regenerate Go server and TypeScript client from api/openapi.yaml
+make generate   # regenerate Go server and TypeScript client from api/openapi.yaml, and sqlc queries
 make fmt        # format Go and web sources
 ```
 
@@ -44,18 +47,21 @@ Open http://localhost:5173 during development; Vite proxies `/api`, `/healthz` a
 
 | Path | Contents |
 |---|---|
-| `cmd/kpivia` | CLI entry point (`serve`, `version`) |
+| `cmd/kpivia` | CLI entry point (`serve`, `migrate`, `version`) |
 | `api/openapi.yaml` | HTTP API contract, the source of truth (ADR-0006) |
 | `internal/api` | Handlers implementing the generated strict server (`internal/api/gen`) |
 | `internal/app` | Composition root: wires modules, routes and readiness checks |
 | `internal/platform` | Config, logging, HTTP server and middleware, health, problem details |
+| `internal/platform/database` | PostgreSQL pool, migrations runner; sqlc queries in `queries/` (config in `sqlc.yaml`) |
+| `internal/testutil/pgtest` | Integration test harness: PostgreSQL in Docker, one fresh database per test |
+| `migrations` | goose SQL migrations, embedded in the binary |
 | `internal/webui` | Serves the embedded SPA with client-side routing fallback |
 | `web` | React SPA (Vite, TanStack Router and Query, Tailwind CSS, shadcn/ui) |
 | `tools` | Pinned Go development tools |
 
 ### Configuration
 
-The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.
+The server is configured only through `KPIVIA_*` environment variables; see `internal/platform/config/config.go` for the full list and defaults. `KPIVIA_DATABASE_URL` is required; see [docs/operations/database.md](docs/operations/database.md). It listens on `127.0.0.1:8080` by default; set `KPIVIA_HTTP_ADDR=:8080` to accept external connections. Set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` to terminate TLS in the server.
 
 ## License
 

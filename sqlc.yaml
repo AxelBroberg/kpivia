@@ -1,0 +1,24 @@
+# sqlc configuration. Run `make generate` after changing migrations or queries.
+# Schema comes from the goose migrations; generated code is committed.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/platform/database/queries
+    gen:
+      go:
+        package: queries
+        out: internal/platform/database/queries
+        sql_package: pgx/v5
+        emit_interface: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        output_querier_file_name: querier.gen.go
+        output_files_suffix: .gen
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
