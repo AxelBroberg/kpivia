@@ -50,6 +50,9 @@ jobs:
           fi
       - name: Build image
         run: docker build --build-arg VERSION=ci -t kpivia:ci .
+      - name: Extract encryption smoke test (required mode, read-only image)
+        run: |
+          docker run --rm --read-only --tmpfs /tmp kpivia:ci extracts check
       - name: Create kind cluster
         run: kind create cluster --wait 120s
       - name: Install

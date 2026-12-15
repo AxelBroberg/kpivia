@@ -104,3 +104,32 @@ func (t *Table) XLSX() ([]byte, error) {
 	}
 	return buf.Bytes(), nil
 }
+
+// rawCSV encodes t as CSV without formula neutralisation, for loading into a
+// table where cells must keep their values.
+func (t *Table) rawCSV() ([]byte, error) {
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	head := make([]string, len(t.Columns))
+	for i, c := range t.Columns {
+		head[i] = c.Name
+	}
+	if err := w.Write(head); err != nil {
+		return nil, err
+	}
+	rec := make([]string, len(t.Columns))
+	for r := 0; r < t.rowCount(); r++ {
+		for c := range t.Columns {
+			if v := t.Data[c][r]; v != nil {
+				rec[c] = fmt.Sprint(v)
+			} else {
+				rec[c] = ""
+			}
+		}
+		if err := w.Write(rec); err != nil {
+			return nil, err
+		}
+	}
+	w.Flush()
+	return buf.Bytes(), w.Error()
+}

@@ -82,10 +82,12 @@ type Deps struct {
 	Content   *content.Service
 	Directory Directory
 	Runner    Runner
-	Delivery  delivery.Delivery
-	Crypto    *crypto.Service
-	Audit     audit.Recorder
-	Logger    *slog.Logger
+	// Materialiser loads results into uploads tables; optional.
+	Materialiser Materialiser
+	Delivery     delivery.Delivery
+	Crypto       *crypto.Service
+	Audit        audit.Recorder
+	Logger       *slog.Logger
 	// PublicURL builds links in messages; may be empty.
 	PublicURL string
 	// MaxAttachmentBytes: larger results are sent as a link only.

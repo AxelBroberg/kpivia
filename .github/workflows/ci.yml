@@ -56,6 +56,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: go build
         run: CGO_ENABLED=0 go build -trimpath ./...
+      # dbt import acceptance test (#34): dbt Labs' jaffle-shop must import
+      # with nothing skipped. Pinned so that upstream changes are deliberate.
+      - name: Check out jaffle-shop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dbt-labs/jaffle-shop
+          ref: 5beb145b00f5465ec759cfcdd9745e858818cf95
+          path: .ci/jaffle-shop
+          persist-credentials: false
+      - name: Import jaffle-shop
+        env:
+          KPIVIA_DBT_JAFFLE_SHOP: ${{ github.workspace }}/.ci/jaffle-shop
+        run: go test -count=1 -run '^TestJaffleShop$' -v ./internal/semantic/dbt
 
   integration:
     name: Integration tests
@@ -72,6 +85,10 @@ jobs:
             go.sum
             tools/go.sum
       - name: make test-integration
+        env:
+          # CI has network access: the extract tests install httpfs once and
+          # exercise the default `required` encryption mode (and wrong keys).
+          KPIVIA_TEST_HTTPFS: "1"
         run: |
           if make -n test-integration >/dev/null 2>&1; then
             make test-integration

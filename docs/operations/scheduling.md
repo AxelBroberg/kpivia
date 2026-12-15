@@ -1,4 +1,4 @@
-# Scheduled reports
+# Scheduled reports and alerts
 
 A report subscription evaluates a saved question on a cron schedule and
 delivers it by email, Slack, Microsoft Teams or a signed webhook. Delivery
@@ -72,3 +72,67 @@ addresses) and `delivery.channel.create|update|delete`.
 - `unavailable` in the run history: the email channel is not configured
   (`KPIVIA_SMTP_*`) or the destination is blocked by the egress policy.
 - `delivery_failed`: the endpoint answered with an error; the run retries.
+
+## Alerts
+
+An alert evaluates a saved question on a cron schedule (at least five minutes
+apart) and notifies recipients when a condition holds.
+
+Conditions:
+
+- `threshold`: aggregate (`first`, `sum`, `min`, `max`, `avg`, `count`) of a
+  result column compared with a value (`gt`, `gte`, `lt`, `lte`, `eq`, `neq`).
+- `change`: the same aggregate compared with the previous evaluation, firing
+  on an increase, decrease or either by at least a percentage. The first
+  evaluation only records the baseline.
+- `missing`: never fires, only reports `no_data` when the result is empty.
+
+Every condition reports `no_data` when the result has no rows or the value is
+NULL, so each alert is a small state machine per recipient: `ok`, `firing` or
+`no_data`.
+
+Because the condition is data, it is evaluated once per recipient, as that
+recipient, and the state is kept per recipient. Someone who cannot see the
+question is never notified, and a recipient without an account is only
+evaluated when *send as owner* is enabled (see above); there is no link-only
+notice for alerts. The owner sees their own state, and for other recipients
+only that a notice was sent or failed, since their state may reflect data the
+owner cannot see.
+
+Notices are de-duplicated: a message goes out when the state differs from what
+the recipient was last told (including recovery, unless switched off), and
+again while firing only after `repeatMinutes` (0 means never). A failed
+delivery is retried at the next evaluation. **Snooze** holds notices back until
+a time at most 30 days ahead; evaluation and history continue, and a state
+that still holds when the snooze ends is announced then.
+
+Audit events: `alert.create`, `alert.update`, `alert.delete`, `alert.snooze`,
+`alert.evaluate` (manual) and `alert.notify` (per recipient, with the state,
+never values or addresses).
+
+## Cache refresh and materialisation
+
+Administrators (`schedules.admin`) can schedule two kinds of refresh jobs on
+a saved question (`/api/v1/refresh-jobs`).
+
+**Cache warming** re-runs the question for a list of users and stores the
+fresh result in the query result cache, so their first dashboard load is fast.
+Results are cached per user (or per data policy), so each listed user is
+evaluated as that user: someone who cannot see the question or its data source
+is skipped and nothing is cached for them. The lifetime of the refreshed
+result can be set (up to 24 hours); 0 uses `KPIVIA_QUERY_CACHE_TTL`.
+Currently SQL questions are supported.
+
+**Materialisation** runs the question as the administrator who created the job
+and replaces a table in an uploads data source (DuckDB) with the result, which
+dashboards and questions can then query cheaply. Everyone who has access to
+that data source can read the table, so choose a data source whose audience
+may see the question's data. The job needs `datasources.manage` and stops with
+`no_access` if its creator loses that permission. A result over
+1 000 000 rows fails (`too_large`) instead of loading a partial table. Types
+are inferred by DuckDB from CSV. Set `retentionDays` to drop the table after
+that many days without a refresh; uploads retention handles the cleanup.
+
+The last status and a short detail (counts or a reason code, never data) show
+on the job. Audit events: `refresh.create`, `refresh.update`, `refresh.delete`,
+`refresh.run` (manual) and `refresh.complete` (system, with status).
