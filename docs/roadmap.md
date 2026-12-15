@@ -136,5 +136,5 @@ Ready for production in regulated environments.
 
 ## Open decisions
 
-- **License.** Options: AGPL-3.0 (open, protects against closed SaaS forks), Apache-2.0 (most permissive), or keep private/proprietary. Tracked in [#7](https://github.com/AxelBroberg/kpivia/issues/7).
+- **License.** Decided: AGPL-3.0-only.
 - **Product name and domain** for docs/site.
