@@ -281,6 +281,91 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/catalog:
+    get:
+      operationId: getDataSourceCatalog
+      summary: Browse a data source's catalogue
+      description: |
+        Tables, views, columns and keys found by the latest schema sync, with
+        semantic types and personal-data flags. Needs a view grant on the
+        data source as well as the permission.
+      tags: [datasources]
+      x-kpivia-permission: datasources.read
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      responses:
+        "200":
+          description: The catalogue; empty before the first sync.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSourceCatalog"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/sync:
+    post:
+      operationId: syncDataSource
+      summary: Sync a data source's schema
+      description: Queues a background schema sync. Repeated requests while one is pending are merged.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      responses:
+        "202":
+          description: The sync is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogSync"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/catalog/columns/{columnId}:
+    put:
+      operationId: updateCatalogColumn
+      summary: Override a column's semantic type and personal-data flag
+      description: |
+        Sets what an admin knows better than the inference. A null field
+        returns to the inferred value. Overrides survive later syncs.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - name: columnId
+          in: path
+          required: true
+          description: Catalogue column ID.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogColumnOverride"
+      responses:
+        "200":
+          description: The updated column.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogColumn"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/queries:
     post:
       operationId: runQuery
@@ -731,6 +816,136 @@ components:
               type: integer
               description: The version that was read.
           required: [version, name]
+    CatalogSync:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed]
+        error:
+          type: string
+          description: Why the last sync failed; absent otherwise.
+        tableCount:
+          type: integer
+        requestedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+      required: [status, tableCount, requestedAt]
+    DataSourceCatalog:
+      type: object
+      properties:
+        sync:
+          $ref: "#/components/schemas/CatalogSync"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogTable"
+      required: [tables]
+    CatalogTable:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          description: Namespace (schema or database); empty for engines without one.
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [table, view, materialized_view]
+        comment:
+          type: string
+        rowEstimate:
+          type: integer
+          format: int64
+          description: The engine's estimate, or -1 if unknown.
+        primaryKey:
+          type: array
+          items:
+            type: string
+        foreignKeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogForeignKey"
+        syncedAt:
+          type: string
+          format: date-time
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogColumn"
+      required: [id, schema, name, kind, comment, rowEstimate, primaryKey, foreignKeys, syncedAt, columns]
+    CatalogForeignKey:
+      type: object
+      properties:
+        name:
+          type: string
+        columns:
+          type: array
+          items:
+            type: string
+        referencedSchema:
+          type: string
+        referencedTable:
+          type: string
+        referencedColumns:
+          type: array
+          items:
+            type: string
+      required: [name, columns, referencedSchema, referencedTable, referencedColumns]
+    CatalogColumn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+        databaseType:
+          type: string
+          description: The engine's own type name.
+        type:
+          type: string
+          description: Logical type, as in ResultColumnType (plus binary).
+        nullable:
+          type: boolean
+        comment:
+          type: string
+        semanticType:
+          type: string
+          description: Effective semantic type (override, else inferred); empty if none, for example email, person_name or national_id.
+        pii:
+          type: boolean
+          description: Whether the column likely holds personal data (override, else inferred).
+        inferredSemanticType:
+          type: string
+        inferredPii:
+          type: boolean
+        overridden:
+          type: boolean
+          description: Whether an admin override applies.
+      required: [id, name, position, databaseType, type, nullable, comment, semanticType, pii, inferredSemanticType, inferredPii, overridden]
+    CatalogColumnOverride:
+      type: object
+      properties:
+        semanticType:
+          type: [string, "null"]
+          maxLength: 50
+          description: Lower-case letters, digits and underscores; empty means "no semantic type"; null uses the inferred one.
+        pii:
+          type: [boolean, "null"]
+          description: null uses the inferred flag.
+      required: [semanticType, pii]
     ConnectionTestResult:
       type: object
       properties:

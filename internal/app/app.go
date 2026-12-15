@@ -20,6 +20,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
@@ -52,6 +53,9 @@ type App struct {
 	DataSources *sources.Service
 	// Queries runs SQL against data sources; nil without a database.
 	Queries *query.Engine
+	// Catalog keeps the data source catalogue (schema sync); nil without a
+	// database.
+	Catalog *catalog.Service
 	// Authz checks permissions and AuthzService changes roles, groups and
 	// grants; both are nil without a database (the API then allows only
 	// public operations).
@@ -184,6 +188,8 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 		a.DataSources = svc
 		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{})
+		a.Catalog = catalog.New(catalog.Deps{DB: a.DB, Sources: svc, Audit: a.Audit, Actor: a.actor, Logger: logger})
+		catalog.Register(a.jobRegistry, a.Catalog)
 	}
 
 	if a.DB != nil {
@@ -212,6 +218,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, err
 		}
 		a.Jobs = jc
+		if a.Catalog != nil {
+			a.Catalog.UseJobs(jc)
+		}
 		a.Readiness.Register("jobs", jc.Ping)
 	}
 	logger.Info("process roles", "roles", cfg.Roles.String())
@@ -237,6 +246,7 @@ func (a *App) routes() (http.Handler, error) {
 		Readiness:   a.Readiness,
 		DataSources: a.DataSources,
 		Queries:     a.Queries,
+		Catalog:     a.Catalog,
 		Principal:   a.principal,
 	}
 	if a.Authz != nil {
