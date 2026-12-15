@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # required by the SARIF upload in private repositories
       security-events: write # SARIF upload
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,7 +49,9 @@ jobs:
             tools/go.sum
       - name: govulncheck (SARIF)
         # SARIF output always exits 0; the next step is the gate.
-        run: go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.sarif
+        run: go tool -modfile=tools/go.mod govulncheck -format sarif ./... > govulncheck.raw.sarif
+          # govulncheck can emit duplicate call stacks, which code scanning rejects as invalid SARIF.
+          jq '(.runs[].results[]?.stacks) |= (if . == null then . else unique end)' govulncheck.raw.sarif > govulncheck.sarif
       - name: govulncheck
         # Fails only on vulnerabilities in code that is actually reachable.
         run: go tool -modfile=tools/go.mod govulncheck ./...
@@ -89,6 +92,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # required by the SARIF upload in private repositories
       security-events: write # SARIF upload
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
