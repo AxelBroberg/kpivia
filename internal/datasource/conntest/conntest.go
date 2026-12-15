@@ -2,12 +2,13 @@
 // tests. Integration tests are opt-in: they skip unless KPIVIA_INTEGRATION
 // is set (make test-integration sets it). Servers run in Docker through
 // Testcontainers, once per test binary, unless an environment variable
-// points at an existing server (handy without Docker). Postgres, MySQL
-// and MSSQL in servers.go are the shared definitions:
+// points at an existing server (handy without Docker). Postgres, MySQL,
+// MSSQL and ClickHouse in servers.go are the shared definitions:
 //
 //	KPIVIA_TEST_POSTGRES_URL  postgres://user:pass@host:port/db?sslmode=disable
 //	KPIVIA_TEST_MYSQL_DSN     user:pass@tcp(host:port)/
 //	KPIVIA_TEST_MSSQL_URL     sqlserver://user:pass@host:port
+//	KPIVIA_TEST_CLICKHOUSE_URL clickhouse://user:pass@host:port/db
 package conntest
 
 import (
