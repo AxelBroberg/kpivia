@@ -170,3 +170,85 @@ components:
           description: RFC 3339 build timestamp, if known.
           example: "2026-12-15T12:00:00Z"
       required: [version, commit, buildTime]
+    QueryResult:
+      type: object
+      description: |
+        Columnar query result, the input of every visualisation. Values are
+        column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+        lossless: `integer` values outside the IEEE 754 safe range
+        (±2^53−1) and every `decimal` value are strings; `date` is
+        `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+        `HH:MM:SS[.fff]`; SQL NULL is `null`.
+      properties:
+        queryId:
+          type: string
+          description: Identifier of the execution, for cancellation, cache and audit display.
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultColumn"
+        data:
+          type: array
+          description: One array per column, each with `rowCount` cells.
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/ResultCell"
+        rowCount:
+          type: integer
+          format: int64
+          minimum: 0
+        truncated:
+          type: boolean
+          description: True when the engine stopped at a row limit.
+        durationMs:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Execution time on the server in milliseconds.
+      required: [columns, data, rowCount, truncated]
+    ResultCell:
+      description: One value; see QueryResult for the encoding per column type.
+      type: [string, number, boolean, "null"]
+    ResultColumn:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ResultColumnType"
+        dbType:
+          type: string
+          description: The database's own type name, for display only.
+          example: numeric(12,2)
+        label:
+          type: string
+          description: Human-readable label; clients fall back to `name`.
+        timezone:
+          type: string
+          description: IANA time zone that `timestamp` values were converted to for display.
+          example: Europe/Stockholm
+        semantic:
+          $ref: "#/components/schemas/ColumnSemantic"
+      required: [name, type]
+    ResultColumnType:
+      type: string
+      enum: [string, integer, decimal, float, boolean, date, timestamp, time, json, unknown]
+    ColumnSemantic:
+      type: object
+      description: Hints from the semantic layer about what a column means.
+      properties:
+        role:
+          type: string
+          enum: [dimension, measure]
+        unit:
+          type: string
+          enum: [currency, percent, duration]
+        currency:
+          type: string
+          description: ISO 4217 code when `unit` is `currency`.
+          pattern: "^[A-Z]{3}$"
+          example: EUR
+        format:
+          type: string
+          description: Format hint from the model, for example `0.0%`.
