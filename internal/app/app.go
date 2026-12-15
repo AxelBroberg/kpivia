@@ -14,10 +14,14 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/auth"
+	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
@@ -50,11 +54,19 @@ type App struct {
 	AuthzService *authz.Service
 	// subject identifies the signed-in caller; see WithSubjectFunc.
 	subject authz.SubjectFunc
+	// Auth authenticates users and manages sessions; nil without a database.
+	Auth *auth.Service
 
 	server *httpserver.Server
 	// auditExporter forwards the audit log to SIEM sinks; nil when none is
 	// configured.
 	auditExporter *audit.Exporter
+	// closers release resources owned by modules when Run ends.
+	closers []func() error
+	// authHasher and firstUserHook customise Auth (WithPasswordHasher,
+	// WithFirstUserHook).
+	authHasher    *passwords.Hasher
+	firstUserHook auth.FirstUserHook
 	// auditMaintainer applies audit retention; nil without a database.
 	auditMaintainer *audit.Maintainer
 	// telemetryOpts are passed to telemetry.New when no Telemetry is supplied.
@@ -140,7 +152,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 	}
 	if a.subject == nil {
-		a.subject = authz.NoSubject
+		a.subject = authSubject
 	}
 	if a.DB != nil {
 		a.Authz = authz.NewAuthorizer(a.DB, a.subject, a.Audit)
@@ -167,6 +179,18 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 		a.auditExporter = exp
 	}
+	if a.firstUserHook == nil && a.AuthzService != nil {
+		svc := a.AuthzService
+		a.firstUserHook = func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+			return svc.AssignRoleTx(ctx, tx, authz.RoleAdmin, authz.UserPrincipal(userID))
+		}
+	}
+	authSvc, err := a.newAuth()
+	if err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, fmt.Errorf("auth: %w", err)
+	}
+	a.Auth = authSvc
 
 	h, err := a.routes()
 	if err != nil {
@@ -184,7 +208,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
-	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness}
+	deps := api.Deps{Logger: a.Logger, Readiness: a.Readiness, Auth: a.Auth, Cookies: a.cookies()}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
 	}
@@ -195,7 +219,8 @@ func (a *App) routes() (http.Handler, error) {
 		return nil, fmt.Errorf("web ui: %w", err)
 	}
 	mux.Handle("/", spa)
-	return audit.Middleware(authz.Middleware(telemetry.RouteMiddleware(mux))), nil
+	h := audit.Middleware(a.authMiddleware(authz.Middleware(telemetry.RouteMiddleware(mux))))
+	return httpserver.TrustedProxies(a.Config.HTTP.TrustedProxies)(h), nil
 }
 
 // Handler returns the fully wrapped HTTP handler; intended for tests.
@@ -208,9 +233,17 @@ func (a *App) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	defer func() {
+		for _, c := range a.closers {
+			_ = c()
+		}
+	}()
 	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
 	if a.auditExporter != nil {
 		servers = append(servers, a.auditExporter.Run)
+	}
+	if a.Auth != nil {
+		servers = append(servers, a.Auth.Run)
 	}
 	if a.auditMaintainer != nil {
 		servers = append(servers, a.auditMaintainer.Run)

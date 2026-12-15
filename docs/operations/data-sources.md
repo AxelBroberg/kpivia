@@ -9,6 +9,7 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
+| ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
 | DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
 | SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
 
@@ -40,6 +41,21 @@ CREATE USER kpivia_reader FOR LOGIN kpivia_reader;
 ALTER ROLE db_datareader ADD MEMBER kpivia_reader;
 GRANT VIEW DEFINITION TO kpivia_reader;
 ```
+
+ClickHouse (native protocol, port 9440 with TLS or 9000 without):
+
+```sql
+CREATE USER kpivia_reader IDENTIFIED WITH sha256_password BY '...';
+GRANT SELECT, SHOW TABLES, SHOW COLUMNS ON analytics.* TO kpivia_reader;
+```
+
+Do not give the ClickHouse user a profile with `readonly = 1`: Kpivia sends
+settings with each query (`readonly = 2`, `max_execution_time`,
+`join_use_nulls = 1`, `cast_string_to_date_time_mode = 'best_effort'`),
+which `readonly = 1` rejects. Leave out grants for table functions and
+external sources (`CREATE TEMPORARY TABLE`, `URL`, `REMOTE`, `S3`, `FILE`
+and similar), so that SQL run through Kpivia cannot make the ClickHouse
+server fetch other hosts or files.
 
 SQLite and DuckDB files must be inside the server's data directory; the
 path is given relative to it. DuckDB sources cannot read other files, URLs

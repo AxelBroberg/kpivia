@@ -70,19 +70,20 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: var(--ring);
 
-  /* Categorical chart palette (8 slots, fixed order, never cycled). The
-     dataviz reference palette: the order is validated colour-blind safe on
-     adjacent pairs (CVD delta E >= 10 in both modes); scatter-like charts use
-     at most the first three slots. Dark mode uses its own selected steps.
-     Read from TS with getChartPalette() in src/lib/chart-palette.ts. */
+  /* Categorical chart palette (8 slots, fixed order, never cycled). The order
+     is colour-blind safe on adjacent pairs (CVD delta E >= 8 in both modes);
+     scatter-like charts use at most the first three slots. Light steps are
+     darkened so every slot reaches 3:1 against the background (WCAG 1.4.11);
+     dark mode uses its own selected steps. Mirrored in src/viz/palette.ts and
+     enforced by src/viz/palette.test.ts. */
   --chart-1: #257de0;
-  --chart-2: #f47230;
-  --chart-3: #00b894;
-  --chart-4: #f2a600;
-  --chart-5: #ee7fac;
+  --chart-2: #d4601f;
+  --chart-3: #00876c;
+  --chart-4: #a87600;
+  --chart-5: #d0457f;
   --chart-6: #008a17;
   --chart-7: #6a4ce2;
-  --chart-8: #ec4647;
+  --chart-8: #dc3c3d;
 }
 
 .dark {
