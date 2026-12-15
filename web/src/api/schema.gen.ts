@@ -1168,10 +1168,401 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/collections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List collections
+     * @description Collections you hold a grant on, and everything below them.
+     */
+    get: operations['listCollections']
+    put?: never
+    /**
+     * Create a collection
+     * @description Creating below another collection needs `edit` on it. The creator gets `manage` on the new collection.
+     */
+    post: operations['createCollection']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/collections/{collectionId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    /** Get a collection */
+    get: operations['getCollection']
+    /**
+     * Rename, describe or move a collection
+     * @description Needs `edit` on the collection and, when moving, on the new parent. Moving to the root needs `manage`.
+     */
+    put: operations['updateCollection']
+    post?: never
+    /**
+     * Delete an empty collection
+     * @description Needs `manage`. Collections with subcollections or items are refused with 409.
+     */
+    delete: operations['deleteCollection']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/collections/{collectionId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a collection
+     * @description Grants apply to everything below the collection too. Needs `manage` on the collection.
+     */
+    get: operations['listCollectionAccess']
+    /**
+     * Grant or revoke access to a collection
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the collection.
+     */
+    put: operations['setCollectionAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/content': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the content of a collection
+     * @description Content items (questions, later dashboards) in one collection or at the root.
+     */
+    get: operations['listContent']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a question
+     * @description A question is a saved query plus how to show it. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    /** Get a question */
+    get: operations['getQuestion']
+    /**
+     * Save a new version of a question
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateQuestion']
+    post?: never
+    /**
+     * Delete a question and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteQuestion']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move a question to another collection
+     * @description Needs `edit` on the question and on the destination. Moving creates no version.
+     */
+    post: operations['moveQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    /** List the version history of a question */
+    get: operations['listQuestionVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of a question */
+    get: operations['getQuestionVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreQuestionVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of a question */
+    get: operations['diffQuestionVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a question
+     * @description Access also comes from the question's collection. Needs `manage` on the question.
+     */
+    get: operations['listQuestionAccess']
+    /**
+     * Grant or revoke access to a question
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the question.
+     */
+    put: operations['setQuestionAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    Collection: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      parentId: string | null
+      name: string
+      description: string
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    CollectionDetail: components['schemas']['Collection'] & {
+      /** @description Collections leading here, outermost first; only those you could see on their own. */
+      ancestors: components['schemas']['Collection'][]
+    }
+    CollectionInput: {
+      /** Format: uuid */
+      parentId?: string | null
+      name: string
+      description?: string
+    }
+    /** @description A content item without its definition. */
+    ContentItem: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      kind: 'question'
+      /** Format: uuid */
+      collectionId: string | null
+      name: string
+      description: string
+      version: number
+      createdBy: string
+      updatedBy: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    /**
+     * @description A saved query and how to show it; never results. `kind` is `sql`
+     *     (needs `dataSourceId` and `sql`) or `semantic` (needs `modelId` and a
+     *     `query` object). `visualisation` holds the chart type and settings
+     *     understood by the chart library. Up to 256 KiB.
+     */
+    QuestionDefinition: {
+      /** @enum {string} */
+      kind: 'sql' | 'semantic'
+      /** Format: uuid */
+      dataSourceId?: string
+      sql?: string
+      /** Format: uuid */
+      modelId?: string
+      query?: {
+        [key: string]: unknown
+      }
+      parameters?: {
+        [key: string]: unknown
+      }[]
+      visualisation?: {
+        [key: string]: unknown
+      }
+    } & {
+      [key: string]: unknown
+    }
+    Question: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['QuestionDefinition']
+    }
+    QuestionCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['QuestionDefinition']
+      comment?: string
+    }
+    QuestionUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['QuestionDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    ContentMove: {
+      /**
+       * Format: uuid
+       * @description The destination, or null for the root.
+       */
+      collectionId: string | null
+    }
+    VersionSummary: {
+      version: number
+      name: string
+      description: string
+      comment: string
+      /** @description The version this one restored, if any. */
+      restoredFrom: number | null
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+    }
+    QuestionVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['QuestionDefinition']
+    }
+    VersionRestore: {
+      /** @description The latest version you see; 409 if it moved on. */
+      currentVersion: number
+    }
+    /** @description One difference between two versions. `path` is `name`, `description` or `definition.<member path>`; arrays are compared as one value. `before` is absent for added values and `after` for removed ones. */
+    VersionChange: {
+      path: string
+      before?: unknown
+      after?: unknown
+    }
     /** @description RFC 9457 problem details. Additional extension members may be present. */
     Problem: {
       /**
@@ -1960,6 +2351,9 @@ export interface components {
     }
   }
   parameters: {
+    CollectionId: string
+    QuestionId: string
+    VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
     GroupId: string
@@ -3903,6 +4297,557 @@ export interface operations {
         content?: never
       }
       400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listCollections: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The collections you can see, by name; `parentId` builds the tree. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Collection'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createCollection: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionInput']
+      }
+    }
+    responses: {
+      /** @description The new collection. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Collection']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getCollection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The collection and the path to it. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionDetail']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateCollection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionInput']
+      }
+    }
+    responses: {
+      /** @description The updated collection. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Collection']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteCollection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listCollectionAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this collection. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setCollectionAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collectionId: components['parameters']['CollectionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listContent: {
+    parameters: {
+      query?: {
+        /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
+        collectionId?: string
+        kind?: 'question'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Items you can see, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['ContentItem'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuestionCreate']
+      }
+    }
+    responses: {
+      /** @description The saved question (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Question']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The question. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Question']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuestionUpdate']
+      }
+    }
+    responses: {
+      /** @description The question; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Question']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved question. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Question']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listQuestionVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getQuestionVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QuestionVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreQuestionVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The question, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Question']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffQuestionVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listQuestionAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this question itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setQuestionAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
