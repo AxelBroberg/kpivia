@@ -19,31 +19,39 @@ func (denyAll) RequireResource(context.Context, authz.Level, authz.Resource) err
 }
 
 // authorize enforces the permission each operation declares in the spec
-// (x-kpivia-permission, compiled into gen.Operations) before its handler
-// runs. Operations missing from the table are denied. Resource-level checks
-// (a particular collection or data source) stay in the service layer.
-func authorize(checker authz.Checker) gen.StrictMiddlewareFunc {
+// (x-kpivia-permission, compiled into gen.Operations) before anything else
+// of the operation runs, request body decoding included. It identifies the
+// operation by the ServeMux pattern ("GET /api/v1/roles/{roleKey}"), which
+// the generated router builds from the same spec. Unknown operations are
+// denied. Resource-level checks (a particular collection or data source)
+// stay in the service layer.
+func authorize(checker authz.Checker) gen.MiddlewareFunc {
 	return authorizeOps(checker, gen.Operations)
 }
 
-func authorizeOps(checker authz.Checker, ops map[string]gen.Operation) gen.StrictMiddlewareFunc {
+func authorizeOps(checker authz.Checker, ops map[string]gen.Operation) gen.MiddlewareFunc {
 	if checker == nil {
 		checker = denyAll{}
 	}
-	return func(next gen.StrictHandlerFunc, operationID string) gen.StrictHandlerFunc {
-		op, known := ops[operationID]
-		perm := authz.Permission(op.Permission)
-		return func(ctx context.Context, w http.ResponseWriter, r *http.Request, req any) (any, error) {
+	byPattern := make(map[string]authz.Permission, len(ops))
+	for _, op := range ops {
+		byPattern[op.Method+" "+op.Path] = authz.Permission(op.Permission)
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			perm, known := byPattern[r.Pattern]
+			var err error
 			switch {
 			case !known:
-				return nil, authz.ErrDenied
-			case perm == authz.Public:
-				return next(ctx, w, r, req)
+				err = authz.ErrDenied
+			case perm != authz.Public:
+				err = checker.Require(r.Context(), perm)
 			}
-			if err := checker.Require(ctx, perm); err != nil {
-				return nil, err
+			if err != nil {
+				responseError(w, r, err)
+				return
 			}
-			return next(ctx, w, r, req)
-		}
+			next.ServeHTTP(w, r)
+		})
 	}
 }

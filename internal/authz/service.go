@@ -214,6 +214,9 @@ func (s *Service) AssignRoleTx(ctx context.Context, tx pgx.Tx, roleKey string, p
 		return err
 	}
 	n, err := q.AssignRole(ctx, queries.AssignRoleParams{RoleID: role.ID, PrincipalType: string(p.Type), PrincipalID: p.ID})
+	if isForeignKeyViolation(err) {
+		return fmt.Errorf("%w: %s", ErrNotFound, p.Type)
+	}
 	if err != nil || n == 0 {
 		return err
 	}
@@ -330,7 +333,7 @@ func (s *Service) AddGroupMember(ctx context.Context, groupID, userID uuid.UUID)
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		n, err := queries.New(tx).AddGroupMember(ctx, queries.AddGroupMemberParams{GroupID: groupID, UserID: userID})
 		if isForeignKeyViolation(err) {
-			return fmt.Errorf("%w: group", ErrNotFound)
+			return fmt.Errorf("%w: group or user", ErrNotFound)
 		}
 		if err != nil || n == 0 {
 			return err
@@ -410,7 +413,9 @@ func (s *Service) Grant(ctx context.Context, r Resource, p Principal, level Leve
 		}
 		if err := q.PutGrant(ctx, queries.PutGrantParams{
 			ResourceType: r.Type, ResourceID: r.ID, PrincipalType: string(p.Type), PrincipalID: p.ID, Level: level.String(),
-		}); err != nil {
+		}); isForeignKeyViolation(err) {
+			return fmt.Errorf("%w: %s", ErrNotFound, p.Type)
+		} else if err != nil {
 			return err
 		}
 		return s.record(ctx, tx, "grant.set", target, details)

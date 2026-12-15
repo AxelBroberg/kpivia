@@ -221,6 +221,80 @@ func (q *Queries) GetRoleByKey(ctx context.Context, key string) (Role, error) {
 	return i, err
 }
 
+const groupExists = `-- name: GroupExists :one
+SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1)
+`
+
+func (q *Queries) GroupExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, groupExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listGroupMembers = `-- name: ListGroupMembers :many
+SELECT user_id FROM group_members WHERE group_id = $1 ORDER BY created_at, user_id
+`
+
+func (q *Queries) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listGroupMembers, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroups = `-- name: ListGroups :many
+SELECT g.id, g.name, g.description,
+       (SELECT count(*) FROM group_members m WHERE m.group_id = g.id)::bigint AS member_count
+FROM groups g
+ORDER BY lower(g.name)
+`
+
+type ListGroupsRow struct {
+	ID          uuid.UUID
+	Name        string
+	Description string
+	MemberCount int64
+}
+
+func (q *Queries) ListGroups(ctx context.Context) ([]ListGroupsRow, error) {
+	rows, err := q.db.Query(ctx, listGroups)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGroupsRow{}
+	for rows.Next() {
+		var i ListGroupsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.MemberCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listResourceLevels = `-- name: ListResourceLevels :many
 SELECT g.level
 FROM resource_grants g
@@ -252,6 +326,38 @@ func (q *Queries) ListResourceLevels(ctx context.Context, arg ListResourceLevels
 			return nil, err
 		}
 		items = append(items, level)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoleAssignments = `-- name: ListRoleAssignments :many
+SELECT principal_type, principal_id
+FROM role_assignments
+WHERE role_id = $1
+ORDER BY principal_type, created_at
+`
+
+type ListRoleAssignmentsRow struct {
+	PrincipalType string
+	PrincipalID   uuid.UUID
+}
+
+func (q *Queries) ListRoleAssignments(ctx context.Context, roleID uuid.UUID) ([]ListRoleAssignmentsRow, error) {
+	rows, err := q.db.Query(ctx, listRoleAssignments, roleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRoleAssignmentsRow{}
+	for rows.Next() {
+		var i ListRoleAssignmentsRow
+		if err := rows.Scan(&i.PrincipalType, &i.PrincipalID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

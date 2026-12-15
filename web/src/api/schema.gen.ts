@@ -577,6 +577,251 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/permissions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List permissions
+     * @description Every instance-wide permission that roles can grant, with a description.
+     */
+    get: operations['listPermissions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/roles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List roles
+     * @description Built-in and custom roles with their permissions, built-in first.
+     */
+    get: operations['listRoles']
+    put?: never
+    /** Create a custom role */
+    post: operations['createRole']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/roles/{roleKey}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Update a custom role
+     * @description Replaces the name, description and permissions of a custom role. Built-in roles cannot be changed.
+     */
+    put: operations['updateRole']
+    post?: never
+    /**
+     * Delete a custom role
+     * @description Deletes a custom role and its assignments. Built-in roles cannot be deleted.
+     */
+    delete: operations['deleteRole']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/roles/{roleKey}/assignments': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    /** List who holds a role */
+    get: operations['listRoleAssignments']
+    put?: never
+    /**
+     * Assign a role
+     * @description Gives the role to a user or group. Assigning it again changes nothing.
+     */
+    post: operations['assignRole']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/roles/{roleKey}/assignments/{principalType}/{principalId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+        principalType: components['schemas']['PrincipalType']
+        principalId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a role
+     * @description Removes the role from a user or group. Refused with 409 if no user would keep the Admin role.
+     */
+    delete: operations['unassignRole']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/groups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List groups */
+    get: operations['listGroups']
+    put?: never
+    /** Create a group */
+    post: operations['createGroup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/groups/{groupId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete a group
+     * @description Deletes the group with its memberships, role assignments and grants. Refused with 409 if no user would keep the Admin role.
+     */
+    delete: operations['deleteGroup']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/groups/{groupId}/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    /** List group members */
+    get: operations['listGroupMembers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/groups/{groupId}/members/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+        userId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Add a member
+     * @description Adds the user to the group. Adding a member again changes nothing.
+     */
+    put: operations['addGroupMember']
+    post?: never
+    /**
+     * Remove a member
+     * @description Refused with 409 if no user would keep the Admin role.
+     */
+    delete: operations['removeGroupMember']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audit/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List audit events
+     * @description Audit events in sequence order, filtered and paged by sequence number:
+     *     pass the response's `nextAfter` as `after` to get the next page.
+     *     Includes personal data that has not been pseudonymised.
+     */
+    get: operations['listAuditEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audit/verification': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Verify the audit log
+     * @description Recomputes the hash chain, as `kpivia audit verify` does. Reads the whole log, so it can take a while.
+     */
+    get: operations['verifyAuditLog']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -999,6 +1244,125 @@ export interface components {
       /** @description Why the connection failed; absent when ok. */
       error?: string
     }
+    Permission: {
+      /** @example users.manage */
+      key: string
+      description: string
+    }
+    PermissionList: {
+      permissions: components['schemas']['Permission'][]
+    }
+    Role: {
+      /** Format: uuid */
+      id: string
+      /** @example analyst */
+      key: string
+      name: string
+      description: string
+      /** @description Built-in roles take their permissions from the server and cannot be changed. */
+      builtIn: boolean
+      permissions: string[]
+    }
+    RoleList: {
+      roles: components['schemas']['Role'][]
+    }
+    RoleUpdate: {
+      name: string
+      description?: string
+      permissions: string[]
+    }
+    RoleInput: components['schemas']['RoleUpdate'] & {
+      key: string
+    }
+    /** @enum {string} */
+    PrincipalType: 'user' | 'group'
+    Principal: {
+      type: components['schemas']['PrincipalType']
+      /** Format: uuid */
+      id: string
+    }
+    PrincipalList: {
+      principals: components['schemas']['Principal'][]
+    }
+    Group: {
+      /** Format: uuid */
+      id: string
+      name: string
+      description: string
+      /** Format: int64 */
+      memberCount: number
+    }
+    GroupInput: {
+      name: string
+      description?: string
+    }
+    GroupList: {
+      groups: components['schemas']['Group'][]
+    }
+    GroupMembers: {
+      userIds: string[]
+    }
+    /** @enum {string} */
+    AuditOutcome: 'success' | 'failure' | 'denied'
+    /** @description One audit event, in the same form as the SIEM export. */
+    AuditEvent: {
+      /** Format: int64 */
+      seq: number
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      occurredAt: string
+      actor: {
+        /** @enum {string} */
+        type: 'user' | 'service_account' | 'api_token' | 'system' | 'anonymous'
+        id?: string
+        /** @description Display name or email; absent once pseudonymised. */
+        name?: string
+      }
+      /** @example role.assign */
+      action: string
+      target?: {
+        type: string
+        id?: string
+      }
+      outcome: components['schemas']['AuditOutcome']
+      requestId?: string
+      traceId?: string
+      details: {
+        [key: string]: unknown
+      }
+      client?: {
+        ip?: string
+        userAgent?: string
+      }
+      personalDigest?: string
+      prevHash: string
+      hash: string
+    }
+    AuditEventPage: {
+      events: components['schemas']['AuditEvent'][]
+      /**
+       * Format: int64
+       * @description Sequence number to pass as `after` for the next page; absent on the last page.
+       */
+      nextAfter?: number
+    }
+    AuditVerification: {
+      ok: boolean
+      /** Format: int64 */
+      events: number
+      /** Format: int64 */
+      pseudonymised: number
+      /** Format: int64 */
+      headSeq: number
+      headHash: string
+      problemCount: number
+      problems: {
+        /** Format: int64 */
+        seq: number
+        reason: string
+      }[]
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -1023,6 +1387,9 @@ export interface components {
     }
   }
   parameters: {
+    /** @description Stable key of the role, for example `admin`. */
+    RoleKey: string
+    GroupId: string
     UserId: string
     SessionId: string
     /** @description Data source ID. */
@@ -1882,6 +2249,435 @@ export interface operations {
         }
       }
       400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listPermissions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The permissions. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PermissionList']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listRoles: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The roles. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RoleList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createRole: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleInput']
+      }
+    }
+    responses: {
+      /** @description The role was created. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Role']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateRole: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleUpdate']
+      }
+    }
+    responses: {
+      /** @description The role was updated. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteRole: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The role was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listRoleAssignments: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Users and groups assigned the role. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrincipalList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  assignRole: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Principal']
+      }
+    }
+    responses: {
+      /** @description The principal holds the role. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  unassignRole: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Stable key of the role, for example `admin`. */
+        roleKey: components['parameters']['RoleKey']
+        principalType: components['schemas']['PrincipalType']
+        principalId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The role was removed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listGroups: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The groups, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GroupList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createGroup: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GroupInput']
+      }
+    }
+    responses: {
+      /** @description The group was created. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Group']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteGroup: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The group was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listGroupMembers: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description IDs of the group's members. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GroupMembers']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  addGroupMember: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The user is a member. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  removeGroupMember: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        groupId: components['parameters']['GroupId']
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The user is no longer a member. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAuditEvents: {
+    parameters: {
+      query?: {
+        /** @description Return events with a higher sequence number. */
+        after?: number
+        limit?: number
+        /** @description Exact action, or a prefix ending in a dot such as `auth.`. */
+        action?: string
+        actorId?: string
+        targetType?: string
+        targetId?: string
+        outcome?: components['schemas']['AuditOutcome']
+        /** @description Only events at or after this time. */
+        since?: string
+        /** @description Only events before this time. */
+        until?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A page of events. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuditEventPage']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  verifyAuditLog: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The verification report; `ok` is false if the log was tampered with. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuditVerification']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

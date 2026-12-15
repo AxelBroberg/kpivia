@@ -228,13 +228,15 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
 	deps := api.Deps{
-		Logger:      a.Logger,
-		Readiness:   a.Readiness,
-		Auth:        a.Auth,
-		Cookies:     a.cookies(),
-		DataSources: a.DataSources,
-		Queries:     a.Queries,
-		Principal:   a.principal,
+		Logger:       a.Logger,
+		Readiness:    a.Readiness,
+		Auth:         a.Auth,
+		Cookies:      a.cookies(),
+		DataSources:  a.DataSources,
+		Queries:      a.Queries,
+		Principal:    a.principal,
+		AuthzService: a.AuthzService,
+		AuditDB:      a.DB,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz

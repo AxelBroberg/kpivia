@@ -24,9 +24,13 @@ type Querier interface {
 	DeletePrincipalGrants(ctx context.Context, arg DeletePrincipalGrantsParams) error
 	DeleteUserMemberships(ctx context.Context, userID uuid.UUID) error
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
+	GroupExists(ctx context.Context, id uuid.UUID) (bool, error)
+	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
+	ListGroups(ctx context.Context) ([]ListGroupsRow, error)
 	// Grant levels the user holds, directly or through groups, on any of the
 	// given resources (a resource and its ancestors).
 	ListResourceLevels(ctx context.Context, arg ListResourceLevelsParams) ([]string, error)
+	ListRoleAssignments(ctx context.Context, roleID uuid.UUID) ([]ListRoleAssignmentsRow, error)
 	ListRoles(ctx context.Context) ([]Role, error)
 	// Roles assigned to the user directly or through one of their groups.
 	ListSubjectRoles(ctx context.Context, userID uuid.UUID) ([]ListSubjectRolesRow, error)

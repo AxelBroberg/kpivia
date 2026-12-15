@@ -27,8 +27,12 @@ API tokens may carry **scopes**: a scoped token can only use the permissions in 
 
 Collections, data sources and similar objects are protected per object with three levels: **view**, **edit** (includes view) and **manage** (includes edit, plus delete and share). Grants go to users or groups. The highest level over the object and its parents (for example parent collections) applies. Admins can manage every object.
 
+## Managing access
+
+The API under `/api/v1/roles`, `/api/v1/groups` and `/api/v1/permissions` lists and changes roles, role assignments, groups and memberships (see `api/openapi.yaml`, tag `access`). Listing needs `users.read`; changes need `roles.manage` or `groups.manage`. Roles, memberships and grants can only name users and groups that exist (404 otherwise), and they are removed with the user or group. Disabling a user keeps them; their sessions end, so they can no longer act.
+
 ## How it is enforced
 
-- Every API operation declares the permission it needs as `x-kpivia-permission` in [`api/openapi.yaml`](../../api/openapi.yaml): `public`, `authenticated` or a permission above. `make generate` fails if an operation declares none, and the server checks the declared permission before the handler runs. A permission matrix test calls every operation anonymously, without the permission and with it.
+- Every API operation declares the permission it needs as `x-kpivia-permission` in [`api/openapi.yaml`](../../api/openapi.yaml): `public`, `authenticated` or a permission above. `make generate` fails if an operation declares none, and the server checks the declared permission before anything else of the operation runs, request body parsing included. A permission matrix test calls every operation anonymously, without the permission and with it.
 - Service code checks resource levels itself (`authz.RequireResource`), so access does not depend on which handler is used.
 - Denials of signed-in users and every change to roles, groups and grants are written to the [audit log](audit.md).

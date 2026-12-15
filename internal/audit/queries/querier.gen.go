@@ -26,6 +26,9 @@ type Querier interface {
 	Prune(ctx context.Context, cutoff time.Time) (int64, error)
 	// Removes personal data of events that occurred before the cutoff.
 	Pseudonymise(ctx context.Context, cutoff time.Time) (int64, error)
+	// Filtered page of events for the admin API. An action ending in a dot
+	// matches as a prefix ("auth." matches "auth.login").
+	SearchEvents(ctx context.Context, arg SearchEventsParams) ([]SearchEventsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
