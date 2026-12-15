@@ -19,6 +19,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
@@ -54,6 +55,9 @@ type Deps struct {
 	Cookies auth.Cookies
 	// AuthzService manages roles and groups; nil without a database.
 	AuthzService *authz.Service
+	// Content manages collections and saved questions; nil without a
+	// database (those operations then return 503).
+	Content *content.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 }
