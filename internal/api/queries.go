@@ -91,11 +91,11 @@ func (s *Server) RunQuery(ctx context.Context, req gen.RunQueryRequestObject) (g
 	}
 	r := query.Request{DataSourceID: body.DataSourceId, SQL: body.Sql, MaxRows: deref(body.MaxRows)}
 	switch deref(body.Cache) {
-	case gen.Refresh:
+	case gen.QueryRequestCacheRefresh:
 		r.Cache = query.CacheRefresh
-	case gen.Bypass:
+	case gen.QueryRequestCacheBypass:
 		r.Cache = query.CacheBypass
-	case "", gen.Use:
+	case "", gen.QueryRequestCacheUse:
 	default:
 		return nil, clientError(http.StatusBadRequest, "cache must be use, refresh or bypass.")
 	}
