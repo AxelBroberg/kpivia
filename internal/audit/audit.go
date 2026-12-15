@@ -50,6 +50,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // Recorder records audit events. Implementations must be safe for
@@ -60,11 +61,21 @@ type Recorder interface {
 	Record(ctx context.Context, e Event) error
 }
 
+// TxRecorder records events inside a caller's transaction, so that the
+// event commits or rolls back with the change it describes. Store
+// implements it.
+type TxRecorder interface {
+	RecordTx(ctx context.Context, tx pgx.Tx, e Event) error
+}
+
 // Nop is a Recorder that validates events and discards them.
 type Nop struct{}
 
 // Record implements Recorder.
 func (Nop) Record(_ context.Context, e Event) error { return e.Validate() }
+
+// RecordTx implements TxRecorder.
+func (Nop) RecordTx(_ context.Context, _ pgx.Tx, e Event) error { return e.Validate() }
 
 // ActorType classifies who performed an action.
 type ActorType string
