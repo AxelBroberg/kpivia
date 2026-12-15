@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/queries"
 )
@@ -83,6 +84,11 @@ func (s *Store) SavePolicies(ctx context.Context, expectedVersion int, ps *seman
 			return err
 		}
 		if err := q.InsertPolicyVersion(ctx, queries.InsertPolicyVersionParams{Version: row.Version, Definition: def, Actor: pgUUID(actor)}); err != nil {
+			return err
+		}
+		if err := s.record(ctx, tx, "semantic.policies.update", audit.Target{Type: "data_policies"}, map[string]any{
+			"version": row.Version, "row_policies": len(ps.Rows), "column_policies": len(ps.Columns),
+		}); err != nil {
 			return err
 		}
 		out = Policies{Version: int(row.Version), Set: ps, UpdatedBy: ptr(row.UpdatedBy), UpdatedAt: row.UpdatedAt}

@@ -43,6 +43,8 @@ tags:
     description: Roles, permissions and groups.
   - name: audit
     description: The tamper-evident audit log.
+  - name: semantic
+    description: Semantic models, query compilation and data policies.
 paths:
   /healthz:
     get:
@@ -2895,6 +2897,292 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models:
+    get:
+      operationId: listSemanticModels
+      summary: List semantic models
+      description: Every model of the semantic layer with its current definition, ordered by name. Query builders need them to offer fields.
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: All models.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticModel"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSemanticModel
+      summary: Create a semantic model
+      description: |
+        Validates the model together with every stored model and the data
+        policies, then stores it as version 1. Validation errors are returned
+        as a 422 problem with code `invalid_model` and an `issues` array of
+        SemanticIssue.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SemanticModelDefinition"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: The stored model, with any validation warnings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models/{modelId}:
+    get:
+      operationId: getSemanticModel
+      summary: Get a semantic model
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSemanticModel
+      summary: Replace a semantic model
+      description: |
+        Replaces the definition if the model is still at `version` (409
+        otherwise), keeping the previous definition in the version history.
+        Validation works as for creation.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSemanticModelRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The stored model, with any validation warnings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSemanticModel
+      summary: Delete a semantic model
+      description: Deletes the model if it is still at `version`. Fails with 422 while other models or data policies refer to it.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+        - name: version
+          in: query
+          # Required by the handler (400 without it); optional here so that
+          # the permission check runs before parameter validation.
+          required: false
+          description: The version the caller last read (required).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/models/{modelId}/versions:
+    get:
+      operationId: listSemanticModelVersions
+      summary: List the versions of a semantic model
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      parameters:
+        - $ref: "#/components/parameters/ModelId"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Every saved definition, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticModelVersion"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/validate:
+    post:
+      operationId: validateSemanticModel
+      summary: Validate a draft model
+      description: |
+        Checks a draft model as if it were saved (replacing the stored model
+        `replaces`, if given) without storing anything, for live feedback
+        in the model editor.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateSemanticModelRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The validation result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticValidation"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/compile:
+    post:
+      operationId: compileSemanticQuery
+      summary: Preview the SQL of a semantic query
+      description: |
+        Compiles a query to SQL for a dialect without running it, optionally
+        against a draft model that replaces the stored model of the same
+        name (live SQL preview). The preview is compiled without data
+        policies; it returns SQL text and parameter values, never data.
+      tags: [semantic]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompileSemanticQueryRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The compiled query.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompiledSemanticQuery"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/semantic/policies:
+    get:
+      operationId: getDataPolicies
+      summary: Get the data policies
+      description: The row- and column-level data policies (version 0 and empty before they are first saved).
+      tags: [semantic]
+      x-kpivia-permission: policies.manage
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The policies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataPolicies"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: saveDataPolicies
+      summary: Replace the data policies
+      description: |
+        Validates the policies against the stored models and replaces them
+        if they are still at `version` (0 for the first save; 409
+        otherwise). Validation errors are a 422 problem with code
+        `invalid_policies` and an `issues` array.
+      tags: [semantic]
+      x-kpivia-permission: policies.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveDataPoliciesRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The stored policies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataPolicies"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     SubscriptionId:
@@ -2949,6 +3237,13 @@ components:
         format: uuid
     UserId:
       name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ModelId:
+      name: modelId
       in: path
       required: true
       schema:
@@ -4551,6 +4846,519 @@ components:
           example:
             region: [EU, US]
       required: [attributes]
+    SemanticName:
+      type: string
+      description: Lowercase identifier.
+      pattern: "^[a-z][a-z0-9_]{0,62}$"
+    SemanticDataType:
+      type: string
+      enum: [string, integer, decimal, float, boolean, date, timestamp, timestamptz]
+    SemanticTimeGrain:
+      type: string
+      enum: [second, minute, hour, day, week, month, quarter, year]
+    SemanticAggregation:
+      type: string
+      enum: [count, count_distinct, sum, avg, min, max, median]
+    SemanticFilterOp:
+      type: string
+      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with, is_null, not_null]
+    SemanticPIIKind:
+      type: string
+      enum: [name, email, phone, address, national_id, ip_address, other]
+    SemanticValue:
+      description: A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339).
+      type: [string, number, boolean]
+      # Kept raw so that large integers and exact decimals survive decoding.
+      x-go-type: json.RawMessage
+      x-go-type-import:
+        path: encoding/json
+    SemanticFilter:
+      type: object
+      properties:
+        dimension:
+          type: string
+          description: A dimension of the model, or model.dimension of a joined model.
+        op:
+          $ref: "#/components/schemas/SemanticFilterOp"
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+      required: [dimension, op]
+    SemanticDimension:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          $ref: "#/components/schemas/SemanticDataType"
+        column:
+          type: string
+          description: Source column; defaults to the name when neither column nor expr is set.
+        expr:
+          type: string
+          description: SQL expression over source columns, written as ${column}.
+        time_grains:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticTimeGrain"
+        format:
+          type: string
+        hidden:
+          type: boolean
+        pii:
+          $ref: "#/components/schemas/SemanticPIIKind"
+      required: [name, type]
+    SemanticMeasure:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        agg:
+          $ref: "#/components/schemas/SemanticAggregation"
+        column:
+          type: string
+        expr:
+          type: string
+        filters:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticFilter"
+        format:
+          type: string
+        hidden:
+          type: boolean
+      required: [name, agg]
+    SemanticMetric:
+      type: object
+      description: See docs/semantic/models.md for which fields each type uses.
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [ratio, derived, cumulative, period_over_period]
+        numerator:
+          type: string
+        denominator:
+          type: string
+        expr:
+          type: string
+        measure:
+          type: string
+        time_dimension:
+          type: string
+        grain:
+          $ref: "#/components/schemas/SemanticTimeGrain"
+        offset:
+          type: integer
+          format: int32
+        comparison:
+          type: string
+          enum: [previous, difference, ratio]
+        format:
+          type: string
+        hidden:
+          type: boolean
+      required: [name, type]
+    SemanticJoin:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/SemanticName"
+        relationship:
+          type: string
+          enum: [many_to_one, one_to_one, one_to_many, many_to_many]
+        "on":
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+            required: [from, to]
+        type:
+          type: string
+          enum: [left, inner]
+      required: [model, relationship, "on"]
+    SemanticSegment:
+      type: object
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        filters:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticFilter"
+      required: [name, filters]
+    SemanticModelDefinition:
+      type: object
+      description: |
+        A semantic model, in the same form as a model in a YAML model file
+        (docs/semantic/models.md), hence snake_case members. Set either
+        `table` or `sql`.
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        data_source:
+          type: string
+        table:
+          type: object
+          properties:
+            catalog:
+              type: string
+            schema:
+              type: string
+            name:
+              type: string
+          required: [name]
+        sql:
+          type: string
+          description: A SELECT statement used as the model's source.
+        primary_key:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticDimension"
+        measures:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticMeasure"
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticMetric"
+        joins:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticJoin"
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticSegment"
+        owner:
+          type: string
+        certified:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required: [name, data_source]
+    SemanticModel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        createdBy:
+          type: string
+          format: uuid
+        updatedBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        warnings:
+          type: array
+          description: Validation warnings, returned by create and update only.
+          items:
+            $ref: "#/components/schemas/SemanticIssue"
+      required: [id, version, model, createdAt, updatedAt]
+    SemanticModelVersion:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required: [version, model, createdAt]
+    UpdateSemanticModelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The version the caller last read.
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+      required: [version, model]
+    SemanticIssue:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum: [error, warning]
+        path:
+          type: string
+          description: Field path, for example "dimensions[2].type".
+        message:
+          type: string
+      required: [severity, path, message]
+    ValidateSemanticModelRequest:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+        replaces:
+          type: string
+          format: uuid
+          description: The stored model the draft would replace, when editing.
+      required: [model]
+    SemanticValidation:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: True when there are no errors (warnings allowed).
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticIssue"
+      required: [valid, issues]
+    SemanticQuery:
+      type: object
+      description: A semantic query (docs/semantic/queries.md); fields are model.field.
+      properties:
+        measures:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+            required: [field]
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        sort:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+              desc:
+                type: boolean
+            required: [field]
+        limit:
+          type: integer
+          format: int64
+          minimum: 0
+        offset:
+          type: integer
+          format: int64
+          minimum: 0
+        time_zone:
+          type: string
+          description: IANA time zone for time grains; default UTC.
+    SemanticDialect:
+      type: string
+      enum: [postgres, mysql, mssql, sqlite, duckdb, clickhouse]
+    CompileSemanticQueryRequest:
+      type: object
+      properties:
+        query:
+          $ref: "#/components/schemas/SemanticQuery"
+        dialect:
+          $ref: "#/components/schemas/SemanticDialect"
+        draft:
+          $ref: "#/components/schemas/SemanticModelDefinition"
+      required: [query, dialect]
+    CompiledSemanticQuery:
+      type: object
+      properties:
+        sql:
+          type: string
+        parameters:
+          type: array
+          description: Bound parameter values in order, encoded as in QueryResult.
+          items:
+            $ref: "#/components/schemas/ResultCell"
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              field:
+                type: string
+              grain:
+                $ref: "#/components/schemas/SemanticTimeGrain"
+              kind:
+                type: string
+                enum: [dimension, measure, metric]
+              type:
+                type: string
+            required: [name, field, kind, type]
+      required: [sql, parameters, columns]
+    DataPolicyDefinition:
+      type: object
+      description: Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
+      properties:
+        row_policies:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                $ref: "#/components/schemas/SemanticName"
+              description:
+                type: string
+              model:
+                $ref: "#/components/schemas/SemanticName"
+              groups:
+                type: array
+                items:
+                  type: string
+              exempt_groups:
+                type: array
+                items:
+                  type: string
+              filters:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dimension:
+                      type: string
+                    op:
+                      $ref: "#/components/schemas/SemanticFilterOp"
+                    values:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/SemanticValue"
+                    user_attribute:
+                      type: string
+                  required: [dimension, op]
+            required: [name, model, filters]
+        column_policies:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                $ref: "#/components/schemas/SemanticName"
+              description:
+                type: string
+              model:
+                $ref: "#/components/schemas/SemanticName"
+              dimensions:
+                type: array
+                items:
+                  type: string
+              pii:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticPIIKind"
+              action:
+                type: string
+                enum: [mask, deny]
+              groups:
+                type: array
+                items:
+                  type: string
+              exempt_groups:
+                type: array
+                items:
+                  type: string
+            required: [name, action]
+    DataPolicies:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 0
+        policies:
+          $ref: "#/components/schemas/DataPolicyDefinition"
+        updatedBy:
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+      required: [version, policies]
+    SaveDataPoliciesRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The version the caller last read (0 for the first save).
+        policies:
+          $ref: "#/components/schemas/DataPolicyDefinition"
+      required: [version, policies]
     ResourceGrant:
       type: object
       properties:

@@ -896,7 +896,16 @@ func suggest(got string, candidates []string) string {
 	return fmt.Sprintf(" (did you mean %q?)", best)
 }
 
+// maxSuggestLen bounds the strings compared for suggestions: the distance
+// takes time proportional to the product of the lengths.
+const maxSuggestLen = 256
+
+// levenshtein returns the edit distance between a and b, or a large number
+// if either is longer than maxSuggestLen.
 func levenshtein(a, b string) int {
+	if len(a) > maxSuggestLen || len(b) > maxSuggestLen {
+		return maxSuggestLen + 1
+	}
 	ra, rb := []rune(a), []rune(b)
 	prev := make([]int, len(rb)+1)
 	cur := make([]int, len(rb)+1)
