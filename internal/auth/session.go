@@ -43,12 +43,20 @@ func (s *Service) createSession(ctx context.Context, q *queries.Queries, u User,
 		return nil, err
 	}
 	p := &Principal{User: u, SessionID: row.ID, Method: m, AuthenticatedAt: row.AuthenticatedAt, CSRFToken: csrfToken(token)}
-	if m == MethodPassword {
-		if p.MFAEnrolmentRequired, err = s.mfaRequiredFor(ctx, u); err != nil {
-			return nil, err
-		}
-	}
 	return &NewSession{Token: token, ExpiresAt: row.ExpiresAt, Principal: p}, nil
+}
+
+// markRestriction sets whether the new password-only session is limited to
+// MFA enrolment. It runs after the transaction that created the session: it
+// reads the policy and roles through the pool, and a transaction that waits
+// for a second connection can deadlock a busy pool.
+func (s *Service) markRestriction(ctx context.Context, ns *NewSession) error {
+	if ns == nil || ns.Principal.Method != MethodPassword {
+		return nil
+	}
+	var err error
+	ns.Principal.MFAEnrolmentRequired, err = s.mfaRequiredFor(ctx, ns.Principal.User)
+	return err
 }
 
 // SetupRequired reports whether no user exists yet, so the first-run setup
@@ -114,6 +122,9 @@ func (s *Service) Setup(ctx context.Context, email, name, password string) (*New
 		})
 	})
 	if err != nil {
+		return nil, err
+	}
+	if err := s.markRestriction(ctx, sess); err != nil {
 		return nil, err
 	}
 	return sess, nil
@@ -198,6 +209,9 @@ func (s *Service) Login(ctx context.Context, email, password string) (*LoginResu
 		return nil, s.loginFailed(ctx, &u, "mfa_unavailable")
 	}
 	if err != nil {
+		return nil, err
+	}
+	if err := s.markRestriction(ctx, res.Session); err != nil {
 		return nil, err
 	}
 	return &res, nil

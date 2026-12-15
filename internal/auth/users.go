@@ -254,6 +254,9 @@ func (s *Service) AcceptInvite(ctx context.Context, token, name, password string
 	if err != nil {
 		return nil, err
 	}
+	if err := s.markRestriction(ctx, sess); err != nil {
+		return nil, err
+	}
 	return sess, nil
 }
 
