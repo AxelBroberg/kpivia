@@ -31,6 +31,8 @@ tags:
     description: Sign-in, sessions, first-run setup, invites and password resets.
   - name: users
     description: User administration.
+  - name: settings
+    description: Instance settings.
   - name: tokens
     description: API tokens and service accounts for integrations and scripts.
   - name: datasources
@@ -166,7 +168,21 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          $ref: "#/components/responses/SessionCreated"
+          description: |
+            Either a session (cookie set, as `SessionCreated`) or, for users with
+            a second factor, `mfaRequired: true` with a short-lived challenge to
+            complete at `POST /api/v1/auth/mfa/verify`. No session exists until then.
+          headers:
+            Set-Cookie:
+              description: The HttpOnly session cookie, only when the body is a session.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Session"
+                  - $ref: "#/components/schemas/MfaRequired"
         "401":
           $ref: "#/components/responses/Problem"
         "429":
@@ -279,6 +295,446 @@ paths:
         "422":
           $ref: "#/components/responses/Problem"
         "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: verifyMfa
+      summary: Complete a sign-in with a second factor
+      description: |
+        Second step of a sign-in that answered `mfaRequired`. Send the challenge token with an authenticator code, a recovery code or a passkey assertion. Every failure returns the same 401 and counts towards the account lockout like a wrong password. Sets the session cookie like login.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaVerifyRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/passkey/options:
+    post:
+      operationId: getMfaPasskeyOptions
+      summary: Get WebAuthn options for the second factor
+      description: |
+        Returns the options for `navigator.credentials.get()` for a pending sign-in. Fails with the same 401 as verification when the challenge is unknown or expired.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaChallengeRef"
+      responses:
+        "200":
+          description: Options for navigator.credentials.get().
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkey/login/options:
+    post:
+      operationId: getPasskeyLoginOptions
+      summary: Start a passwordless sign-in with a passkey
+      description: |
+        Returns options for `navigator.credentials.get()` (discoverable credentials, user verification required) and a token to send with the result.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: Options and ceremony token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCeremony"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkey/login:
+    post:
+      operationId: loginWithPasskey
+      summary: Sign in with a passkey
+      description: |
+        Completes a passwordless sign-in. A passkey with user verification counts as two factors, so no second step follows. Failures return the same 401 as login.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyLoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/reauthenticate:
+    post:
+      operationId: reauthenticate
+      summary: Confirm my password
+      description: |
+        Starts a short window (10 minutes) in which sensitive account operations are allowed: removing an authenticator app or passkey and regenerating recovery codes. Wrong passwords count towards the account lockout.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReauthenticateRequest"
+      responses:
+        "200":
+          description: Password confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reauthenticated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa:
+    get:
+      operationId: getMfaStatus
+      summary: My multi-factor status
+      description: |
+        Which second factors are set up, whether the instance policy requires one of this user, and whether the session is limited to enrolment.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatus"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/totp/start:
+    post:
+      operationId: startTotpEnrolment
+      summary: Start authenticator app enrolment
+      description: |
+        Creates a pending secret and returns it with an `otpauth://` URI. Nothing is active until it is confirmed with a valid code. Starting again replaces the pending secret. 409 when an authenticator app is already active.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The secret and URI. Shown once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrolment"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/totp/confirm:
+    post:
+      operationId: confirmTotpEnrolment
+      summary: Activate the authenticator app
+      description: |
+        Activates the pending secret if the code is valid. When the user has no recovery codes yet, ten are generated and returned (shown once).
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaCodeRequest"
+      responses:
+        "200":
+          description: Authenticator app active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaEnrolled"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/totp:
+    delete:
+      operationId: removeTotp
+      summary: Remove the authenticator app
+      description: |
+        Needs a recent password confirmation (403 `reauth_required`). Recovery codes are deleted with the last second factor.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/mfa/recovery-codes:
+    post:
+      operationId: regenerateRecoveryCodes
+      summary: Generate new recovery codes
+      description: |
+        Replaces all recovery codes with ten new ones, shown once. Needs a recent password confirmation (403 `reauth_required`) and a second factor.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The new codes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkeys:
+    get:
+      operationId: listPasskeys
+      summary: List my passkeys
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: Passkeys of the current user.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Passkey"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkeys/register/options:
+    post:
+      operationId: getPasskeyRegistrationOptions
+      summary: Start registering a passkey
+      description: |
+        Returns options for `navigator.credentials.create()` and a token to send with the result.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: Options and ceremony token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCeremony"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkeys/register:
+    post:
+      operationId: registerPasskey
+      summary: Finish registering a passkey
+      description: |
+        Verifies the browser response and stores the passkey. When the user has no recovery codes yet, ten are generated and returned (shown once).
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPasskeyRequest"
+      responses:
+        "201":
+          description: Passkey stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyRegistered"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/passkeys/{passkeyId}:
+    patch:
+      operationId: renamePasskey
+      summary: Rename a passkey
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      parameters:
+        - $ref: "#/components/parameters/PasskeyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenamePasskeyRequest"
+      responses:
+        "204":
+          description: Renamed.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deletePasskey
+      summary: Remove a passkey
+      description: |
+        Needs a recent password confirmation (403 `reauth_required`).
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      parameters:
+        - $ref: "#/components/parameters/PasskeyId"
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/mfa:
+    delete:
+      operationId: resetUserMfa
+      summary: Reset a user's multi-factor authentication
+      description: |
+        For users who lost their device. Removes the user's authenticator app, passkeys and recovery codes and ends their sessions. Audited. You cannot reset your own.
+      tags: [users]
+      x-kpivia-permission: users.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: Reset.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/mfa:
+    get:
+      operationId: getMfaSettings
+      summary: Read the MFA policy
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The policy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateMfaSettings
+      summary: Change the MFA policy
+      description: |
+        `off`: MFA is optional. `all`: every user must set up a second factor. `privileged`: users holding a role with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage` must. Users who must enrol but have not get a session limited to enrolment (403 `mfa_enrolment_required` elsewhere). Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaSettings"
+      responses:
+        "200":
+          description: The policy now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2584,6 +3040,13 @@ components:
       schema:
         type: string
         format: uuid
+    PasskeyId:
+      name: passkeyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     SessionId:
       name: sessionId
       in: path
@@ -3174,6 +3637,9 @@ components:
         hasPassword:
           type: boolean
           description: Whether the user has a local password (false for SSO-only and invited users).
+        mfaEnabled:
+          type: boolean
+          description: Whether the user has a second factor. Only set in user lists and when reading one user.
         lastLoginAt:
           type: string
           format: date-time
@@ -3181,6 +3647,200 @@ components:
           type: string
           format: date-time
       required: [id, kind, email, displayName, status, hasPassword, createdAt]
+    MfaRequired:
+      type: object
+      description: The password was correct but a second factor is needed. No session exists yet.
+      properties:
+        mfaRequired:
+          type: boolean
+        methods:
+          type: array
+          items:
+            type: string
+            enum: [totp, passkey, recovery]
+        challengeToken:
+          type: string
+          description: Opaque, valid for five minutes. Send it to the verification endpoints.
+        expiresAt:
+          type: string
+          format: date-time
+      required: [mfaRequired, methods, challengeToken, expiresAt]
+    MfaChallengeRef:
+      type: object
+      properties:
+        challengeToken:
+          type: string
+          maxLength: 128
+      required: [challengeToken]
+    MfaVerifyRequest:
+      type: object
+      properties:
+        challengeToken:
+          type: string
+          maxLength: 128
+        method:
+          type: string
+          enum: [totp, recovery, passkey]
+        code:
+          type: string
+          maxLength: 64
+          description: Authenticator or recovery code (method totp or recovery).
+        assertion:
+          type: object
+          additionalProperties: true
+          description: The PublicKeyCredential from navigator.credentials.get(), as JSON (method passkey).
+      required: [challengeToken, method]
+    WebAuthnOptions:
+      type: object
+      additionalProperties: true
+      description: Options for navigator.credentials.get() or create(), as produced by the WebAuthn library (`publicKey` member).
+    PasskeyCeremony:
+      type: object
+      properties:
+        token:
+          type: string
+        options:
+          $ref: "#/components/schemas/WebAuthnOptions"
+      required: [token, options]
+    PasskeyLoginRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 128
+        assertion:
+          type: object
+          additionalProperties: true
+      required: [token, assertion]
+    ReauthenticateRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+      required: [password]
+    Reauthenticated:
+      type: object
+      properties:
+        authenticatedAt:
+          type: string
+          format: date-time
+      required: [authenticatedAt]
+    MfaStatus:
+      type: object
+      properties:
+        policy:
+          $ref: "#/components/schemas/MfaPolicy"
+        required:
+          type: boolean
+          description: The policy obliges this user to use a second factor.
+        enrolmentRequired:
+          type: boolean
+          description: Required, but not yet satisfied by this session. The session is limited to enrolment.
+        totpEnabled:
+          type: boolean
+        totpAvailable:
+          type: boolean
+          description: False when the server has no encryption keys configured.
+        passkeysAvailable:
+          type: boolean
+          description: False when KPIVIA_PUBLIC_URL is not set.
+        passkeyCount:
+          type: integer
+        recoveryCodesRemaining:
+          type: integer
+      required: [policy, required, enrolmentRequired, totpEnabled, totpAvailable, passkeysAvailable, passkeyCount, recoveryCodesRemaining]
+    MfaPolicy:
+      type: string
+      enum: [off, all, privileged]
+    MfaSettings:
+      type: object
+      properties:
+        required:
+          $ref: "#/components/schemas/MfaPolicy"
+      required: [required]
+    TotpEnrolment:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: Base32 secret for manual entry.
+        uri:
+          type: string
+          description: otpauth:// URI for authenticator apps and QR codes.
+      required: [secret, uri]
+    MfaCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 64
+      required: [code]
+    MfaEnrolled:
+      type: object
+      properties:
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+          description: Only when the user had none yet. Shown once.
+      required: []
+    RecoveryCodes:
+      type: object
+      properties:
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+      required: [recoveryCodes]
+    Passkey:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+      required: [id, name, createdAt]
+    RegisterPasskeyRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 128
+        name:
+          type: string
+          maxLength: 200
+        credential:
+          type: object
+          additionalProperties: true
+          description: The PublicKeyCredential from navigator.credentials.create(), as JSON.
+      required: [token, name, credential]
+    PasskeyRegistered:
+      type: object
+      properties:
+        passkey:
+          $ref: "#/components/schemas/Passkey"
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+          description: Only when the user had none yet. Shown once.
+      required: [passkey]
+    RenamePasskeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+      required: [name]
     Session:
       type: object
       properties:
@@ -3191,10 +3851,13 @@ components:
           description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token.
         authMethod:
           type: string
-          enum: [password, oidc, passkey, api_token]
+          enum: [password, mfa, oidc, passkey, api_token]
         authenticatedAt:
           type: string
           format: date-time
+        mfaEnrolmentRequired:
+          type: boolean
+          description: The MFA policy requires this user to set up a second factor. Until then every operation except enrolment returns 403 `mfa_enrolment_required`.
       required: [user, csrfToken, authMethod, authenticatedAt]
     SessionInfo:
       type: object

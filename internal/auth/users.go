@@ -41,9 +41,18 @@ func (s *Service) ListUsers(ctx context.Context) ([]User, error) {
 	if err != nil {
 		return nil, err
 	}
+	ids, err := s.q.ListMFAUserIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mfa := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		mfa[id] = true
+	}
 	out := make([]User, len(rows))
 	for i, r := range rows {
 		out[i] = toUser(r)
+		out[i].MFAEnabled = mfa[r.ID]
 	}
 	return out, nil
 }
@@ -57,7 +66,16 @@ func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 	if err != nil {
 		return User{}, err
 	}
-	return toUser(r), nil
+	u := toUser(r)
+	if u.MFAEnabled, err = s.mfaEnabledFor(ctx, id); err != nil {
+		return User{}, err
+	}
+	return u, nil
+}
+
+func (s *Service) mfaEnabledFor(ctx context.Context, id uuid.UUID) (bool, error) {
+	c, err := s.q.CountUserMFAMethods(ctx, id)
+	return c.Totp+c.Passkeys > 0, err
 }
 
 // Invitation is the result of Invite. Link is empty when no public URL is
