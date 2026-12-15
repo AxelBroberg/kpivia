@@ -1,0 +1,17 @@
+{{- if and .Values.data.enabled .Values.data.persistence.enabled (not .Values.data.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "kpivia.fullname" . }}-data
+  labels: {{- include "kpivia.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: {{- toYaml .Values.data.persistence.accessModes | nindent 4 }}
+  {{- with .Values.data.persistence.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.data.persistence.size }}
+{{- end }}
