@@ -248,19 +248,7 @@ func TestIntegrationAppRolePrivileges(t *testing.T) {
 		_, _ = db.Pool.Exec(context.Background(), "DROP OWNED BY "+role)
 		_, _ = db.Pool.Exec(context.Background(), "DROP ROLE "+role)
 	})
-	cfg := db.Config()
-	cc, err := database.MigrationConnConfig(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := database.NewMigrator(cc, slog.New(slog.DiscardHandler))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = m.Close() }()
-	if _, err := m.Up(ctx); err != nil {
-		t.Fatal(err)
-	}
+	migrate(t, db)
 
 	check := func(table, priv string, want bool) {
 		t.Helper()
@@ -281,4 +269,21 @@ func TestIntegrationAppRolePrivileges(t *testing.T) {
 	check("audit_event_personal", "TRUNCATE", false)
 	check("audit_chain_head", "UPDATE", true)
 	check("audit_chain_head", "TRUNCATE", false)
+}
+
+// migrate applies all migrations to an empty test database.
+func migrate(t *testing.T, db *pgtest.DB) {
+	t.Helper()
+	cc, err := database.MigrationConnConfig(db.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := database.NewMigrator(cc, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = m.Close() }()
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 }

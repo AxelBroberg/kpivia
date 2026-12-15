@@ -67,3 +67,23 @@ func TestAuditExportInvalid(t *testing.T) {
 		})
 	}
 }
+
+func TestAuditRetention(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil || cfg.Audit.RetentionDays != 365 || cfg.Audit.PseudonymiseAfterDays != 180 {
+		t.Fatalf("defaults %+v, %v", cfg.Audit, err)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_AUDIT_RETENTION_DAYS": "0", "KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS": "0"}))
+	if err != nil || cfg.Audit.RetentionDays != 0 {
+		t.Fatalf("keep forever: %+v, %v", cfg.Audit, err)
+	}
+	for _, bad := range []map[string]string{
+		{"KPIVIA_AUDIT_RETENTION_DAYS": "7"},
+		{"KPIVIA_AUDIT_RETENTION_DAYS": "-1"},
+		{"KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS": "-5"},
+	} {
+		if _, err := Load(env(bad)); err == nil {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+}

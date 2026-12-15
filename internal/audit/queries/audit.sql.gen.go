@@ -144,6 +144,22 @@ func (q *Queries) InsertPersonal(ctx context.Context, arg InsertPersonalParams) 
 	return err
 }
 
+const latestCheckpoint = `-- name: LatestCheckpoint :one
+SELECT seq, hash FROM audit_checkpoints ORDER BY seq DESC LIMIT 1
+`
+
+type LatestCheckpointRow struct {
+	Seq  int64
+	Hash []byte
+}
+
+func (q *Queries) LatestCheckpoint(ctx context.Context) (LatestCheckpointRow, error) {
+	row := q.db.QueryRow(ctx, latestCheckpoint)
+	var i LatestCheckpointRow
+	err := row.Scan(&i.Seq, &i.Hash)
+	return i, err
+}
+
 const listEventsAfter = `-- name: ListEventsAfter :many
 SELECT e.seq, e.id, e.occurred_at, e.actor_type, e.actor_id, e.action,
        e.target_type, e.target_id, e.outcome, e.request_id, e.trace_id,
@@ -255,4 +271,30 @@ func (q *Queries) LockExportCursor(ctx context.Context, sink string) (int64, err
 	var seq int64
 	err := row.Scan(&seq)
 	return seq, err
+}
+
+const prune = `-- name: Prune :one
+SELECT audit_prune($1::timestamptz)::bigint AS removed
+`
+
+func (q *Queries) Prune(ctx context.Context, cutoff time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, prune, cutoff)
+	var removed int64
+	err := row.Scan(&removed)
+	return removed, err
+}
+
+const pseudonymise = `-- name: Pseudonymise :execrows
+DELETE FROM audit_event_personal p
+USING audit_events e
+WHERE e.seq = p.seq AND e.occurred_at < $1::timestamptz
+`
+
+// Removes personal data of events that occurred before the cutoff.
+func (q *Queries) Pseudonymise(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, pseudonymise, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
