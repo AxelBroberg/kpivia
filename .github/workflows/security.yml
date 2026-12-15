@@ -132,13 +132,12 @@ jobs:
           # Strong copyleft licences are not allowed in dependencies. Edit this
           # list (SPDX identifiers) to change the policy; use
           # allow-dependencies-licenses for reviewed per-package exceptions.
+          # Kpivia is AGPL-3.0-only: GPL-3.0, AGPL-3.0, LGPL and permissive licences
+          # are compatible. Deny licences that cannot be combined with AGPL-3.0.
           deny-licenses: >-
-            GPL-1.0-only, GPL-1.0-or-later,
-            GPL-2.0-only, GPL-2.0-or-later,
-            GPL-3.0-only, GPL-3.0-or-later,
+            GPL-1.0-only, GPL-1.0-or-later, GPL-2.0-only,
             AGPL-1.0-only, AGPL-1.0-or-later,
-            AGPL-3.0-only, AGPL-3.0-or-later,
-            SSPL-1.0, OSL-3.0, EUPL-1.1, EUPL-1.2, CPAL-1.0, RPL-1.5
+            SSPL-1.0, OSL-3.0, EUPL-1.1, CPAL-1.0, RPL-1.5
           comment-summary-in-pr: never
 
   security-ok:

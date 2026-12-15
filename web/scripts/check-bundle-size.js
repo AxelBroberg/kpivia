@@ -16,10 +16,11 @@ const budgetKiB = Number(process.env.BUNDLE_BUDGET_KB ?? '250')
 
 const html = readFileSync(join(distDir, 'index.html'), 'utf8')
 const refs = new Set()
-for (const tag of html.match(/<(script|link)\b[^>]*>/g) ?? []) {
-  const isEntry = tag.startsWith('<script') && /\btype="module"/.test(tag)
-  const isPreload = tag.startsWith('<link') && /\brel="modulepreload"/.test(tag)
-  const url = /\b(?:src|href)="([^"]+)"/.exec(tag)?.[1]
+for (const tag of html.match(/<(script|link)\b[^>]*>/gi) ?? []) {
+  const name = tag.slice(1, 7).toLowerCase()
+  const isEntry = name === 'script' && /\btype="module"/i.test(tag)
+  const isPreload = name.startsWith('link') && /\brel="modulepreload"/i.test(tag)
+  const url = /\b(?:src|href)="([^"]+)"/i.exec(tag)?.[1]
   if ((isEntry || isPreload) && url && !/^[a-z]+:\/\//i.test(url)) {
     refs.add(url.replace(/^\//, ''))
   }
