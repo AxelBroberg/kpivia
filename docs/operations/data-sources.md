@@ -9,6 +9,7 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
+| Google BigQuery | `bigquery` | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap | job cancelled through the API |
 | Trino, Starburst | `trino` | statements must be queries (checked by Kpivia); catalog access control is the real protection | query deleted on the coordinator |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
@@ -61,6 +62,42 @@ KPIVIA_TEST_SNOWFLAKE_DATABASE=... \
 ```
 
 OAuth and external browser sign-in are not supported yet.
+
+## Google BigQuery
+
+Kpivia talks to BigQuery through the REST API, so it adds no Google Cloud
+client library dependencies. Set the **database** to the project ID that runs
+and bills the queries and paste a service account key (JSON) into the secret
+`service_account_json` option, which Kpivia encrypts at rest. Only service
+account keys are supported (no user credentials or workload identity yet),
+and the key's `token_uri` must be Google's. Optional settings: `dataset`
+(default dataset for unqualified tables), `location` (for example `EU`) and
+`max_bytes_billed`.
+
+**Cost guard.** Every query job carries `maximumBytesBilled`
+(`max_bytes_billed`, 100 GiB by default, `0` for no limit). BigQuery rejects
+a query that would bill more before it runs, so a runaway query costs
+nothing. The connection's statement timeout becomes the job timeout.
+Introspection lists datasets through `datasets.list` and reads each
+dataset's `INFORMATION_SCHEMA` views, which bill the 10 MB minimum per query.
+
+BigQuery has no read-only session: grant the service account **BigQuery Job
+User** on the billing project and **BigQuery Data Viewer** on the datasets
+to read, nothing else. The semantic layer has no `median` for BigQuery (it
+has no exact aggregate median).
+
+BigQuery cannot run in CI. The connector is unit-tested against a fake REST
+API and token endpoint; verify the conformance suite manually with a service
+account that may create datasets (it creates and drops one):
+
+```sh
+KPIVIA_TEST_BIGQUERY_PROJECT=my-project KPIVIA_TEST_BIGQUERY_SERVICE_ACCOUNT="$(cat key.json)" \
+  go test ./internal/datasource/connectors/bigquery -run Conformance -v
+```
+
+The sleep statement of the cancellation test is a large cross join; if
+BigQuery refuses it with a resource error instead of running it, raise the
+array sizes in `conformance_test.go`.
 
 ## Trino and Starburst
 
@@ -126,6 +163,14 @@ Trino (file based access control, `rules.json`):
 
 ```json
 {"catalogs": [{"user": "kpivia", "catalog": "hive", "allow": "read-only"}]}
+```
+
+BigQuery (Cloud Shell or Terraform; `PROJECT` bills the jobs, `DATASET` is read):
+
+```sh
+gcloud iam service-accounts create kpivia-reader
+gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.jobUser
+bq add-iam-policy-binding --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.dataViewer PROJECT:DATASET
 ```
 
 MySQL / MariaDB:

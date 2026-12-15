@@ -1,0 +1,137 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+
+import type { SemanticModel } from '@/api/semantic'
+import { axeViolations } from '@/test/axe'
+import { jsonResponse, mockApi, problemResponse, renderApp } from '@/test/render'
+
+const orders: SemanticModel = {
+  id: '01936b2e-0000-7000-8000-0000000000a1',
+  version: 3,
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: '2026-12-10T00:00:00Z',
+  model: {
+    name: 'orders',
+    label: 'Orders',
+    data_source: 'dw',
+    table: { schema: 'shop', name: 'orders' },
+    primary_key: ['id'],
+    certified: true,
+    dimensions: [
+      { name: 'id', type: 'integer' },
+      { name: 'status', type: 'string' },
+    ],
+    measures: [
+      { name: 'revenue', agg: 'sum', column: 'amount' },
+      {
+        name: 'completed_revenue',
+        agg: 'sum',
+        column: 'amount',
+        filters: [{ dimension: 'status', op: 'eq', values: ['completed'] }],
+      },
+    ],
+  },
+}
+
+const compiled = {
+  sql: 'SELECT SUM("orders"."amount") AS "orders.revenue" FROM "shop"."orders" "orders"',
+  parameters: [],
+  columns: [{ name: 'orders.revenue', field: 'orders.revenue', kind: 'measure', type: 'decimal' }],
+}
+
+describe('models list', () => {
+  it('lists models with their fields and is accessible', async () => {
+    mockApi({ 'GET /api/v1/semantic/models': () => jsonResponse([orders]) })
+    await renderApp('/models')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Models' })).toBeVisible()
+    const row = (await screen.findByRole('link', { name: 'Orders' })).closest('tr')
+    expect(row).not.toBeNull()
+    expect(within(row as HTMLElement).getByText('Certified')).toBeVisible()
+    expect(within(row as HTMLElement).getByText('dw')).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('invites to create the first model', async () => {
+    mockApi({ 'GET /api/v1/semantic/models': () => jsonResponse([]) })
+    await renderApp('/models')
+    expect(await screen.findByRole('heading', { name: 'No models yet' })).toBeVisible()
+    expect(screen.getAllByRole('link', { name: 'New model' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('model editor', () => {
+  it('creates a model without YAML, with live checks and SQL preview', async () => {
+    const created: SemanticModel = {
+      ...orders,
+      id: '01936b2e-0000-7000-8000-0000000000b2',
+      version: 1,
+    }
+    const fetchMock = mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([]),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+      'POST /api/v1/semantic/models': () => jsonResponse(created, 201),
+      [`GET /api/v1/semantic/models/${created.id}`]: () => jsonResponse(created),
+    })
+    const { router } = await renderApp('/models/new')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'New model' })).toBeVisible()
+    await user.type(screen.getByLabelText('Name'), 'orders')
+    await user.type(screen.getByLabelText('Data source'), 'dw')
+    await user.type(screen.getByLabelText('Table name'), 'orders')
+
+    await user.click(screen.getByRole('tab', { name: /Measures/ }))
+    await user.click(screen.getByRole('button', { name: 'Add measure' }))
+    const measure = screen.getByRole('region', { name: 'measure_1' })
+    await user.clear(within(measure).getByLabelText('Name'))
+    await user.type(within(measure).getByLabelText('Name'), 'revenue')
+    await user.selectOptions(within(measure).getByLabelText('Aggregation'), 'sum')
+    await user.type(within(measure).getByLabelText('Column'), 'amount')
+
+    expect(await screen.findByText('No problems found.')).toBeVisible()
+    expect(await screen.findByText(/SUM\("orders"\."amount"\)/)).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/models/${created.id}`)
+    })
+    const post = fetchMock.mock.calls
+      .map(([input]) => input as Request)
+      .find((r) => r.method === 'POST' && r.url.endsWith('/api/v1/semantic/models'))
+    // Empty optional fields are left out.
+    expect(await post?.json()).toEqual({
+      name: 'orders',
+      data_source: 'dw',
+      table: { name: 'orders' },
+      measures: [{ name: 'revenue', agg: 'sum', column: 'amount' }],
+    })
+  })
+
+  it('shows validation problems from saving and keeps measure filters', async () => {
+    mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([orders]),
+      [`GET /api/v1/semantic/models/${orders.id}`]: () => jsonResponse(orders),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+      [`PUT /api/v1/semantic/models/${orders.id}`]: () =>
+        problemResponse(422, 'Unprocessable Entity', {
+          code: 'invalid_model',
+          issues: [{ severity: 'error', path: 'dimensions[1].type', message: 'unknown type' }],
+        }),
+    })
+    await renderApp(`/models/${orders.id}`)
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Orders' })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: /Measures/ }))
+    expect(screen.getByText(/Has 1 filter\(s\) on status/)).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('dimensions[1].type')).toBeVisible()
+    expect(screen.getByText('unknown type')).toBeVisible()
+  })
+})

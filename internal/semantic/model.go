@@ -339,12 +339,12 @@ func (m *Model) UsesRawSQL() bool {
 		return true
 	}
 	for _, d := range m.Dimensions {
-		if d.Expr != "" {
+		if d != nil && d.Expr != "" {
 			return true
 		}
 	}
 	for _, x := range m.Measures {
-		if x.Expr != "" {
+		if x != nil && x.Expr != "" {
 			return true
 		}
 	}
