@@ -515,6 +515,69 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasources/{dataSourceId}/catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Browse a data source's catalogue
+     * @description Tables, views, columns and keys found by the latest schema sync, with
+     *     semantic types and personal-data flags. Needs a view grant on the
+     *     data source as well as the permission.
+     */
+    get: operations['getDataSourceCatalog']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync a data source's schema
+     * @description Queues a background schema sync. Repeated requests while one is pending are merged.
+     */
+    post: operations['syncDataSource']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/catalog/columns/{columnId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Override a column's semantic type and personal-data flag
+     * @description Sets what an admin knows better than the inference. A null field
+     *     returns to the inferred value. Overrides survive later syncs.
+     */
+    put: operations['updateCatalogColumn']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/queries': {
     parameters: {
       query?: never
@@ -1306,6 +1369,76 @@ export interface components {
     DataSourceUpdate: components['schemas']['DataSourceInput'] & {
       /** @description The version that was read. */
       version: number
+    }
+    CatalogSync: {
+      /** @enum {string} */
+      status: 'queued' | 'running' | 'succeeded' | 'failed'
+      /** @description Why the last sync failed; absent otherwise. */
+      error?: string
+      tableCount: number
+      /** Format: date-time */
+      requestedAt: string
+      /** Format: date-time */
+      startedAt?: string
+      /** Format: date-time */
+      finishedAt?: string
+    }
+    DataSourceCatalog: {
+      sync?: components['schemas']['CatalogSync']
+      tables: components['schemas']['CatalogTable'][]
+    }
+    CatalogTable: {
+      /** Format: uuid */
+      id: string
+      /** @description Namespace (schema or database); empty for engines without one. */
+      schema: string
+      name: string
+      /** @enum {string} */
+      kind: 'table' | 'view' | 'materialized_view'
+      comment: string
+      /**
+       * Format: int64
+       * @description The engine's estimate, or -1 if unknown.
+       */
+      rowEstimate: number
+      primaryKey: string[]
+      foreignKeys: components['schemas']['CatalogForeignKey'][]
+      /** Format: date-time */
+      syncedAt: string
+      columns: components['schemas']['CatalogColumn'][]
+    }
+    CatalogForeignKey: {
+      name: string
+      columns: string[]
+      referencedSchema: string
+      referencedTable: string
+      referencedColumns: string[]
+    }
+    CatalogColumn: {
+      /** Format: uuid */
+      id: string
+      name: string
+      position: number
+      /** @description The engine's own type name. */
+      databaseType: string
+      /** @description Logical type, as in ResultColumnType (plus binary). */
+      type: string
+      nullable: boolean
+      comment: string
+      /** @description Effective semantic type (override, else inferred); empty if none, for example email, person_name or national_id. */
+      semanticType: string
+      /** @description Whether the column likely holds personal data (override, else inferred). */
+      pii: boolean
+      inferredSemanticType: string
+      inferredPii: boolean
+      /** @description Whether an admin override applies. */
+      overridden: boolean
+    }
+    CatalogColumnOverride: {
+      /** @description Lower-case letters, digits and underscores; empty means "no semantic type"; null uses the inferred one. */
+      semanticType: string | null
+      /** @description null uses the inferred flag. */
+      pii: boolean | null
     }
     ConnectionTestResult: {
       ok: boolean
@@ -2229,6 +2362,89 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ConnectionTestResult']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataSourceCatalog: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The catalogue; empty before the first sync. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataSourceCatalog']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  syncDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The sync is queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CatalogSync']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateCatalogColumn: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Catalogue column ID. */
+        columnId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CatalogColumnOverride']
+      }
+    }
+    responses: {
+      /** @description The updated column. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CatalogColumn']
         }
       }
       400: components['responses']['Problem']

@@ -12,8 +12,6 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
 
-func TestMain(m *testing.M) { pgtest.Main(m) }
-
 const shopSchema = `
 CREATE SCHEMA shop;
 CREATE TABLE shop.customers (id int PRIMARY KEY, name text, email text, country text, created_on date);

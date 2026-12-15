@@ -18,6 +18,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -32,6 +33,8 @@ type Deps struct {
 	// DataSources manages data sources; nil when the server runs without a
 	// metadata database (data source operations then return 503).
 	DataSources *sources.Service
+	// Catalog keeps the data source catalogue; nil without a database.
+	Catalog *catalog.Service
 	// Queries runs SQL against data sources; nil without a database.
 	Queries *query.Engine
 	// Principal identifies the caller of a query; defaults to anonymous.

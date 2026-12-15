@@ -106,6 +106,7 @@ func (s *Server) CreateDataSource(ctx context.Context, req gen.CreateDataSourceR
 	if err != nil {
 		return nil, dataSourceError(err)
 	}
+	s.requestSync(ctx, src.ID)
 	return gen.CreateDataSource201JSONResponse(toAPIDataSource(src)), nil
 }
 
@@ -129,6 +130,7 @@ func (s *Server) UpdateDataSource(ctx context.Context, req gen.UpdateDataSourceR
 		return nil, dataSourceError(err)
 	}
 	s.invalidateResults(ctx, req.DataSourceId)
+	s.requestSync(ctx, src.ID)
 	return gen.UpdateDataSource200JSONResponse(toAPIDataSource(src)), nil
 }
 
