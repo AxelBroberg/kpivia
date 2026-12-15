@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+
+import { ApiError } from '@/api/client'
+import { questionRunOptions } from '@/api/dashboards'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Visualization } from '@/viz'
+
+/** The body of a question card: runs the question as the viewer and draws it. */
+export function QuestionCardBody({ questionId, height }: { questionId: string; height: number }) {
+  const { t } = useTranslation()
+  const run = useQuery(questionRunOptions(questionId))
+
+  if (run.isPending) {
+    return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />
+  }
+  if (run.isError) {
+    const e = run.error
+    const message =
+      e instanceof ApiError && (e.status === 403 || e.status === 404)
+        ? t('dashboards.cardForbidden')
+        : e.message === 'unsupported-question'
+          ? t('dashboards.cardUnsupported')
+          : t('dashboards.cardError')
+    return (
+      <p role="alert" className="p-2 text-sm text-muted-foreground">
+        {message}
+      </p>
+    )
+  }
+  return (
+    <Visualization
+      result={run.data.result}
+      type={run.data.type}
+      settings={run.data.settings}
+      height={height}
+    />
+  )
+}
