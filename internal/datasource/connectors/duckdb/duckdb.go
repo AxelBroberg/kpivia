@@ -116,15 +116,14 @@ func columnType(name string) (datasource.Type, int32, int32) {
 		strings.HasPrefix(name, "UNION"), name == "JSON", name == "VARIANT":
 		return datasource.TypeJSON, 0, 0
 	case strings.HasPrefix(name, "DECIMAL"):
-		p, s := 18, 3
+		var p, s int32 = 18, 3 // DuckDB's default DECIMAL
 		if args, ok := strings.CutPrefix(name, "DECIMAL("); ok {
 			ps := strings.Split(strings.TrimSuffix(args, ")"), ",")
 			if len(ps) == 2 {
-				p, _ = strconv.Atoi(strings.TrimSpace(ps[0]))
-				s, _ = strconv.Atoi(strings.TrimSpace(ps[1]))
+				p, s = smallInt(ps[0]), smallInt(ps[1])
 			}
 		}
-		return datasource.TypeDecimal, int32(min(p, 1000)), int32(min(s, 1000)) // #nosec G115 -- clamped
+		return datasource.TypeDecimal, p, s
 	}
 	switch name {
 	case "BOOLEAN":
@@ -151,6 +150,15 @@ func columnType(name string) (datasource.Type, int32, int32) {
 		return datasource.TypeBinary, 0, 0
 	}
 	return datasource.TypeUnknown, 0, 0
+}
+
+// smallInt parses a decimal precision or scale (DuckDB allows up to 38).
+func smallInt(v string) int32 {
+	n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 16)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return int32(n)
 }
 
 // normalise turns DuckDB driver values into ones the converters know.
