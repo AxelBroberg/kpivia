@@ -311,6 +311,7 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:     a.principal,
 		AuthzService:  a.AuthzService,
 		Content:       a.Content,
+		Settings:      settings(a.Config),
 		AuditDB:       a.DB,
 	}
 	if a.Authz != nil {

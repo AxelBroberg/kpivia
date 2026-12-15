@@ -57,7 +57,7 @@ function requests(fetchMock: ReturnType<typeof mockApi>, method: string) {
 describe('admin overview', () => {
   it('links to every admin area', async () => {
     const { container } = await renderApp('/admin')
-    for (const name of [/Users/, /Roles/, /Groups/, /Audit log/]) {
+    for (const name of [/Users/, /Roles/, /Groups/, /Audit log/, /Instance settings/]) {
       expect(await screen.findByRole('link', { name })).toBeVisible()
     }
     expect(await axeViolations(container)).toEqual([])
@@ -218,5 +218,32 @@ describe('audit page', () => {
     mockApi({ 'GET /api/v1/audit/events': () => problemResponse(403, 'Forbidden') })
     await renderApp('/admin/audit')
     expect(await screen.findByText(/audit.read permission/)).toBeVisible()
+  })
+})
+
+describe('instance settings page', () => {
+  it('lists settings by section without axe violations', async () => {
+    mockApi({
+      'GET /api/v1/settings': () =>
+        jsonResponse({
+          items: [
+            { section: 'security', key: 'KPIVIA_AUTH_SESSION_MAX_AGE', value: '12h0m0s' },
+            { section: 'delivery', key: 'KPIVIA_SMTP_PASSWORD', value: 'set' },
+            { section: 'delivery', key: 'KPIVIA_SMTP_HOST', value: '' },
+          ],
+        }),
+    })
+    const { container } = await renderApp('/admin/settings')
+    expect(await screen.findByText('KPIVIA_AUTH_SESSION_MAX_AGE')).toBeVisible()
+    expect(screen.getByText('12h0m0s')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Security' })).toBeVisible()
+    expect(screen.getByText('not set')).toBeVisible()
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('explains missing permission', async () => {
+    mockApi({ 'GET /api/v1/settings': () => problemResponse(403, 'Forbidden') })
+    await renderApp('/admin/settings')
+    expect(await screen.findByText(/settings\.manage/)).toBeVisible()
   })
 })

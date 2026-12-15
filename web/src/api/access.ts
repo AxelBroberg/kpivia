@@ -71,3 +71,10 @@ export const auditEventsQueryOptions = (filter: AuditFilter) =>
 export function compactFilter(filter: AuditFilter): AuditFilter {
   return Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== ''))
 }
+
+export type Setting = components['schemas']['Setting']
+
+export const settingsQueryOptions = queryOptions({
+  queryKey: ['admin', 'settings'],
+  queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/settings', { signal })).items,
+})

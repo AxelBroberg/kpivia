@@ -401,6 +401,33 @@ func (e SessionAuthMethod) Valid() bool {
 	}
 }
 
+// Defines values for SettingSection.
+const (
+	Audit    SettingSection = "audit"
+	Data     SettingSection = "data"
+	Delivery SettingSection = "delivery"
+	Instance SettingSection = "instance"
+	Security SettingSection = "security"
+)
+
+// Valid indicates whether the value is a known member of the SettingSection enum.
+func (e SettingSection) Valid() bool {
+	switch e {
+	case Audit:
+		return true
+	case Data:
+		return true
+	case Delivery:
+		return true
+	case Instance:
+		return true
+	case Security:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TLSMode.
 const (
 	Disable    TLSMode = "disable"
@@ -1447,6 +1474,21 @@ type SessionInfo struct {
 	UserAgent  *string            `json:"userAgent,omitempty"`
 }
 
+// Setting defines model for Setting.
+type Setting struct {
+	// Key The environment variable that controls the setting.
+	//
+	// Example: KPIVIA_AUTH_SESSION_MAX_AGE
+	Key     string         `json:"key"`
+	Section SettingSection `json:"section"`
+
+	// Value The effective value; `set` for configured secrets, empty when unset.
+	Value string `json:"value"`
+}
+
+// SettingSection defines model for Setting.Section.
+type SettingSection string
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	DisplayName DisplayName `json:"displayName"`
@@ -2170,6 +2212,9 @@ type ServerInterface interface {
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(w http.ResponseWriter, r *http.Request, params SearchContentParams)
+	// ListSettings Show the effective instance settings
+	// (GET /api/v1/settings)
+	ListSettings(w http.ResponseWriter, r *http.Request)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -4041,6 +4086,20 @@ func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListSettings operation middleware
+func (siw *ServerInterfaceWrapper) ListSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -4496,6 +4555,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.ListQuestionAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/questions/{questionId}/access", wrapper.SetQuestionAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings", wrapper.ListSettings)
 
 	return m
 }
@@ -10410,6 +10470,76 @@ func (response SearchContentdefaultApplicationProblemPlusJSONResponse) VisitSear
 	return err
 }
 
+type ListSettingsRequestObject struct {
+}
+
+type ListSettingsResponseObject interface {
+	VisitListSettingsResponse(w http.ResponseWriter) error
+}
+
+type ListSettings200JSONResponse struct {
+	Items []Setting `json:"items"`
+}
+
+func (response ListSettings200JSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSettings401ApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSettings403ApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSettingsdefaultApplicationProblemPlusJSONResponse) VisitListSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -11551,6 +11681,9 @@ type StrictServerInterface interface {
 	// SearchContent Search collections and questions
 	// (GET /api/v1/search)
 	SearchContent(ctx context.Context, request SearchContentRequestObject) (SearchContentResponseObject, error)
+	// ListSettings Show the effective instance settings
+	// (GET /api/v1/settings)
+	ListSettings(ctx context.Context, request ListSettingsRequestObject) (ListSettingsResponseObject, error)
 	// ListUsers List users
 	// (GET /api/v1/users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -13625,6 +13758,30 @@ func (sh *strictHandler) SearchContent(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchContentResponseObject); ok {
 		if err := validResponse.VisitSearchContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSettings operation middleware
+func (sh *strictHandler) ListSettings(w http.ResponseWriter, r *http.Request) {
+	var request ListSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSettings(ctx, request.(ListSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSettingsResponseObject); ok {
+		if err := validResponse.VisitListSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

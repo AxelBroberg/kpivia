@@ -64,6 +64,7 @@ var Operations = map[string]Operation{
 	"ListRoleAssignments":     {Method: "GET", Path: "/api/v1/roles/{roleKey}/assignments", Permission: "users.read"},
 	"ListRoles":               {Method: "GET", Path: "/api/v1/roles", Permission: "users.read"},
 	"ListSessions":            {Method: "GET", Path: "/api/v1/auth/sessions", Permission: "authenticated"},
+	"ListSettings":            {Method: "GET", Path: "/api/v1/settings", Permission: "settings.manage"},
 	"ListUploads":             {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}/uploads", Permission: "datasources.read"},
 	"ListUsers":               {Method: "GET", Path: "/api/v1/users", Permission: "users.read"},
 	"Login":                   {Method: "POST", Path: "/api/v1/auth/login", Permission: "public"},

@@ -58,6 +58,9 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Settings are the effective non-secret instance settings shown to
+	// admins (see app.settings).
+	Settings []Setting
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 }

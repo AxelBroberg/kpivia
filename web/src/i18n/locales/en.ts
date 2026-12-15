@@ -199,11 +199,29 @@ export const en = {
     empty: 'No users yet.',
     forbidden: 'You need the users.read permission to see users.',
   },
+  settings: {
+    title: 'Instance settings',
+    description:
+      'What this server runs with. Settings come from environment variables, so changes are made in your deployment and take effect on restart. Secrets are never shown.',
+    key: 'Environment variable',
+    value: 'Value',
+    unset: 'not set',
+    set: 'set',
+    empty: 'No settings to show.',
+    section: {
+      instance: 'Instance',
+      security: 'Security',
+      audit: 'Audit log',
+      data: 'Data and queries',
+      delivery: 'Email and delivery',
+    },
+  },
   adminHome: {
     users: 'Invite people, reset passwords and disable accounts.',
     roles: 'What each role may do, and who holds it.',
     groups: 'Teams of users that share roles and access.',
     audit: 'Who did what, when. Tamper-evident.',
+    settings: 'What this server runs with, read-only.',
   },
   access: {
     forbidden: 'You need the {{permission}} permission to see this.',

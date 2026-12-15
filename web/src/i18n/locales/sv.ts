@@ -201,11 +201,29 @@ export const sv: Resources = {
     empty: 'Inga användare än.',
     forbidden: 'Du behöver behörigheten users.read för att se användare.',
   },
+  settings: {
+    title: 'Instansinställningar',
+    description:
+      'Vad servern körs med. Inställningarna kommer från miljövariabler, så ändringar görs i din driftsättning och gäller efter omstart. Hemligheter visas aldrig.',
+    key: 'Miljövariabel',
+    value: 'Värde',
+    unset: 'inte angiven',
+    set: 'angiven',
+    empty: 'Inga inställningar att visa.',
+    section: {
+      instance: 'Instans',
+      security: 'Säkerhet',
+      audit: 'Granskningslogg',
+      data: 'Data och frågor',
+      delivery: 'E-post och leverans',
+    },
+  },
   adminHome: {
     users: 'Bjud in personer, återställ lösenord och inaktivera konton.',
     roles: 'Vad varje roll får göra, och vem som har den.',
     groups: 'Team av användare som delar roller och åtkomst.',
     audit: 'Vem gjorde vad, och när. Manipuleringssäker.',
+    settings: 'Vad servern körs med, skrivskyddat.',
   },
   access: {
     forbidden: 'Du behöver behörigheten {{permission}} för att se detta.',

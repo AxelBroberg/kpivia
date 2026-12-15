@@ -19,6 +19,8 @@ servers:
   - url: /
     description: Same origin as the web UI.
 tags:
+  - name: settings
+    description: Read-only view of the effective instance settings.
   - name: content
     description: Collections and content items.
   - name: questions
@@ -2267,6 +2269,38 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/settings:
+    get:
+      operationId: listSettings
+      summary: Show the effective instance settings
+      description: |
+        The non-secret settings this server runs with, grouped by area, with
+        the environment variable that controls each. Settings are read-only
+        here: they come from `KPIVIA_*` environment variables, which keeps
+        them in version control and deployment tooling. Secrets, connection
+        strings and key material are never shown; where one is configured the
+        value is `set`.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Setting"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     CollectionId:
@@ -2359,6 +2393,20 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Setting:
+      type: object
+      properties:
+        section:
+          type: string
+          enum: [instance, security, audit, data, delivery]
+        key:
+          type: string
+          description: The environment variable that controls the setting.
+          example: KPIVIA_AUTH_SESSION_MAX_AGE
+        value:
+          type: string
+          description: The effective value; `set` for configured secrets, empty when unset.
+      required: [section, key, value]
     SearchResult:
       type: object
       properties:
