@@ -131,3 +131,23 @@ SELECT EXISTS (SELECT 1 FROM users WHERE id = @id);
 -- name: ListUserGroupNames :many
 SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id
 WHERE m.user_id = @user_id ORDER BY g.name;
+
+-- name: ListVisibleResources :many
+-- Which of the given resources the user holds a grant on, directly or
+-- through groups, with the grant's level.
+SELECT g.resource_id, g.level
+FROM resource_grants g
+WHERE g.resource_type = @resource_type
+  AND g.resource_id = ANY (@resource_ids::uuid[])
+  AND ((g.principal_type = 'user' AND g.principal_id = @user_id)
+    OR (g.principal_type = 'group' AND g.principal_id IN (
+        SELECT gm.group_id FROM group_members gm WHERE gm.user_id = @user_id)));
+
+-- name: ListResourceGrants :many
+SELECT principal_type, principal_id, level
+FROM resource_grants
+WHERE resource_type = @resource_type AND resource_id = @resource_id
+ORDER BY principal_type, principal_id;
+
+-- name: DeleteResourceGrants :exec
+DELETE FROM resource_grants WHERE resource_type = @resource_type AND resource_id = @resource_id;

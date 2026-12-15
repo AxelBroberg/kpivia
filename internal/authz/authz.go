@@ -86,6 +86,9 @@ type Checker interface {
 	// RequireResource returns nil if the subject in ctx holds at least
 	// level on r.
 	RequireResource(ctx context.Context, level Level, r Resource) error
+	// Filter returns the IDs among ids, all of resourceType, on which the
+	// subject in ctx holds at least level.
+	Filter(ctx context.Context, level Level, resourceType string, ids []uuid.UUID) ([]uuid.UUID, error)
 }
 
 // Authorizer evaluates permissions against the database.

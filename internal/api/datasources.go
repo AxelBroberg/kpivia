@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 )
@@ -73,9 +74,23 @@ func (s *Server) ListDataSources(ctx context.Context, _ gen.ListDataSourcesReque
 	if err != nil {
 		return nil, err
 	}
-	items := make([]gen.DataSource, 0, len(list))
+	ids := make([]uuid.UUID, len(list))
+	for i, src := range list {
+		ids[i] = src.ID
+	}
+	visible, err := s.checker().Filter(ctx, authz.LevelView, dataSourceResource, ids)
+	if err != nil {
+		return nil, err
+	}
+	allowed := make(map[uuid.UUID]bool, len(visible))
+	for _, id := range visible {
+		allowed[id] = true
+	}
+	items := make([]gen.DataSource, 0, len(visible))
 	for _, src := range list {
-		items = append(items, toAPIDataSource(src))
+		if allowed[src.ID] {
+			items = append(items, toAPIDataSource(src))
+		}
 	}
 	return gen.ListDataSources200JSONResponse{Items: items}, nil
 }
@@ -84,6 +99,9 @@ func (s *Server) ListDataSources(ctx context.Context, _ gen.ListDataSourcesReque
 func (s *Server) GetDataSource(ctx context.Context, req gen.GetDataSourceRequestObject) (gen.GetDataSourceResponseObject, error) {
 	svc, err := s.dataSources()
 	if err != nil {
+		return nil, err
+	}
+	if err := s.requireDataSource(ctx, authz.LevelView, req.DataSourceId); err != nil {
 		return nil, err
 	}
 	src, err := svc.Get(ctx, req.DataSourceId)
@@ -106,6 +124,12 @@ func (s *Server) CreateDataSource(ctx context.Context, req gen.CreateDataSourceR
 	if err != nil {
 		return nil, dataSourceError(err)
 	}
+	// The creator manages the new source; others need a grant to see it.
+	if s.deps.AuthzService != nil {
+		if err := s.deps.AuthzService.GrantCreator(ctx, authz.Resource{Type: dataSourceResource, ID: src.ID}, authz.LevelManage); err != nil {
+			return nil, err
+		}
+	}
 	s.requestSync(ctx, src.ID)
 	return gen.CreateDataSource201JSONResponse(toAPIDataSource(src)), nil
 }
@@ -114,6 +138,9 @@ func (s *Server) CreateDataSource(ctx context.Context, req gen.CreateDataSourceR
 func (s *Server) UpdateDataSource(ctx context.Context, req gen.UpdateDataSourceRequestObject) (gen.UpdateDataSourceResponseObject, error) {
 	svc, err := s.dataSources()
 	if err != nil {
+		return nil, err
+	}
+	if err := s.requireDataSource(ctx, authz.LevelManage, req.DataSourceId); err != nil {
 		return nil, err
 	}
 	// DataSourceUpdate is DataSourceInput plus a version.
@@ -140,10 +167,18 @@ func (s *Server) DeleteDataSource(ctx context.Context, req gen.DeleteDataSourceR
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireDataSource(ctx, authz.LevelManage, req.DataSourceId); err != nil {
+		return nil, err
+	}
 	if err := svc.Delete(ctx, req.DataSourceId); err != nil {
 		return nil, dataSourceError(err)
 	}
 	s.invalidateResults(ctx, req.DataSourceId)
+	if s.deps.AuthzService != nil {
+		if err := s.deps.AuthzService.RemoveResource(ctx, authz.Resource{Type: dataSourceResource, ID: req.DataSourceId}); err != nil {
+			return nil, err
+		}
+	}
 	return gen.DeleteDataSource204Response{}, nil
 }
 
@@ -172,6 +207,9 @@ func (s *Server) TestDataSourceSettings(ctx context.Context, req gen.TestDataSou
 func (s *Server) TestDataSource(ctx context.Context, req gen.TestDataSourceRequestObject) (gen.TestDataSourceResponseObject, error) {
 	svc, err := s.dataSources()
 	if err != nil {
+		return nil, err
+	}
+	if err := s.requireDataSource(ctx, authz.LevelManage, req.DataSourceId); err != nil {
 		return nil, err
 	}
 	var res sources.TestResult

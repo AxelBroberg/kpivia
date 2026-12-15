@@ -835,6 +835,55 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DataSourceId"
+    get:
+      operationId: listDataSourceAccess
+      summary: List who may use a data source
+      description: Grants on the data source. `view` lets a user see the source and query it (raw SQL also needs `query.sql`); `manage` lets them change, test and delete it (also needs `datasources.manage`) and change these grants. Admins have access to every source.
+      tags: [access]
+      x-kpivia-permission: datasources.manage
+      responses:
+        "200":
+          description: The grants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDataSourceAccess
+      summary: Grant or revoke access to a data source
+      description: Sets one user's or group's level on the data source; `none` revokes it. Needs `manage` on the source.
+      tags: [access]
+      x-kpivia-permission: datasources.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/queries:
     post:
       operationId: runQuery
@@ -2681,3 +2730,20 @@ components:
           example:
             region: [EU, US]
       required: [attributes]
+    ResourceGrant:
+      type: object
+      properties:
+        principal:
+          $ref: "#/components/schemas/Principal"
+        level:
+          type: string
+          enum: [none, view, edit, manage]
+      required: [principal, level]
+    ResourceGrantList:
+      type: object
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResourceGrant"
+      required: [grants]

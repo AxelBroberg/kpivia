@@ -34,11 +34,15 @@ const dataSourceResource = "datasource"
 // Admins pass; everyone else needs a grant on it (directly or through a
 // group), so the query.sql permission alone does not open every source.
 func (s *Server) requireDataSource(ctx context.Context, level authz.Level, id uuid.UUID) error {
-	var c authz.Checker = denyAll{}
+	return s.checker().RequireResource(ctx, level, authz.Resource{Type: dataSourceResource, ID: id})
+}
+
+// checker returns the configured Checker, or one that denies everything.
+func (s *Server) checker() authz.Checker {
 	if s.deps.Authz != nil {
-		c = s.deps.Authz
+		return s.deps.Authz
 	}
-	return c.RequireResource(ctx, level, authz.Resource{Type: dataSourceResource, ID: id})
+	return denyAll{}
 }
 
 func (s *Server) principal(ctx context.Context) query.Principal {

@@ -43,6 +43,13 @@ func (f fakeChecker) RequireResource(context.Context, authz.Level, authz.Resourc
 	return nil
 }
 
+func (f fakeChecker) Filter(_ context.Context, _ authz.Level, _ string, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if !f.signedIn {
+		return nil, authz.ErrUnauthenticated
+	}
+	return ids, nil
+}
+
 func handlerWith(c authz.Checker) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 	mux := http.NewServeMux()
