@@ -11,3 +11,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0005](0005-echarts.md) | Apache ECharts for visualisations | Accepted |
 | [0006](0006-openapi-first.md) | OpenAPI-first HTTP API | Accepted |
 | [0007](0007-data-policies-in-the-compiler.md) | Row- and column-level security enforced by the semantic compiler | Accepted |
+| [0008](0008-query-result-cache.md) | Query result cache partitioned by policy context | Accepted |

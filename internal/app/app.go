@@ -24,6 +24,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
@@ -32,6 +33,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/query"
+	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/webui"
@@ -58,6 +60,11 @@ type App struct {
 	DataSources *sources.Service
 	// Queries runs SQL against data sources; nil without a database.
 	Queries *query.Engine
+	// queryCache keeps query results; nil when disabled.
+	queryCache *cache.Cache
+	// Catalog keeps the data source catalogue (schema sync); nil without a
+	// database.
+	Catalog *catalog.Service
 	// Authz checks permissions and AuthzService changes roles, groups and
 	// grants; both are nil without a database (the API then allows only
 	// public operations).
@@ -201,7 +208,23 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, err
 		}
 		a.DataSources = svc
-		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{})
+		mb := int64(1 << 20)
+		qc, err := cache.New(cache.Options{
+			TTL:           cfg.QueryCache.TTL,
+			MemoryBytes:   int64(cfg.QueryCache.MemoryMB) * mb,
+			Dir:           cfg.QueryCache.Dir,
+			DiskBytes:     int64(cfg.QueryCache.DiskMB) * mb,
+			MaxEntryBytes: int64(cfg.QueryCache.MaxEntryMB) * mb,
+			Logger:        logger,
+		})
+		if err != nil {
+			_ = tel.Shutdown(context.Background())
+			return nil, err
+		}
+		a.queryCache = qc
+		a.Queries = query.New(svc, a.DB, a.Audit, a.Logger, query.Options{Cache: qc})
+		a.Catalog = catalog.New(catalog.Deps{DB: a.DB, Sources: svc, Audit: a.Audit, Actor: a.actor, Logger: logger})
+		catalog.Register(a.jobRegistry, a.Catalog)
 	}
 
 	if a.DB != nil {
@@ -242,6 +265,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			return nil, err
 		}
 		a.Jobs = jc
+		if a.Catalog != nil {
+			a.Catalog.UseJobs(jc)
+		}
 		a.Readiness.Register("jobs", jc.Ping)
 	}
 	logger.Info("process roles", "roles", cfg.Roles.String())
@@ -278,6 +304,7 @@ func (a *App) routes() (http.Handler, error) {
 		Cookies:      a.cookies(),
 		DataSources:  a.DataSources,
 		Queries:      a.Queries,
+		Catalog:      a.Catalog,
 		Principal:    a.principal,
 		AuthzService: a.AuthzService,
 		AuditDB:      a.DB,
@@ -329,6 +356,9 @@ func (a *App) Run(ctx context.Context) error {
 		}
 	}()
 	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
+	if a.queryCache != nil {
+		servers = append(servers, a.queryCache.Run)
+	}
 	if a.auditExporter != nil {
 		servers = append(servers, a.auditExporter.Run)
 	}

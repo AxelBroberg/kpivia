@@ -22,9 +22,11 @@ type Querier interface {
 	DeleteGroup(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePrincipalAssignments(ctx context.Context, arg DeletePrincipalAssignmentsParams) error
 	DeletePrincipalGrants(ctx context.Context, arg DeletePrincipalGrantsParams) error
+	DeleteUserAttributes(ctx context.Context, userID uuid.UUID) error
 	DeleteUserMemberships(ctx context.Context, userID uuid.UUID) error
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
 	GroupExists(ctx context.Context, id uuid.UUID) (bool, error)
+	InsertUserAttribute(ctx context.Context, arg InsertUserAttributeParams) error
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	ListGroups(ctx context.Context) ([]ListGroupsRow, error)
 	// Grant levels the user holds, directly or through groups, on any of the
@@ -34,10 +36,13 @@ type Querier interface {
 	ListRoles(ctx context.Context) ([]Role, error)
 	// Roles assigned to the user directly or through one of their groups.
 	ListSubjectRoles(ctx context.Context, userID uuid.UUID) ([]ListSubjectRolesRow, error)
+	ListUserAttributes(ctx context.Context, userID uuid.UUID) ([]ListUserAttributesRow, error)
+	ListUserGroupNames(ctx context.Context, userID uuid.UUID) ([]string, error)
 	PutGrant(ctx context.Context, arg PutGrantParams) error
 	RemoveGroupMember(ctx context.Context, arg RemoveGroupMemberParams) (int64, error)
 	UnassignRole(ctx context.Context, arg UnassignRoleParams) (int64, error)
 	UpdateCustomRole(ctx context.Context, arg UpdateCustomRoleParams) (int64, error)
+	UserExists(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

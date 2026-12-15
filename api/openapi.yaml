@@ -752,6 +752,91 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/catalog:
+    get:
+      operationId: getDataSourceCatalog
+      summary: Browse a data source's catalogue
+      description: |
+        Tables, views, columns and keys found by the latest schema sync, with
+        semantic types and personal-data flags. Needs a view grant on the
+        data source as well as the permission.
+      tags: [datasources]
+      x-kpivia-permission: datasources.read
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      responses:
+        "200":
+          description: The catalogue; empty before the first sync.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSourceCatalog"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/datasources/{dataSourceId}/sync:
+    post:
+      operationId: syncDataSource
+      summary: Sync a data source's schema
+      description: Queues a background schema sync. Repeated requests while one is pending are merged.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      responses:
+        "202":
+          description: The sync is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogSync"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/catalog/columns/{columnId}:
+    put:
+      operationId: updateCatalogColumn
+      summary: Override a column's semantic type and personal-data flag
+      description: |
+        Sets what an admin knows better than the inference. A null field
+        returns to the inferred value. Overrides survive later syncs.
+      tags: [datasources]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - name: columnId
+          in: path
+          required: true
+          description: Catalogue column ID.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogColumnOverride"
+      responses:
+        "200":
+          description: The updated column.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogColumn"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/queries:
     post:
       operationId: runQuery
@@ -761,8 +846,13 @@ paths:
         as a columnar QueryResult. With `stream=true` the result is streamed as
         server-sent events instead: one `columns` event, `rows` events carrying
         column-major chunks (`{"offset": n, "data": [[...], ...]}`), then `done`
-        (`{"rowCount", "truncated", "durationMs", "queryId"}`) or `error` (a
-        problem object). Disconnecting cancels the query at the source.
+        (`{"rowCount", "truncated", "durationMs", "queryId", "cached", "cachedAt"}`)
+        or `error` (a problem object). Disconnecting cancels the query at the source.
+
+        Complete results are cached for KPIVIA_QUERY_CACHE_TTL and served to
+        the same caller again (`cached: true`); `cache` controls this per
+        request. Results are never shared between callers whose row or column
+        policies could differ.
       tags: [queries]
       x-kpivia-permission: query.sql
       parameters:
@@ -1125,6 +1215,59 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/attributes:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getUserAttributes
+      summary: Get a user's attributes
+      description: Attributes that row-level data policies compare against, for example `region`.
+      tags: [access]
+      x-kpivia-permission: users.read
+      responses:
+        "200":
+          description: The user's attributes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserAttributes"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setUserAttributes
+      summary: Replace a user's attributes
+      description: Replaces all attributes of the user. The audit log records the keys, not the values.
+      tags: [access]
+      x-kpivia-permission: users.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserAttributes"
+      responses:
+        "200":
+          description: The user's attributes after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserAttributes"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/groups/{groupId}/members:
     parameters:
       - $ref: "#/components/parameters/GroupId"
@@ -1288,6 +1431,46 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/query-cache:
+    get:
+      operationId: getQueryCache
+      summary: Show the query result cache
+      description: Size and hit counts of this server process's result cache.
+      tags: [queries]
+      x-kpivia-permission: datasources.manage
+      responses:
+        "200":
+          description: Cache statistics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryCacheStats"
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: purgeQueryCache
+      summary: Empty the query result cache
+      description: |
+        Drops cached results of every data source, or only of `dataSourceId`.
+        Other server processes keep their in-memory entries until they expire.
+      tags: [queries]
+      x-kpivia-permission: datasources.manage
+      parameters:
+        - name: dataSourceId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Purged.
+        "400":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -1775,6 +1958,13 @@ components:
           format: int64
           minimum: 0
           description: Execution time on the server in milliseconds.
+        cached:
+          type: boolean
+          description: True when the result came from the result cache.
+        cachedAt:
+          type: string
+          format: date-time
+          description: When a cached result was produced at the data source.
       required: [columns, data, rowCount, truncated]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
@@ -2044,6 +2234,14 @@ components:
           type: string
           format: uuid
           description: Client-chosen ID, so the query can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+          description: |
+            `use` serves a cached result if one is fresh and caches a new one;
+            `refresh` always runs the query and caches the result; `bypass`
+            neither reads nor writes the cache.
       required: [dataSourceId, sql]
     QueryHistoryEntry:
       type: object
@@ -2073,7 +2271,45 @@ components:
         startedAt:
           type: string
           format: date-time
-      required: [id, sql, status, rowCount, truncated, durationMs, startedAt]
+        cached:
+          type: boolean
+          description: Served from the result cache.
+      required: [id, sql, status, rowCount, truncated, durationMs, startedAt, cached]
+    QueryCacheStats:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        ttlSeconds:
+          type: integer
+          format: int64
+        memoryEntries:
+          type: integer
+        memoryBytes:
+          type: integer
+          format: int64
+        memoryLimitBytes:
+          type: integer
+          format: int64
+        diskEnabled:
+          type: boolean
+        diskEntries:
+          type: integer
+        diskBytes:
+          type: integer
+          format: int64
+        diskLimitBytes:
+          type: integer
+          format: int64
+        hits:
+          type: integer
+          format: int64
+          description: Since the process started.
+        misses:
+          type: integer
+          format: int64
+      required: [enabled, ttlSeconds, memoryEntries, memoryBytes, memoryLimitBytes, diskEnabled,
+        diskEntries, diskBytes, diskLimitBytes, hits, misses]
     DataSourceKind:
       type: object
       properties:
@@ -2343,6 +2579,136 @@ components:
               type: integer
               description: The version that was read.
           required: [version, name]
+    CatalogSync:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed]
+        error:
+          type: string
+          description: Why the last sync failed; absent otherwise.
+        tableCount:
+          type: integer
+        requestedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+      required: [status, tableCount, requestedAt]
+    DataSourceCatalog:
+      type: object
+      properties:
+        sync:
+          $ref: "#/components/schemas/CatalogSync"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogTable"
+      required: [tables]
+    CatalogTable:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          description: Namespace (schema or database); empty for engines without one.
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [table, view, materialized_view]
+        comment:
+          type: string
+        rowEstimate:
+          type: integer
+          format: int64
+          description: The engine's estimate, or -1 if unknown.
+        primaryKey:
+          type: array
+          items:
+            type: string
+        foreignKeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogForeignKey"
+        syncedAt:
+          type: string
+          format: date-time
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogColumn"
+      required: [id, schema, name, kind, comment, rowEstimate, primaryKey, foreignKeys, syncedAt, columns]
+    CatalogForeignKey:
+      type: object
+      properties:
+        name:
+          type: string
+        columns:
+          type: array
+          items:
+            type: string
+        referencedSchema:
+          type: string
+        referencedTable:
+          type: string
+        referencedColumns:
+          type: array
+          items:
+            type: string
+      required: [name, columns, referencedSchema, referencedTable, referencedColumns]
+    CatalogColumn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+        databaseType:
+          type: string
+          description: The engine's own type name.
+        type:
+          type: string
+          description: Logical type, as in ResultColumnType (plus binary).
+        nullable:
+          type: boolean
+        comment:
+          type: string
+        semanticType:
+          type: string
+          description: Effective semantic type (override, else inferred); empty if none, for example email, person_name or national_id.
+        pii:
+          type: boolean
+          description: Whether the column likely holds personal data (override, else inferred).
+        inferredSemanticType:
+          type: string
+        inferredPii:
+          type: boolean
+        overridden:
+          type: boolean
+          description: Whether an admin override applies.
+      required: [id, name, position, databaseType, type, nullable, comment, semanticType, pii, inferredSemanticType, inferredPii, overridden]
+    CatalogColumnOverride:
+      type: object
+      properties:
+        semanticType:
+          type: [string, "null"]
+          maxLength: 50
+          description: Lower-case letters, digits and underscores; empty means "no semantic type"; null uses the inferred one.
+        pii:
+          type: [boolean, "null"]
+          description: null uses the inferred flag.
+      required: [semanticType, pii]
     ConnectionTestResult:
       type: object
       properties:
@@ -2592,6 +2958,24 @@ components:
                 type: string
             required: [seq, reason]
       required: [ok, events, pseudonymised, headSeq, headHash, problemCount, problems]
+    UserAttributes:
+      type: object
+      properties:
+        attributes:
+          type: object
+          description: Attribute keys (lowercase letters, digits and underscores) mapped to 1 to 100 values each.
+          maxProperties: 50
+          additionalProperties:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+              maxLength: 200
+          example:
+            region: [EU, US]
+      required: [attributes]
     SemanticName:
       type: string
       description: Lowercase identifier.

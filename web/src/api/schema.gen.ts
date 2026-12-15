@@ -515,6 +515,69 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasources/{dataSourceId}/catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Browse a data source's catalogue
+     * @description Tables, views, columns and keys found by the latest schema sync, with
+     *     semantic types and personal-data flags. Needs a view grant on the
+     *     data source as well as the permission.
+     */
+    get: operations['getDataSourceCatalog']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync a data source's schema
+     * @description Queues a background schema sync. Repeated requests while one is pending are merged.
+     */
+    post: operations['syncDataSource']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/catalog/columns/{columnId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Override a column's semantic type and personal-data flag
+     * @description Sets what an admin knows better than the inference. A null field
+     *     returns to the inferred value. Overrides survive later syncs.
+     */
+    put: operations['updateCatalogColumn']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/queries': {
     parameters: {
       query?: never
@@ -530,8 +593,13 @@ export interface paths {
      *     as a columnar QueryResult. With `stream=true` the result is streamed as
      *     server-sent events instead: one `columns` event, `rows` events carrying
      *     column-major chunks (`{"offset": n, "data": [[...], ...]}`), then `done`
-     *     (`{"rowCount", "truncated", "durationMs", "queryId"}`) or `error` (a
-     *     problem object). Disconnecting cancels the query at the source.
+     *     (`{"rowCount", "truncated", "durationMs", "queryId", "cached", "cachedAt"}`)
+     *     or `error` (a problem object). Disconnecting cancels the query at the source.
+     *
+     *     Complete results are cached for KPIVIA_QUERY_CACHE_TTL and served to
+     *     the same caller again (`cached: true`); `cache` controls this per
+     *     request. Results are never shared between callers whose row or column
+     *     policies could differ.
      */
     post: operations['runQuery']
     delete?: never
@@ -734,6 +802,32 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/users/{userId}/attributes': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a user's attributes
+     * @description Attributes that row-level data policies compare against, for example `region`.
+     */
+    get: operations['getUserAttributes']
+    /**
+     * Replace a user's attributes
+     * @description Replaces all attributes of the user. The audit log records the keys, not the values.
+     */
+    put: operations['setUserAttributes']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/groups/{groupId}/members': {
     parameters: {
       query?: never
@@ -817,6 +911,31 @@ export interface paths {
     put?: never
     post?: never
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/query-cache': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show the query result cache
+     * @description Size and hit counts of this server process's result cache.
+     */
+    get: operations['getQueryCache']
+    put?: never
+    post?: never
+    /**
+     * Empty the query result cache
+     * @description Drops cached results of every data source, or only of `dataSourceId`.
+     *     Other server processes keep their in-memory entries until they expire.
+     */
+    delete: operations['purgeQueryCache']
     options?: never
     head?: never
     patch?: never
@@ -1060,6 +1179,13 @@ export interface components {
        * @description Execution time on the server in milliseconds.
        */
       durationMs?: number
+      /** @description True when the result came from the result cache. */
+      cached?: boolean
+      /**
+       * Format: date-time
+       * @description When a cached result was produced at the data source.
+       */
+      cachedAt?: string
     }
     /** @description One value; see QueryResult for the encoding per column type. */
     ResultCell: string | number | boolean | null
@@ -1233,6 +1359,14 @@ export interface components {
        * @description Client-chosen ID, so the query can be cancelled before its result arrives.
        */
       queryId?: string
+      /**
+       * @description `use` serves a cached result if one is fresh and caches a new one;
+       *     `refresh` always runs the query and caches the result; `bypass`
+       *     neither reads nor writes the cache.
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
     }
     QueryHistoryEntry: {
       /** Format: uuid */
@@ -1253,6 +1387,31 @@ export interface components {
       error?: string
       /** Format: date-time */
       startedAt: string
+      /** @description Served from the result cache. */
+      cached: boolean
+    }
+    QueryCacheStats: {
+      enabled: boolean
+      /** Format: int64 */
+      ttlSeconds: number
+      memoryEntries: number
+      /** Format: int64 */
+      memoryBytes: number
+      /** Format: int64 */
+      memoryLimitBytes: number
+      diskEnabled: boolean
+      diskEntries: number
+      /** Format: int64 */
+      diskBytes: number
+      /** Format: int64 */
+      diskLimitBytes: number
+      /**
+       * Format: int64
+       * @description Since the process started.
+       */
+      hits: number
+      /** Format: int64 */
+      misses: number
     }
     DataSourceKind: {
       /** @example postgres */
@@ -1380,6 +1539,76 @@ export interface components {
       /** @description The version that was read. */
       version: number
     }
+    CatalogSync: {
+      /** @enum {string} */
+      status: 'queued' | 'running' | 'succeeded' | 'failed'
+      /** @description Why the last sync failed; absent otherwise. */
+      error?: string
+      tableCount: number
+      /** Format: date-time */
+      requestedAt: string
+      /** Format: date-time */
+      startedAt?: string
+      /** Format: date-time */
+      finishedAt?: string
+    }
+    DataSourceCatalog: {
+      sync?: components['schemas']['CatalogSync']
+      tables: components['schemas']['CatalogTable'][]
+    }
+    CatalogTable: {
+      /** Format: uuid */
+      id: string
+      /** @description Namespace (schema or database); empty for engines without one. */
+      schema: string
+      name: string
+      /** @enum {string} */
+      kind: 'table' | 'view' | 'materialized_view'
+      comment: string
+      /**
+       * Format: int64
+       * @description The engine's estimate, or -1 if unknown.
+       */
+      rowEstimate: number
+      primaryKey: string[]
+      foreignKeys: components['schemas']['CatalogForeignKey'][]
+      /** Format: date-time */
+      syncedAt: string
+      columns: components['schemas']['CatalogColumn'][]
+    }
+    CatalogForeignKey: {
+      name: string
+      columns: string[]
+      referencedSchema: string
+      referencedTable: string
+      referencedColumns: string[]
+    }
+    CatalogColumn: {
+      /** Format: uuid */
+      id: string
+      name: string
+      position: number
+      /** @description The engine's own type name. */
+      databaseType: string
+      /** @description Logical type, as in ResultColumnType (plus binary). */
+      type: string
+      nullable: boolean
+      comment: string
+      /** @description Effective semantic type (override, else inferred); empty if none, for example email, person_name or national_id. */
+      semanticType: string
+      /** @description Whether the column likely holds personal data (override, else inferred). */
+      pii: boolean
+      inferredSemanticType: string
+      inferredPii: boolean
+      /** @description Whether an admin override applies. */
+      overridden: boolean
+    }
+    CatalogColumnOverride: {
+      /** @description Lower-case letters, digits and underscores; empty means "no semantic type"; null uses the inferred one. */
+      semanticType: string | null
+      /** @description null uses the inferred flag. */
+      pii: boolean | null
+    }
     ConnectionTestResult: {
       ok: boolean
       /** Format: int64 */
@@ -1505,6 +1734,20 @@ export interface components {
         seq: number
         reason: string
       }[]
+    }
+    UserAttributes: {
+      /**
+       * @description Attribute keys (lowercase letters, digits and underscores) mapped to 1 to 100 values each.
+       * @example {
+       *       "region": [
+       *         "EU",
+       *         "US"
+       *       ]
+       *     }
+       */
+      attributes: {
+        [key: string]: string[]
+      }
     }
     /** @description Lowercase identifier. */
     SemanticName: string
@@ -2578,6 +2821,89 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  getDataSourceCatalog: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The catalogue; empty before the first sync. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataSourceCatalog']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  syncDataSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The sync is queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CatalogSync']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateCatalogColumn: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Catalogue column ID. */
+        columnId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CatalogColumnOverride']
+      }
+    }
+    responses: {
+      /** @description The updated column. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CatalogColumn']
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   runQuery: {
     parameters: {
       query?: {
@@ -2954,6 +3280,63 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  getUserAttributes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The user's attributes. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserAttributes']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setUserAttributes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserAttributes']
+      }
+    }
+    responses: {
+      /** @description The user's attributes after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserAttributes']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   listGroupMembers: {
     parameters: {
       query?: never
@@ -3089,6 +3472,50 @@ export interface operations {
       }
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getQueryCache: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cache statistics. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryCacheStats']
+        }
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  purgeQueryCache: {
+    parameters: {
+      query?: {
+        dataSourceId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Purged. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

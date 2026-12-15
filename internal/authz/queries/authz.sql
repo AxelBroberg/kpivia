@@ -115,3 +115,19 @@ SELECT principal_type, principal_id
 FROM role_assignments
 WHERE role_id = @role_id
 ORDER BY principal_type, created_at;
+
+-- name: ListUserAttributes :many
+SELECT key, "values" FROM user_attributes WHERE user_id = @user_id ORDER BY key;
+
+-- name: DeleteUserAttributes :exec
+DELETE FROM user_attributes WHERE user_id = @user_id;
+
+-- name: InsertUserAttribute :exec
+INSERT INTO user_attributes (user_id, key, "values") VALUES (@user_id, @key, @values::text[]);
+
+-- name: UserExists :one
+SELECT EXISTS (SELECT 1 FROM users WHERE id = @id);
+
+-- name: ListUserGroupNames :many
+SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id
+WHERE m.user_id = @user_id ORDER BY g.name;
