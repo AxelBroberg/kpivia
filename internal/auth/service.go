@@ -98,6 +98,8 @@ type Service struct {
 
 	// Per client IP: sign-in, setup and token redemption attempts.
 	ipLimit *limiter
+	// Per client IP: single sign-on starts and callbacks.
+	ssoLimit *limiter
 	// Per email address: reset emails, so nobody can flood an inbox.
 	mailLimit *limiter
 }
@@ -143,6 +145,7 @@ func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
 		logger:    slog.New(slog.DiscardHandler),
 		ipLimit:   newLimiter(20, 10, time.Now),
 		mailLimit: newLimiter(2, 3, time.Now),
+		ssoLimit:  newLimiter(120, 60, time.Now),
 
 		userLimit: newLimiter(10, 10, time.Now),
 	}

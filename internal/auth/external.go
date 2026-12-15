@@ -17,7 +17,16 @@ import (
 
 // AllowIP applies the per-client-address limit of operation op (for example
 // "sso") and returns a *RateLimitError when it is exceeded.
-func (s *Service) AllowIP(ctx context.Context, op string) error { return s.limitIP(ctx, op) }
+//
+// Single sign-on has its own, more generous bucket than password sign-in:
+// every login takes two requests, and many people may share an office address.
+func (s *Service) AllowIP(ctx context.Context, op string) error {
+	ok, wait := s.ssoLimit.allow(op + "|" + clientFrom(ctx).IP)
+	if !ok {
+		return &RateLimitError{RetryAfter: wait}
+	}
+	return nil
+}
 
 // UserByEmail returns the user with the given (normalised) email address,
 // or ErrNotFound.
