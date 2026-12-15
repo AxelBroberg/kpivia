@@ -70,6 +70,26 @@ func questionInput(name string, description *string, def gen.QuestionDefinition,
 	return content.ItemInput{Name: name, Description: deref(description), Definition: raw, Comment: deref(comment)}, nil
 }
 
+func toAPIDashboard(i content.Item) (gen.Dashboard, error) {
+	var def gen.DashboardDefinition
+	if err := json.Unmarshal(i.Definition, &def); err != nil {
+		return gen.Dashboard{}, fmt.Errorf("stored dashboard definition: %w", err)
+	}
+	return gen.Dashboard{
+		Id: i.ID, Kind: gen.DashboardKind(i.Kind), CollectionId: i.CollectionID, Name: i.Name, Description: i.Description,
+		Version: i.Version, CreatedBy: i.CreatedBy, UpdatedBy: i.UpdatedBy, CreatedAt: i.CreatedAt, UpdatedAt: i.UpdatedAt,
+		Definition: def,
+	}, nil
+}
+
+func dashboardInput(name string, description *string, def gen.DashboardDefinition, comment *string) (content.ItemInput, error) {
+	raw, err := json.Marshal(def)
+	if err != nil {
+		return content.ItemInput{}, fmt.Errorf("%w: definition", content.ErrInvalid)
+	}
+	return content.ItemInput{Name: name, Description: deref(description), Definition: raw, Comment: deref(comment)}, nil
+}
+
 func toAPIVersionSummary(v content.VersionSummary) gen.VersionSummary {
 	return gen.VersionSummary{Version: v.Version, Name: v.Name, Description: v.Description, Comment: v.Comment,
 		RestoredFrom: v.RestoredFrom, CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt}
@@ -443,4 +463,212 @@ func (s *Server) SetQuestionAccess(ctx context.Context, req gen.SetQuestionAcces
 		return nil, contentError(err)
 	}
 	return gen.SetQuestionAccess204Response{}, nil
+}
+
+// CreateDashboard implements gen.StrictServerInterface.
+func (s *Server) CreateDashboard(ctx context.Context, req gen.CreateDashboardRequestObject) (gen.CreateDashboardResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return nil, errMissingBody
+	}
+	in, err := dashboardInput(req.Body.Name, req.Body.Description, req.Body.Definition, req.Body.Comment)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	item, err := svc.CreateItem(ctx, content.KindDashboard, req.Body.CollectionId, in)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	q, err := toAPIDashboard(item)
+	if err != nil {
+		return nil, err
+	}
+	return gen.CreateDashboard201JSONResponse(q), nil
+}
+
+// GetDashboard implements gen.StrictServerInterface.
+func (s *Server) GetDashboard(ctx context.Context, req gen.GetDashboardRequestObject) (gen.GetDashboardResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	item, err := svc.GetItem(ctx, content.KindDashboard, req.DashboardId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	q, err := toAPIDashboard(item)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetDashboard200JSONResponse(q), nil
+}
+
+// UpdateDashboard implements gen.StrictServerInterface.
+func (s *Server) UpdateDashboard(ctx context.Context, req gen.UpdateDashboardRequestObject) (gen.UpdateDashboardResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return nil, errMissingBody
+	}
+	in, err := dashboardInput(req.Body.Name, req.Body.Description, req.Body.Definition, req.Body.Comment)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	item, err := svc.UpdateItem(ctx, content.KindDashboard, req.DashboardId, req.Body.Version, in)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	q, err := toAPIDashboard(item)
+	if err != nil {
+		return nil, err
+	}
+	return gen.UpdateDashboard200JSONResponse(q), nil
+}
+
+// DeleteDashboard implements gen.StrictServerInterface.
+func (s *Server) DeleteDashboard(ctx context.Context, req gen.DeleteDashboardRequestObject) (gen.DeleteDashboardResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.DeleteItem(ctx, content.KindDashboard, req.DashboardId); err != nil {
+		return nil, contentError(err)
+	}
+	return gen.DeleteDashboard204Response{}, nil
+}
+
+// MoveDashboard implements gen.StrictServerInterface.
+func (s *Server) MoveDashboard(ctx context.Context, req gen.MoveDashboardRequestObject) (gen.MoveDashboardResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return nil, errMissingBody
+	}
+	item, err := svc.MoveItem(ctx, content.KindDashboard, req.DashboardId, req.Body.CollectionId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	q, err := toAPIDashboard(item)
+	if err != nil {
+		return nil, err
+	}
+	return gen.MoveDashboard200JSONResponse(q), nil
+}
+
+// ListDashboardVersions implements gen.StrictServerInterface.
+func (s *Server) ListDashboardVersions(ctx context.Context, req gen.ListDashboardVersionsRequestObject) (gen.ListDashboardVersionsResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	list, err := svc.ListVersions(ctx, content.KindDashboard, req.DashboardId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	out := gen.ListDashboardVersions200JSONResponse{Items: make([]gen.VersionSummary, 0, len(list))}
+	for _, v := range list {
+		out.Items = append(out.Items, toAPIVersionSummary(v))
+	}
+	return out, nil
+}
+
+// GetDashboardVersion implements gen.StrictServerInterface.
+func (s *Server) GetDashboardVersion(ctx context.Context, req gen.GetDashboardVersionRequestObject) (gen.GetDashboardVersionResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	v, err := svc.GetVersion(ctx, content.KindDashboard, req.DashboardId, req.Version)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	var def gen.DashboardDefinition
+	if err := json.Unmarshal(v.Definition, &def); err != nil {
+		return nil, fmt.Errorf("stored dashboard definition: %w", err)
+	}
+	sum := toAPIVersionSummary(v.VersionSummary)
+	return gen.GetDashboardVersion200JSONResponse{
+		Version: sum.Version, Name: sum.Name, Description: sum.Description, Comment: sum.Comment,
+		RestoredFrom: sum.RestoredFrom, CreatedBy: sum.CreatedBy, CreatedAt: sum.CreatedAt, Definition: def,
+	}, nil
+}
+
+// RestoreDashboardVersion implements gen.StrictServerInterface.
+func (s *Server) RestoreDashboardVersion(ctx context.Context, req gen.RestoreDashboardVersionRequestObject) (gen.RestoreDashboardVersionResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return nil, errMissingBody
+	}
+	item, err := svc.RestoreVersion(ctx, content.KindDashboard, req.DashboardId, req.Version, req.Body.CurrentVersion)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	q, err := toAPIDashboard(item)
+	if err != nil {
+		return nil, err
+	}
+	return gen.RestoreDashboardVersion200JSONResponse(q), nil
+}
+
+// DiffDashboardVersions implements gen.StrictServerInterface.
+func (s *Server) DiffDashboardVersions(ctx context.Context, req gen.DiffDashboardVersionsRequestObject) (gen.DiffDashboardVersionsResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	changes, err := svc.DiffVersions(ctx, content.KindDashboard, req.DashboardId, req.Params.From, req.Params.To)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	out := gen.DiffDashboardVersions200JSONResponse{Items: make([]gen.VersionChange, 0, len(changes))}
+	for _, c := range changes {
+		vc := gen.VersionChange{Path: c.Path}
+		if c.Before != nil {
+			vc.Before = c.Before
+		}
+		if c.After != nil {
+			vc.After = c.After
+		}
+		out.Items = append(out.Items, vc)
+	}
+	return out, nil
+}
+
+// ListDashboardAccess implements gen.StrictServerInterface.
+func (s *Server) ListDashboardAccess(ctx context.Context, req gen.ListDashboardAccessRequestObject) (gen.ListDashboardAccessResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	grants, err := svc.ItemAccess(ctx, content.KindDashboard, req.DashboardId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	return gen.ListDashboardAccess200JSONResponse(toAPIGrants(grants)), nil
+}
+
+// SetDashboardAccess implements gen.StrictServerInterface.
+func (s *Server) SetDashboardAccess(ctx context.Context, req gen.SetDashboardAccessRequestObject) (gen.SetDashboardAccessResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	p, level, err := fromAPIGrant(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.SetItemAccess(ctx, content.KindDashboard, req.DashboardId, p, level); err != nil {
+		return nil, contentError(err)
+	}
+	return gen.SetDashboardAccess204Response{}, nil
 }

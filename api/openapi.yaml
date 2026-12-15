@@ -23,6 +23,8 @@ tags:
     description: Collections and content items.
   - name: questions
     description: Saved questions, their versions and access.
+  - name: dashboards
+    description: Dashboards, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
@@ -1858,7 +1860,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question]
+          enum: [question, dashboard]
       responses:
         "200":
           description: Items you can see, by name.
@@ -2208,6 +2210,332 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/dashboards:
+    post:
+      operationId: createDashboard
+      summary: Save a dashboard
+      description: A dashboard is a grid of cards (saved questions and text) arranged on tabs. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardCreate"
+      responses:
+        "201":
+          description: The saved dashboard (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: getDashboard
+      summary: Get a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateDashboard
+      summary: Save a new version of a dashboard
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardUpdate"
+      responses:
+        "200":
+          description: The dashboard; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDashboard
+      summary: Delete a dashboard and its history
+      description: Needs `manage`.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/move:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    post:
+      operationId: moveDashboard
+      summary: Move a dashboard to another collection
+      description: Needs `edit` on the dashboard and on the destination. Moving creates no version.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: listDashboardVersions
+      summary: List the version history of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getDashboardVersion
+      summary: Get one version of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreDashboardVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [dashboards]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The dashboard, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: diffDashboardVersions
+      summary: Compare two versions of a dashboard
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: listDashboardAccess
+      summary: List who may use a dashboard
+      description: Access also comes from the dashboard's collection. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.create
+      responses:
+        "200":
+          description: The grants set on this dashboard itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDashboardAccess
+      summary: Grant or revoke access to a dashboard
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     CollectionId:
@@ -2219,6 +2547,13 @@ components:
         format: uuid
     QuestionId:
       name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DashboardId:
+      name: dashboardId
       in: path
       required: true
       schema:
@@ -2356,7 +2691,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question]
+          enum: [question, dashboard]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -2457,6 +2792,135 @@ components:
           maxLength: 500
           description: Shown in the version history.
       required: [version, name, definition]
+    DashboardDefinition:
+      type: object
+      description: |
+        A grid of cards on tabs; never data. The grid has 12 columns. A
+        `question` card shows a saved question (the viewer's own data
+        permissions apply when it runs); a `text` card holds Markdown that is
+        rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        tabs:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardTab"
+        cards:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DashboardCard"
+      required: [schemaVersion, tabs, cards]
+      additionalProperties: true
+    DashboardTab:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required: [id, name]
+    DashboardCard:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        tab:
+          type: string
+          description: The id of the tab the card is on.
+        type:
+          type: string
+          enum: [question, text]
+        title:
+          type: string
+          maxLength: 200
+        questionId:
+          type: string
+          format: uuid
+        markdown:
+          type: string
+          maxLength: 10000
+        x:
+          type: integer
+          minimum: 0
+          maximum: 11
+        y:
+          type: integer
+          minimum: 0
+        w:
+          type: integer
+          minimum: 1
+          maximum: 12
+        h:
+          type: integer
+          minimum: 1
+          maximum: 100
+      required: [id, tab, type, x, y, w, h]
+    Dashboard:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DashboardDefinition"
+          required: [definition]
+    DashboardCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DashboardDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    DashboardUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DashboardDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    DashboardVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DashboardDefinition"
+          required: [definition]
     ContentMove:
       type: object
       properties:
