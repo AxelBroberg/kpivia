@@ -21,6 +21,8 @@ servers:
 tags:
   - name: content
     description: Collections and content items.
+  - name: schedules
+    description: Scheduled report subscriptions and delivery channels.
   - name: questions
     description: Saved questions, their versions and access.
   - name: health
@@ -2539,8 +2541,376 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/schedule/settings:
+    get:
+      operationId: getScheduleSettings
+      summary: Scheduling capabilities
+      description: Which delivery options this server offers.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List report subscriptions
+      description: Your subscriptions. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Subscriptions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Subscription"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSubscription
+      summary: Create a report subscription
+      description: Evaluates the saved question on a cron schedule and delivers it. Every recipient gets what they themselves may see; see the Schedules runbook.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    get:
+      operationId: getSubscription
+      summary: Get a subscription
+      description: Owner or `schedules.admin`; others get 404.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSubscription
+      summary: Replace a subscription's settings
+      description: The target question cannot change. Turning on send-as-owner needs `schedules.admin`.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "200":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSubscription
+      summary: Delete a subscription
+      description: Removes it with its run history.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}/run:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    post:
+      operationId: runSubscription
+      summary: Run a subscription now
+      description: Queues an immediate run, delivered like a scheduled one.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunQueued"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/subscriptions/{subscriptionId}/runs:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    get:
+      operationId: listSubscriptionRuns
+      summary: List recent runs
+      description: The latest runs with the outcome per recipient (never data).
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SubscriptionRun"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/delivery-channels:
+    get:
+      operationId: listDeliveryChannels
+      summary: List delivery channels
+      description: Slack, Teams and webhook destinations by name. URLs and secrets are never returned.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: Channels.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeliveryChannel"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createDeliveryChannel
+      summary: Create a delivery channel
+      description: The URL must be https and not point at private or metadata addresses unless allowlisted by the administrator.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryChannelInput"
+      responses:
+        "201":
+          description: The channel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryChannel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/delivery-channels/{channelId}:
+    parameters:
+      - $ref: "#/components/parameters/ChannelId"
+    put:
+      operationId: updateDeliveryChannel
+      summary: Update a delivery channel
+      description: Empty `url` or `secret` keeps the stored value. The kind cannot change.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryChannelInput"
+      responses:
+        "200":
+          description: The channel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryChannel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDeliveryChannel
+      summary: Delete a delivery channel
+      description: Recipients using it are removed from their subscriptions.
+      tags: [schedules]
+      x-kpivia-permission: schedules.admin
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     CollectionId:
       name: collectionId
       in: path
@@ -4198,3 +4568,206 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ScheduleSettings:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        sendAsOwnerAllowed:
+          type: boolean
+          description: Whether the server permits send-as-owner (needs `schedules.admin` to use).
+        maxRecipients:
+          type: integer
+      required: [emailEnabled, sendAsOwnerAllowed, maxRecipients]
+    RunQueued:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+      required: [runId]
+    SubscriptionRecipient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          enum: [user, email, channel]
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        channelId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          readOnly: true
+      required: [kind]
+    SubscriptionInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        targetId:
+          type: string
+          format: uuid
+          description: The saved question. Ignored on update.
+        cron:
+          type: string
+          description: Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+        timezone:
+          type: string
+          description: IANA time zone the cron expression is evaluated in.
+          example: Europe/Stockholm
+        format:
+          type: string
+          enum: [none, csv, xlsx]
+        message:
+          type: string
+          maxLength: 2000
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, targetId, cron, timezone, format, recipients]
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetKind:
+          type: string
+          enum: [question]
+        targetId:
+          type: string
+          format: uuid
+        cron:
+          type: string
+        timezone:
+          type: string
+        format:
+          type: string
+          enum: [none, csv, xlsx]
+        message:
+          type: string
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, targetKind, targetId, cron, timezone, format, message, sendAsOwner, enabled, nextRunAt, lastRunAt, recipients, createdAt, updatedAt]
+    RecipientOutcome:
+      type: object
+      properties:
+        recipientId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [sent, skipped, failed]
+        reason:
+          type: string
+          description: Short code, for example no_access, unsupported, query_failed, delivery_failed, notice_only, inactive.
+      required: [recipientId, status, reason]
+    SubscriptionRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scheduledFor:
+          type: string
+          format: date-time
+        trigger:
+          type: string
+          enum: [schedule, manual]
+        status:
+          type: string
+          enum: [running, succeeded, partial, failed]
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+        finishedAt:
+          type: [string, "null"]
+          format: date-time
+        deliveries:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipientOutcome"
+      required: [id, scheduledFor, trigger, status, startedAt, finishedAt, deliveries]
+    DeliveryChannel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [slack, teams, webhook]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, kind, createdAt, updatedAt]
+    DeliveryChannelInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          enum: [slack, teams, webhook]
+        url:
+          type: string
+          maxLength: 2048
+          description: https endpoint. Stored encrypted and never returned.
+        secret:
+          type: string
+          maxLength: 256
+          description: Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
+      required: [name, kind]

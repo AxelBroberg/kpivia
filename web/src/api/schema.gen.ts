@@ -1464,6 +1464,174 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/schedule/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Scheduling capabilities
+     * @description Which delivery options this server offers.
+     */
+    get: operations['getScheduleSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/subscriptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List report subscriptions
+     * @description Your subscriptions. With `all=true` and `schedules.admin`, everyone's.
+     */
+    get: operations['listSubscriptions']
+    put?: never
+    /**
+     * Create a report subscription
+     * @description Evaluates the saved question on a cron schedule and delivers it. Every recipient gets what they themselves may see; see the Schedules runbook.
+     */
+    post: operations['createSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/subscriptions/{subscriptionId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a subscription
+     * @description Owner or `schedules.admin`; others get 404.
+     */
+    get: operations['getSubscription']
+    /**
+     * Replace a subscription's settings
+     * @description The target question cannot change. Turning on send-as-owner needs `schedules.admin`.
+     */
+    put: operations['updateSubscription']
+    post?: never
+    /**
+     * Delete a subscription
+     * @description Removes it with its run history.
+     */
+    delete: operations['deleteSubscription']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/subscriptions/{subscriptionId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a subscription now
+     * @description Queues an immediate run, delivered like a scheduled one.
+     */
+    post: operations['runSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/subscriptions/{subscriptionId}/runs': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    /**
+     * List recent runs
+     * @description The latest runs with the outcome per recipient (never data).
+     */
+    get: operations['listSubscriptionRuns']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/delivery-channels': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List delivery channels
+     * @description Slack, Teams and webhook destinations by name. URLs and secrets are never returned.
+     */
+    get: operations['listDeliveryChannels']
+    put?: never
+    /**
+     * Create a delivery channel
+     * @description The URL must be https and not point at private or metadata addresses unless allowlisted by the administrator.
+     */
+    post: operations['createDeliveryChannel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/delivery-channels/{channelId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        channelId: components['parameters']['ChannelId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Update a delivery channel
+     * @description Empty `url` or `secret` keeps the stored value. The kind cannot change.
+     */
+    put: operations['updateDeliveryChannel']
+    post?: never
+    /**
+     * Delete a delivery channel
+     * @description Recipients using it are removed from their subscriptions.
+     */
+    delete: operations['deleteDeliveryChannel']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -2367,6 +2535,125 @@ export interface components {
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
     }
+    ScheduleSettings: {
+      emailEnabled: boolean
+      /** @description Whether the server permits send-as-owner (needs `schedules.admin` to use). */
+      sendAsOwnerAllowed: boolean
+      maxRecipients: number
+    }
+    RunQueued: {
+      /** Format: uuid */
+      runId: string
+    }
+    SubscriptionRecipient: {
+      /** Format: uuid */
+      readonly id?: string
+      /** @enum {string} */
+      kind: 'user' | 'email' | 'channel'
+      /** Format: uuid */
+      userId?: string
+      /** Format: email */
+      email?: string
+      /** Format: uuid */
+      channelId?: string
+      readonly label?: string
+    }
+    SubscriptionInput: {
+      name: string
+      /**
+       * Format: uuid
+       * @description The saved question. Ignored on update.
+       */
+      targetId: string
+      /** @description Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart. */
+      cron: string
+      /**
+       * @description IANA time zone the cron expression is evaluated in.
+       * @example Europe/Stockholm
+       */
+      timezone: string
+      /** @enum {string} */
+      format: 'none' | 'csv' | 'xlsx'
+      message?: string
+      /**
+       * @description Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
+       * @default false
+       */
+      sendAsOwner: boolean
+      /** @default true */
+      enabled: boolean
+      recipients: components['schemas']['SubscriptionRecipient'][]
+    }
+    Subscription: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      /** @enum {string} */
+      targetKind: 'question'
+      /** Format: uuid */
+      targetId: string
+      cron: string
+      timezone: string
+      /** @enum {string} */
+      format: 'none' | 'csv' | 'xlsx'
+      message: string
+      sendAsOwner: boolean
+      enabled: boolean
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      recipients: components['schemas']['SubscriptionRecipient'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    RecipientOutcome: {
+      /** Format: uuid */
+      recipientId: string
+      /** @enum {string} */
+      status: 'sent' | 'skipped' | 'failed'
+      /** @description Short code, for example no_access, unsupported, query_failed, delivery_failed, notice_only, inactive. */
+      reason: string
+    }
+    SubscriptionRun: {
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      scheduledFor: string
+      /** @enum {string} */
+      trigger: 'schedule' | 'manual'
+      /** @enum {string} */
+      status: 'running' | 'succeeded' | 'partial' | 'failed'
+      /** Format: date-time */
+      startedAt: string | null
+      /** Format: date-time */
+      finishedAt: string | null
+      deliveries: components['schemas']['RecipientOutcome'][]
+    }
+    DeliveryChannel: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** @enum {string} */
+      kind: 'slack' | 'teams' | 'webhook'
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    DeliveryChannelInput: {
+      name: string
+      /** @enum {string} */
+      kind: 'slack' | 'teams' | 'webhook'
+      /** @description https endpoint. Stored encrypted and never returned. */
+      url?: string
+      /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
+      secret?: string
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -2391,6 +2678,8 @@ export interface components {
     }
   }
   parameters: {
+    SubscriptionId: string
+    ChannelId: string
     CollectionId: string
     QuestionId: string
     VersionNumber: number
@@ -4919,6 +5208,352 @@ export interface operations {
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getScheduleSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScheduleSettings']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSubscriptions: {
+    parameters: {
+      query?: {
+        all?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Subscriptions. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Subscription'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubscriptionInput']
+      }
+    }
+    responses: {
+      /** @description The subscription. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Subscription']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The subscription. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Subscription']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubscriptionInput']
+      }
+    }
+    responses: {
+      /** @description The subscription. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Subscription']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RunQueued']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSubscriptionRuns: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        subscriptionId: components['parameters']['SubscriptionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Runs. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SubscriptionRun'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDeliveryChannels: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Channels. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DeliveryChannel'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createDeliveryChannel: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliveryChannelInput']
+      }
+    }
+    responses: {
+      /** @description The channel. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DeliveryChannel']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateDeliveryChannel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        channelId: components['parameters']['ChannelId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliveryChannelInput']
+      }
+    }
+    responses: {
+      /** @description The channel. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DeliveryChannel']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteDeliveryChannel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        channelId: components['parameters']['ChannelId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']
     }

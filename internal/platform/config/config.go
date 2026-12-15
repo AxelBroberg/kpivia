@@ -62,6 +62,7 @@
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
+//	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
 //	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
 //	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
 //	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
@@ -121,7 +122,15 @@ type Config struct {
 	Jobs       Jobs
 	DataSource DataSource
 	Delivery   Delivery
+	Schedule   Schedule
 	QueryCache QueryCache
+}
+
+// Schedule configures scheduled reports and alerts (internal/schedule).
+type Schedule struct {
+	// SendAsOwner permits subscriptions that query as their owner for
+	// recipients without an account. Off by default.
+	SendAsOwner bool
 }
 
 // Delivery configures report and alert delivery (internal/delivery).
@@ -526,6 +535,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
+	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
