@@ -4284,7 +4284,7 @@ components:
           description: A disabled step is skipped, which makes "what if I remove this" instant.
         op:
           type: string
-          enum: [formula, filter, group, bucket, keepGroups, topN, select]
+          enum: [formula, filter, group, bucket, keepGroups, topN, select, pivot]
         formula:
           $ref: "#/components/schemas/GridFormulaStep"
         filter:
@@ -4299,6 +4299,8 @@ components:
           $ref: "#/components/schemas/GridTopNStep"
         select:
           $ref: "#/components/schemas/GridSelectStep"
+        pivot:
+          $ref: "#/components/schemas/GridPivotStep"
       required: [id, op]
     GridFormulaStep:
       type: object
@@ -4539,6 +4541,105 @@ components:
           description: "`rank` keeps ties (may return more than N); `rowNumber` returns exactly N."
           default: rowNumber
       required: [n, rankBy]
+    GridPivotStep:
+      type: object
+      description: |
+        Server-side pivot: one row per combination of `rows`, one result
+        column per distinct combination of `columns` (and per value). It runs
+        in two bounded phases inside the same permission context: a distinct
+        query finds the column keys (at most `maxColumns`, ordered, the rest
+        reported in `GridResult.pivot.truncatedColumns`), then one statement of
+        conditional aggregates is pushed down to the source. Nothing is pivoted
+        in the browser or in server memory. Result columns are described by
+        `GridResult.pivot`.
+      properties:
+        rows:
+          type: array
+          maxItems: 16
+          items:
+            type: string
+        columns:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+        values:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                maxLength: 128
+              expression:
+                type: string
+                maxLength: 8192
+                description: An aggregate formula such as `SUM(revenue)`.
+              showAs:
+                type: string
+                enum: [normal, percentOfRow, percentOfColumn, percentOfTotal, differenceFromPrevious]
+                default: normal
+                description: "`differenceFromPrevious` subtracts the previous column key (in column order) in the same row."
+            required: [name, expression]
+        totals:
+          type: object
+          properties:
+            rows:
+              type: boolean
+              description: Add a total column per value.
+            columns:
+              type: boolean
+              description: Add a total row.
+            grand:
+              type: boolean
+              description: Add the grand total cell (needs both of the above).
+        maxColumns:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+          description: Most distinct column keys to expand.
+        columnSort:
+          type: string
+          enum: [key, valueDesc]
+          default: key
+          description: Order of column keys; `valueDesc` orders by the first value's total, biggest first.
+      required: [rows, columns, values]
+    GridPivotInfo:
+      type: object
+      description: How the columns of a pivoted result map to values and column keys, so the UI can draw grouped headers.
+      properties:
+        rowColumns:
+          type: array
+          description: Names of the leading row-label columns.
+          items:
+            type: string
+        cells:
+          type: array
+          description: One entry per remaining result column, in order.
+          items:
+            type: object
+            properties:
+              column:
+                type: string
+              value:
+                type: string
+                description: The pivot value name.
+              key:
+                type: array
+                description: The column-key values, one per `columns` entry; empty for total columns.
+                items:
+                  $ref: "#/components/schemas/ResultCell"
+              total:
+                type: boolean
+            required: [column, value, key]
+        truncatedColumns:
+          type: integer
+          minimum: 0
+          description: Distinct column keys left out because of `maxColumns`.
+      required: [rowColumns, cells]
     GridSelectStep:
       type: object
       description: Keeps, renames and reorders columns.
@@ -4588,6 +4689,8 @@ components:
           type: integer
           format: int64
           description: Rows before paging, when the server could count them without a second full scan.
+        pivot:
+          $ref: "#/components/schemas/GridPivotInfo"
         plan:
           $ref: "#/components/schemas/GridPlan"
       required: [result, columns, steps]
