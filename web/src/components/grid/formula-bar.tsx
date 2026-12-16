@@ -282,7 +282,7 @@ export function FormulaBar({
                 tabIndex={-1}
                 aria-selected={i === sel}
                 className={cn(
-                  'flex cursor-pointer items-baseline gap-2 rounded px-2 py-1',
+                  'flex cursor-pointer items-baseline gap-2 rounded px-2 py-1 pointer-coarse:py-3',
                   i === sel && 'bg-accent',
                 )}
                 onMouseDown={(e) => {
@@ -359,7 +359,7 @@ function FunctionBrowser({ docs, onPick }: { docs: readonly FnDoc[]; onPick: (f:
     return [...m]
   }, [q, docs])
   return (
-    <DialogContent className="max-h-[80vh] overflow-auto sm:max-w-2xl">
+    <DialogContent className="max-h-[80dvh] overflow-auto sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>{t('grid.formula.help')}</DialogTitle>
         <DialogDescription>{t('grid.formula.helpHint')}</DialogDescription>

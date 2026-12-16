@@ -122,7 +122,7 @@ function SourcesTable({ sources, kinds }: { sources: DataSource[]; kinds: DataSo
                 <Link
                   to="/data-sources/$dataSourceId"
                   params={{ dataSourceId: s.id }}
-                  className="hover:underline"
+                  className="hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                 >
                   {s.name}
                 </Link>
@@ -182,7 +182,7 @@ function CreateDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('dataSources.addTitle')}</DialogTitle>
           <DialogDescription>{t('dataSources.addDescription')}</DialogDescription>

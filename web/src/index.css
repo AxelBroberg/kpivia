@@ -249,3 +249,62 @@
     }
   }
 }
+
+/*
+ * Touch and tablets (iPad Safari, Android tablets). Unlayered on purpose: these
+ * must win over component utilities such as `md:text-sm`.
+ */
+
+/* Safari zooms the page when a focused field is under 16px, also on iPad.
+   Matches by pointer, not width, so a 1366px iPad Pro is covered as well. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  select,
+  textarea,
+  .cm-content {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* The dashboard grid's resize corner is hover-only by default, which leaves
+   touch users without a visible handle. Always show it while editing, and make
+   it a finger-sized target that does not scroll the page when dragged. */
+.react-grid-layout > .react-grid-item > .react-resizable-handle {
+  opacity: 1;
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  .react-grid-layout > .react-grid-item > .react-resizable-handle {
+    width: 44px;
+    height: 44px;
+  }
+  .react-grid-layout > .react-grid-item > .react-resizable-handle::after {
+    right: 8px;
+    bottom: 8px;
+    width: 8px;
+    height: 8px;
+  }
+}
+/* Read-only dashboards render no handle (resize disabled), so this only
+   affects editing. */
+.react-grid-item.react-draggable-dragging,
+.react-grid-item.resizing {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* No long-press callout or text selection on drag handles. */
+.dashboard-drag-handle {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Native checkboxes and radios: 24px, the WCAG 2.2 AA target-size minimum
+   (2.5.8); their <label> adds the rest of the tap area. */
+@media (pointer: coarse) {
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

@@ -16,10 +16,13 @@ const SIDEBAR_STORAGE_KEY = 'kpivia-sidebar-collapsed'
 
 function readCollapsed() {
   try {
-    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
+    const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
+    if (stored !== null) return stored === 'true'
   } catch {
-    return false
+    // Fall through to the default.
   }
+  // No saved choice: give the page the width on tablets in portrait.
+  return globalThis.matchMedia('(min-width: 768px) and (max-width: 1023px)').matches
 }
 
 /**

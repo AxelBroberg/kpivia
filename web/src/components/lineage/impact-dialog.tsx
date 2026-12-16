@@ -33,7 +33,7 @@ export function ImpactDialog({ preview, saving, onCancel, onConfirm }: ImpactDia
         if (!open) onCancel()
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('lineage.preview.title')}</DialogTitle>
           <DialogDescription>

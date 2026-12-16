@@ -42,7 +42,10 @@ function InvitePage() {
   })
 
   const back = (
-    <Link to="/login" className="text-muted-foreground underline-offset-4 hover:underline">
+    <Link
+      to="/login"
+      className="text-muted-foreground underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+    >
       {t('auth.backToLogin')}
     </Link>
   )

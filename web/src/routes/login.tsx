@@ -109,7 +109,7 @@ function LoginPage() {
       footer={
         <Link
           to="/forgot-password"
-          className="text-muted-foreground underline-offset-4 hover:underline"
+          className="text-muted-foreground underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
         >
           {t('auth.login.forgot')}
         </Link>

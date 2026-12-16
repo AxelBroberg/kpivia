@@ -55,11 +55,11 @@ function SidebarLink({
       activeOptions={{ exact: item.to === '/' }}
       onClick={onNavigate}
       className={cn(
-        'group/link flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors duration-150 outline-none',
+        'group/link flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors duration-150 outline-none pointer-coarse:h-11',
         'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
         'focus-visible:ring-2 focus-visible:ring-sidebar-ring',
         'aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground',
-        collapsed && 'justify-center px-0',
+        collapsed && 'mx-auto justify-center px-0 pointer-coarse:w-11',
       )}
     >
       <Icon

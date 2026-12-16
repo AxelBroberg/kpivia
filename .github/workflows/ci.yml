@@ -149,6 +149,42 @@ jobs:
             exit 1
           fi
 
+  web-tablet:
+    name: Web (iPad, WebKit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Install WebKit
+        # The engine behind every browser on iPadOS.
+        run: pnpm exec playwright install --with-deps webkit
+      - name: Tablet tests (iPad portrait, landscape, mini, Pro, Split View)
+        run: pnpm test:e2e --trace off
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tablet-e2e-report
+          path: web/playwright-report
+          retention-days: 7
+
   openapi:
     name: OpenAPI lint
     runs-on: ubuntu-24.04
@@ -266,7 +302,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [go, integration, web, openapi, generated, m365, sharepoint, pr-title]
+    needs: [go, integration, web, web-tablet, openapi, generated, m365, sharepoint, pr-title]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

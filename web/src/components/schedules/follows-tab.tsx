@@ -301,7 +301,7 @@ function FollowDialog({ follow, onClose }: { follow: Follow | undefined; onClose
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {follow ? t('schedules.follows.editTitle') : t('schedules.follows.addTitle')}

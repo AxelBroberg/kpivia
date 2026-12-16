@@ -556,7 +556,7 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {alert ? t('schedules.alerts.editTitle') : t('schedules.alerts.addTitle')}
@@ -665,7 +665,7 @@ function HistoryDialog({ alert, onClose }: { alert: Alert; onClose: () => void }
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('schedules.alerts.historyTitle', { name: alert.name })}</DialogTitle>
           <DialogDescription>{t('schedules.alerts.historyDescription')}</DialogDescription>

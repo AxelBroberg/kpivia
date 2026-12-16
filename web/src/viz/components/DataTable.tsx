@@ -84,7 +84,7 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
                     onClick={() => {
                       toggle(i)
                     }}
-                    className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
                   >
                     {columnLabel(c)}
                     <span aria-hidden="true" className="w-3 text-xs">

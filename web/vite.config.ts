@@ -71,6 +71,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Playwright specs run with `pnpm test:e2e`, not here.
+    exclude: ['e2e/**', 'node_modules/**'],
     restoreMocks: true,
   },
 })

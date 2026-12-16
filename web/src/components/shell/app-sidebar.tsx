@@ -32,7 +32,7 @@ export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
       <div className={cn('flex h-topbar items-center gap-2 px-3', collapsed && 'justify-center')}>
         <Link
           to="/"
-          className="flex items-center gap-2 rounded-md text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex items-center justify-center gap-2 rounded-md text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <Logo />
           <span className={cn(collapsed && 'sr-only')}>{t('app.name')}</span>

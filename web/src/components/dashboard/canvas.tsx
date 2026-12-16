@@ -1,4 +1,18 @@
-import { Copy, GripVertical, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Copy,
+  GripVertical,
+  Minimize2,
+  Move,
+  MoveHorizontal,
+  MoveVertical,
+  Pencil,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
 import { useTranslation } from 'react-i18next'
 import 'react-grid-layout/css/styles.css'
@@ -6,10 +20,22 @@ import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Markdown } from '@/lib/markdown'
 
 import type { DashboardFilter, FilterValues } from './filters'
-import { type DashboardCard, type Placement, GRID_COLUMNS } from './model'
+import {
+  type ArrangeAction,
+  type DashboardCard,
+  type Placement,
+  arrangeCard,
+  GRID_COLUMNS,
+} from './model'
 import { InputFormCardBody, InputTableCardBody } from './input-cards'
 import type { DashboardParameter, ParameterValues } from './parameters'
 import { QuestionCardBody } from './question-card'
@@ -68,7 +94,7 @@ export function DashboardCanvas({
                 <div className="flex min-h-10 items-center gap-1 border-b px-3 py-1">
                   {editable && (
                     <span
-                      className="dashboard-drag-handle cursor-grab text-muted-foreground"
+                      className="dashboard-drag-handle -ml-2 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground pointer-coarse:size-11"
                       title={t('dashboards.dragCard')}
                     >
                       <GripVertical aria-hidden="true" className="size-4" />
@@ -81,6 +107,12 @@ export function DashboardCanvas({
                   </h2>
                   {editable && (
                     <div role="group" aria-label={t('dashboards.cardActions')} className="flex">
+                      <ArrangeMenu
+                        label={t('dashboards.arrangeCard')}
+                        onArrange={(action) => {
+                          onLayout(arrangeCard(layout, card.id, action))
+                        }}
+                      />
                       {card.type === 'text' && (
                         <Button
                           variant="ghost"
@@ -149,5 +181,52 @@ export function DashboardCanvas({
         </ReactGridLayout>
       )}
     </div>
+  )
+}
+
+const ARRANGE_ACTIONS: readonly { action: ArrangeAction; key: string; icon: LucideIcon }[] = [
+  { action: 'up', key: 'dashboards.moveUp', icon: ArrowUp },
+  { action: 'down', key: 'dashboards.moveDown', icon: ArrowDown },
+  { action: 'left', key: 'dashboards.moveLeft', icon: ArrowLeft },
+  { action: 'right', key: 'dashboards.moveRight', icon: ArrowRight },
+  { action: 'wider', key: 'dashboards.wider', icon: MoveHorizontal },
+  { action: 'narrower', key: 'dashboards.narrower', icon: Minimize2 },
+  { action: 'taller', key: 'dashboards.taller', icon: MoveVertical },
+  { action: 'shorter', key: 'dashboards.shorter', icon: Minimize2 },
+]
+
+/**
+ * Move and resize a card with taps or the keyboard, the alternative to
+ * dragging its handle and resizing its corner (WCAG 2.5.7).
+ */
+function ArrangeMenu({
+  label,
+  onArrange,
+}: {
+  label: string
+  onArrange: (action: ArrangeAction) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={label}>
+          <Move aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {ARRANGE_ACTIONS.map(({ action, key, icon: Icon }) => (
+          <DropdownMenuItem
+            key={action}
+            onSelect={() => {
+              onArrange(action)
+            }}
+          >
+            <Icon aria-hidden="true" />
+            {t(key as 'dashboards.moveUp')}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
