@@ -216,3 +216,21 @@ func TestPeriodFunctionsCompileEverywhere(t *testing.T) {
 		}
 	}
 }
+
+func TestThroughReplaysAnEarlierPoint(t *testing.T) {
+	db := openSales(t)
+	q := steps(
+		grid.Step{ID: "f", Op: grid.OpFormula, Formula: &grid.FormulaStep{Name: "Double", Expression: "revenue * 2"}},
+		group("g", []string{"region"}, agg("Total", "SUM(revenue)")),
+	)
+	_, all := run(t, db, q)
+	q.Through = "f"
+	names, upTo := run(t, db, q)
+	if len(upTo) != 9 || len(all) != 4 || names[len(names)-1] != "Double" {
+		t.Fatalf("through f: %d rows %v; full: %d rows", len(upTo), names, len(all))
+	}
+	q.Through = "nope"
+	if err := q.Validate(); err == nil {
+		t.Fatal("an unknown step id must be refused")
+	}
+}

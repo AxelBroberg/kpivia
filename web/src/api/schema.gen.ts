@@ -3928,6 +3928,13 @@ export interface components {
       explain: boolean
       /** @description IANA zone for date parts and time grains in formulas. Defaults to the base query's. */
       timeZone?: string
+      /**
+       * @description Replay up to and including the step with this id and ignore the
+       *     steps after it. Lets a client look at any earlier point of an
+       *     analysis, or branch from it by copying the steps up to there,
+       *     without editing the list. The id must name a step of this query.
+       */
+      through?: string
     }
     /**
      * @description One named step. `op` selects which of the spec properties applies; the

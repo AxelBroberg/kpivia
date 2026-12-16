@@ -109,7 +109,7 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 	if err != nil {
 		var se *grid.StepError
 		if errors.As(err, &se) {
-			return gridFailure{steps: gq.Steps, failed: se}, nil
+			return gridFailure{steps: gq.Steps, failed: se, through: gq.Through}, nil
 		}
 		if errors.Is(err, semantic.ErrUnsupported) {
 			return nil, clientError(http.StatusUnprocessableEntity, err.Error())
@@ -133,7 +133,7 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 	if err != nil {
 		return nil, queryError(err)
 	}
-	out := gridSuccess{jsonResult: jsonResult{x: x, ctx: ctx}, res: res, steps: gq.Steps, total: total}
+	out := gridSuccess{jsonResult: jsonResult{x: x, ctx: ctx}, res: res, steps: gq.Steps, through: gq.Through, total: total}
 	if gq.Explain {
 		out.plan = &gridPlan{Execution: "database", SQL: res.SQL, Dialect: d.Name()}
 	}
@@ -309,13 +309,15 @@ func resultType(t semantic.DataType) string {
 	return "unknown"
 }
 
-func stepStatuses(steps []grid.Step, failed *grid.StepError) []gridStepJSON {
+func stepStatuses(steps []grid.Step, failed *grid.StepError, through string) []gridStepJSON {
 	out := make([]gridStepJSON, len(steps))
-	after := false
+	after, past := false, false
 	for i, st := range steps {
 		switch {
 		case st.Disabled:
 			out[i] = gridStepJSON{ID: st.ID, Status: "disabled"}
+		case past:
+			out[i] = gridStepJSON{ID: st.ID, Status: "skipped"}
 		case failed != nil && st.ID == failed.StepID:
 			out[i] = gridStepJSON{ID: st.ID, Status: "error", Error: diagJSON(failed.Diag)}
 			after = true
@@ -324,6 +326,9 @@ func stepStatuses(steps []grid.Step, failed *grid.StepError) []gridStepJSON {
 		default:
 			out[i] = gridStepJSON{ID: st.ID, Status: "ok"}
 		}
+		if through != "" && st.ID == through {
+			past = true
+		}
 	}
 	return out
 }
@@ -331,15 +336,16 @@ func stepStatuses(steps []grid.Step, failed *grid.StepError) []gridStepJSON {
 // gridFailure answers 200 with the failing step's diagnostic, so the UI can
 // mark the step and the formula position instead of showing a bare error.
 type gridFailure struct {
-	steps  []grid.Step
-	failed *grid.StepError
+	steps   []grid.Step
+	failed  *grid.StepError
+	through string
 }
 
 func (g gridFailure) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 	res := gridResultJSON{
 		Result:  resultJSON{Columns: []resultColumn{}, Data: [][]any{}},
 		Columns: []gridColumnJSON{},
-		Steps:   stepStatuses(g.steps, g.failed),
+		Steps:   stepStatuses(g.steps, g.failed, g.through),
 	}
 	if g.failed.StepID == "" { // a failure of the whole query, e.g. totals without a group
 		res.Steps = append(res.Steps, gridStepJSON{ID: "query", Status: "error", Error: diagJSON(g.failed.Diag)})
@@ -352,10 +358,11 @@ func (g gridFailure) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 
 type gridSuccess struct {
 	jsonResult
-	res   *grid.Result
-	steps []grid.Step
-	total *int64
-	plan  *gridPlan
+	res     *grid.Result
+	steps   []grid.Step
+	through string
+	total   *int64
+	plan    *gridPlan
 }
 
 func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
@@ -401,7 +408,7 @@ func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 			Cached: x.Cached, CachedAt: cachedAt(x),
 		},
 		RowKinds:  kinds,
-		Steps:     stepStatuses(g.steps, nil),
+		Steps:     stepStatuses(g.steps, nil, g.through),
 		TotalRows: g.total,
 		Plan:      g.plan,
 	}
