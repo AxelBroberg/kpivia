@@ -644,6 +644,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/settings/scim': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the SCIM provisioning settings */
+    get: operations['getScimSettings']
+    /**
+     * Change the SCIM provisioning settings
+     * @description SCIM is off until `enabled` is set and a token exists. `providerId` binds
+     *     SCIM to a single sign-on provider: people provisioned through SCIM may
+     *     then sign in through it even when it does not mark their email verified
+     *     (Microsoft Entra ID never does). Audited.
+     */
+    put: operations['updateScimSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/scim/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create or rotate the SCIM token
+     * @description Creates the bearer token that the identity provider sends to `/scim/v2`.
+     *     An earlier token stops working at once. The secret is returned only here;
+     *     Kpivia stores its SHA-256. Needs a browser session, not an API token.
+     *     Audited.
+     */
+    post: operations['createScimToken']
+    /** Revoke the SCIM token */
+    delete: operations['revokeScimToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/settings/sso/providers': {
     parameters: {
       query?: never
@@ -4186,6 +4234,40 @@ export interface components {
       enforce: boolean
       breakGlassEmails: string[]
     }
+    ScimSettings: {
+      enabled: boolean
+      /** @description Lets the identity provider put people into groups that carry administrative roles. */
+      allowAdminGroups: boolean
+      /**
+       * Format: uuid
+       * @description The single sign-on provider whose directory SCIM provisions.
+       */
+      providerId: string | null
+      /** @description The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      baseUrl?: string
+      /** @description The bearer token's metadata; null when none exists. The secret is never returned. */
+      token: {
+        /** @description The first characters of the token, to recognise it. */
+        prefix: string
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        lastUsedAt: string | null
+      } | null
+    }
+    ScimSettingsInput: {
+      enabled: boolean
+      allowAdminGroups: boolean
+      /** Format: uuid */
+      providerId?: string | null
+    }
+    ScimTokenCreated: {
+      /** @description The secret; shown once. */
+      token: string
+      prefix: string
+      /** Format: date-time */
+      createdAt: string
+    }
     SsoGroupRole: {
       /** @description A value of the provider's groups claim, matched exactly. */
       group: string
@@ -6677,6 +6759,104 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The settings, the base URL for the identity provider and the token's metadata. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScimSettingsInput']
+      }
+    }
+    responses: {
+      /** @description The settings now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The new token. Copy it now; it cannot be shown again. */
+      201: {
+        headers: {
+          /** @description Always `no-store`. */
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimTokenCreated']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Revoked. SCIM requests are refused until a new token is created. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

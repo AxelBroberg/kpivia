@@ -4,6 +4,7 @@ import {
   KeyRound,
   LogIn,
   type LucideIcon,
+  RefreshCw,
   ScrollText,
   ShieldCheck,
   UserCog,
@@ -25,6 +26,7 @@ interface Area {
     | '/admin/audit'
     | '/admin/security'
     | '/admin/sso'
+    | '/admin/scim'
   icon: LucideIcon
   title:
     | 'users.title'
@@ -33,6 +35,7 @@ interface Area {
     | 'audit.title'
     | 'mfa.admin.title'
     | 'sso.admin.title'
+    | 'scim.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
@@ -40,6 +43,7 @@ interface Area {
     | 'adminHome.audit'
     | 'adminHome.security'
     | 'adminHome.sso'
+    | 'adminHome.scim'
 }
 
 const areas: Area[] = [
@@ -54,6 +58,7 @@ const areas: Area[] = [
     body: 'adminHome.security',
   },
   { to: '/admin/sso', icon: LogIn, title: 'sso.admin.title', body: 'adminHome.sso' },
+  { to: '/admin/scim', icon: RefreshCw, title: 'scim.title', body: 'adminHome.scim' },
 ]
 
 function AdminPage() {

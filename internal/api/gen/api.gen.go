@@ -4811,6 +4811,44 @@ type ScheduleSettings struct {
 	SendAsOwnerAllowed bool `json:"sendAsOwnerAllowed"`
 }
 
+// ScimSettings defines model for ScimSettings.
+type ScimSettings struct {
+	// AllowAdminGroups Lets the identity provider put people into groups that carry administrative roles.
+	AllowAdminGroups bool `json:"allowAdminGroups"`
+
+	// BaseUrl The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	BaseUrl *string `json:"baseUrl,omitempty"`
+	Enabled bool    `json:"enabled"`
+
+	// ProviderId The single sign-on provider whose directory SCIM provisions.
+	ProviderId *openapi_types.UUID `json:"providerId"`
+
+	// Token The bearer token's metadata; null when none exists. The secret is never returned.
+	Token *struct {
+		CreatedAt  time.Time  `json:"createdAt"`
+		LastUsedAt *time.Time `json:"lastUsedAt"`
+
+		// Prefix The first characters of the token, to recognise it.
+		Prefix string `json:"prefix"`
+	} `json:"token"`
+}
+
+// ScimSettingsInput defines model for ScimSettingsInput.
+type ScimSettingsInput struct {
+	AllowAdminGroups bool                `json:"allowAdminGroups"`
+	Enabled          bool                `json:"enabled"`
+	ProviderId       *openapi_types.UUID `json:"providerId"`
+}
+
+// ScimTokenCreated defines model for ScimTokenCreated.
+type ScimTokenCreated struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Prefix    string    `json:"prefix"`
+
+	// Token The secret; shown once.
+	Token string `json:"token"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Description string `json:"description"`
@@ -5908,6 +5946,9 @@ type CreateServiceAccountTokenJSONRequestBody = CreateAPITokenRequest
 // UpdateMfaSettingsJSONRequestBody defines body for UpdateMfaSettings for application/json ContentType.
 type UpdateMfaSettingsJSONRequestBody = MfaSettings
 
+// UpdateScimSettingsJSONRequestBody defines body for UpdateScimSettings for application/json ContentType.
+type UpdateScimSettingsJSONRequestBody = ScimSettingsInput
+
 // UpdateSsoSettingsJSONRequestBody defines body for UpdateSsoSettings for application/json ContentType.
 type UpdateSsoSettingsJSONRequestBody = SsoSettingsInput
 
@@ -6770,6 +6811,18 @@ type ServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(w http.ResponseWriter, r *http.Request)
+	// GetScimSettings Read the SCIM provisioning settings
+	// (GET /api/v1/settings/scim)
+	GetScimSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateScimSettings Change the SCIM provisioning settings
+	// (PUT /api/v1/settings/scim)
+	UpdateScimSettings(w http.ResponseWriter, r *http.Request)
+	// RevokeScimToken Revoke the SCIM token
+	// (DELETE /api/v1/settings/scim/token)
+	RevokeScimToken(w http.ResponseWriter, r *http.Request)
+	// CreateScimToken Create or rotate the SCIM token
+	// (POST /api/v1/settings/scim/token)
+	CreateScimToken(w http.ResponseWriter, r *http.Request)
 	// GetSsoSettings Read the single sign-on policy
 	// (GET /api/v1/settings/sso)
 	GetSsoSettings(w http.ResponseWriter, r *http.Request)
@@ -10867,6 +10920,62 @@ func (siw *ServerInterfaceWrapper) UpdateMfaSettings(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetScimSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetScimSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScimSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScimSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScimSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScimSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeScimToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeScimToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeScimToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScimToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateScimToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScimToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSsoSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetSsoSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -11719,6 +11828,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/callback", wrapper.CompleteSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.GetSsoSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.UpdateSsoSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/scim", wrapper.GetScimSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/scim", wrapper.UpdateScimSettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/settings/scim/token", wrapper.RevokeScimToken)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/scim/token", wrapper.CreateScimToken)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.ListSsoProviders)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.CreateSsoProvider)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers/test", wrapper.TestSsoIssuer)
@@ -27342,6 +27455,317 @@ func (response UpdateMfaSettingsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetScimSettingsRequestObject struct {
+}
+
+type GetScimSettingsResponseObject interface {
+	VisitGetScimSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetScimSettings200JSONResponse ScimSettings
+
+func (response GetScimSettings200JSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetScimSettings401ApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScimSettings403ApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetScimSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettingsRequestObject struct {
+	Body *UpdateScimSettingsJSONRequestBody
+}
+
+type UpdateScimSettingsResponseObject interface {
+	VisitUpdateScimSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateScimSettings200JSONResponse ScimSettings
+
+func (response UpdateScimSettings200JSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateScimSettings401ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateScimSettings403ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateScimSettings422ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateScimSettingsdefaultApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimTokenRequestObject struct {
+}
+
+type RevokeScimTokenResponseObject interface {
+	VisitRevokeScimTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeScimToken204Response struct {
+}
+
+func (response RevokeScimToken204Response) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeScimToken401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeScimToken401ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimToken403ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeScimToken403ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimToken404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeScimToken404ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimTokendefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RevokeScimTokendefaultApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimTokenRequestObject struct {
+}
+
+type CreateScimTokenResponseObject interface {
+	VisitCreateScimTokenResponse(w http.ResponseWriter) error
+}
+
+type CreateScimToken201ResponseHeaders struct {
+	CacheControl *string
+}
+
+type CreateScimToken201JSONResponse struct {
+	Body    ScimTokenCreated
+	Headers CreateScimToken201ResponseHeaders
+}
+
+func (response CreateScimToken201JSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateScimToken401ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateScimToken403ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimTokendefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateScimTokendefaultApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSsoSettingsRequestObject struct {
 }
 
@@ -30676,6 +31100,18 @@ type StrictServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(ctx context.Context, request UpdateMfaSettingsRequestObject) (UpdateMfaSettingsResponseObject, error)
+	// GetScimSettings Read the SCIM provisioning settings
+	// (GET /api/v1/settings/scim)
+	GetScimSettings(ctx context.Context, request GetScimSettingsRequestObject) (GetScimSettingsResponseObject, error)
+	// UpdateScimSettings Change the SCIM provisioning settings
+	// (PUT /api/v1/settings/scim)
+	UpdateScimSettings(ctx context.Context, request UpdateScimSettingsRequestObject) (UpdateScimSettingsResponseObject, error)
+	// RevokeScimToken Revoke the SCIM token
+	// (DELETE /api/v1/settings/scim/token)
+	RevokeScimToken(ctx context.Context, request RevokeScimTokenRequestObject) (RevokeScimTokenResponseObject, error)
+	// CreateScimToken Create or rotate the SCIM token
+	// (POST /api/v1/settings/scim/token)
+	CreateScimToken(ctx context.Context, request CreateScimTokenRequestObject) (CreateScimTokenResponseObject, error)
 	// GetSsoSettings Read the single sign-on policy
 	// (GET /api/v1/settings/sso)
 	GetSsoSettings(ctx context.Context, request GetSsoSettingsRequestObject) (GetSsoSettingsResponseObject, error)
@@ -35512,6 +35948,109 @@ func (sh *strictHandler) UpdateMfaSettings(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMfaSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateMfaSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScimSettings operation middleware
+func (sh *strictHandler) GetScimSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetScimSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScimSettings(ctx, request.(GetScimSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScimSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScimSettingsResponseObject); ok {
+		if err := validResponse.VisitGetScimSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateScimSettings operation middleware
+func (sh *strictHandler) UpdateScimSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateScimSettingsRequestObject
+
+	var body UpdateScimSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateScimSettings(ctx, request.(UpdateScimSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateScimSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateScimSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateScimSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeScimToken operation middleware
+func (sh *strictHandler) RevokeScimToken(w http.ResponseWriter, r *http.Request) {
+	var request RevokeScimTokenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeScimToken(ctx, request.(RevokeScimTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeScimToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeScimTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeScimTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateScimToken operation middleware
+func (sh *strictHandler) CreateScimToken(w http.ResponseWriter, r *http.Request) {
+	var request CreateScimTokenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateScimToken(ctx, request.(CreateScimTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateScimToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateScimTokenResponseObject); ok {
+		if err := validResponse.VisitCreateScimTokenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -53,6 +53,12 @@ tags:
     description: Semantic models, query compilation and data policies.
   - name: grid
     description: Spreadsheet-style analysis with formulas, groups and steps.
+  - name: scim
+    description: |
+      Administration of SCIM 2.0 provisioning (the protocol itself is served
+      under `/scim/v2` by hand-written handlers and documented in
+      docs/operations/scim.md: it needs `application/scim+json` and its own
+      bearer token, which the generated server does not model).
 paths:
   /healthz:
     get:
@@ -906,6 +912,101 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim:
+    get:
+      operationId: getScimSettings
+      summary: Read the SCIM provisioning settings
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The settings, the base URL for the identity provider and the token's metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateScimSettings
+      summary: Change the SCIM provisioning settings
+      description: |
+        SCIM is off until `enabled` is set and a token exists. `providerId` binds
+        SCIM to a single sign-on provider: people provisioned through SCIM may
+        then sign in through it even when it does not mark their email verified
+        (Microsoft Entra ID never does). Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimSettingsInput"
+      responses:
+        "200":
+          description: The settings now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim/token:
+    post:
+      operationId: createScimToken
+      summary: Create or rotate the SCIM token
+      description: |
+        Creates the bearer token that the identity provider sends to `/scim/v2`.
+        An earlier token stops working at once. The secret is returned only here;
+        Kpivia stores its SHA-256. Needs a browser session, not an API token.
+        Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "201":
+          description: The new token. Copy it now; it cannot be shown again.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimTokenCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: revokeScimToken
+      summary: Revoke the SCIM token
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Revoked. SCIM requests are refused until a new token is created.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -7484,6 +7585,59 @@ components:
           items:
             type: string
       required: [enforce, breakGlassEmails]
+    ScimSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+          description: Lets the identity provider put people into groups that carry administrative roles.
+        providerId:
+          type: [string, "null"]
+          format: uuid
+          description: The single sign-on provider whose directory SCIM provisions.
+        baseUrl:
+          type: string
+          description: The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        token:
+          type: [object, "null"]
+          description: The bearer token's metadata; null when none exists. The secret is never returned.
+          properties:
+            prefix:
+              type: string
+              description: The first characters of the token, to recognise it.
+            createdAt:
+              type: string
+              format: date-time
+            lastUsedAt:
+              type: [string, "null"]
+              format: date-time
+          required: [prefix, createdAt, lastUsedAt]
+      required: [enabled, allowAdminGroups, providerId, token]
+    ScimSettingsInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+        providerId:
+          type: [string, "null"]
+          format: uuid
+      required: [enabled, allowAdminGroups]
+    ScimTokenCreated:
+      type: object
+      properties:
+        token:
+          type: string
+          description: The secret; shown once.
+        prefix:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [token, prefix, createdAt]
     SsoGroupRole:
       type: object
       properties:

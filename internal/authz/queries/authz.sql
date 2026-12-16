@@ -51,7 +51,8 @@ DELETE FROM role_assignments
 WHERE role_id = @role_id AND principal_type = @principal_type AND principal_id = @principal_id;
 
 -- name: CountAdminUsers :one
--- Users holding the admin role directly or through a group.
+-- Active users holding the admin role directly or through a group. A
+-- disabled administrator cannot sign in and so does not count.
 SELECT count(DISTINCT u.user_id)::bigint
 FROM (
     SELECT a.principal_id AS user_id
@@ -63,10 +64,25 @@ FROM (
     JOIN roles r ON r.id = a.role_id
     JOIN group_members gm ON gm.group_id = a.principal_id
     WHERE r.key = 'admin' AND a.principal_type = 'group'
-) u;
+) u
+JOIN users ON users.id = u.user_id
+WHERE users.status = 'active';
 
 -- name: CreateGroup :exec
-INSERT INTO groups (id, name, description) VALUES (@id, @name, @description);
+INSERT INTO groups (id, name, description, source, external_id)
+VALUES (@id, @name, @description, @source, sqlc.narg('external_id'));
+
+-- name: UpdateGroup :execrows
+UPDATE groups SET name = @name, external_id = sqlc.narg('external_id'), updated_at = now() WHERE id = @id;
+
+-- name: TouchGroup :exec
+UPDATE groups SET updated_at = now() WHERE id = @id;
+
+-- name: ListPrincipalRoles :many
+-- Roles assigned to a user or group directly.
+SELECT r.key, r.built_in, r.permissions
+FROM roles r JOIN role_assignments a ON a.role_id = r.id
+WHERE a.principal_type = @principal_type AND a.principal_id = @principal_id;
 
 -- name: DeleteGroup :execrows
 DELETE FROM groups WHERE id = @id;
