@@ -168,6 +168,18 @@ export const sv: Resources = {
     },
   },
   grid: {
+    save: {
+      save: 'Spara',
+      open: 'Öppna',
+      title: 'Spara analysen',
+      body: 'Sparar stegen, aldrig resultaten. Varje sparning ger en ny version, och den som öppnar den ser bara data hen får se.',
+      name: 'Namn',
+      asNew: 'Spara som ny analys',
+      saved: 'Analysen sparades.',
+      openTitle: 'Öppna en analys',
+      openBody: 'Dina sparade analyser och sådana som delats med dig.',
+      none: 'Inga sparade analyser ännu.',
+    },
     data: {
       hint: 'Välj de mått och dimensioner du vill utgå från. Gruppera, filtrera och räkna sedan i rutnätet.',
       measures: 'Mått',

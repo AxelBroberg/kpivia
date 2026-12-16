@@ -165,6 +165,18 @@ export const en = {
     },
   },
   grid: {
+    save: {
+      save: 'Save',
+      open: 'Open',
+      title: 'Save this analysis',
+      body: 'Saves the steps, never the results. Each save adds a version, and anyone who opens it sees only data they are allowed to see.',
+      name: 'Name',
+      asNew: 'Save as a new analysis',
+      saved: 'Analysis saved.',
+      openTitle: 'Open an analysis',
+      openBody: 'Your saved analyses, and ones shared with you.',
+      none: 'No saved analyses yet.',
+    },
     data: {
       hint: 'Pick the metrics and dimensions to start from. Then group, filter and calculate in the grid.',
       measures: 'Metrics',
