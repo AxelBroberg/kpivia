@@ -1947,6 +1947,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/semantic/query': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a semantic query
+     * @description Compiles a semantic query for the dialect of its data source, applies
+     *     the caller's row and column policies, and runs it. The result is a
+     *     columnar QueryResult; `columns[].label`, `semantic` and the column
+     *     types come from the semantic layer. The caller needs a view grant on
+     *     the data source. Results are cached per caller like raw SQL.
+     */
+    post: operations['runSemanticQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/semantic/policies': {
     parameters: {
       query?: never
@@ -3772,6 +3796,19 @@ export interface components {
       query: components['schemas']['SemanticQuery']
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
+    }
+    RunSemanticQueryRequest: {
+      query: components['schemas']['SemanticQuery']
+      /**
+       * Format: uuid
+       * @description Client-chosen ID, so the query can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
     }
     CompiledSemanticQuery: {
       sql: string
@@ -7598,6 +7635,39 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runSemanticQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RunSemanticQueryRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

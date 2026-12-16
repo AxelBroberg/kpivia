@@ -10,4 +10,8 @@ description = "Reviewed false positives (synthetic test fixtures)"
 # The regex matches only this exact public test vector, so any other secret
 # is still caught.
 regexTarget = "line"
-regexes = ['''secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''']
+# internal/sso/ssotest: fake client secret of the in-process test IdP.
+regexes = [
+  '''secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''',
+  '''s3cret-from-the-idp''',
+]
