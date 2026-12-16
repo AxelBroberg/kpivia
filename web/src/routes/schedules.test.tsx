@@ -237,6 +237,40 @@ describe('schedules page', () => {
     expect(typeof sent.timezone).toBe('string')
   })
 
+  it('schedules a paginated report as a PDF attachment', async () => {
+    const user = userEvent.setup()
+    const reportId = '0198d000-0000-7000-8000-0000000000aa'
+    const fetchMock = mockApi(
+      handlers({
+        'GET /api/v1/collections': () => jsonResponse({ items: [] }),
+        'GET /api/v1/content': () =>
+          jsonResponse({
+            items: [{ id: reportId, kind: 'report', name: 'Invoice list', collectionId: null }],
+          }),
+        'POST /api/v1/subscriptions': () => jsonResponse(subscription, 201),
+      }),
+    )
+    await renderApp('/schedules')
+    await user.click(await screen.findByRole('button', { name: 'New report' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Name'), 'Invoices')
+    await user.selectOptions(within(dialog).getByLabelText('Target'), 'report')
+    await within(dialog).findByRole('option', { name: 'Invoice list' })
+    await user.selectOptions(within(dialog).getByLabelText('Paginated report'), reportId)
+    await user.selectOptions(within(dialog).getByLabelText('Attachment format'), 'pdf')
+    await user.type(within(dialog).getByLabelText('Email address'), 'a@example.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Add recipient' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(bodies(fetchMock, 'POST', '/api/v1/subscriptions')).toHaveLength(1)
+    })
+    const sent = (await bodies(fetchMock, 'POST', '/api/v1/subscriptions')[0]?.json()) as Record<
+      string,
+      unknown
+    >
+    expect(sent).toMatchObject({ targetKind: 'report', targetId: reportId, format: 'pdf' })
+  })
+
   it('hides send-as-owner for non-admins and email when it is disabled', async () => {
     const user = userEvent.setup()
     mockApi(

@@ -78,6 +78,7 @@ function StatusPage() {
               </dl>
             </CardContent>
           </Card>
+          <DiagnosticsCard />
           {status.data.mailConfigured ? <TestMailCard /> : null}
         </div>
       )}
@@ -140,6 +141,43 @@ function TestMailCard() {
           </Button>
         </form>
         {send.isError ? <FormError error={send.error} /> : null}
+      </CardContent>
+    </Card>
+  )
+}
+
+function DiagnosticsCard() {
+  const { t } = useTranslation()
+  const download = useMutation({
+    mutationFn: async () => {
+      const data = unwrap(await api.GET('/api/v1/admin/diagnostics'))
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+      )
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `kpivia-diagnostics-${data.generatedAt.slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+    },
+  })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('status.diagnostics')}</CardTitle>
+        <CardDescription>{t('status.diagnosticsBody')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button
+          variant="outline"
+          disabled={download.isPending}
+          onClick={() => {
+            download.mutate()
+          }}
+        >
+          {t('status.diagnosticsDownload')}
+        </Button>
+        {download.isError ? <FormError error={download.error} /> : null}
       </CardContent>
     </Card>
   )

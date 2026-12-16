@@ -4494,6 +4494,20 @@ type DeliveryChannelInput struct {
 // DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
 type DeliveryChannelInputKind string
 
+// Diagnostics defines model for Diagnostics.
+type Diagnostics struct {
+	Arch        string    `json:"arch"`
+	Cpus        int       `json:"cpus"`
+	GeneratedAt time.Time `json:"generatedAt"`
+	Goroutines  int       `json:"goroutines"`
+	HeapBytes   int64     `json:"heapBytes"`
+	Os          string    `json:"os"`
+
+	// Settings Selected non-secret settings; booleans and enums only, never hosts, URLs or credentials.
+	Settings map[string]string `json:"settings"`
+	Status   SystemStatus      `json:"status"`
+}
+
 // DigestFrequency defines model for DigestFrequency.
 type DigestFrequency string
 
@@ -7819,6 +7833,12 @@ type PreviewReportJSONBody struct {
 	Params *[]string `json:"params,omitempty"`
 }
 
+// RenderReportCsvParams defines parameters for RenderReportCsv.
+type RenderReportCsvParams struct {
+	// Param A report parameter as `name=value`, repeated for several.
+	Param *[]string `form:"param,omitempty" json:"param,omitempty"`
+}
+
 // DiffReportVersionsParams defines parameters for DiffReportVersions.
 type DiffReportVersionsParams struct {
 	From int `form:"from" json:"from"`
@@ -7833,6 +7853,12 @@ type RenderReportPdfParams struct {
 	// it the declared default applies. In a dataset query a value
 	// written `"@name"` is replaced by the typed parameter, and
 	// expressions read it as `@name`.
+	Param *[]string `form:"param,omitempty" json:"param,omitempty"`
+}
+
+// RenderReportXlsxParams defines parameters for RenderReportXlsx.
+type RenderReportXlsxParams struct {
+	// Param A report parameter as `name=value`, repeated for several.
 	Param *[]string `form:"param,omitempty" json:"param,omitempty"`
 }
 
@@ -8547,6 +8573,9 @@ func (t *Login200JSONResponseBody) UnmarshalJSON(b []byte) error {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetDiagnostics Download a diagnostics bundle for support
+	// (GET /api/v1/admin/diagnostics)
+	GetDiagnostics(w http.ResponseWriter, r *http.Request)
 	// SendTestEmail Send a test email
 	// (POST /api/v1/admin/mail/test)
 	SendTestEmail(w http.ResponseWriter, r *http.Request)
@@ -9153,6 +9182,9 @@ type ServerInterface interface {
 	// SetReportAccess Grant or revoke access to an report
 	// (PUT /api/v1/reports/{reportId}/access)
 	SetReportAccess(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// RenderReportCsv Run a report and download its rows as CSV
+	// (GET /api/v1/reports/{reportId}/csv)
+	RenderReportCsv(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportCsvParams)
 	// DiffReportVersions Compare two versions of an report
 	// (GET /api/v1/reports/{reportId}/diff)
 	DiffReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId, params DiffReportVersionsParams)
@@ -9171,6 +9203,9 @@ type ServerInterface interface {
 	// RestoreReportVersion Restore an earlier version
 	// (POST /api/v1/reports/{reportId}/versions/{version}/restore)
 	RestoreReportVersion(w http.ResponseWriter, r *http.Request, reportId ReportId, version VersionNumber)
+	// RenderReportXlsx Run a report and download its rows as an Excel workbook
+	// (GET /api/v1/reports/{reportId}/xlsx)
+	RenderReportXlsx(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportXlsxParams)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request)
@@ -9400,6 +9435,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetDiagnostics operation middleware
+func (siw *ServerInterfaceWrapper) GetDiagnostics(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDiagnostics(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // SendTestEmail operation middleware
 func (siw *ServerInterfaceWrapper) SendTestEmail(w http.ResponseWriter, r *http.Request) {
@@ -14564,6 +14613,48 @@ func (siw *ServerInterfaceWrapper) SetReportAccess(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// RenderReportCsv operation middleware
+func (siw *ServerInterfaceWrapper) RenderReportCsv(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenderReportCsvParams
+
+	// ------------- Optional query parameter "param" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "param", r.URL.Query(), &params.Param, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "param"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "param", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenderReportCsv(w, r, reportId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DiffReportVersions operation middleware
 func (siw *ServerInterfaceWrapper) DiffReportVersions(w http.ResponseWriter, r *http.Request) {
 
@@ -14774,6 +14865,48 @@ func (siw *ServerInterfaceWrapper) RestoreReportVersion(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RestoreReportVersion(w, r, reportId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenderReportXlsx operation middleware
+func (siw *ServerInterfaceWrapper) RenderReportXlsx(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenderReportXlsxParams
+
+	// ------------- Optional query parameter "param" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "param", r.URL.Query(), &params.Param, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "param"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "param", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenderReportXlsx(w, r, reportId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16461,6 +16594,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/diagnostics", wrapper.GetDiagnostics)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/mail/test", wrapper.SendTestEmail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.GetSetupStatus)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.CompleteSetup)
@@ -16627,6 +16761,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/move", wrapper.MoveReport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/preview", wrapper.PreviewReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/pdf", wrapper.RenderReportPdf)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/csv", wrapper.RenderReportCsv)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/xlsx", wrapper.RenderReportXlsx)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions", wrapper.ListReportVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}", wrapper.GetReportVersion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}/restore", wrapper.RestoreReportVersion)
@@ -16750,6 +16886,60 @@ type SessionCreatedJSONResponse struct {
 	Body Session
 
 	Headers SessionCreatedResponseHeaders
+}
+
+type GetDiagnosticsRequestObject struct {
+}
+
+type GetDiagnosticsResponseObject interface {
+	VisitGetDiagnosticsResponse(w http.ResponseWriter) error
+}
+
+type GetDiagnostics200JSONResponse Diagnostics
+
+func (response GetDiagnostics200JSONResponse) VisitGetDiagnosticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDiagnostics403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDiagnostics403ApplicationProblemPlusJSONResponse) VisitGetDiagnosticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDiagnosticsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDiagnosticsdefaultApplicationProblemPlusJSONResponse) VisitGetDiagnosticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type SendTestEmailRequestObject struct {
@@ -35955,6 +36145,124 @@ func (response SetReportAccessdefaultApplicationProblemPlusJSONResponse) VisitSe
 	return err
 }
 
+type RenderReportCsvRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Params   RenderReportCsvParams
+}
+
+type RenderReportCsvResponseObject interface {
+	VisitRenderReportCsvResponse(w http.ResponseWriter) error
+}
+
+type RenderReportCsv200TextcsvResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response RenderReportCsv200TextcsvResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type RenderReportCsv400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenderReportCsv400ApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportCsv401ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportCsv401ApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportCsv403ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportCsv403ApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportCsv404ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportCsv404ApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportCsv422ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportCsv422ApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportCsvdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenderReportCsvdefaultApplicationProblemPlusJSONResponse) VisitRenderReportCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DiffReportVersionsRequestObject struct {
 	ReportId ReportId `json:"reportId"`
 	Params   DiffReportVersionsParams
@@ -36570,6 +36878,124 @@ type RestoreReportVersiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RestoreReportVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsxRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Params   RenderReportXlsxParams
+}
+
+type RenderReportXlsxResponseObject interface {
+	VisitRenderReportXlsxResponse(w http.ResponseWriter) error
+}
+
+type RenderReportXlsx200ApplicationvndOpenxmlformatsOfficedocumentSpreadsheetmlSheetResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response RenderReportXlsx200ApplicationvndOpenxmlformatsOfficedocumentSpreadsheetmlSheetResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type RenderReportXlsx400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenderReportXlsx400ApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsx401ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportXlsx401ApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsx403ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportXlsx403ApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsx404ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportXlsx404ApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsx422ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportXlsx422ApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportXlsxdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenderReportXlsxdefaultApplicationProblemPlusJSONResponse) VisitRenderReportXlsxResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -42958,6 +43384,9 @@ func (response GetReadyzdefaultApplicationProblemPlusJSONResponse) VisitGetReady
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetDiagnostics Download a diagnostics bundle for support
+	// (GET /api/v1/admin/diagnostics)
+	GetDiagnostics(ctx context.Context, request GetDiagnosticsRequestObject) (GetDiagnosticsResponseObject, error)
 	// SendTestEmail Send a test email
 	// (POST /api/v1/admin/mail/test)
 	SendTestEmail(ctx context.Context, request SendTestEmailRequestObject) (SendTestEmailResponseObject, error)
@@ -43564,6 +43993,9 @@ type StrictServerInterface interface {
 	// SetReportAccess Grant or revoke access to an report
 	// (PUT /api/v1/reports/{reportId}/access)
 	SetReportAccess(ctx context.Context, request SetReportAccessRequestObject) (SetReportAccessResponseObject, error)
+	// RenderReportCsv Run a report and download its rows as CSV
+	// (GET /api/v1/reports/{reportId}/csv)
+	RenderReportCsv(ctx context.Context, request RenderReportCsvRequestObject) (RenderReportCsvResponseObject, error)
 	// DiffReportVersions Compare two versions of an report
 	// (GET /api/v1/reports/{reportId}/diff)
 	DiffReportVersions(ctx context.Context, request DiffReportVersionsRequestObject) (DiffReportVersionsResponseObject, error)
@@ -43582,6 +44014,9 @@ type StrictServerInterface interface {
 	// RestoreReportVersion Restore an earlier version
 	// (POST /api/v1/reports/{reportId}/versions/{version}/restore)
 	RestoreReportVersion(ctx context.Context, request RestoreReportVersionRequestObject) (RestoreReportVersionResponseObject, error)
+	// RenderReportXlsx Run a report and download its rows as an Excel workbook
+	// (GET /api/v1/reports/{reportId}/xlsx)
+	RenderReportXlsx(ctx context.Context, request RenderReportXlsxRequestObject) (RenderReportXlsxResponseObject, error)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(ctx context.Context, request ListRolesRequestObject) (ListRolesResponseObject, error)
@@ -43843,6 +44278,30 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetDiagnostics operation middleware
+func (sh *strictHandler) GetDiagnostics(w http.ResponseWriter, r *http.Request) {
+	var request GetDiagnosticsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDiagnostics(ctx, request.(GetDiagnosticsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDiagnostics")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDiagnosticsResponseObject); ok {
+		if err := validResponse.VisitGetDiagnosticsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // SendTestEmail operation middleware
@@ -49571,6 +50030,33 @@ func (sh *strictHandler) SetReportAccess(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// RenderReportCsv operation middleware
+func (sh *strictHandler) RenderReportCsv(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportCsvParams) {
+	var request RenderReportCsvRequestObject
+
+	request.ReportId = reportId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenderReportCsv(ctx, request.(RenderReportCsvRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenderReportCsv")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenderReportCsvResponseObject); ok {
+		if err := validResponse.VisitRenderReportCsvResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DiffReportVersions operation middleware
 func (sh *strictHandler) DiffReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId, params DiffReportVersionsParams) {
 	var request DiffReportVersionsRequestObject
@@ -49738,6 +50224,33 @@ func (sh *strictHandler) RestoreReportVersion(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreReportVersionResponseObject); ok {
 		if err := validResponse.VisitRestoreReportVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenderReportXlsx operation middleware
+func (sh *strictHandler) RenderReportXlsx(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportXlsxParams) {
+	var request RenderReportXlsxRequestObject
+
+	request.ReportId = reportId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenderReportXlsx(ctx, request.(RenderReportXlsxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenderReportXlsx")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenderReportXlsxResponseObject); ok {
+		if err := validResponse.VisitRenderReportXlsxResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

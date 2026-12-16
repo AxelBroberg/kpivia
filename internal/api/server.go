@@ -59,6 +59,8 @@ type Deps struct {
 	Roles string
 	// UpdateCheck is true when the daily release check is on.
 	UpdateCheck bool
+	// Settings are the non-secret settings shown in the diagnostics bundle.
+	Settings map[string]string
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service

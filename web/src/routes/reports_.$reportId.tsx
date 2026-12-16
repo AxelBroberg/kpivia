@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
-  renderReportPdf,
+  renderReportFile,
+  type ReportFileFormat,
   reportQueryOptions,
   saveReport,
   type Report,
   type ReportDefinition,
 } from '@/api/reports'
 import { Field, FormError } from '@/components/auth/fields'
+import { SelectField } from '@/components/datasources/source-form'
 import { ReportDesigner } from '@/components/reports/designer'
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
@@ -54,14 +56,14 @@ function Editor({ report }: { report: Report }) {
       await queryClient.invalidateQueries({ queryKey: ['content', 'report'] })
     },
   })
-  const pdf = useMutation({
-    mutationFn: async () => {
+  const file = useMutation({
+    mutationFn: async (format: ReportFileFormat) => {
       const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''))
-      const blob = await renderReportPdf(report.id, filled)
+      const blob = await renderReportFile(report.id, format, filled)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${name.replace(/[^\w.-]+/g, '-') || 'report'}.pdf`
+      a.download = `${name.replace(/[^\w.-]+/g, '-') || 'report'}.${format}`
       a.click()
       setTimeout(() => {
         URL.revokeObjectURL(url)
@@ -76,18 +78,21 @@ function Editor({ report }: { report: Report }) {
         description={t('reports.designer.description')}
         actions={
           <>
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={pdf.isPending || dirty}
-              title={dirty ? t('reports.saveFirst') : undefined}
-              onClick={() => {
-                pdf.mutate()
-              }}
-            >
-              <Download aria-hidden="true" />
-              {t('reports.downloadPdf')}
-            </Button>
+            {(['pdf', 'xlsx', 'csv'] as const).map((format) => (
+              <Button
+                key={format}
+                variant="outline"
+                className="min-h-11"
+                disabled={file.isPending || dirty}
+                title={dirty ? t('reports.saveFirst') : undefined}
+                onClick={() => {
+                  file.mutate(format)
+                }}
+              >
+                <Download aria-hidden="true" />
+                {t(`reports.download.${format}`)}
+              </Button>
+            ))}
             <Button
               className="min-h-11"
               disabled={!dirty || save.isPending}
@@ -112,22 +117,51 @@ function Editor({ report }: { report: Report }) {
           }}
         />
         <div className="flex flex-wrap items-end gap-3">
-          {(definition.parameters ?? []).map((p) => (
-            <Field
-              key={p.name}
-              label={`@${p.name}`}
-              className="h-11"
-              type={p.type === 'number' ? 'number' : p.type === 'date' ? 'date' : 'text'}
-              value={values[p.name] ?? ''}
-              onChange={(e) => {
-                setValues({ ...values, [p.name]: e.target.value })
-              }}
-            />
-          ))}
+          {(definition.parameters ?? []).map((p) => {
+            const set = (v: string) => {
+              setValues({ ...values, [p.name]: v })
+            }
+            const fallback =
+              typeof p.default === 'string' ||
+              typeof p.default === 'number' ||
+              typeof p.default === 'boolean'
+                ? String(p.default)
+                : ''
+            return p.type === 'boolean' ? (
+              <SelectField
+                key={p.name}
+                label={`@${p.name}`}
+                value={values[p.name] ?? ''}
+                onChange={(e) => {
+                  set(e.target.value)
+                }}
+              >
+                <option value="">{fallback || '—'}</option>
+                <option value="true">{t('reports.paramTrue')}</option>
+                <option value="false">{t('reports.paramFalse')}</option>
+              </SelectField>
+            ) : (
+              <Field
+                key={p.name}
+                label={`@${p.name}`}
+                className="h-11"
+                placeholder={fallback}
+                type={p.type === 'number' ? 'number' : p.type === 'date' ? 'date' : 'text'}
+                value={values[p.name] ?? ''}
+                onChange={(e) => {
+                  set(e.target.value)
+                }}
+              />
+            )
+          })}
         </div>
       </div>
-      <FormError error={save.error ?? pdf.error} />
-      <ReportDesigner definition={definition} onChange={setDefinition} />
+      <FormError error={save.error ?? file.error} />
+      <ReportDesigner
+        definition={definition}
+        onChange={setDefinition}
+        params={Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''))}
+      />
     </>
   )
 }
