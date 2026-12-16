@@ -2,10 +2,12 @@ package semantic
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -28,16 +30,111 @@ func ParseYAML(data []byte) (*Project, error) {
 
 // MarshalYAML encodes a project as YAML.
 func MarshalYAML(p *Project) ([]byte, error) {
+	return encodeYAML(yamlSafeProject(p))
+}
+
+// MarshalPolicies encodes a policy set as YAML, as ParsePolicies reads it.
+func MarshalPolicies(ps *PolicySet) ([]byte, error) {
+	return encodeYAML(yamlSafePolicies(ps))
+}
+
+func encodeYAML(v any) ([]byte, error) {
 	var b bytes.Buffer
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
-	if err := enc.Encode(p); err != nil {
+	if err := enc.Encode(v); err != nil {
 		return nil, err
 	}
 	if err := enc.Close(); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
+}
+
+// yamlValues turns json.Number (what stored definitions hold, to keep large
+// numbers exact) into int64 or float64, so that YAML writes a number rather
+// than a quoted string. Numbers that fit neither stay as text.
+func yamlValues(vals []any) []any {
+	if vals == nil {
+		return nil
+	}
+	out := make([]any, len(vals))
+	for i, v := range vals {
+		out[i] = v
+		n, ok := v.(json.Number)
+		if !ok {
+			continue
+		}
+		if x, err := n.Int64(); err == nil {
+			out[i] = x
+		} else if f, err := n.Float64(); err == nil && !math.IsInf(f, 0) {
+			out[i] = f
+		}
+	}
+	return out
+}
+
+func yamlFilters(in []*Filter) []*Filter {
+	if in == nil {
+		return nil
+	}
+	out := make([]*Filter, len(in))
+	for i, f := range in {
+		c := *f
+		c.Values = yamlValues(f.Values)
+		out[i] = &c
+	}
+	return out
+}
+
+func yamlSafeProject(p *Project) *Project {
+	c := *p
+	c.Models = make([]*Model, len(p.Models))
+	for i, m := range p.Models {
+		mc := *m
+		mc.Measures = make([]*Measure, len(m.Measures))
+		for j, x := range m.Measures {
+			xc := *x
+			xc.Filters = yamlFilters(x.Filters)
+			mc.Measures[j] = &xc
+		}
+		if m.Measures == nil {
+			mc.Measures = nil
+		}
+		mc.Segments = make([]*Segment, len(m.Segments))
+		for j, x := range m.Segments {
+			xc := *x
+			xc.Filters = yamlFilters(x.Filters)
+			mc.Segments[j] = &xc
+		}
+		if m.Segments == nil {
+			mc.Segments = nil
+		}
+		c.Models[i] = &mc
+	}
+	return &c
+}
+
+func yamlSafePolicies(ps *PolicySet) *PolicySet {
+	c := *ps
+	c.Rows = make([]*RowPolicy, len(ps.Rows))
+	for i, r := range ps.Rows {
+		rc := *r
+		rc.Filters = make([]*PolicyFilter, len(r.Filters))
+		for j, f := range r.Filters {
+			fc := *f
+			fc.Values = yamlValues(f.Values)
+			rc.Filters[j] = &fc
+		}
+		if r.Filters == nil {
+			rc.Filters = nil
+		}
+		c.Rows[i] = &rc
+	}
+	if ps.Rows == nil {
+		c.Rows = nil
+	}
+	return &c
 }
 
 // parseYAML decodes data and returns the project plus the line of each field

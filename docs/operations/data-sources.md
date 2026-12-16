@@ -9,6 +9,9 @@ database's own permissions are the strongest guarantee.
 | PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
 | Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
 | Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
+| Google BigQuery | `bigquery` | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap | job cancelled through the API |
+| Databricks | `databricks` | statements must be queries (checked by Kpivia); Unity Catalog privileges are the real protection | statement cancelled through the SQL Statement API |
+| Trino, Starburst | `trino` | statements must be queries (checked by Kpivia); catalog access control is the real protection | query deleted on the coordinator |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
@@ -61,6 +64,92 @@ KPIVIA_TEST_SNOWFLAKE_DATABASE=... \
 
 OAuth and external browser sign-in are not supported yet.
 
+## Databricks
+
+Kpivia uses the Databricks SQL Statement Execution API, so it adds no
+driver dependency. Set the **host** to the workspace host name (for example
+`adb-1234567890123456.7.azuredatabricks.net`), the **database** to the Unity
+Catalog catalog, the **password** to a personal access token or OAuth token
+of a service principal (stored encrypted) and the `warehouse_id` option to the
+SQL warehouse that runs queries; `schema` sets the default schema.
+Statements run asynchronously and are cancelled at the source when Kpivia
+cancels or times out a query. Bound values are sent as typed statement
+parameters (`:p1`, `:p2`), never inlined in the SQL.
+
+Results come back inline as JSON, which Databricks caps at 25 MiB per
+statement; larger results fail, so aggregate or `LIMIT` them. The warehouse's
+session time zone must be UTC (the default); the `databricks` dialect relies
+on it. Databricks has no read-only session: give the service principal CAN
+USE on the warehouse and only `USE CATALOG`, `USE SCHEMA` and `SELECT` on the
+data.
+
+Databricks cannot run in CI. The connector is unit-tested against a fake
+Statement API. There is no automated conformance run; verify manually by
+running a Kpivia instance against a test warehouse (connection test,
+catalogue sync, a grouped query, cancelling a long query).
+
+## Google BigQuery
+
+Kpivia talks to BigQuery through the REST API, so it adds no Google Cloud
+client library dependencies. Set the **database** to the project ID that runs
+and bills the queries and paste a service account key (JSON) into the secret
+`service_account_json` option, which Kpivia encrypts at rest. Only service
+account keys are supported (no user credentials or workload identity yet),
+and the key's `token_uri` must be Google's. Optional settings: `dataset`
+(default dataset for unqualified tables), `location` (for example `EU`) and
+`max_bytes_billed`.
+
+**Cost guard.** Every query job carries `maximumBytesBilled`
+(`max_bytes_billed`, 100 GiB by default, `0` for no limit). BigQuery rejects
+a query that would bill more before it runs, so a runaway query costs
+nothing. The connection's statement timeout becomes the job timeout.
+Introspection lists datasets through `datasets.list` and reads each
+dataset's `INFORMATION_SCHEMA` views, which bill the 10 MB minimum per query.
+
+BigQuery has no read-only session: grant the service account **BigQuery Job
+User** on the billing project and **BigQuery Data Viewer** on the datasets
+to read, nothing else. The semantic layer has no `median` for BigQuery (it
+has no exact aggregate median).
+
+BigQuery cannot run in CI. The connector is unit-tested against a fake REST
+API and token endpoint; verify the conformance suite manually with a service
+account that may create datasets (it creates and drops one):
+
+```sh
+KPIVIA_TEST_BIGQUERY_PROJECT=my-project KPIVIA_TEST_BIGQUERY_SERVICE_ACCOUNT="$(cat key.json)" \
+  go test ./internal/datasource/connectors/bigquery -run Conformance -v
+```
+
+The sleep statement of the cancellation test is a large cross join; if
+BigQuery refuses it with a resource error instead of running it, raise the
+array sizes in `conformance_test.go`.
+
+## Trino and Starburst
+
+Kpivia speaks the Trino client REST protocol directly, so it adds no driver
+dependency. Set **host**, **port** (8443 with TLS, 8080 without), the
+**database** as the Trino *catalog* and the **username**; the optional
+`schema` option sets the default schema. A password is sent as HTTP basic
+authentication and a `access_token` option (secret) as a bearer token
+(JWT or OAuth2); both are refused without TLS, like Trino itself.
+Bound values are sent as `EXECUTE ... USING` literals of a prepared
+statement, so the query text never contains user values. The connection's
+statement timeout becomes `query_max_run_time`; cancelling a query, or
+closing a result early, deletes the query on the coordinator. Kpivia only
+follows `nextUri` paths on the configured host, never the host the
+coordinator advertises.
+
+Trino has no read-only session. Kpivia refuses statements that are not
+queries, but the real protection is access control: give the user only
+`SELECT` on the catalogs to read (file based or Ranger rules, or Starburst
+built-in access control) and keep write switches of the connectors off. The
+semantic layer has no `median` for Trino (no exact aggregate).
+
+The conformance suite runs in CI against a Trino container with the
+in-memory catalog (`make test-integration`), or against your own server with
+`KPIVIA_TEST_TRINO_URL=http://host:8080` (it needs a writable `memory`
+catalog).
+
 ## Recommended grants
 
 PostgreSQL:
@@ -93,6 +182,29 @@ GRANT SELECT ON ALL TABLES IN DATABASE analytics TO ROLE kpivia_reader;
 GRANT SELECT ON FUTURE TABLES IN DATABASE analytics TO ROLE kpivia_reader;
 CREATE USER kpivia_user DEFAULT_ROLE = kpivia_reader RSA_PUBLIC_KEY = '...';
 GRANT ROLE kpivia_reader TO USER kpivia_user;
+```
+
+Trino (file based access control, `rules.json`):
+
+```json
+{"catalogs": [{"user": "kpivia", "catalog": "hive", "allow": "read-only"}]}
+```
+
+Databricks (Unity Catalog):
+
+```sql
+GRANT USE CATALOG ON CATALOG analytics TO `kpivia-service-principal`;
+GRANT USE SCHEMA, SELECT ON CATALOG analytics TO `kpivia-service-principal`;
+```
+
+and grant the principal CAN USE on the SQL warehouse in the workspace UI.
+
+BigQuery (Cloud Shell or Terraform; `PROJECT` bills the jobs, `DATASET` is read):
+
+```sh
+gcloud iam service-accounts create kpivia-reader
+gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.jobUser
+bq add-iam-policy-binding --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.dataViewer PROJECT:DATASET
 ```
 
 MySQL / MariaDB:

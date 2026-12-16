@@ -22,12 +22,14 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelsRouteImport } from './routes/models'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
+import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
@@ -99,6 +101,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchedulesRoute = SchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -127,6 +134,11 @@ const AdminServiceAccountsRoute = AdminServiceAccountsRouteImport.update({
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin_/users',
   path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardsDashboardIdRoute = DashboardsDashboardIdRouteImport.update({
+  id: '/dashboards_/$dashboardId',
+  path: '/dashboards/$dashboardId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
@@ -169,12 +181,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -195,12 +209,14 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -222,12 +238,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/users': typeof AdminUsersRoute
+  '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
@@ -250,12 +268,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/explore/builder'
     | '/explore/sql'
@@ -276,12 +296,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/service-accounts'
     | '/admin/users'
+    | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/explore/builder'
     | '/explore/sql'
@@ -302,12 +324,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/models'
     | '/reset-password'
+    | '/schedules'
     | '/setup'
     | '/admin_/audit'
     | '/admin_/groups'
     | '/admin_/roles'
     | '/admin_/service-accounts'
     | '/admin_/users'
+    | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
     | '/explore_/builder'
     | '/explore_/sql'
@@ -329,12 +353,14 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ModelsRoute: typeof ModelsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SchedulesRoute: typeof SchedulesRoute
   SetupRoute: typeof SetupRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
@@ -435,6 +461,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedules': {
+      id: '/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof SchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup': {
       id: '/setup'
       path: '/setup'
@@ -475,6 +508,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboards_/$dashboardId': {
+      id: '/dashboards_/$dashboardId'
+      path: '/dashboards/$dashboardId'
+      fullPath: '/dashboards/$dashboardId'
+      preLoaderRoute: typeof DashboardsDashboardIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/data-sources_/$dataSourceId': {
@@ -529,12 +569,14 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ModelsRoute: ModelsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SchedulesRoute: SchedulesRoute,
   SetupRoute: SetupRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,

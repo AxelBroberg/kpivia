@@ -34,6 +34,7 @@ var (
 const (
 	CollectionResource = "collection"
 	KindQuestion       = "question"
+	KindDashboard      = "dashboard"
 )
 
 // Limits on user-supplied values.
@@ -87,7 +88,7 @@ func New(deps Deps) *Service {
 	if deps.Audit == nil {
 		deps.Audit = audit.Nop{}
 	}
-	v := map[string]Validator{KindQuestion: ValidateQuestion}
+	v := map[string]Validator{KindQuestion: ValidateQuestion, KindDashboard: ValidateDashboard}
 	for k, f := range deps.Validators {
 		v[k] = f
 	}

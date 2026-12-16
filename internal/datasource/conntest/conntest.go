@@ -9,6 +9,7 @@
 //	KPIVIA_TEST_MYSQL_DSN     user:pass@tcp(host:port)/
 //	KPIVIA_TEST_MSSQL_URL     sqlserver://user:pass@host:port
 //	KPIVIA_TEST_CLICKHOUSE_URL clickhouse://user:pass@host:port/db
+//	KPIVIA_TEST_TRINO_URL      http://host:port (needs a writable "memory" catalog)
 package conntest
 
 import (

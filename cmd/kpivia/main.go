@@ -7,6 +7,8 @@
 //	kpivia audit     verify the integrity of the audit log
 //	kpivia keys      generate and rotate encryption keys
 //	kpivia validate  check semantic model YAML files
+//	kpivia import-dbt convert dbt semantic models and metrics
+//	kpivia models    push or pull models and policies as files (git sync)
 //	kpivia version   print build information
 package main
 
@@ -40,7 +42,10 @@ Commands:
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
+  extracts  Check extract storage: extracts check.
   validate  Check semantic model YAML files: validate <file or directory>...
+  models    Sync models and policies with a directory in git: models push|pull <dir>
+  import-dbt  Convert dbt semantic models and metrics: import-dbt -data-source NAME <project or manifest.json>
   version   Print build information.
   help      Show this help.
 `
@@ -66,8 +71,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
 		err = keys(rest, stdout, stderr)
+	case "extracts":
+		err = extractsCmd(rest, stdout, stderr)
 	case "validate":
 		err = validate(rest, stdout)
+	case "import-dbt":
+		err = importDBT(rest, stdout, stderr)
+	case "models":
+		err = modelsCmd(rest, stdout, stderr)
 	case "version", "--version", "-version":
 		err = version(rest, stdout)
 	case "help", "-h", "-help", "--help":

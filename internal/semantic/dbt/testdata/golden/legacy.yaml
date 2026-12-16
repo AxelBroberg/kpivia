@@ -1,0 +1,111 @@
+# note: models/semantic.yml: metrics[4]: metric "downtown_rider_rentals" skipped: unsupported filter reference {{ Dimension('rider__station__district') }}: multi-hop joins are not supported
+# note: models/semantic.yml: metrics[6]: metric "rentals_month_to_date" skipped: windows and grain_to_date are not supported; only all-time running totals are
+# note: models/semantic.yml: metrics[8]: metric "signup_conversion" skipped: conversion metrics are not supported
+version: 1
+models:
+  - name: rentals
+    description: One row per rental.
+    data_source: warehouse
+    table:
+      name: fct_rentals
+    primary_key:
+      - rental_id
+    dimensions:
+      - name: started_at
+        type: timestamp
+        time_grains:
+          - day
+          - week
+          - month
+          - quarter
+          - year
+      - name: plan
+        type: string
+      - name: electric
+        type: string
+        column: is_electric
+    measures:
+      - name: rental_count
+        agg: count
+        hidden: true
+      - name: electric_count
+        agg: sum
+        expr: CASE WHEN ${is_electric} THEN 1 ELSE 0 END
+        hidden: true
+      - name: price
+        agg: sum
+        column: price_cents
+        hidden: true
+      - name: max_minutes
+        agg: max
+        column: ride_minutes
+      - name: rentals
+        label: Rentals
+        agg: count
+      - name: member_rentals
+        agg: count
+        filters:
+          - dimension: plan
+            op: eq
+            values:
+              - member
+      - name: electric_rentals
+        agg: sum
+        expr: CASE WHEN ${is_electric} THEN 1 ELSE 0 END
+      - name: referred_rentals
+        agg: count
+        filters:
+          - dimension: riders.signup_channel
+            op: eq
+            values:
+              - referral
+    metrics:
+      - name: member_share
+        type: ratio
+        numerator: member_rentals
+        denominator: rentals
+      - name: rentals_running
+        type: cumulative
+        measure: rental_count
+        time_dimension: started_at
+    joins:
+      - model: stations
+        relationship: many_to_one
+        "on":
+          - from: station_id
+            to: station_id
+      - model: riders
+        relationship: many_to_one
+        "on":
+          - from: rider_id
+            to: rider_id
+    tags:
+      - dbt
+  - name: stations
+    data_source: warehouse
+    table:
+      name: dim_stations
+    primary_key:
+      - station_id
+    dimensions:
+      - name: district
+        type: string
+    tags:
+      - dbt
+  - name: riders
+    data_source: warehouse
+    table:
+      name: dim_riders
+    primary_key:
+      - rider_id
+    dimensions:
+      - name: signup_channel
+        type: string
+    joins:
+      - model: stations
+        relationship: many_to_one
+        "on":
+          - from: home_station_id
+            to: station_id
+    tags:
+      - dbt
