@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -231,7 +232,8 @@ export function InputFormCardBody({ tableId, readOnly }: { tableId: string; read
 function cellText(c: InputColumn, v: unknown, t: (k: 'input.yes' | 'input.no') => string): string {
   if (v === undefined || v === null) return ''
   if (c.type === 'boolean') return v === true ? t('input.yes') : t('input.no')
-  if (c.type === 'timestamp' && typeof v === 'string') return new Date(v).toLocaleString()
+  if (c.type === 'timestamp' && typeof v === 'string')
+    return new Date(v).toLocaleString(defaultLocale())
   return typeof v === 'string' || typeof v === 'number' ? String(v) : JSON.stringify(v)
 }
 

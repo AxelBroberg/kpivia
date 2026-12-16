@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { getFormatRegion } from './format-region'
+
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
   ['month', 30 * 24 * 3600],
@@ -20,9 +22,11 @@ export function formatRelative(iso: string, language: string, now = Date.now()):
   return rtf.format(0, 'second')
 }
 
-/** Date and time in the user's language, e.g. "15 Dec 2026, 20:15". */
+/** Date and time in the person's format region (else their language), e.g. "15 Dec 2026, 20:15". */
 export function formatDateTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(iso),
-  )
+  const region = getFormatRegion()
+  return new Intl.DateTimeFormat(region === '' ? language : region, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso))
 }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { LayoutDashboard, Plus } from 'lucide-react'
@@ -31,7 +32,7 @@ export const Route = createFileRoute('/dashboards')({
 })
 
 function DashboardsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const list = useQuery(contentListOptions('dashboard'))
   const [creating, setCreating] = useState(false)
 
@@ -79,7 +80,7 @@ function DashboardsPage() {
                   <CardDescription>
                     {d.description ||
                       t('dashboards.updated', {
-                        date: new Intl.DateTimeFormat(i18n.language, {
+                        date: new Intl.DateTimeFormat(defaultLocale(), {
                           dateStyle: 'medium',
                         }).format(new Date(d.updatedAt)),
                       })}

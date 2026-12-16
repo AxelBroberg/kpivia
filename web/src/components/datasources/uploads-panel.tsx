@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, FileUp, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -105,7 +106,7 @@ export function UploadsPanel({ source }: { source: DataSource }) {
                     {tb.fileName}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {tb.rowCount.toLocaleString(i18n.language)}
+                    {tb.rowCount.toLocaleString(defaultLocale())}
                   </TableCell>
                   <TableCell
                     className="hidden text-muted-foreground sm:table-cell"
