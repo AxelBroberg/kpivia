@@ -228,6 +228,325 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/mfa/verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Complete a sign-in with a second factor
+     * @description Second step of a sign-in that answered `mfaRequired`. Send the challenge token with an authenticator code, a recovery code or a passkey assertion. Every failure returns the same 401 and counts towards the account lockout like a wrong password. Sets the session cookie like login.
+     */
+    post: operations['verifyMfa']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa/passkey/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Get WebAuthn options for the second factor
+     * @description Returns the options for `navigator.credentials.get()` for a pending sign-in. Fails with the same 401 as verification when the challenge is unknown or expired.
+     */
+    post: operations['getMfaPasskeyOptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkey/login/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start a passwordless sign-in with a passkey
+     * @description Returns options for `navigator.credentials.get()` (discoverable credentials, user verification required) and a token to send with the result.
+     */
+    post: operations['getPasskeyLoginOptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkey/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in with a passkey
+     * @description Completes a passwordless sign-in. A passkey with user verification counts as two factors, so no second step follows. Failures return the same 401 as login.
+     */
+    post: operations['loginWithPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/reauthenticate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Confirm my password
+     * @description Starts a short window (10 minutes) in which sensitive account operations are allowed: removing an authenticator app or passkey and regenerating recovery codes. Wrong passwords count towards the account lockout.
+     */
+    post: operations['reauthenticate']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My multi-factor status
+     * @description Which second factors are set up, whether the instance policy requires one of this user, and whether the session is limited to enrolment.
+     */
+    get: operations['getMfaStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa/totp/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start authenticator app enrolment
+     * @description Creates a pending secret and returns it with an `otpauth://` URI. Nothing is active until it is confirmed with a valid code. Starting again replaces the pending secret. 409 when an authenticator app is already active.
+     */
+    post: operations['startTotpEnrolment']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa/totp/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Activate the authenticator app
+     * @description Activates the pending secret if the code is valid. When the user has no recovery codes yet, ten are generated and returned (shown once).
+     */
+    post: operations['confirmTotpEnrolment']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa/totp': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove the authenticator app
+     * @description Needs a recent password confirmation (403 `reauth_required`). Recovery codes are deleted with the last second factor.
+     */
+    delete: operations['removeTotp']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/mfa/recovery-codes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Generate new recovery codes
+     * @description Replaces all recovery codes with ten new ones, shown once. Needs a recent password confirmation (403 `reauth_required`) and a second factor.
+     */
+    post: operations['regenerateRecoveryCodes']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List my passkeys */
+    get: operations['listPasskeys']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys/register/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start registering a passkey
+     * @description Returns options for `navigator.credentials.create()` and a token to send with the result.
+     */
+    post: operations['getPasskeyRegistrationOptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys/register': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Finish registering a passkey
+     * @description Verifies the browser response and stores the passkey. When the user has no recovery codes yet, ten are generated and returned (shown once).
+     */
+    post: operations['registerPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys/{passkeyId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a passkey
+     * @description Needs a recent password confirmation (403 `reauth_required`).
+     */
+    delete: operations['deletePasskey']
+    options?: never
+    head?: never
+    /** Rename a passkey */
+    patch: operations['renamePasskey']
+    trace?: never
+  }
+  '/api/v1/users/{userId}/mfa': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Reset a user's multi-factor authentication
+     * @description For users who lost their device. Removes the user's authenticator app, passkeys and recovery codes and ends their sessions. Audited. You cannot reset your own.
+     */
+    delete: operations['resetUserMfa']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/mfa': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the MFA policy */
+    get: operations['getMfaSettings']
+    /**
+     * Change the MFA policy
+     * @description `off`: MFA is optional. `all`: every user must set up a second factor. `privileged`: users holding a role with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage` must. Users who must enrol but have not get a session limited to enrolment (403 `mfa_enrolment_required` elsewhere). Audited.
+     */
+    put: operations['updateMfaSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/password-reset': {
     parameters: {
       query?: never
@@ -1640,6 +1959,195 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Extract capabilities
+     * @description Whether this server has extract storage configured and which encryption it uses.
+     */
+    get: operations['getExtractSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List extracts
+     * @description Extracts on data sources you can view, optionally of one data source.
+     */
+    get: operations['listExtracts']
+    put?: never
+    /**
+     * Create an extract
+     * @description Copies a table or semantic model of a data source into DuckDB on a schedule. Needs `extracts.manage` and manage rights on the data source.
+     */
+    post: operations['createExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get an extract
+     * @description Definition, size, freshness and status.
+     */
+    get: operations['getExtract']
+    /**
+     * Replace an extract's definition
+     * @description Needs the `version` that was edited; a stale version returns 409. Every change is versioned and audited.
+     */
+    put: operations['updateExtract']
+    post?: never
+    /**
+     * Delete an extract
+     * @description Destroys its generations (keys first) and removes the definition.
+     */
+    delete: operations['deleteExtract']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/refresh': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Refresh an extract now
+     * @description Queues an immediate refresh. 409 when one is already queued or running.
+     */
+    post: operations['refreshExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/pause': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Pause scheduled refreshes
+     * @description The serving generation keeps being used until it is too old for its maximum staleness.
+     */
+    post: operations['pauseExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Resume scheduled refreshes
+     * @description Schedules the next refresh.
+     */
+    post: operations['resumeExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/generations': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    /**
+     * List an extract's generations
+     * @description Live generations (building, serving, and retired ones in their grace period) with size and row count.
+     */
+    get: operations['listExtractGenerations']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extract-modes/{scopeKind}/{scopeId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    /**
+     * Get the extract mode of a data source or model
+     * @description `live` when none was set.
+     */
+    get: operations['getExtractMode']
+    /**
+     * Set the extract mode of a data source or model
+     * @description `live` always queries the source, `extract` only uses fresh extracts, `auto` uses an extract when it is fresh enough and covers the query, else queries live.
+     */
+    put: operations['setExtractMode']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/schedule/settings': {
     parameters: {
       query?: never
@@ -2301,7 +2809,7 @@ export interface components {
       /** @description A disabled step is skipped, which makes "what if I remove this" instant. */
       disabled?: boolean
       /** @enum {string} */
-      op: 'formula' | 'filter' | 'group' | 'bucket' | 'keepGroups' | 'topN' | 'select'
+      op: 'formula' | 'filter' | 'group' | 'bucket' | 'keepGroups' | 'topN' | 'select' | 'pivot'
       formula?: components['schemas']['GridFormulaStep']
       filter?: components['schemas']['GridFilterStep']
       group?: components['schemas']['GridGroupStep']
@@ -2309,6 +2817,7 @@ export interface components {
       keepGroups?: components['schemas']['GridKeepGroupsStep']
       topN?: components['schemas']['GridTopNStep']
       select?: components['schemas']['GridSelectStep']
+      pivot?: components['schemas']['GridPivotStep']
     }
     /**
      * @description Adds (or, with `replace`, overwrites) a column from a formula. The
@@ -2448,6 +2957,71 @@ export interface components {
        */
       ties: 'rank' | 'rowNumber'
     }
+    /**
+     * @description Server-side pivot: one row per combination of `rows`, one result
+     *     column per distinct combination of `columns` (and per value). It runs
+     *     in two bounded phases inside the same permission context: a distinct
+     *     query finds the column keys (at most `maxColumns`, ordered, the rest
+     *     reported in `GridResult.pivot.truncatedColumns`), then one statement of
+     *     conditional aggregates is pushed down to the source. Nothing is pivoted
+     *     in the browser or in server memory. Result columns are described by
+     *     `GridResult.pivot`.
+     */
+    GridPivotStep: {
+      rows: string[]
+      columns: string[]
+      values: {
+        name: string
+        /** @description An aggregate formula such as `SUM(revenue)`. */
+        expression: string
+        /**
+         * @description `differenceFromPrevious` subtracts the previous column key (in column order) in the same row.
+         * @default normal
+         * @enum {string}
+         */
+        showAs:
+          | 'normal'
+          | 'percentOfRow'
+          | 'percentOfColumn'
+          | 'percentOfTotal'
+          | 'differenceFromPrevious'
+      }[]
+      totals?: {
+        /** @description Add a total column per value. */
+        rows?: boolean
+        /** @description Add a total row. */
+        columns?: boolean
+        /** @description Add the grand total cell (needs both of the above). */
+        grand?: boolean
+      }
+      /**
+       * @description Most distinct column keys to expand.
+       * @default 50
+       */
+      maxColumns: number
+      /**
+       * @description Order of column keys; `valueDesc` orders by the first value's total, biggest first.
+       * @default key
+       * @enum {string}
+       */
+      columnSort: 'key' | 'valueDesc'
+    }
+    /** @description How the columns of a pivoted result map to values and column keys, so the UI can draw grouped headers. */
+    GridPivotInfo: {
+      /** @description Names of the leading row-label columns. */
+      rowColumns: string[]
+      /** @description One entry per remaining result column, in order. */
+      cells: {
+        column: string
+        /** @description The pivot value name. */
+        value: string
+        /** @description The column-key values, one per `columns` entry; empty for total columns. */
+        key: components['schemas']['ResultCell'][]
+        total?: boolean
+      }[]
+      /** @description Distinct column keys left out because of `maxColumns`. */
+      truncatedColumns?: number
+    }
     /** @description Keeps, renames and reorders columns. */
     GridSelectStep: {
       columns: {
@@ -2472,6 +3046,7 @@ export interface components {
        * @description Rows before paging, when the server could count them without a second full scan.
        */
       totalRows?: number
+      pivot?: components['schemas']['GridPivotInfo']
       plan?: components['schemas']['GridPlan']
     }
     GridColumn: {
@@ -2948,6 +3523,8 @@ export interface components {
       required: boolean
       /** @description Minimum password length enforced by this server, for forms to show. */
       passwordMinLength: number
+      /** @description Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them. */
+      passkeyLogin?: boolean
     }
     /** Format: email */
     Email: string
@@ -3006,19 +3583,128 @@ export interface components {
       status: 'invited' | 'active' | 'disabled'
       /** @description Whether the user has a local password (false for SSO-only and invited users). */
       hasPassword: boolean
+      /** @description Whether the user has a second factor. Only set in user lists and when reading one user. */
+      mfaEnabled?: boolean
       /** Format: date-time */
       lastLoginAt?: string
       /** Format: date-time */
       createdAt: string
+    }
+    /** @description The password was correct but a second factor is needed. No session exists yet. */
+    MfaRequired: {
+      mfaRequired: boolean
+      methods: ('totp' | 'passkey' | 'recovery')[]
+      /** @description Opaque, valid for five minutes. Send it to the verification endpoints. */
+      challengeToken: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    MfaChallengeRef: {
+      challengeToken: string
+    }
+    MfaVerifyRequest: {
+      challengeToken: string
+      /** @enum {string} */
+      method: 'totp' | 'recovery' | 'passkey'
+      /** @description Authenticator or recovery code (method totp or recovery). */
+      code?: string
+      /** @description The PublicKeyCredential from navigator.credentials.get(), as JSON (method passkey). */
+      assertion?: {
+        [key: string]: unknown
+      }
+    }
+    /** @description Options for navigator.credentials.get() or create(), as produced by the WebAuthn library (`publicKey` member). */
+    WebAuthnOptions: {
+      [key: string]: unknown
+    }
+    PasskeyCeremony: {
+      token: string
+      options: components['schemas']['WebAuthnOptions']
+    }
+    PasskeyLoginRequest: {
+      token: string
+      assertion: {
+        [key: string]: unknown
+      }
+    }
+    ReauthenticateRequest: {
+      /** Format: password */
+      password: string
+    }
+    Reauthenticated: {
+      /** Format: date-time */
+      authenticatedAt: string
+    }
+    MfaStatus: {
+      policy: components['schemas']['MfaPolicy']
+      /** @description The policy obliges this user to use a second factor. */
+      required: boolean
+      /** @description Required, but not yet satisfied by this session. The session is limited to enrolment. */
+      enrolmentRequired: boolean
+      totpEnabled: boolean
+      /** @description False when the server has no encryption keys configured. */
+      totpAvailable: boolean
+      /** @description False when KPIVIA_PUBLIC_URL is not set. */
+      passkeysAvailable: boolean
+      passkeyCount: number
+      recoveryCodesRemaining: number
+    }
+    /** @enum {string} */
+    MfaPolicy: 'off' | 'all' | 'privileged'
+    MfaSettings: {
+      required: components['schemas']['MfaPolicy']
+    }
+    TotpEnrolment: {
+      /** @description Base32 secret for manual entry. */
+      secret: string
+      /** @description otpauth:// URI for authenticator apps and QR codes. */
+      uri: string
+    }
+    MfaCodeRequest: {
+      code: string
+    }
+    MfaEnrolled: {
+      /** @description Only when the user had none yet. Shown once. */
+      recoveryCodes?: string[]
+    }
+    RecoveryCodes: {
+      recoveryCodes: string[]
+    }
+    Passkey: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      lastUsedAt?: string
+    }
+    RegisterPasskeyRequest: {
+      token: string
+      name: string
+      /** @description The PublicKeyCredential from navigator.credentials.create(), as JSON. */
+      credential: {
+        [key: string]: unknown
+      }
+    }
+    PasskeyRegistered: {
+      passkey: components['schemas']['Passkey']
+      /** @description Only when the user had none yet. Shown once. */
+      recoveryCodes?: string[]
+    }
+    RenamePasskeyRequest: {
+      name: string
     }
     Session: {
       user: components['schemas']['User']
       /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token. */
       csrfToken: string
       /** @enum {string} */
-      authMethod: 'password' | 'oidc' | 'passkey' | 'api_token'
+      authMethod: 'password' | 'mfa' | 'oidc' | 'passkey' | 'api_token'
       /** Format: date-time */
       authenticatedAt: string
+      /** @description The MFA policy requires this user to set up a second factor. Until then every operation except enrolment returns 403 `mfa_enrolment_required`. */
+      mfaEnrolmentRequired?: boolean
     }
     SessionInfo: {
       /** Format: uuid */
@@ -3843,6 +4529,132 @@ export interface components {
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
     }
+    ExtractSettings: {
+      /** @description Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB. */
+      enabled: boolean
+      /** @enum {string} */
+      encryption: 'required' | 'mbedtls' | 'volume'
+      /** Format: int64 */
+      quotaBytes: number
+      /** Format: int64 */
+      usedBytes: number
+    }
+    /** @description Settings of incremental strategies. */
+    ExtractStrategyConfig: {
+      watermarkColumn?: string
+      keyColumns?: string[]
+      lookbackSeconds?: number
+      fullRefreshEverySeconds?: number
+    }
+    ExtractInput: {
+      name: string
+      /**
+       * Format: uuid
+       * @description Ignored for model extracts, which use the model's own data source.
+       */
+      dataSourceId?: string
+      /** @enum {string} */
+      sourceKind: 'table' | 'model'
+      sourceSchema?: string
+      sourceTable?: string
+      /** Format: uuid */
+      modelId?: string
+      /** @description Empty means all columns except those denied for everyone. */
+      columns?: string[]
+      /** @description Optional source SQL predicate for partial extracts of tables. It runs read-only at refresh and can only be set by managers of the data source. */
+      filter?: string
+      /** @enum {string} */
+      strategy?: 'full' | 'append' | 'upsert'
+      strategyConfig?: components['schemas']['ExtractStrategyConfig']
+      /** @description Five-field cron expression evaluated in `timezone`. */
+      cron: string
+      timezone: string
+      /** @description Optional maintenance window start, local HH:MM; refreshes only start inside the window. */
+      windowStart?: string
+      windowEnd?: string
+      /** @description Queries use the extract only while it is at most this old. */
+      maxStalenessSeconds: number
+      /**
+       * Format: int64
+       * @description Refuse to build an extract with more rows (0 for no limit).
+       */
+      maxRows?: number
+      /** Format: int64 */
+      maxBytes?: number
+      /** @description Delete the extract after this many days without use (0 keeps it). */
+      idleRetentionDays?: number
+      /** @default true */
+      enabled: boolean
+      /** @description The version being edited; required when updating. */
+      version?: number
+    }
+    ExtractServing: {
+      /** Format: uuid */
+      generationId: string
+      /** Format: int64 */
+      sizeBytes: number
+      /** Format: int64 */
+      rowCount: number
+      /** Format: date-time */
+      refreshedAt: string
+    }
+    Extract: components['schemas']['ExtractInput'] & {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      dataSourceId: string
+      version: number
+      /** @enum {string} */
+      status: 'idle' | 'queued' | 'refreshing' | 'failed'
+      /** @description A short, sanitised reason of the last failure. */
+      lastError: string
+      /**
+       * Format: int64
+       * @description Disk used by all live generations.
+       */
+      storedBytes: number
+      serving?: components['schemas']['ExtractServing']
+      /** Format: date-time */
+      lastRefreshAt?: string
+      /** Format: date-time */
+      nextRefreshAt?: string
+      /** Format: date-time */
+      refreshRequestedAt?: string
+      /** Format: date-time */
+      lastUsedAt?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    ExtractGeneration: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      state: 'staging' | 'promoted' | 'retired'
+      /** Format: int64 */
+      sizeBytes: number
+      /** Format: int64 */
+      rowCount: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      promotedAt?: string
+      /** Format: date-time */
+      retiredAt?: string
+    }
+    ExtractModeInput: {
+      /** @enum {string} */
+      mode: 'live' | 'extract' | 'auto'
+    }
+    ExtractMode: {
+      /** @enum {string} */
+      scopeKind: 'data_source' | 'model'
+      /** Format: uuid */
+      scopeId: string
+      /** @enum {string} */
+      mode: 'live' | 'extract' | 'auto'
+    }
     ScheduleSettings: {
       emailEnabled: boolean
       /** @description Whether the server permits send-as-owner (needs `schedules.admin` to use). */
@@ -4150,6 +4962,7 @@ export interface components {
   parameters: {
     AlertId: string
     RefreshJobId: string
+    ExtractId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
@@ -4160,6 +4973,7 @@ export interface components {
     RoleKey: string
     GroupId: string
     UserId: string
+    PasskeyId: string
     ModelId: string
     SessionId: string
     /** @description Data source ID. */
@@ -4299,7 +5113,22 @@ export interface operations {
       }
     }
     responses: {
-      200: components['responses']['SessionCreated']
+      /**
+       * @description Either a session (cookie set, as `SessionCreated`) or, for users with
+       *     a second factor, `mfaRequired: true` with a short-lived challenge to
+       *     complete at `POST /api/v1/auth/mfa/verify`. No session exists until then.
+       */
+      200: {
+        headers: {
+          /** @description The HttpOnly session cookie, only when the body is a session. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            components['schemas']['Session'] | components['schemas']['MfaRequired']
+        }
+      }
       401: components['responses']['Problem']
       429: components['responses']['Problem']
       default: components['responses']['Problem']
@@ -4436,6 +5265,451 @@ export interface operations {
       401: components['responses']['Problem']
       422: components['responses']['Problem']
       429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  verifyMfa: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MfaVerifyRequest']
+      }
+    }
+    responses: {
+      200: components['responses']['SessionCreated']
+      401: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getMfaPasskeyOptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MfaChallengeRef']
+      }
+    }
+    responses: {
+      /** @description Options for navigator.credentials.get(). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebAuthnOptions']
+        }
+      }
+      401: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getPasskeyLoginOptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Options and ceremony token. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyCeremony']
+        }
+      }
+      404: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  loginWithPasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasskeyLoginRequest']
+      }
+    }
+    responses: {
+      200: components['responses']['SessionCreated']
+      401: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  reauthenticate: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReauthenticateRequest']
+      }
+    }
+    responses: {
+      /** @description Password confirmed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Reauthenticated']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getMfaStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The status. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MfaStatus']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  startTotpEnrolment: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The secret and URI. Shown once. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TotpEnrolment']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  confirmTotpEnrolment: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MfaCodeRequest']
+      }
+    }
+    responses: {
+      /** @description Authenticator app active. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MfaEnrolled']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  removeTotp: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Removed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  regenerateRecoveryCodes: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The new codes. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RecoveryCodes']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listPasskeys: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Passkeys of the current user. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Passkey'][]
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getPasskeyRegistrationOptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Options and ceremony token. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyCeremony']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      429: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  registerPasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterPasskeyRequest']
+      }
+    }
+    responses: {
+      /** @description Passkey stored. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyRegistered']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deletePasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        passkeyId: components['parameters']['PasskeyId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Removed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renamePasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        passkeyId: components['parameters']['PasskeyId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RenamePasskeyRequest']
+      }
+    }
+    responses: {
+      /** @description Renamed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  resetUserMfa: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Reset. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getMfaSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The policy. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MfaSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateMfaSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MfaSettings']
+      }
+    }
+    responses: {
+      /** @description The policy now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MfaSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -7005,6 +8279,366 @@ export interface operations {
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtractSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractSettings']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listExtracts: {
+    parameters: {
+      query?: {
+        dataSourceId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Extracts. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Extract'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractInput']
+      }
+    }
+    responses: {
+      /** @description The extract. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractInput']
+      }
+    }
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  refreshExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  pauseExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  resumeExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listExtractGenerations: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Generations. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['ExtractGeneration'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtractMode: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The mode. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractMode']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setExtractMode: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractModeInput']
+      }
+    }
+    responses: {
+      /** @description The mode. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractMode']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']
     }

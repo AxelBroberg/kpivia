@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +22,9 @@ import (
 )
 
 func TestMain(m *testing.M) { pgtest.Main(m) }
+
+// testDBs maps managers to the databases they were created on.
+var testDBs sync.Map
 
 func newManager(t *testing.T, mod func(*store.Config)) (*store.Manager, string, *pgtest.DB) {
 	t.Helper()
@@ -41,8 +45,26 @@ func newManager(t *testing.T, mod func(*store.Config)) (*store.Manager, string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = m.Close() })
+	testDBs.Store(m, db)
+	t.Cleanup(func() { _ = m.Close(); testDBs.Delete(m) })
 	return m, dir, db
+}
+
+// newExtract inserts a data source and a minimal extract definition, the rows
+// generations belong to.
+func newExtract(t *testing.T, m *store.Manager) uuid.UUID {
+	t.Helper()
+	v, _ := testDBs.Load(m)
+	db := v.(*pgtest.DB)
+	ds, ex := uuid.New(), uuid.New()
+	if _, err := db.Pool.Exec(t.Context(), "INSERT INTO data_sources (id, name, kind) VALUES ($1, $2, 'postgres')", ds, "ds-"+ds.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(t.Context(), `INSERT INTO extract_definitions (id, name, data_source_id, source_kind, source_table, cron, timezone, max_staleness_seconds)
+		VALUES ($1, 'e', $2, 'table', 't', '0 * * * *', 'UTC', 3600)`, ex, ds); err != nil {
+		t.Fatal(err)
+	}
+	return ex
 }
 
 func build(t *testing.T, m *store.Manager, id uuid.UUID, val int) store.Generation {
@@ -74,7 +96,7 @@ func read(t *testing.T, r *store.Reader) int {
 func TestPromoteSwapsServingGeneration(t *testing.T) {
 	m, dir, _ := newManager(t, nil)
 	ctx := t.Context()
-	id := uuid.New()
+	id := newExtract(t, m)
 	if _, err := m.OpenPromoted(ctx, id); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("before promote: %v", err)
 	}
@@ -107,7 +129,7 @@ func TestPromoteSwapsServingGeneration(t *testing.T) {
 
 func TestStagingIsNeverReadable(t *testing.T) {
 	m, _, _ := newManager(t, nil)
-	st, err := m.Begin(t.Context(), uuid.New(), 100)
+	st, err := m.Begin(t.Context(), newExtract(t, m), 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +141,7 @@ func TestStagingIsNeverReadable(t *testing.T) {
 
 func TestFilesAreEncrypted(t *testing.T) {
 	m, dir, _ := newManager(t, nil)
-	g := build(t, m, uuid.New(), 7)
+	g := build(t, m, newExtract(t, m), 7)
 	b, err := os.ReadFile(filepath.Join(dir, g.ID.String()+".duckdb"))
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +153,7 @@ func TestFilesAreEncrypted(t *testing.T) {
 
 func TestVolumeModeStoresPlainFiles(t *testing.T) {
 	m, dir, _ := newManager(t, func(c *store.Config) { c.Encryption = store.EncryptionVolume })
-	g := build(t, m, uuid.New(), 7)
+	g := build(t, m, newExtract(t, m), 7)
 	if g.Encryption != "volume" {
 		t.Fatalf("mode: %s", g.Encryption)
 	}
@@ -146,7 +168,7 @@ func TestVolumeModeStoresPlainFiles(t *testing.T) {
 func TestSweepDestroysKeyAndFileAfterGrace(t *testing.T) {
 	m, dir, db := newManager(t, nil)
 	ctx := t.Context()
-	id := uuid.New()
+	id := newExtract(t, m)
 	g1 := build(t, m, id, 1)
 	g2 := build(t, m, id, 2)
 
@@ -176,7 +198,7 @@ func TestSweepDestroysKeyAndFileAfterGrace(t *testing.T) {
 
 func TestPurgeDestroysEverythingNow(t *testing.T) {
 	m, dir, _ := newManager(t, nil)
-	id := uuid.New()
+	id := newExtract(t, m)
 	build(t, m, id, 1)
 	g2 := build(t, m, id, 2)
 	if err := m.Purge(t.Context(), id); err != nil {
@@ -196,7 +218,7 @@ func TestPurgeDestroysEverythingNow(t *testing.T) {
 func TestQuotaAndDiskGuardsRefuseBeforeStart(t *testing.T) {
 	m, dir, _ := newManager(t, func(c *store.Config) { c.QuotaBytes = 1000; c.MaxExtractBytes = 600 })
 	ctx := t.Context()
-	id := uuid.New()
+	id := newExtract(t, m)
 	if _, err := m.Begin(ctx, id, 700); !errors.Is(err, store.ErrQuota) {
 		t.Fatalf("per-extract: %v", err)
 	}
@@ -204,13 +226,13 @@ func TestQuotaAndDiskGuardsRefuseBeforeStart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Begin(ctx, uuid.New(), 600); !errors.Is(err, store.ErrQuota) {
+	if _, err := m.Begin(ctx, newExtract(t, m), 600); !errors.Is(err, store.ErrQuota) {
 		t.Fatalf("global (reservation counted): %v", err)
 	}
 	if err := st.Abort(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Begin(ctx, uuid.New(), 600); err != nil {
+	if _, err := m.Begin(ctx, newExtract(t, m), 600); err != nil {
 		t.Fatalf("after abort the reservation is free: %v", err)
 	}
 	ents, _ := os.ReadDir(dir)
@@ -231,7 +253,7 @@ func TestQuotaAndDiskGuardsRefuseBeforeStart(t *testing.T) {
 	}
 
 	huge, _, _ := newManager(t, func(c *store.Config) { c.MinFreeBytes = 1 << 62 })
-	if _, err := huge.Begin(ctx, uuid.New(), 1); !errors.Is(err, store.ErrDiskFull) {
+	if _, err := huge.Begin(ctx, newExtract(t, huge), 1); !errors.Is(err, store.ErrDiskFull) {
 		t.Fatalf("disk guard: %v", err)
 	}
 }
@@ -239,7 +261,7 @@ func TestQuotaAndDiskGuardsRefuseBeforeStart(t *testing.T) {
 func TestSweepRemovesStaleStagingAndOrphans(t *testing.T) {
 	m, dir, _ := newManager(t, func(c *store.Config) { c.StagingTimeout = time.Hour })
 	ctx := context.Background()
-	st, err := m.Begin(ctx, uuid.New(), 10)
+	st, err := m.Begin(ctx, newExtract(t, m), 10)
 	if err != nil {
 		t.Fatal(err)
 	}
