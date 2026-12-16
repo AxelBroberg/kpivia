@@ -8986,6 +8986,9 @@ type ServerInterface interface {
 	// MoveReport Move an report to another collection
 	// (POST /api/v1/reports/{reportId}/move)
 	MoveReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// RenderReportPdf Run a report and download it as PDF
+	// (GET /api/v1/reports/{reportId}/pdf)
+	RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId)
 	// ListReportVersions List the version history of an report
 	// (GET /api/v1/reports/{reportId}/versions)
 	ListReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId)
@@ -14413,6 +14416,32 @@ func (siw *ServerInterfaceWrapper) MoveReport(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// RenderReportPdf operation middleware
+func (siw *ServerInterfaceWrapper) RenderReportPdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenderReportPdf(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListReportVersions operation middleware
 func (siw *ServerInterfaceWrapper) ListReportVersions(w http.ResponseWriter, r *http.Request) {
 
@@ -16348,6 +16377,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.GetReport)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.UpdateReport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/move", wrapper.MoveReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/pdf", wrapper.RenderReportPdf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions", wrapper.ListReportVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}", wrapper.GetReportVersion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}/restore", wrapper.RestoreReportVersion)
@@ -35606,6 +35636,123 @@ func (response MoveReportdefaultApplicationProblemPlusJSONResponse) VisitMoveRep
 	return err
 }
 
+type RenderReportPdfRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+}
+
+type RenderReportPdfResponseObject interface {
+	VisitRenderReportPdfResponse(w http.ResponseWriter) error
+}
+
+type RenderReportPdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response RenderReportPdf200ApplicationpdfResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type RenderReportPdf400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenderReportPdf400ApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportPdf401ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportPdf401ApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportPdf403ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportPdf403ApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportPdf404ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportPdf404ApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportPdf422ApplicationProblemPlusJSONResponse Problem
+
+func (response RenderReportPdf422ApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenderReportPdfdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenderReportPdfdefaultApplicationProblemPlusJSONResponse) VisitRenderReportPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListReportVersionsRequestObject struct {
 	ReportId ReportId `json:"reportId"`
 }
@@ -42893,6 +43040,9 @@ type StrictServerInterface interface {
 	// MoveReport Move an report to another collection
 	// (POST /api/v1/reports/{reportId}/move)
 	MoveReport(ctx context.Context, request MoveReportRequestObject) (MoveReportResponseObject, error)
+	// RenderReportPdf Run a report and download it as PDF
+	// (GET /api/v1/reports/{reportId}/pdf)
+	RenderReportPdf(ctx context.Context, request RenderReportPdfRequestObject) (RenderReportPdfResponseObject, error)
 	// ListReportVersions List the version history of an report
 	// (GET /api/v1/reports/{reportId}/versions)
 	ListReportVersions(ctx context.Context, request ListReportVersionsRequestObject) (ListReportVersionsResponseObject, error)
@@ -48834,6 +48984,32 @@ func (sh *strictHandler) MoveReport(w http.ResponseWriter, r *http.Request, repo
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveReportResponseObject); ok {
 		if err := validResponse.VisitMoveReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenderReportPdf operation middleware
+func (sh *strictHandler) RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request RenderReportPdfRequestObject
+
+	request.ReportId = reportId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenderReportPdf(ctx, request.(RenderReportPdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenderReportPdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenderReportPdfResponseObject); ok {
+		if err := validResponse.VisitRenderReportPdfResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -214,6 +214,7 @@ var Operations = map[string]Operation{
 	"RemoveGroupMember":             {Method: "DELETE", Path: "/api/v1/groups/{groupId}/members/{userId}", Permission: "groups.manage"},
 	"RemoveTotp":                    {Method: "DELETE", Path: "/api/v1/auth/mfa/totp", Permission: "authenticated"},
 	"RenamePasskey":                 {Method: "PATCH", Path: "/api/v1/auth/passkeys/{passkeyId}", Permission: "authenticated"},
+	"RenderReportPdf":               {Method: "GET", Path: "/api/v1/reports/{reportId}/pdf", Permission: "export.download"},
 	"RequestPasswordReset":          {Method: "POST", Path: "/api/v1/auth/password-reset", Permission: "public"},
 	"ResendInvite":                  {Method: "POST", Path: "/api/v1/users/{userId}/invite", Permission: "users.manage"},
 	"ResetUserMfa":                  {Method: "DELETE", Path: "/api/v1/users/{userId}/mfa", Permission: "users.manage"},

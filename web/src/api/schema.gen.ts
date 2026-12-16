@@ -2645,6 +2645,33 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/reports/{reportId}/pdf': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /**
+     * Run a report and download it as PDF
+     * @description Runs the report's first dataset as the caller (the data source must be
+     *     viewable and the caller's row and column policies apply), lays the
+     *     rows out in the report's bands and returns the print-ready PDF. A
+     *     result larger than the row cap (100,000) is refused with 422 instead
+     *     of printing a partial report. Needs `export.download` and view access
+     *     on the report.
+     */
+    get: operations['renderReportPdf']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/reports/{reportId}/versions': {
     parameters: {
       query?: never
@@ -12325,6 +12352,34 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renderReportPdf: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The PDF document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/pdf': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

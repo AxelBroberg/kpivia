@@ -4571,6 +4571,41 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/reports/{reportId}/pdf:
+    parameters:
+      - $ref: "#/components/parameters/ReportId"
+    get:
+      operationId: renderReportPdf
+      summary: Run a report and download it as PDF
+      description: |
+        Runs the report's first dataset as the caller (the data source must be
+        viewable and the caller's row and column policies apply), lays the
+        rows out in the report's bands and returns the print-ready PDF. A
+        result larger than the row cap (100,000) is refused with 422 instead
+        of printing a partial report. Needs `export.download` and view access
+        on the report.
+      tags: [reports]
+      x-kpivia-permission: export.download
+      responses:
+        "200":
+          description: The PDF document.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/reports/{reportId}/versions:
     parameters:
       - $ref: "#/components/parameters/ReportId"
