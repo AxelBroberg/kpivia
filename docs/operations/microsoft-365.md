@@ -93,3 +93,42 @@ Embedded pages live under `/embed/` and carry no secrets in their address. They 
 Search parameters: `host=teams` for Teams tabs; `hostOrigin=https://contoso.sharepoint.com` for other hosts (it must be on the `KPIVIA_EMBED_FRAME_ANCESTORS` list, and the page only ever writes to that origin); `title=false` hides the dashboard title; `tab=<tab id>` opens a tab; `filters={"region":"EU"}` sets initial filter values by filter id (viewers can still change them; they are not a security boundary, row and column policies are).
 
 The page follows the host's theme (light, dark, high contrast shows as dark) and language. Messages between a SharePoint host and the page are accepted only from the host window at the allow-listed origin and only in the documented formats; the Entra token never appears in an address.
+
+## Teams
+
+The Teams app has a personal tab (the person's dashboards, `/embed/home`) and a channel or group chat tab that shows one dashboard (`/embed/dashboards/<id>`). Everyone in the channel sees the same dashboard, each with their own data.
+
+1. Finish the Entra setup above, including the Teams client IDs as authorised client applications, and set `KPIVIA_EMBED_FRAME_ANCESTORS` to include `teams` (add `office` if people use Teams inside the Microsoft 365 app or Outlook).
+2. Build the package for your server (Node 22, no other tools):
+
+   ```sh
+   node integrations/teams/scripts/build.mjs \
+     --url https://bi.example.com \
+     --app-id "$(uuidgen)" \
+     --client-id <Application (client) ID of the Entra app registration> \
+     --developer "Contoso IT" --privacy-url https://contoso.com/privacy --terms-url https://contoso.com/terms \
+     --out kpivia-teams.zip
+   ```
+
+   The script fills the manifest, checks Teams' upload rules (domains, the `api://<host>/<client id>` resource, icon sizes) and fails with a list of problems instead of producing a package Teams would refuse.
+3. Approve and distribute it in the Teams admin center: *Teams apps → Manage apps → Upload new app*, upload `kpivia-teams.zip`, then publish it, optionally restricting who can use it with an app permission policy and, if you want it pinned, a setup policy. Users can also upload it themselves under *Apps → Manage your apps* when the tenant allows custom apps.
+4. To show a dashboard in a channel: *+ → Kpivia → pick the dashboard → Save*.
+
+Silent sign-in: Teams hands the tab an Entra token for `api://<host>/<client id>` without a prompt when the person has signed in to Teams and the Teams client IDs are authorised on the app registration. If Entra needs consent, an administrator grants it once for the tenant on the app registration (*API permissions → Grant admin consent*).
+
+## Manual test plan
+
+Real tenant behaviour cannot be tested in CI. After setting up, check:
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | `curl -sI https://<host>/embed/home` and `https://<host>/login` | `/embed/home` lists your hosts in `frame-ancestors` and has no `X-Frame-Options`; `/login` has `frame-ancestors 'none'` and `X-Frame-Options: DENY` |
+| 2 | Open `https://<host>/embed/home` directly in a browser tab | A message that the page must be opened from Teams or SharePoint; no data |
+| 3 | Upload the Teams app, open the personal tab as a person who has a Kpivia account | The dashboard list appears without a sign-in prompt |
+| 4 | Add a channel tab with a dashboard that has row policies, open it as two people with different attributes | Each sees only their own rows; the audit log shows `auth.embed.session.create` for each |
+| 5 | Open the tab as someone with no Kpivia account (provider without just-in-time provisioning) | "Kpivia did not accept your Microsoft sign-in"; audit event `auth.embed.session.failed` with reason `no_account` |
+| 6 | Switch Teams to dark mode and to Swedish | The tab follows both without a reload |
+| 7 | Leave the tab open for 20 minutes, then click a filter | Data still loads: the session was renewed in the background |
+| 8 | Disable the person in Kpivia, reload the tab | The tab shows the sign-in error; their old session no longer works |
+| 9 | Remove the Teams hosts from `KPIVIA_EMBED_FRAME_ANCESTORS`, restart, reload the tab | Teams shows a blocked frame; nothing is rendered |
+| 10 | In the browser dev tools of the tab, look at cookies and storage for the Kpivia origin | No Kpivia cookie is set or sent by the embed; no token in storage or in any address |
