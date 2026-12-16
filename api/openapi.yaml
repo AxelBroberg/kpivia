@@ -5071,6 +5071,246 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/follows:
+    get:
+      operationId: listFollows
+      summary: List followed metrics
+      description: Your followed metrics. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Follows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Follow"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createFollow
+      summary: Follow a metric
+      description: |
+        Sends a digest of a semantic measure or metric (value, change against
+        the previous period, trend and top drivers) on a daily, weekly or
+        monthly schedule. Without recipients it is a personal digest for you.
+        The digest is built once per recipient, as that recipient, so nobody
+        receives more than their own row and column policies allow; a
+        recipient without an account only gets a notice without numbers.
+        Every message carries unsubscribe and frequency links, so
+        `KPIVIA_PUBLIC_URL` must be set.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "201":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    get:
+      operationId: getFollow
+      summary: Get a followed metric
+      description: Owner or `schedules.admin`; others get 404.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateFollow
+      summary: Replace a follow's settings
+      description: Recipients who stay keep their own choices (unsubscribed, frequency).
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteFollow
+      summary: Stop following a metric
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}/send:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    post:
+      operationId: sendFollowNow
+      summary: Send a digest now
+      description: Queues an immediate digest for the last complete period.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences/lookup:
+    post:
+      operationId: getDigestPreferences
+      summary: Read a digest recipient's choices
+      description: |
+        Behind the link in every digest. The token in the link is the
+        credential; it only gives access to these choices, never to data. It
+        is posted, not put in the URL, so that it stays out of server logs.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 200
+              required: [token]
+      responses:
+        "200":
+          description: The choices.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences:
+    post:
+      operationId: setDigestPreferences
+      summary: Unsubscribe from a digest or change its frequency
+      description: |
+        Unsubscribes, subscribes again, or sets a frequency no more frequent
+        than the follow's own. Audited. No session is needed; the token is
+        the credential.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DigestPreferenceChange"
+      responses:
+        "200":
+          description: The choices after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/alerts/{alertId}/history:
     parameters:
       - $ref: "#/components/parameters/AlertId"
@@ -5382,6 +5622,13 @@ components:
         format: uuid
     AlertId:
       name: alertId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FollowId:
+      name: followId
       in: path
       required: true
       schema:
@@ -9498,6 +9745,177 @@ components:
           maxLength: 256
           description: Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
       required: [name, kind]
+    DigestFrequency:
+      type: string
+      enum: [daily, weekly, monthly]
+    FollowInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        measure:
+          type: string
+          description: "`model.name` of a measure or metric."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension periods are cut on."
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        dimensions:
+          type: array
+          maxItems: 10
+          description: Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          default: 7
+          description: Local hour of the day digests are sent.
+        timezone:
+          type: string
+          example: Europe/Stockholm
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          maxItems: 50
+          description: Empty means you alone.
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, measure, timeDimension, frequency, timezone]
+    FollowRecipient:
+      allOf:
+        - $ref: "#/components/schemas/SubscriptionRecipient"
+        - type: object
+          properties:
+            frequency:
+              $ref: "#/components/schemas/DigestFrequency"
+            unsubscribed:
+              type: boolean
+          required: [unsubscribed]
+    Follow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        measure:
+          type: string
+        timeDimension:
+          type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+        timezone:
+          type: string
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, measure, timeDimension, filters, segments, dimensions, frequency, hour, timezone, sendAsOwner, enabled, nextRunAt, lastRunAt, recipients, createdAt, updatedAt]
+    DigestPreferences:
+      type: object
+      properties:
+        name:
+          type: string
+        measure:
+          type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        defaultFrequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        unsubscribed:
+          type: boolean
+        allowedFrequencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/DigestFrequency"
+      required: [name, measure, frequency, defaultFrequency, unsubscribed, allowedFrequencies]
+    DigestPreferenceChange:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        action:
+          type: string
+          enum: [unsubscribe, resubscribe, frequency]
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+      required: [token, action]
     AlertCondition:
       type: object
       description: |

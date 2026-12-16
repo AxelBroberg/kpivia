@@ -150,8 +150,9 @@ func (f *fakeDelivery) to(addr string) []sent {
 }
 
 type fakeJobs struct {
-	mu   sync.Mutex
-	runs []schedule.RunArgs
+	mu      sync.Mutex
+	runs    []schedule.RunArgs
+	follows []schedule.FollowArgs
 }
 
 func (f *fakeJobs) Insert(_ context.Context, a river.JobArgs, _ *river.InsertOpts) (*rivertype.JobInsertResult, error) {
@@ -159,6 +160,9 @@ func (f *fakeJobs) Insert(_ context.Context, a river.JobArgs, _ *river.InsertOpt
 	defer f.mu.Unlock()
 	if r, ok := a.(schedule.RunArgs); ok {
 		f.runs = append(f.runs, r)
+	}
+	if r, ok := a.(schedule.FollowArgs); ok {
+		f.follows = append(f.follows, r)
 	}
 	return &rivertype.JobInsertResult{}, nil
 }
@@ -175,6 +179,7 @@ type env struct {
 	runner  *fakeRunner
 	deliv   *fakeDelivery
 	jobs    *fakeJobs
+	digests *fakeDigests
 	mat     *fakeMat
 	rec     *recorder
 	now     time.Time
@@ -200,11 +205,11 @@ func newEnv(t *testing.T, o options) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, mat: &fakeMat{}, rec: rec,
+	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, digests: &fakeDigests{deny: map[uuid.UUID]bool{}}, mat: &fakeMat{}, rec: rec,
 		now: time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)}
 	dir := schedule.NewDBDirectory(db.Pool, func(ctx context.Context, u schedule.UserRef) context.Context { return as(ctx, u.ID) })
 	e.svc = schedule.New(schedule.Deps{
-		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Materialiser: e.mat, Delivery: e.deliv,
+		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Digests: e.digests, Materialiser: e.mat, Delivery: e.deliv,
 		Crypto: crypto.NewService(kr), Audit: rec, PublicURL: "https://bi.example.test",
 		AllowSendAsOwner: o.allowOwner, EmailEnabled: true, Now: func() time.Time { return e.now },
 	})

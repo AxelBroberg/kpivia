@@ -2,6 +2,7 @@ package insight
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -230,6 +231,7 @@ func Drivers(ctx context.Context, p *semantic.Project, ex Executor, req DriverRe
 		res.Kind = "ratio"
 	}
 	seen := map[string]bool{}
+	var denied error
 	var tot *totals
 	for _, dim := range dims {
 		if seen[dim] {
@@ -245,6 +247,13 @@ func Drivers(ctx context.Context, p *semantic.Project, ex Executor, req DriverRe
 			continue
 		}
 		segs, reason, err := collect(ctx, ex, kind, &req, dim)
+		if errors.Is(err, semantic.ErrPolicyDenied) {
+			// A column the caller may not read is left out, not leaked
+			// and not fatal; if nothing is left the denial is reported.
+			denied = err
+			res.Skipped = append(res.Skipped, Skipped{dim, "a data policy does not allow it"})
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -263,6 +272,9 @@ func Drivers(ctx context.Context, p *semantic.Project, ex Executor, req DriverRe
 		res.Dimensions = append(res.Dimensions, dd)
 	}
 	if tot == nil {
+		if denied != nil && len(res.Dimensions) == 0 {
+			return nil, denied
+		}
 		if len(res.Skipped) > 0 && len(res.Dimensions) == 0 {
 			return res.finish(nil), nil
 		}

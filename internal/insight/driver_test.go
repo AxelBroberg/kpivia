@@ -306,3 +306,25 @@ func TestRatOf(t *testing.T) {
 		}
 	}
 }
+
+func TestPolicyDeniedDimensionIsSkippedNotLeaked(t *testing.T) {
+	ok := &fake{rows: map[string][2]map[string][]any{"orders.region": {{"a": {1.0}}, {"a": {3.0}}}}}
+	ex := ExecutorFunc(func(ctx context.Context, q *semantic.Query) (*Table, error) {
+		if q.Dimensions[0].Field == "orders.channel" {
+			return nil, errors.Join(semantic.ErrPolicyDenied, semantic.ErrInvalidQuery)
+		}
+		return ok.Run(ctx, q)
+	})
+	r := mustDrivers(t, ex, DriverRequest{Measure: "orders.revenue", Dimensions: []string{"orders.channel", "orders.region"}})
+	if len(r.Dimensions) != 1 || r.Dimensions[0].Dimension != "orders.region" || len(r.Skipped) != 1 || r.Skipped[0].Dimension != "orders.channel" {
+		t.Fatalf("%+v", r)
+	}
+	// Nothing readable at all: report the denial instead of an empty answer.
+	deny := ExecutorFunc(func(context.Context, *semantic.Query) (*Table, error) {
+		return nil, errors.Join(semantic.ErrPolicyDenied, semantic.ErrInvalidQuery)
+	})
+	_, err := Drivers(t.Context(), project(), deny, DriverRequest{Measure: "orders.revenue", TimeDimension: "orders.created_at", Previous: prev, Current: curr, Dimensions: []string{"orders.region"}})
+	if !errors.Is(err, semantic.ErrPolicyDenied) {
+		t.Fatal(err)
+	}
+}

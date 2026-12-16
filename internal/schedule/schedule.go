@@ -82,6 +82,8 @@ type Deps struct {
 	Content   *content.Service
 	Directory Directory
 	Runner    Runner
+	// Digests builds metric digests; nil disables metric follows.
+	Digests DigestBuilder
 	// Materialiser loads results into uploads tables; optional.
 	Materialiser Materialiser
 	Delivery     delivery.Delivery

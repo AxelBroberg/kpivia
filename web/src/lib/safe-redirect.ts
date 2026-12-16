@@ -21,6 +21,7 @@ export const PUBLIC_PATHS = [
   '/invite',
   '/forgot-password',
   '/reset-password',
+  '/digests/preferences',
 ] as const
 
 export function isPublicPath(pathname: string): boolean {

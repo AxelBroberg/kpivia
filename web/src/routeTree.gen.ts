@@ -36,6 +36,7 @@ import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
+import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
@@ -176,6 +177,11 @@ const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   path: '/data-sources/$dataSourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DigestsPreferencesRoute = DigestsPreferencesRouteImport.update({
+  id: '/digests/preferences',
+  path: '/digests/preferences',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExploreBuilderRoute = ExploreBuilderRouteImport.update({
   id: '/explore_/builder',
   path: '/explore/builder',
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/admin_/users': typeof AdminUsersRoute
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
@@ -327,6 +336,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
+    | '/digests/preferences'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
@@ -360,6 +370,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
+    | '/digests/preferences'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/admin_/users'
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
+    | '/digests/preferences'
     | '/explore_/builder'
     | '/explore_/sql'
     | '/models_/$modelId'
@@ -427,6 +439,7 @@ export interface RootRouteChildren {
   AdminUsersRoute: typeof AdminUsersRoute
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
+  DigestsPreferencesRoute: typeof DigestsPreferencesRoute
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -624,6 +637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/digests/preferences': {
+      id: '/digests/preferences'
+      path: '/digests/preferences'
+      fullPath: '/digests/preferences'
+      preLoaderRoute: typeof DigestsPreferencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explore_/builder': {
       id: '/explore_/builder'
       path: '/explore/builder'
@@ -683,6 +703,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminUsersRoute: AdminUsersRoute,
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
+  DigestsPreferencesRoute: DigestsPreferencesRoute,
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
