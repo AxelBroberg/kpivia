@@ -31,17 +31,26 @@ func (c Cookies) Name() string {
 	return "kpivia_session"
 }
 
+// relax clears Secure on a cookie for local plain-HTTP development
+// (KPIVIA_AUTH_COOKIE_SECURE=false). Cookies are Secure everywhere else.
+func (c Cookies) relax(ck *http.Cookie) { //nolint:gosec // Secure is cleared only for the explicit local plain-HTTP development opt-out
+	if !c.Secure {
+		ck.Secure = false
+	}
+}
+
 func (c Cookies) cookie(value string, expires time.Time) *http.Cookie {
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+	ck := &http.Cookie{
 		Name:     c.Name(),
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   c.Secure,
+		Secure:   true,
 		// Lax: the cookie accompanies top-level navigation from other sites
 		// (links in emails), never cross-site subresource or POST requests.
 		SameSite: http.SameSiteLaxMode,
 	}
+	c.relax(ck)
 	if value == "" {
 		ck.MaxAge = -1
 	} else {
@@ -84,9 +93,10 @@ func SetSSOCookie(ctx context.Context, c Cookies, value string, ttl time.Duratio
 	if !ok {
 		return
 	}
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
-		Name: c.SSOCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure, SameSite: http.SameSiteLaxMode,
+	ck := &http.Cookie{
+		Name: c.SSOCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	}
+	c.relax(ck)
 	if value == "" {
 		ck.MaxAge = -1
 	} else {
@@ -116,9 +126,10 @@ func SetSAMLCookie(ctx context.Context, c Cookies, value string, ttl time.Durati
 	if !ok {
 		return
 	}
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
-		Name: c.SAMLCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure,
+	ck := &http.Cookie{ //nolint:gosec // SameSite is set below (None over HTTPS; browser default in plain-HTTP development)
+		Name: c.SAMLCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: true,
 	}
+	c.relax(ck)
 	if c.Secure {
 		ck.SameSite = http.SameSiteNoneMode
 	}

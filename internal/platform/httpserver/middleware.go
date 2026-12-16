@@ -39,7 +39,7 @@ func RequestID(base *slog.Logger) Middleware {
 			}
 			w.Header().Set(requestid.Header, id)
 			ctx := requestid.NewContext(r.Context(), id)
-			ctx = logging.NewContext(ctx, base.With(slog.String("request_id", id)))
+			ctx = logging.NewContext(ctx, base.With(slog.String("request_id", logSafe(id))))
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -170,8 +170,8 @@ func AccessLog() Middleware {
 			// Log the path only: query strings can carry filter values that
 			// are personal data.
 			logging.FromContext(r.Context()).LogAttrs(r.Context(), level, "http request",
-				slog.String("method", r.Method),
-				slog.String("path", r.URL.Path),
+				slog.String("method", logSafe(r.Method)),
+				slog.String("path", logSafe(r.URL.Path)),
 				slog.Int("status", status),
 				slog.Int64("bytes", sw.bytes),
 				slog.Duration("duration", time.Since(start)),
@@ -206,3 +206,10 @@ func (w *statusWriter) Write(b []byte) (int, error) {
 // Unwrap lets http.ResponseController reach the underlying writer (Flush,
 // deadlines), which streaming endpoints rely on.
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// logSafe removes line breaks from a request-controlled value so that it
+// cannot forge log lines (CWE-117).
+func logSafe(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
+}
