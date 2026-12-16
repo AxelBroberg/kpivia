@@ -31,6 +31,8 @@ tags:
     description: Saved questions, their versions and access.
   - name: dashboards
     description: Dashboards, their versions and access.
+  - name: analyses
+    description: Saved spreadsheet analyses, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
@@ -55,6 +57,12 @@ tags:
     description: Semantic models, query compilation and data policies.
   - name: grid
     description: Spreadsheet-style analysis with formulas, groups and steps.
+  - name: scim
+    description: |
+      Administration of SCIM 2.0 provisioning (the protocol itself is served
+      under `/scim/v2` by hand-written handlers and documented in
+      docs/operations/scim.md: it needs `application/scim+json` and its own
+      bearer token, which the generated server does not model).
 paths:
   /healthz:
     get:
@@ -908,6 +916,101 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim:
+    get:
+      operationId: getScimSettings
+      summary: Read the SCIM provisioning settings
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The settings, the base URL for the identity provider and the token's metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateScimSettings
+      summary: Change the SCIM provisioning settings
+      description: |
+        SCIM is off until `enabled` is set and a token exists. `providerId` binds
+        SCIM to a single sign-on provider: people provisioned through SCIM may
+        then sign in through it even when it does not mark their email verified
+        (Microsoft Entra ID never does). Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimSettingsInput"
+      responses:
+        "200":
+          description: The settings now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim/token:
+    post:
+      operationId: createScimToken
+      summary: Create or rotate the SCIM token
+      description: |
+        Creates the bearer token that the identity provider sends to `/scim/v2`.
+        An earlier token stops working at once. The secret is returned only here;
+        Kpivia stores its SHA-256. Needs a browser session, not an API token.
+        Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "201":
+          description: The new token. Copy it now; it cannot be shown again.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimTokenCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: revokeScimToken
+      summary: Revoke the SCIM token
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Revoked. SCIM requests are refused until a new token is created.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2921,7 +3024,7 @@ paths:
     get:
       operationId: listContent
       summary: List the content of a collection
-      description: Content items (questions, later dashboards) in one collection or at the root.
+      description: Content items (questions, dashboards, analyses) in one collection or at the root.
       tags: [content]
       x-kpivia-permission: content.read
       parameters:
@@ -2937,7 +3040,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question, dashboard]
+          enum: [question, dashboard, analysis]
       responses:
         "200":
           description: Items you can see, by name.
@@ -3641,6 +3744,332 @@ paths:
       operationId: setDashboardAccess
       summary: Grant or revoke access to a dashboard
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses:
+    post:
+      operationId: createAnalysis
+      summary: Save an analysis
+      description: "An analysis is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history."
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisCreate"
+      responses:
+        "201":
+          description: The saved analysis (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: getAnalysis
+      summary: Get an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The analysis.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateAnalysis
+      summary: Save a new version of an analysis
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisUpdate"
+      responses:
+        "200":
+          description: The analysis; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteAnalysis
+      summary: Delete an analysis and its history
+      description: Needs `manage`.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/move:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    post:
+      operationId: moveAnalysis
+      summary: Move an analysis to another collection
+      description: Needs `edit` on the analysis and on the destination. Moving creates no version.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved analysis.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: listAnalysisVersions
+      summary: List the version history of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getAnalysisVersion
+      summary: Get one version of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreAnalysisVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The analysis, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: diffAnalysisVersions
+      summary: Compare two versions of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/access:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: listAnalysisAccess
+      summary: List who may use an analysis
+      description: Access also comes from the analysis's collection. Needs `manage` on the analysis.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The grants set on this analysis itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setAnalysisAccess
+      summary: Grant or revoke access to an analysis
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the analysis.
       tags: [access]
       x-kpivia-permission: content.share
       requestBody:
@@ -5838,6 +6267,13 @@ components:
       schema:
         type: string
         format: uuid
+    AnalysisId:
+      name: analysisId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     VersionNumber:
       name: version
       in: path
@@ -6726,7 +7162,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question, dashboard]
+          enum: [question, dashboard, analysis]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -7002,6 +7438,76 @@ components:
           properties:
             definition:
               $ref: "#/components/schemas/DashboardDefinition"
+          required: [definition]
+    AnalysisDefinition:
+      type: object
+      description: |
+        A saved spreadsheet-style analysis; never data. `query` is the
+        GridQuery that runs it: a base semantic query plus ordered steps.
+        Running it applies the viewer's own data permissions, so sharing an
+        analysis never shares data. Up to 200 steps, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        query:
+          $ref: "#/components/schemas/GridQuery"
+      required: [schemaVersion, query]
+    Analysis:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/AnalysisDefinition"
+          required: [definition]
+    AnalysisCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/AnalysisDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    AnalysisUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/AnalysisDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    AnalysisVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/AnalysisDefinition"
           required: [definition]
     DirectoryEntry:
       type: object
@@ -7573,6 +8079,59 @@ components:
           items:
             type: string
       required: [enforce, breakGlassEmails]
+    ScimSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+          description: Lets the identity provider put people into groups that carry administrative roles.
+        providerId:
+          type: [string, "null"]
+          format: uuid
+          description: The single sign-on provider whose directory SCIM provisions.
+        baseUrl:
+          type: string
+          description: The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        token:
+          type: [object, "null"]
+          description: The bearer token's metadata; null when none exists. The secret is never returned.
+          properties:
+            prefix:
+              type: string
+              description: The first characters of the token, to recognise it.
+            createdAt:
+              type: string
+              format: date-time
+            lastUsedAt:
+              type: [string, "null"]
+              format: date-time
+          required: [prefix, createdAt, lastUsedAt]
+      required: [enabled, allowAdminGroups, providerId, token]
+    ScimSettingsInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+        providerId:
+          type: [string, "null"]
+          format: uuid
+      required: [enabled, allowAdminGroups]
+    ScimTokenCreated:
+      type: object
+      properties:
+        token:
+          type: string
+          description: The secret; shown once.
+        prefix:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [token, prefix, createdAt]
     SsoGroupRole:
       type: object
       properties:

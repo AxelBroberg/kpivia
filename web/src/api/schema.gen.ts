@@ -644,6 +644,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/settings/scim': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the SCIM provisioning settings */
+    get: operations['getScimSettings']
+    /**
+     * Change the SCIM provisioning settings
+     * @description SCIM is off until `enabled` is set and a token exists. `providerId` binds
+     *     SCIM to a single sign-on provider: people provisioned through SCIM may
+     *     then sign in through it even when it does not mark their email verified
+     *     (Microsoft Entra ID never does). Audited.
+     */
+    put: operations['updateScimSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/scim/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create or rotate the SCIM token
+     * @description Creates the bearer token that the identity provider sends to `/scim/v2`.
+     *     An earlier token stops working at once. The secret is returned only here;
+     *     Kpivia stores its SHA-256. Needs a browser session, not an API token.
+     *     Audited.
+     */
+    post: operations['createScimToken']
+    /** Revoke the SCIM token */
+    delete: operations['revokeScimToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/settings/sso/providers': {
     parameters: {
       query?: never
@@ -1762,7 +1810,7 @@ export interface paths {
     }
     /**
      * List the content of a collection
-     * @description Content items (questions, later dashboards) in one collection or at the root.
+     * @description Content items (questions, dashboards, analyses) in one collection or at the root.
      */
     get: operations['listContent']
     put?: never
@@ -2141,6 +2189,182 @@ export interface paths {
      * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
      */
     put: operations['setDashboardAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save an analysis
+     * @description An analysis is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Get an analysis */
+    get: operations['getAnalysis']
+    /**
+     * Save a new version of an analysis
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateAnalysis']
+    post?: never
+    /**
+     * Delete an analysis and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteAnalysis']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move an analysis to another collection
+     * @description Needs `edit` on the analysis and on the destination. Moving creates no version.
+     */
+    post: operations['moveAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** List the version history of an analysis */
+    get: operations['listAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of an analysis */
+    get: operations['getAnalysisVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreAnalysisVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of an analysis */
+    get: operations['diffAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an analysis
+     * @description Access also comes from the analysis's collection. Needs `manage` on the analysis.
+     */
+    get: operations['listAnalysisAccess']
+    /**
+     * Grant or revoke access to an analysis
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the analysis.
+     */
+    put: operations['setAnalysisAccess']
     post?: never
     delete?: never
     options?: never
@@ -3702,7 +3926,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard'
+      kind: 'question' | 'dashboard' | 'analysis'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -3851,6 +4075,40 @@ export interface components {
     }
     DashboardVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['DashboardDefinition']
+    }
+    /**
+     * @description A saved spreadsheet-style analysis; never data. `query` is the
+     *     GridQuery that runs it: a base semantic query plus ordered steps.
+     *     Running it applies the viewer's own data permissions, so sharing an
+     *     analysis never shares data. Up to 200 steps, 256 KiB.
+     */
+    AnalysisDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      query: components['schemas']['GridQuery']
+    }
+    Analysis: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['AnalysisDefinition']
+    }
+    AnalysisCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      comment?: string
+    }
+    AnalysisUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    AnalysisVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['AnalysisDefinition']
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -4225,6 +4483,40 @@ export interface components {
     SsoSettingsInput: {
       enforce: boolean
       breakGlassEmails: string[]
+    }
+    ScimSettings: {
+      enabled: boolean
+      /** @description Lets the identity provider put people into groups that carry administrative roles. */
+      allowAdminGroups: boolean
+      /**
+       * Format: uuid
+       * @description The single sign-on provider whose directory SCIM provisions.
+       */
+      providerId: string | null
+      /** @description The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      baseUrl?: string
+      /** @description The bearer token's metadata; null when none exists. The secret is never returned. */
+      token: {
+        /** @description The first characters of the token, to recognise it. */
+        prefix: string
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        lastUsedAt: string | null
+      } | null
+    }
+    ScimSettingsInput: {
+      enabled: boolean
+      allowAdminGroups: boolean
+      /** Format: uuid */
+      providerId?: string | null
+    }
+    ScimTokenCreated: {
+      /** @description The secret; shown once. */
+      token: string
+      prefix: string
+      /** Format: date-time */
+      createdAt: string
     }
     SsoGroupRole: {
       /** @description A value of the provider's groups claim, matched exactly. */
@@ -5910,6 +6202,7 @@ export interface components {
     CollectionId: string
     QuestionId: string
     DashboardId: string
+    AnalysisId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
@@ -6787,6 +7080,104 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The settings, the base URL for the identity provider and the token's metadata. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScimSettingsInput']
+      }
+    }
+    responses: {
+      /** @description The settings now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The new token. Copy it now; it cannot be shown again. */
+      201: {
+        headers: {
+          /** @description Always `no-store`. */
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimTokenCreated']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Revoked. SCIM requests are refused until a new token is created. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -8845,7 +9236,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard'
+        kind?: 'question' | 'dashboard' | 'analysis'
       }
       header?: never
       path?: never
@@ -9525,6 +9916,329 @@ export interface operations {
       header?: never
       path: {
         dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisCreate']
+      }
+    }
+    responses: {
+      /** @description The saved analysis (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisUpdate']
+      }
+    }
+    responses: {
+      /** @description The analysis; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnalysisVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The analysis, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffAnalysisVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this analysis itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
       }
       cookie?: never
     }

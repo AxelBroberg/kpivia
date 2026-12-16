@@ -12,6 +12,7 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 ## Administer
 
 - [Sign-in, sessions and users](operations/authentication.md)
+- [SCIM provisioning (Entra ID)](operations/scim.md)
 - [Roles and permissions](operations/permissions.md)
 - [Data sources](operations/data-sources.md)
 - [Audit log](operations/audit.md)

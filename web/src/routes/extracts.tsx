@@ -148,6 +148,14 @@ function ExtractsPage() {
         actions={forbidden ? undefined : add}
       />
       {settings.data && <StorageNotice settings={settings.data} />}
+      {extractsQuery.data && extractsQuery.data.length > 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('extracts.summary', {
+            count: extractsQuery.data.length,
+            failing: extractsQuery.data.filter((e) => e.status === 'failed').length,
+          })}
+        </p>
+      )}
       {extractsQuery.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : extractsQuery.isError ? (

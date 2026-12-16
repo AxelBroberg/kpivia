@@ -31,6 +31,7 @@ import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
+import { Route as AdminScimRouteImport } from './routes/admin_.scim'
 import { Route as AdminSecurityRouteImport } from './routes/admin_.security'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
@@ -153,6 +154,11 @@ const AdminRolesRoute = AdminRolesRouteImport.update({
   path: '/admin/roles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminScimRoute = AdminScimRouteImport.update({
+  id: '/admin_/scim',
+  path: '/admin/scim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminSecurityRoute = AdminSecurityRouteImport.update({
   id: '/admin_/security',
   path: '/admin/security',
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/scim': typeof AdminScimRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
@@ -267,6 +274,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
+  '/admin/scim': typeof AdminScimRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
+  '/admin_/scim': typeof AdminScimRoute
   '/admin_/security': typeof AdminSecurityRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/sso': typeof AdminSsoRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/scim'
     | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/sso'
@@ -375,6 +385,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/groups'
     | '/admin/roles'
+    | '/admin/scim'
     | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/sso'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/admin_/audit'
     | '/admin_/groups'
     | '/admin_/roles'
+    | '/admin_/scim'
     | '/admin_/security'
     | '/admin_/service-accounts'
     | '/admin_/sso'
@@ -446,6 +458,7 @@ export interface RootRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
+  AdminScimRoute: typeof AdminScimRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminSsoRoute: typeof AdminSsoRoute
@@ -615,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRolesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/scim': {
+      id: '/admin_/scim'
+      path: '/admin/scim'
+      fullPath: '/admin/scim'
+      preLoaderRoute: typeof AdminScimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/security': {
       id: '/admin_/security'
       path: '/admin/security'
@@ -718,6 +738,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
+  AdminScimRoute: AdminScimRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminSsoRoute: AdminSsoRoute,
