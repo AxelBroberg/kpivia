@@ -547,6 +547,447 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/sso/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the identity providers people can sign in with
+     * @description Public, for the sign-in page: id and name of every enabled provider, and
+     *     whether single sign-on is enforced (password sign-in then works only for
+     *     the break-glass accounts). Empty when SSO is not configured on the server
+     *     (it needs `KPIVIA_PUBLIC_URL` and encryption keys).
+     */
+    get: operations['listSsoLoginProviders']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Embedding settings for embedded pages
+     * @description Public. Tells an embedded page whether the Microsoft 365 token exchange
+     *     is set up and which origins may host it (the `frame-ancestors`
+     *     allow-list, whose entries may start with `*.`). The page accepts
+     *     messages from its parent only from these origins.
+     */
+    get: operations['getEmbedConfig']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/microsoft/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Exchange a Microsoft Entra ID token for an embed session
+     * @description Public (the Entra ID token is the credential). The host page (Teams or
+     *     SharePoint) obtains an Entra ID access token for Kpivia's API and the
+     *     embedded page sends it here. The token is verified (signature, issuer,
+     *     tenant, audience, expiry and delegated scope); the person is matched to
+     *     a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+     *     and a short-lived, read-only embed session of that user is returned. The
+     *     session is a bearer token for the `Authorization` header; it carries
+     *     only the permissions to read dashboards and run their queries, and the
+     *     user's own row and column policies apply. No cookie is set or read.
+     *     Every problem with the token is answered alike (401); reasons are in the
+     *     audit log.
+     */
+    post: operations['createMicrosoftEmbedSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sso/{providerId}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /**
+     * Start a single sign-on
+     * @description Redirects the browser to the identity provider (authorisation code flow
+     *     with PKCE, state and nonce). Sets a short-lived HttpOnly cookie that ties
+     *     the sign-in to this browser. `redirect` is a same-origin path to return to
+     *     afterwards; anything else is replaced by `/`. If the provider is unknown,
+     *     disabled or unreachable, the browser is sent to `/login?ssoError=sso_unavailable`.
+     */
+    get: operations['startSsoLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sso/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Finish a single sign-on
+     * @description The redirect URI registered at the identity provider. Verifies state, code
+     *     and ID token and signs the person in (session cookie), then redirects to the
+     *     path chosen at the start. When a second factor is still required the
+     *     redirect goes to `/login#mfa=...` (a URL fragment, never sent to a server).
+     *     Every failure redirects to `/login?ssoError=<code>` with a generic code.
+     */
+    get: operations['completeSsoLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/saml/metadata': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * SAML service provider metadata
+     * @description Public. Kpivia's SAML 2.0 service provider metadata (entity ID, the
+     *     HTTP-POST assertion consumer service, signed assertions required), to
+     *     give to an identity provider. The same document serves every identity
+     *     provider. Needs `KPIVIA_PUBLIC_URL`; otherwise 422 `sso_unavailable`.
+     */
+    get: operations['getSamlMetadata']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/saml/{providerId}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /**
+     * Start a SAML single sign-on
+     * @description Redirects the browser to the identity provider with a SAML
+     *     AuthnRequest (HTTP-Redirect binding). The RelayState is an opaque
+     *     server-side state that is also set in a short-lived HttpOnly cookie
+     *     tying the sign-in to this browser. `redirect` is a same-origin path to
+     *     return to afterwards; anything else is replaced by `/`. If the
+     *     provider is unknown or disabled the browser is sent to
+     *     `/login?ssoError=sso_unavailable`.
+     */
+    get: operations['startSamlLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/saml/acs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * SAML assertion consumer service
+     * @description The ACS URL registered at the identity provider (HTTP-POST binding).
+     *     Verifies the XML signature against the configured certificates only,
+     *     the issuer, audience, destination, recipient, validity period, that the
+     *     response answers the request this browser started (InResponseTo) and
+     *     that the assertion has not been used before, then signs the person in
+     *     (session cookie) and redirects to the path chosen at the start. When a
+     *     second factor is still required the redirect goes to `/login#mfa=...`.
+     *     Every failure redirects to `/login?ssoError=<code>` with a generic code.
+     */
+    post: operations['completeSamlLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List SAML identity providers */
+    get: operations['listSamlProviders']
+    put?: never
+    /**
+     * Add a SAML identity provider
+     * @description Audited. Holds no secrets: the certificates are public.
+     */
+    post: operations['createSamlProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/metadata/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Read identity provider metadata
+     * @description Fetches the metadata from `metadataUrl` (with the same SSRF-guarded
+     *     client as OIDC discovery) or reads pasted `metadataXml`, and returns the
+     *     entity ID, single sign-on URL and signing certificates to review.
+     *     Nothing is stored. Failures return 200 with `ok` false and a fixed
+     *     message; nothing from the document is echoed back.
+     */
+    post: operations['importSamlMetadata']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/providers/{providerId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /** Get a SAML identity provider */
+    get: operations['getSamlProvider']
+    /**
+     * Change a SAML identity provider
+     * @description Replaces every setting, including the list of signing certificates (list the old and the new one during a rotation). Audited.
+     */
+    put: operations['updateSamlProvider']
+    post?: never
+    /**
+     * Remove a SAML identity provider
+     * @description Deletes the provider with its linked identities; people keep their accounts. Audited.
+     */
+    delete: operations['deleteSamlProvider']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the single sign-on policy */
+    get: operations['getSsoSettings']
+    /**
+     * Change the single sign-on policy
+     * @description `enforce` refuses password and passkey sign-in for everyone except the
+     *     `breakGlassEmails` (local accounts that keep working when the identity
+     *     provider is down; every use is audited as `auth.sso.break_glass`). Enforcing
+     *     needs at least one enabled provider (else 422 `sso_unavailable`). Audited.
+     */
+    put: operations['updateSsoSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/scim': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the SCIM provisioning settings */
+    get: operations['getScimSettings']
+    /**
+     * Change the SCIM provisioning settings
+     * @description SCIM is off until `enabled` is set and a token exists. `providerId` binds
+     *     SCIM to a single sign-on provider: people provisioned through SCIM may
+     *     then sign in through it even when it does not mark their email verified
+     *     (Microsoft Entra ID never does). Audited.
+     */
+    put: operations['updateScimSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/scim/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create or rotate the SCIM token
+     * @description Creates the bearer token that the identity provider sends to `/scim/v2`.
+     *     An earlier token stops working at once. The secret is returned only here;
+     *     Kpivia stores its SHA-256. Needs a browser session, not an API token.
+     *     The token expires after `expiresInDays` (default 365, 1 to 730); expired
+     *     tokens are refused with 401 and the expiry is audited. Audited.
+     */
+    post: operations['createScimToken']
+    /** Revoke the SCIM token */
+    delete: operations['revokeScimToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List identity providers */
+    get: operations['listSsoProviders']
+    put?: never
+    /**
+     * Add an identity provider
+     * @description The client secret is encrypted before it is stored and never returned (`secretSet`). Audited.
+     */
+    post: operations['createSsoProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test discovery for an issuer URL
+     * @description Fetches the issuer's discovery document and reports whether it is usable.
+     *     Nothing is stored. The result never contains anything from the provider's
+     *     response beyond whether S256 PKCE is advertised.
+     */
+    post: operations['testSsoIssuer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/{providerId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /** Get an identity provider */
+    get: operations['getSsoProvider']
+    /**
+     * Change an identity provider
+     * @description Replaces every setting. Omit `clientSecret` to keep the stored one. Audited.
+     */
+    put: operations['updateSsoProvider']
+    post?: never
+    /**
+     * Delete an identity provider
+     * @description Removes the provider and its links to people. Their accounts and roles stay. Audited.
+     */
+    delete: operations['deleteSsoProvider']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/{providerId}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test a saved identity provider
+     * @description Performs discovery against the saved issuer. Nothing is changed and no secret is involved or returned.
+     */
+    post: operations['testSsoProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/password-reset': {
     parameters: {
       query?: never
@@ -1573,9 +2014,32 @@ export interface paths {
     }
     /**
      * List the content of a collection
-     * @description Content items (questions, later dashboards) in one collection or at the root.
+     * @description Content items (questions, dashboards, analyses) in one collection or at the root.
      */
     get: operations['listContent']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/directory': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Look up users and groups to share with
+     * @description Finds people and groups by name for the share dialog. Returns only an id
+     *     and a display name (plus the email for admins, who may also match on
+     *     it). `q` needs at least 2 characters; at most 20 results of each type.
+     *     Rate limited per caller. Inactive users are not returned.
+     */
+    get: operations['searchDirectory']
     put?: never
     post?: never
     delete?: never
@@ -1936,6 +2400,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/analyses': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save an analysis
+     * @description An analysis is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Get an analysis */
+    get: operations['getAnalysis']
+    /**
+     * Save a new version of an analysis
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateAnalysis']
+    post?: never
+    /**
+     * Delete an analysis and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteAnalysis']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move an analysis to another collection
+     * @description Needs `edit` on the analysis and on the destination. Moving creates no version.
+     */
+    post: operations['moveAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** List the version history of an analysis */
+    get: operations['listAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of an analysis */
+    get: operations['getAnalysisVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreAnalysisVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of an analysis */
+    get: operations['diffAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an analysis
+     * @description Access also comes from the analysis's collection. Needs `manage` on the analysis.
+     */
+    get: operations['listAnalysisAccess']
+    /**
+     * Grant or revoke access to an analysis
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the analysis.
+     */
+    put: operations['setAnalysisAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -1973,6 +2613,66 @@ export interface paths {
     get: operations['getExtractSettings']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Lineage graph
+     * @description What feeds what: data sources, tables, columns, semantic models and their fields, saved questions, dashboards, extracts, alerts and subscriptions. Only objects you can see are included, and so are edges between them; lineage never reveals other objects. Edges found by parsing saved SQL are best effort and carry a confidence. Without focus, the whole graph without columns; with focus, that object, what it depends on (up) and what depends on it (down).
+     */
+    get: operations['getLineage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage/impact': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Impact of changing an object
+     * @description Everything you can see that depends, directly or not, on a node, nearest first, with counts per kind. Objects you cannot see are not listed or counted.
+     */
+    get: operations['getLineageImpact']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview what a model change would affect
+     * @description Compares a proposed definition with the stored model and lists the breaking changes (removed fields, fields whose meaning changed, a changed source) and the objects you can see that depend on them, with their owners. Nothing is saved. `blocked` is true when the instance refuses breaking changes to certified models (KPIVIA_LINEAGE_BLOCK_CERTIFIED); saving then fails with 409.
+     */
+    post: operations['previewLineageChange']
     delete?: never
     options?: never
     head?: never
@@ -2049,6 +2749,75 @@ export interface paths {
      * @description Queues an immediate refresh. 409 when one is already queued or running.
      */
     post: operations['refreshExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/erase': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Propagate an erasure at the source to extracts
+     * @description Call after personal data was erased at the source (GDPR). Every
+     *     affected extract stops serving at once (queries run on the source),
+     *     a full refresh is queued, and when it has replaced the data the old
+     *     generations are destroyed without a grace period. Extracts of
+     *     semantic models are always included. Needs manage access to the data
+     *     source.
+     */
+    post: operations['eraseExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/purge': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Destroy an extract's stored data
+     * @description Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+     */
+    post: operations['purgeExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel a running refresh
+     * @description The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+     */
+    post: operations['cancelExtractRefresh']
     delete?: never
     options?: never
     head?: never
@@ -2456,6 +3225,35 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/semantic/drivers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Explain why a metric moved between two periods
+     * @description Ranks the dimension values that contributed most to the change of a
+     *     measure or ratio metric between two periods. A sum or count splits
+     *     into one change per value; a ratio splits into a rate effect and a
+     *     mix effect per value. The contributions of all values (with `other`)
+     *     add up to the total change exactly. Every query runs as the caller
+     *     through the semantic compiler, so row and column policies apply and a
+     *     dimension the caller may not read is an error. Dimensions with more
+     *     values than `maxValues` are skipped and reported. Personal data
+     *     dimensions are never analysed. The caller needs a view grant on the
+     *     data source.
+     */
+    post: operations['analyseMetricDrivers']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/semantic/policies': {
     parameters: {
       query?: never
@@ -2575,6 +3373,130 @@ export interface paths {
      * @description Queues an immediate evaluation.
      */
     post: operations['evaluateAlert']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/follows': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List followed metrics
+     * @description Your followed metrics. With `all=true` and `schedules.admin`, everyone's.
+     */
+    get: operations['listFollows']
+    put?: never
+    /**
+     * Follow a metric
+     * @description Sends a digest of a semantic measure or metric (value, change against
+     *     the previous period, trend and top drivers) on a daily, weekly or
+     *     monthly schedule. Without recipients it is a personal digest for you.
+     *     The digest is built once per recipient, as that recipient, so nobody
+     *     receives more than their own row and column policies allow; a
+     *     recipient without an account only gets a notice without numbers.
+     *     Every message carries unsubscribe and frequency links, so
+     *     `KPIVIA_PUBLIC_URL` must be set.
+     */
+    post: operations['createFollow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/follows/{followId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a followed metric
+     * @description Owner or `schedules.admin`; others get 404.
+     */
+    get: operations['getFollow']
+    /**
+     * Replace a follow's settings
+     * @description Recipients who stay keep their own choices (unsubscribed, frequency).
+     */
+    put: operations['updateFollow']
+    post?: never
+    /** Stop following a metric */
+    delete: operations['deleteFollow']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/follows/{followId}/send': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a digest now
+     * @description Queues an immediate digest for the last complete period.
+     */
+    post: operations['sendFollowNow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/digests/preferences/lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Read a digest recipient's choices
+     * @description Behind the link in every digest. The token in the link is the
+     *     credential; it only gives access to these choices, never to data. It
+     *     is posted, not put in the URL, so that it stays out of server logs.
+     */
+    post: operations['getDigestPreferences']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/digests/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unsubscribe from a digest or change its frequency
+     * @description Unsubscribes, subscribes again, or sets a frequency no more frequent
+     *     than the follow's own. Audited. No session is needed; the token is
+     *     the credential.
+     */
+    post: operations['setDigestPreferences']
     delete?: never
     options?: never
     head?: never
@@ -2751,6 +3673,219 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/grid/groups/dimension': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a group as a semantic-model dimension
+     * @description Turns a `bucket` step (width, edges, conditions, values or date parts)
+     *     into a dimension of a semantic model, so everyone can group by it.
+     *     The dimension is a raw SQL expression over the model's columns, so
+     *     saving needs both `models.manage` and the raw SQL permission. The
+     *     group may only use plain columns of the model. Quantile and top-N
+     *     groups depend on the data and cannot be saved. The model is replaced
+     *     as a new version if it is still at `version` (409 otherwise), and the
+     *     change is audited like any model update.
+     */
+    post: operations['saveGridGroupAsDimension']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List input tables
+     * @description Input tables the caller can see, with the caller's access level on each.
+     */
+    get: operations['listInputTables']
+    put?: never
+    /**
+     * Create an input table
+     * @description Creates a Kpivia-managed table with typed, validated columns. The caller gets `manage` on it. Rows are stored in Kpivia's own database, never in a data source.
+     */
+    post: operations['createInputTable']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /** Get an input table */
+    get: operations['getInputTable']
+    /**
+     * Change an input table
+     * @description Changes the name, columns, scopes and retention. The request carries the
+     *     table `version` it is based on; a stale version is a 409. While the table
+     *     has rows, columns cannot be removed or retyped and no required column can
+     *     be added. Needs `manage` on the table.
+     */
+    put: operations['updateInputTable']
+    post?: never
+    /**
+     * Delete an input table
+     * @description Deletes the table with its rows and history. Needs `manage` on the table.
+     */
+    delete: operations['deleteInputTable']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an input table
+     * @description Grants on the table. `view` reads rows, `edit` adds rows and changes the rows the table's write scope allows, `manage` changes the table, every row, the history and these grants.
+     */
+    get: operations['listInputTableAccess']
+    /**
+     * Grant or revoke access to an input table
+     * @description Sets one user's or group's level on the table; `none` revokes it. Needs `manage` on the table.
+     */
+    put: operations['setInputTableAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/rows': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List rows of an input table
+     * @description Rows in creation order, after a cursor. When the table's read scope is
+     *     `own`, people who do not manage the table see their own rows only.
+     *     Restricted columns are left out unless the caller manages the table.
+     */
+    get: operations['listInputRows']
+    put?: never
+    /**
+     * Add a row
+     * @description Validates the values against the columns and adds a row owned by the caller. Needs `edit` on the table.
+     */
+    post: operations['createInputRow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/rows/{rowId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Replace the values of a row
+     * @description The request carries the row `version` it is based on; a stale version is
+     *     a 409 and the client reloads the row. With write scope `own`, people who
+     *     do not manage the table change only their own rows. People who do not
+     *     manage the table cannot write restricted columns (403) and keep their
+     *     stored values.
+     */
+    put: operations['updateInputRow']
+    post?: never
+    /**
+     * Delete a row
+     * @description Deletes the row; its history stays. The `version` query parameter is the version the caller last saw.
+     */
+    delete: operations['deleteInputRow']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the changes of an input table
+     * @description Every insert, update and delete with actor, before and after values, newest first. Needs `manage` on the table.
+     */
+    get: operations['listInputHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/erasure': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Erase personal data from an input table
+     * @description Pseudonymises personal data (GDPR Art. 17): removes the values of columns
+     *     marked `personal` from the rows owned by a person or listed, and from the
+     *     history entries about them or made by them. History entries stay, marked
+     *     erased, with the person detached. Needs `manage` on the table.
+     */
+    post: operations['eraseInputTablePersonalData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -2851,6 +3986,19 @@ export interface components {
        * @default false
        */
       subtotals: boolean
+    }
+    GridSaveDimensionRequest: {
+      /** @description Name of the semantic model to add the dimension to. */
+      model: string
+      /** @description The model version the client last saw. */
+      version: number
+      bucket: components['schemas']['GridBucketStep']
+      dimension: {
+        /** @description Name of the new dimension (lower-case letters, digits and underscores). */
+        name: string
+        label?: string
+        description?: string
+      }
     }
     /**
      * @description Creates a group column from another column, by thresholds, ranges,
@@ -3199,6 +4347,14 @@ export interface components {
       collectionName: string
       /** Format: date-time */
       updatedAt: string
+      signals?: components['schemas']['ContentSignals']
+    }
+    /** @description Trust signals of a question or dashboard, from lineage. */
+    ContentSignals: {
+      /** @description Deprecated models, fields or other objects it is built on. */
+      deprecatedUpstream: number
+      /** @description Objects it is built on that serve stale data. */
+      staleUpstream: number
     }
     Collection: {
       /** Format: uuid */
@@ -3228,7 +4384,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard'
+      kind: 'question' | 'dashboard' | 'analysis'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -3298,12 +4454,47 @@ export interface components {
       schemaVersion: 1
       tabs: components['schemas']['DashboardTab'][]
       cards: components['schemas']['DashboardCard'][]
+      filters?: components['schemas']['DashboardFilter'][]
     } & {
       [key: string]: unknown
     }
     DashboardTab: {
       id: string
       name: string
+    }
+    /**
+     * @description A filter widget. The viewer's value is not stored. `mappings` give the
+     *     field to filter in each semantic model, so one widget can filter
+     *     questions built on different models; questions on a model without a
+     *     mapping are not filtered.
+     */
+    DashboardFilter: {
+      id: string
+      label: string
+      /** @enum {string} */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      /** @enum {string} */
+      op:
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'contains'
+        | 'starts_with'
+      /** @description Value used until the viewer picks one. */
+      default?: unknown
+      mappings: components['schemas']['DashboardFilterMapping'][]
+    }
+    DashboardFilterMapping: {
+      /** Format: uuid */
+      modelId: string
+      /** @description The field as `model.field`, as in a semantic query. */
+      field: string
     }
     DashboardCard: {
       id: string
@@ -3342,6 +4533,49 @@ export interface components {
     }
     DashboardVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['DashboardDefinition']
+    }
+    /**
+     * @description A saved spreadsheet-style analysis; never data. `query` is the
+     *     GridQuery that runs it: a base semantic query plus ordered steps.
+     *     Running it applies the viewer's own data permissions, so sharing an
+     *     analysis never shares data. Up to 200 steps, 256 KiB.
+     */
+    AnalysisDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      query: components['schemas']['GridQuery']
+    }
+    Analysis: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['AnalysisDefinition']
+    }
+    AnalysisCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      comment?: string
+    }
+    AnalysisUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    AnalysisVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['AnalysisDefinition']
+    }
+    DirectoryEntry: {
+      /** @enum {string} */
+      type: 'user' | 'group'
+      /** Format: uuid */
+      id: string
+      displayName: string
+      /** @description Only returned to administrators. */
+      email?: string
     }
     ContentMove: {
       /**
@@ -3472,6 +4706,36 @@ export interface components {
        * @description When a cached result was produced at the data source.
        */
       cachedAt?: string
+      freshness?: components['schemas']['ResultFreshness']
+    }
+    /**
+     * @description Where the rows came from and how old they are. Present only when the
+     *     query was answered from an extract (ADR-0010); absent means the live
+     *     source answered.
+     */
+    ResultFreshness: {
+      /**
+       * @description `extract` when a promoted extract served the query.
+       * @enum {string}
+       */
+      mode: 'extract' | 'live'
+      /** Format: uuid */
+      extractId?: string
+      /**
+       * Format: date-time
+       * @description When the extract generation was loaded from the source.
+       */
+      refreshedAt?: string
+      /**
+       * Format: int64
+       * @description Sequence number of the generation that answered.
+       */
+      generation?: number
+      /**
+       * Format: int64
+       * @description The staleness the data source accepts; 0 means no limit.
+       */
+      maxStalenessSeconds?: number
     }
     /** @description One value; see QueryResult for the encoding per column type. */
     ResultCell: string | number | boolean | null
@@ -3525,6 +4789,8 @@ export interface components {
       passwordMinLength: number
       /** @description Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them. */
       passkeyLogin?: boolean
+      /** @description The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins. */
+      defaultLanguage?: string
     }
     /** Format: email */
     Email: string
@@ -3654,6 +4920,292 @@ export interface components {
     MfaSettings: {
       required: components['schemas']['MfaPolicy']
     }
+    SsoLoginProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /**
+       * @description Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+       * @enum {string}
+       */
+      kind: 'oidc' | 'saml'
+    }
+    EmbedConfig: {
+      /** @description The Microsoft 365 token exchange is set up (an audience is configured). */
+      microsoft: boolean
+      /** @description Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`. */
+      hostOrigins: string[]
+    }
+    MicrosoftEmbedSessionRequest: {
+      /** @description A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope). */
+      accessToken: string
+    }
+    EmbedSession: {
+      /** @description Bearer token for the `Authorization` header. Keep it in memory only. */
+      token: string
+      /** Format: date-time */
+      expiresAt: string
+      /** @description Name of the Kpivia user the session acts as. */
+      displayName: string
+      scopes: string[]
+    }
+    SsoLoginProviders: {
+      items: components['schemas']['SsoLoginProvider'][]
+      /** @description Password sign-in is refused except for break-glass accounts. */
+      enforced: boolean
+    }
+    SsoSettings: {
+      enforce: boolean
+      breakGlassEmails: string[]
+      /** @description The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      callbackUrl?: string
+      /** @description SSO works on this server (public URL set, and encryption keys for OIDC) and at least one provider is enabled. */
+      available: boolean
+      /** @description Kpivia's SAML entity ID (audience) to register at identity providers. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      samlEntityId?: string
+      /** @description SAML assertion consumer service URL (HTTP-POST). */
+      samlAcsUrl?: string
+      /** @description Where Kpivia's SAML service provider metadata is published. */
+      samlMetadataUrl?: string
+    }
+    SsoSettingsInput: {
+      enforce: boolean
+      breakGlassEmails: string[]
+    }
+    ScimSettings: {
+      enabled: boolean
+      /** @description Lets the identity provider put people into groups that carry administrative roles. */
+      allowAdminGroups: boolean
+      /**
+       * Format: uuid
+       * @description The single sign-on provider whose directory SCIM provisions.
+       */
+      providerId: string | null
+      /** @description The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      baseUrl?: string
+      /** @description The bearer token's metadata; null when none exists. The secret is never returned. */
+      token: {
+        /** @description The first characters of the token, to recognise it. */
+        prefix: string
+        /** Format: date-time */
+        createdAt: string
+        /**
+         * Format: date-time
+         * @description When the token stops working. The admin UI warns when fewer than 14 days remain.
+         */
+        expiresAt: string
+        /** Format: date-time */
+        lastUsedAt: string | null
+      } | null
+    }
+    ScimSettingsInput: {
+      enabled: boolean
+      allowAdminGroups: boolean
+      /** Format: uuid */
+      providerId?: string | null
+    }
+    ScimTokenInput: {
+      /**
+       * @description How many days the token works.
+       * @default 365
+       */
+      expiresInDays: number
+    }
+    ScimTokenCreated: {
+      /** @description The secret; shown once. */
+      token: string
+      prefix: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    SsoGroupRole: {
+      /** @description A value of the provider's groups claim, matched exactly. */
+      group: string
+      /** @description Role key. */
+      role: string
+    }
+    SsoProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+      issuerUrl: string
+      clientId: string
+      /** @description A client secret is stored. The secret itself is never returned. */
+      secretSet: boolean
+      scopes: string[]
+      enabled: boolean
+      jitProvisioning: boolean
+      /** @description Role of newly provisioned users; absent for none. */
+      defaultRole?: string
+      emailClaim: string
+      nameClaim: string
+      groupsClaim: string
+      groupRoleMappings: components['schemas']['SsoGroupRole'][]
+      requireEmailVerified: boolean
+      trustEmail: boolean
+      allowPrivilegedLinking: boolean
+      /** @description Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      callbackUrl?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SsoProviderInput: {
+      name: string
+      /** @description https URL of the issuer (http only for localhost). Discovery happens at `<issuer>/.well-known/openid-configuration`. */
+      issuerUrl: string
+      clientId: string
+      /** @description Write-only. Omit to keep the stored secret (or to register a public client). */
+      clientSecret?: string
+      /** @description Defaults to openid, email and profile; `openid` is always requested. */
+      scopes?: string[]
+      enabled: boolean
+      /** @description Create an account at the first sign-in of somebody who has none. */
+      jitProvisioning: boolean
+      /** @description Role given to newly provisioned users (never Admin). */
+      defaultRole?: string
+      /** @default email */
+      emailClaim: string
+      /** @default name */
+      nameClaim: string
+      /**
+       * @description Claim holding the person's groups; a dotted path reaches nested claims such as `realm_access.roles`.
+       * @default groups
+       */
+      groupsClaim: string
+      groupRoleMappings?: components['schemas']['SsoGroupRole'][]
+      /**
+       * @description Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+       * @default true
+       */
+      requireEmailVerified: boolean
+      /**
+       * @description The provider only issues verified addresses in the configured email claim. The standard `email_verified` claim is honoured only for the `email` claim; with any other email claim an address counts as verified only when this is on.
+       * @default false
+       */
+      trustEmail: boolean
+      /**
+       * @description Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+       * @default false
+       */
+      allowPrivilegedLinking: boolean
+    }
+    SsoTestRequest: {
+      issuerUrl: string
+    }
+    SsoTestResult: {
+      ok: boolean
+      /** @enum {string} */
+      code: 'ok' | 'invalid_url' | 'unreachable' | 'invalid_response'
+      message: string
+      /** @description The provider advertises S256 PKCE (or does not say). Only when ok. */
+      pkce?: boolean
+    }
+    SamlCertificate: {
+      pem: string
+      subject: string
+      /** @description SHA-256 of the certificate, hex with colons. */
+      fingerprint: string
+      /** Format: date-time */
+      notBefore: string
+      /** Format: date-time */
+      notAfter: string
+    }
+    SamlProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+      idpEntityId: string
+      ssoUrl: string
+      metadataUrl?: string
+      certificates: components['schemas']['SamlCertificate'][]
+      /** @enum {string} */
+      nameIdFormat: 'unspecified' | 'emailAddress' | 'persistent'
+      subjectAttribute: string
+      emailAttribute: string
+      nameAttribute: string
+      groupsAttribute: string
+      trustEmail: boolean
+      trustIdpMfa: boolean
+      allowPrivilegedLinking: boolean
+      enabled: boolean
+      jitProvisioning: boolean
+      defaultRole?: string
+      groupRoleMappings: components['schemas']['SsoGroupRole'][]
+      /** @description Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      spEntityId?: string
+      /** @description Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      acsUrl?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SamlProviderInput: {
+      name: string
+      /** @description Issuer the identity provider puts into its responses and assertions. */
+      idpEntityId: string
+      /** @description HTTP-Redirect single sign-on endpoint (https; http only for localhost). */
+      ssoUrl: string
+      /** @description Where the metadata was read from; informational, never fetched during a sign-in. */
+      metadataUrl?: string
+      /** @description Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation. */
+      certificates: string[]
+      /**
+       * @default unspecified
+       * @enum {string}
+       */
+      nameIdFormat: 'unspecified' | 'emailAddress' | 'persistent'
+      /** @description Attribute that identifies the person instead of the NameID. */
+      subjectAttribute?: string
+      emailAttribute?: string
+      nameAttribute?: string
+      groupsAttribute?: string
+      /**
+       * @description The identity provider only issues email addresses it has verified. Needed to link a sign-in to an existing account by email; never assumed.
+       * @default false
+       */
+      trustEmail: boolean
+      /**
+       * @description Accept a multi-factor authentication context in the assertion as the second factor.
+       * @default false
+       */
+      trustIdpMfa: boolean
+      /**
+       * @description Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+       * @default false
+       */
+      allowPrivilegedLinking: boolean
+      enabled: boolean
+      jitProvisioning: boolean
+      defaultRole?: string
+      groupRoleMappings?: components['schemas']['SsoGroupRole'][]
+    }
+    /** @description Exactly one of metadataUrl and metadataXml. */
+    SamlMetadataImportRequest: {
+      metadataUrl?: string
+      metadataXml?: string
+    }
+    SamlMetadataImportResult: {
+      ok: boolean
+      /** @enum {string} */
+      code:
+        | 'ok'
+        | 'invalid_url'
+        | 'unreachable'
+        | 'invalid_metadata'
+        | 'no_redirect_binding'
+        | 'no_certificate'
+      message: string
+      idpEntityId?: string
+      ssoUrl?: string
+      certificates?: components['schemas']['SamlCertificate'][]
+      /** @enum {string} */
+      nameIdFormat?: 'unspecified' | 'emailAddress' | 'persistent'
+    }
     TotpEnrolment: {
       /** @description Base32 secret for manual entry. */
       secret: string
@@ -3700,7 +5252,7 @@ export interface components {
       /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token. */
       csrfToken: string
       /** @enum {string} */
-      authMethod: 'password' | 'mfa' | 'oidc' | 'passkey' | 'api_token'
+      authMethod: 'password' | 'mfa' | 'oidc' | 'saml' | 'passkey' | 'api_token'
       /** Format: date-time */
       authenticatedAt: string
       /** @description The MFA policy requires this user to set up a second factor. Until then every operation except enrolment returns 403 `mfa_enrolment_required`. */
@@ -4288,6 +5840,8 @@ export interface components {
       time_grains?: components['schemas']['SemanticTimeGrain'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
       pii?: components['schemas']['SemanticPIIKind']
     }
     SemanticMeasure: {
@@ -4300,6 +5854,8 @@ export interface components {
       filters?: components['schemas']['SemanticFilter'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     /** @description See docs/semantic/models.md for which fields each type uses. */
     SemanticMetric: {
@@ -4320,6 +5876,8 @@ export interface components {
       comparison?: 'previous' | 'difference' | 'ratio'
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     SemanticJoin: {
       model: components['schemas']['SemanticName']
@@ -4337,6 +5895,20 @@ export interface components {
       label?: string
       description?: string
       filters: components['schemas']['SemanticFilter'][]
+    }
+    /** @description A typed what-if input of a model (docs/semantic/models.md). */
+    SemanticParameter: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      /** @enum {string} */
+      type: 'number' | 'integer'
+      /** Format: double */
+      default: number
+      /** Format: double */
+      min?: number
+      /** Format: double */
+      max?: number
     }
     /**
      * @description A semantic model, in the same form as a model in a YAML model file
@@ -4361,8 +5933,12 @@ export interface components {
       metrics?: components['schemas']['SemanticMetric'][]
       joins?: components['schemas']['SemanticJoin'][]
       segments?: components['schemas']['SemanticSegment'][]
+      /** @description What-if parameters that derived metrics use as `${param:name}`. */
+      parameters?: components['schemas']['SemanticParameter'][]
       owner?: string
       certified?: boolean
+      /** @description Flags the model as one to stop using; content built on it is flagged in lineage and search. */
+      deprecated?: boolean
       tags?: string[]
     }
     SemanticModel: {
@@ -4432,6 +6008,10 @@ export interface components {
         values?: components['schemas']['SemanticValue'][]
       }[]
       segments?: string[]
+      /** @description Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated. */
+      parameters?: {
+        [key: string]: number
+      }
       sort?: {
         field: string
         grain?: components['schemas']['SemanticTimeGrain']
@@ -4463,6 +6043,104 @@ export interface components {
        * @enum {string}
        */
       cache: 'use' | 'refresh' | 'bypass'
+    }
+    /** @description A half-open time range, from inclusive and to exclusive. */
+    DriverPeriod: {
+      /** Format: date-time */
+      from: string
+      /** Format: date-time */
+      to: string
+    }
+    DriverAnalysisRequest: {
+      /** @description `model.name` of a sum or count measure, or of a ratio metric over such measures. */
+      measure: string
+      /** @description `model.name` of the date or timestamp dimension the periods apply to. */
+      timeDimension: string
+      current: components['schemas']['DriverPeriod']
+      previous: components['schemas']['DriverPeriod']
+      /** @description Dimensions to analyse; empty means the model's visible string and boolean dimensions. */
+      dimensions?: string[]
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      timeZone?: string
+      /** @description Values listed per dimension; the rest are summed as other. Default 5. */
+      topValues?: number
+      /** @description Dimensions analysed at most. Default 6. */
+      maxDimensions?: number
+      /** @description Distinct values a dimension may have before it is skipped. Default 500. */
+      maxValues?: number
+    }
+    Driver: {
+      value: string
+      /**
+       * Format: double
+       * @description The value's own metric in the previous period; null without data.
+       */
+      previous: number | null
+      /** Format: double */
+      current: number | null
+      /**
+       * Format: double
+       * @description Contribution to the total change.
+       */
+      change: number
+      /**
+       * Format: double
+       * @description Part of the change caused by the value's own rate (ratios only).
+       */
+      rate: number
+      /**
+       * Format: double
+       * @description Part of the change caused by its weight shifting (ratios only).
+       */
+      mix: number
+      /**
+       * Format: double
+       * @description Change divided by the total change; 0 when that is 0.
+       */
+      share: number
+    }
+    DimensionDrivers: {
+      dimension: string
+      label: string
+      /** @description Distinct values found in either period. */
+      values: number
+      drivers: components['schemas']['Driver'][]
+      other?: components['schemas']['Driver']
+      /**
+       * Format: double
+       * @description Share of all absolute movement the listed drivers account for.
+       */
+      concentration: number
+    }
+    DriverAnalysis: {
+      measure: string
+      label: string
+      /** @enum {string} */
+      kind: 'additive' | 'ratio'
+      /** Format: double */
+      previous: number
+      /** Format: double */
+      current: number
+      /** Format: double */
+      change: number
+      /**
+       * Format: double
+       * @description Relative change in percent; absent when the previous value is 0.
+       */
+      changePercent?: number
+      /** @description Ranked by concentration, most explanatory first. */
+      dimensions: components['schemas']['DimensionDrivers'][]
+      skipped: {
+        dimension: string
+        reason: string
+      }[]
+      /** @description Plain-language account in English. */
+      summary: string
     }
     CompiledSemanticQuery: {
       sql: string
@@ -4528,6 +6206,17 @@ export interface components {
     }
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
+    }
+    ExtractEraseRequest: {
+      /** Format: uuid */
+      dataSourceId: string
+      /** @description Limits the erasure to one source table together with `table`; optional. */
+      schema?: string
+      /** @description Source table the data was erased from. Empty means every extract of the data source. */
+      table?: string
+    }
+    ExtractEraseResult: {
+      extractIds: string[]
     }
     ExtractSettings: {
       /** @description Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB. */
@@ -4598,6 +6287,119 @@ export interface components {
       /** Format: date-time */
       refreshedAt: string
     }
+    /** @enum {string} */
+    LineageKind:
+      | 'datasource'
+      | 'table'
+      | 'column'
+      | 'model'
+      | 'dimension'
+      | 'measure'
+      | 'metric'
+      | 'question'
+      | 'dashboard'
+      | 'extract'
+      | 'alert'
+      | 'subscription'
+    LineageNode: {
+      /** @description Stable node ID, kind and key separated by a colon. */
+      id: string
+      kind: components['schemas']['LineageKind']
+      name: string
+      /** @description ID of the object itself when it has a page. */
+      ref?: string
+      detail?: string
+      /** @description Display name of the owner, in impact and preview results. */
+      owner?: string
+      quality?: components['schemas']['LineageQuality']
+    }
+    /** @description What to trust about an object. */
+    LineageQuality: {
+      certified?: boolean
+      deprecated?: boolean
+      stale?: boolean
+      /** @enum {string} */
+      staleReason?:
+        'failing' | 'overdue' | 'never_loaded' | 'schema_sync' | 'served_by_stale_extract'
+      /** Format: date-time */
+      changedAt?: string
+      /**
+       * Format: date-time
+       * @description When the data was last loaded (extracts) or the schema last synced (data sources).
+       */
+      refreshedAt?: string
+      /** @description The owner named in a model definition. */
+      contact?: string
+      /** @description Node IDs of deprecated objects this is built on. */
+      deprecatedUpstream?: string[]
+      /** @description Node IDs of stale objects this is built on. */
+      staleUpstream?: string[]
+    }
+    /** @description from feeds to: a change to the source can affect the target. */
+    LineageEdge: {
+      from: string
+      to: string
+      /** @enum {string} */
+      relation:
+        | 'contains'
+        | 'reads'
+        | 'defines'
+        | 'derives'
+        | 'joins'
+        | 'uses'
+        | 'card'
+        | 'filter'
+        | 'target'
+        | 'extracts'
+        | 'runs_on'
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /**
+       * Format: double
+       * @description 1 for exact edges, the parser's confidence for best-effort edges.
+       */
+      score: number
+    }
+    LineageGraph: {
+      nodes: components['schemas']['LineageNode'][]
+      edges: components['schemas']['LineageEdge'][]
+      /** @description True when the graph was cut at the node limit; focus on an object to see more. */
+      truncated: boolean
+      focus?: string
+    }
+    LineageChange: {
+      node: string
+      kind: components['schemas']['LineageKind']
+      name: string
+      /** @enum {string} */
+      change: 'removed' | 'changed' | 'source_changed'
+    }
+    LineagePreview: {
+      changes: components['schemas']['LineageChange'][]
+      affected: components['schemas']['LineageAffected'][]
+      counts: {
+        [key: string]: number
+      }
+      /** @description The stored model is certified. */
+      certified: boolean
+      /** @description Saving is refused because the model is certified and the change is breaking. */
+      blocked: boolean
+    }
+    LineageAffected: {
+      node: components['schemas']['LineageNode']
+      distance: number
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /** Format: double */
+      score: number
+    }
+    LineageImpact: {
+      root: components['schemas']['LineageNode']
+      affected: components['schemas']['LineageAffected'][]
+      counts: {
+        [key: string]: number
+      }
+    }
     Extract: components['schemas']['ExtractInput'] & {
       /** Format: uuid */
       id: string
@@ -4622,6 +6424,16 @@ export interface components {
       refreshRequestedAt?: string
       /** Format: date-time */
       lastUsedAt?: string
+      /**
+       * Format: int64
+       * @description Rows loaded so far by a running refresh.
+       */
+      progressRows: number
+      /** @description Refreshes that failed in a row; refreshes are retried with a growing delay. */
+      consecutiveFailures: number
+      /** Format: date-time */
+      refreshStartedAt?: string
+      cancelRequested: boolean
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -4774,10 +6586,92 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
-    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind. */
+    /** @enum {string} */
+    DigestFrequency: 'daily' | 'weekly' | 'monthly'
+    FollowInput: {
+      name: string
+      /** @description `model.name` of a measure or metric. */
+      measure: string
+      /** @description `model.name` of the date or timestamp dimension periods are cut on. */
+      timeDimension: string
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      /** @description Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions. */
+      dimensions?: string[]
+      frequency: components['schemas']['DigestFrequency']
+      /**
+       * @description Local hour of the day digests are sent.
+       * @default 7
+       */
+      hour: number
+      /** @example Europe/Stockholm */
+      timezone: string
+      /**
+       * @description Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+       * @default false
+       */
+      sendAsOwner: boolean
+      /** @default true */
+      enabled: boolean
+      /** @description Empty means you alone. */
+      recipients?: components['schemas']['SubscriptionRecipient'][]
+    }
+    FollowRecipient: components['schemas']['SubscriptionRecipient'] & {
+      frequency?: components['schemas']['DigestFrequency']
+      unsubscribed: boolean
+    }
+    Follow: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      measure: string
+      timeDimension: string
+      filters: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments: string[]
+      dimensions: string[]
+      frequency: components['schemas']['DigestFrequency']
+      hour: number
+      timezone: string
+      sendAsOwner: boolean
+      enabled: boolean
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      recipients: components['schemas']['FollowRecipient'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    DigestPreferences: {
+      name: string
+      measure: string
+      frequency: components['schemas']['DigestFrequency']
+      defaultFrequency: components['schemas']['DigestFrequency']
+      unsubscribed: boolean
+      allowedFrequencies: components['schemas']['DigestFrequency'][]
+    }
+    DigestPreferenceChange: {
+      token: string
+      /** @enum {string} */
+      action: 'unsubscribe' | 'resubscribe' | 'frequency'
+      frequency?: components['schemas']['DigestFrequency']
+    }
+    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind. */
     AlertCondition: {
       /** @enum {string} */
-      kind: 'threshold' | 'change' | 'missing'
+      kind: 'threshold' | 'change' | 'missing' | 'anomaly'
       column?: string
       /**
        * @default first
@@ -4792,6 +6686,31 @@ export interface components {
       direction?: 'increase' | 'decrease' | 'any'
       /** Format: double */
       percent?: number
+      /** @description Anomaly only. The date or timestamp column of the series. */
+      timeColumn?: string
+      /**
+       * @description Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+       * @enum {string}
+       */
+      sensitivity?: 'low' | 'medium' | 'high'
+      /**
+       * @description Anomaly only. Defaults to the pattern the spacing of the points suggests.
+       * @enum {string}
+       */
+      season?: 'none' | 'day_of_week' | 'hour_of_day'
+      /** @description Anomaly only. Points needed before anything is flagged; default 14. */
+      minHistory?: number
+      /** @description Anomaly only. How many latest points must all be anomalous; default 1. */
+      consecutive?: number
+      /** @description Anomaly only. Leave out the newest period, which is still in progress. */
+      skipLast?: boolean
+      /** @description Anomaly only. Annotations of known causes, which are neither learned from nor flagged. */
+      suppress?: {
+        /** @description A date (the whole day) or an RFC 3339 timestamp. */
+        from: string
+        to: string
+        label?: string
+      }[]
     }
     AlertInput: {
       name: string
@@ -4936,6 +6855,119 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
     }
+    /** @description A typed column with validation rules. */
+    InputColumn: {
+      name: string
+      label?: string
+      /** @enum {string} */
+      type: 'text' | 'integer' | 'number' | 'boolean' | 'date' | 'timestamp' | 'enum'
+      required?: boolean
+      unique?: boolean
+      /** @description Personal data; erasure removes these values. */
+      personal?: boolean
+      /** @description Visible and writable only to people who manage the table. */
+      restricted?: boolean
+      min?: number
+      max?: number
+      minLength?: number
+      maxLength?: number
+      /** @description RE2 expression the whole text value must match. */
+      pattern?: string
+      options?: string[]
+    }
+    InputTableInput: {
+      /** @description Stable identifier; required on create, ignored on update. */
+      slug?: string
+      name: string
+      description?: string
+      columns: components['schemas']['InputColumn'][]
+      /**
+       * @default all
+       * @enum {string}
+       */
+      readScope: 'all' | 'own'
+      /**
+       * @default own
+       * @enum {string}
+       */
+      writeScope: 'all' | 'own'
+      /** @description History older than this is deleted; empty keeps it. */
+      retentionDays?: number | null
+      /** @description The table version an update is based on. */
+      version?: number
+    }
+    InputTable: {
+      /** Format: uuid */
+      id: string
+      slug: string
+      name: string
+      description: string
+      columns: components['schemas']['InputColumn'][]
+      /** @enum {string} */
+      readScope: 'all' | 'own'
+      /** @enum {string} */
+      writeScope: 'all' | 'own'
+      retentionDays: number | null
+      version: number
+      /**
+       * @description The caller's access level.
+       * @enum {string}
+       */
+      level: 'view' | 'edit' | 'manage'
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    InputRowInput: {
+      /** @description Values keyed by column name. */
+      values: {
+        [key: string]: unknown
+      }
+      /** @description The row version an update is based on. */
+      version?: number
+    }
+    InputRow: {
+      /** Format: uuid */
+      id: string
+      values: {
+        [key: string]: unknown
+      }
+      /** Format: uuid */
+      ownerId: string | null
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    InputHistoryEntry: {
+      /** Format: int64 */
+      seq: number
+      /** Format: uuid */
+      rowId: string
+      version: number
+      /** @enum {string} */
+      op: 'insert' | 'update' | 'delete'
+      /** Format: uuid */
+      actorId: string | null
+      changed: string[]
+      before: {
+        [key: string]: unknown
+      } | null
+      after: {
+        [key: string]: unknown
+      } | null
+      /** Format: date-time */
+      at: string
+      /** Format: date-time */
+      erasedAt: string | null
+    }
+    InputErasureRequest: {
+      /** Format: uuid */
+      personId?: string
+      rowIds?: string[]
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -4960,14 +6992,19 @@ export interface components {
     }
   }
   parameters: {
+    SsoProviderId: string
     AlertId: string
+    FollowId: string
     RefreshJobId: string
     ExtractId: string
+    InputTableId: string
+    InputRowId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
     QuestionId: string
     DashboardId: string
+    AnalysisId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
@@ -5130,6 +7167,15 @@ export interface operations {
         }
       }
       401: components['responses']['Problem']
+      /** @description Single sign-on is enforced and this address may not use a password (problem code `sso_enforced`). */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
       429: components['responses']['Problem']
       default: components['responses']['Problem']
     }
@@ -5710,6 +7756,715 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSsoLoginProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The providers, sorted by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoLoginProviders']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  getEmbedConfig: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The embedding settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedConfig']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  createMicrosoftEmbedSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MicrosoftEmbedSessionRequest']
+      }
+    }
+    responses: {
+      /** @description The embed session. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedSession']
+        }
+      }
+      401: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  startSsoLogin: {
+    parameters: {
+      query?: {
+        redirect?: string
+      }
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the identity provider (or back to the sign-in page on failure). */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The HttpOnly single sign-on state cookie. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  completeSsoLogin: {
+    parameters: {
+      query?: {
+        code?: string
+        state?: string
+        error?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the application or the sign-in page. */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The session cookie on success; the state cookie is always cleared. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSamlMetadata: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The metadata document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/samlmetadata+xml': string
+        }
+      }
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  startSamlLogin: {
+    parameters: {
+      query?: {
+        redirect?: string
+      }
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the identity provider (or back to the sign-in page on failure). */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The HttpOnly SAML state cookie (SameSite=None; Secure, because the identity provider posts back cross-site). */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  completeSamlLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          SAMLResponse?: string
+          RelayState?: string
+        }
+      }
+    }
+    responses: {
+      /** @description Redirect to the application or the sign-in page. */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The session cookie on success; the state cookie is always cleared. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSamlProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All SAML providers, enabled or not, sorted by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SamlProvider'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  importSamlMetadata: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlMetadataImportRequest']
+      }
+    }
+    responses: {
+      /** @description The import result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlMetadataImportResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSsoSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The policy and what the server supports. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSsoSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoSettingsInput']
+      }
+    }
+    responses: {
+      /** @description The policy now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The settings, the base URL for the identity provider and the token's metadata. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateScimSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScimSettingsInput']
+      }
+    }
+    responses: {
+      /** @description The settings now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ScimTokenInput']
+      }
+    }
+    responses: {
+      /** @description The new token. Copy it now; it cannot be shown again. */
+      201: {
+        headers: {
+          /** @description Always `no-store`. */
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScimTokenCreated']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokeScimToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Revoked. SCIM requests are refused until a new token is created. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSsoProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All providers, enabled or not, sorted by name. Client secrets are never returned. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SsoProvider'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testSsoIssuer: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoTestRequest']
+      }
+    }
+    responses: {
+      /** @description The test result (also when discovery failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoTestResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The test result (also when discovery failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoTestResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -7579,7 +10334,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard'
+        kind?: 'question' | 'dashboard' | 'analysis'
       }
       header?: never
       path?: never
@@ -7602,6 +10357,37 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  searchDirectory: {
+    parameters: {
+      query: {
+        q: string
+        /** @description Only users or only groups; both when absent. */
+        type?: 'user' | 'group'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Matches, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DirectoryEntry'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      429: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -8251,6 +11037,329 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  createAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisCreate']
+      }
+    }
+    responses: {
+      /** @description The saved analysis (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisUpdate']
+      }
+    }
+    responses: {
+      /** @description The analysis; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnalysisVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The analysis, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffAnalysisVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this analysis itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   searchContent: {
     parameters: {
       query?: {
@@ -8258,6 +11367,8 @@ export interface operations {
         /** @description Limit results to these types. */
         types?: ('collection' | 'question')[]
         limit?: number
+        /** @description Add trust signals to questions and dashboards: how many deprecated or stale objects each is built on. Counts only; the objects are not named. */
+        signals?: boolean
       }
       header?: never
       path?: never
@@ -8307,6 +11418,102 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineage: {
+    parameters: {
+      query?: {
+        /** @description Node ID, for example question:0194c7a6-0000-7000-8000-000000000001. */
+        focus?: string
+        /** @description Steps to follow upstream from the focus (default 2, at most 20; 0 for none). */
+        up?: number
+        /** @description Steps to follow downstream from the focus (default 2, at most 20; 0 for none). */
+        down?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The graph. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageGraph']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineageImpact: {
+    parameters: {
+      query: {
+        node: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The affected objects. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageImpact']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  previewLineageChange: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          modelId: string
+          model: components['schemas']['SemanticModelDefinition']
+        }
+      }
+    }
+    responses: {
+      /** @description The preview. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineagePreview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      503: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -8473,6 +11680,93 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  eraseExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractEraseRequest']
+      }
+    }
+    responses: {
+      /** @description The extracts that were queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractEraseResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  purgeExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The paused extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  cancelExtractRefresh: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cancellation requested. */
       202: {
         headers: {
           [name: string]: unknown
@@ -9242,6 +12536,38 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  analyseMetricDrivers: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DriverAnalysisRequest']
+      }
+    }
+    responses: {
+      /** @description The ranked drivers. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DriverAnalysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   getDataPolicies: {
     parameters: {
       query?: never
@@ -9493,6 +12819,233 @@ export interface operations {
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listFollows: {
+    parameters: {
+      query?: {
+        all?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Follows. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Follow'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FollowInput']
+      }
+    }
+    responses: {
+      /** @description The follow. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The follow. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FollowInput']
+      }
+    }
+    responses: {
+      /** @description The follow. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  sendFollowNow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDigestPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          token: string
+        }
+      }
+    }
+    responses: {
+      /** @description The choices. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DigestPreferences']
+        }
+      }
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDigestPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DigestPreferenceChange']
+      }
+    }
+    responses: {
+      /** @description The choices after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DigestPreferences']
+        }
+      }
       404: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']
@@ -9778,6 +13331,432 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  saveGridGroupAsDimension: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GridSaveDimensionRequest']
+      }
+    }
+    responses: {
+      /** @description The updated model. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputTables: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Input tables. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputTable'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputTableInput']
+      }
+    }
+    responses: {
+      /** @description The table. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The table. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputTableInput']
+      }
+    }
+    responses: {
+      /** @description The table. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputTableAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setInputTableAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputRows: {
+    parameters: {
+      query?: {
+        /** @description The ID of the last row of the previous page. */
+        after?: string
+        limit?: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Rows. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputRow'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createInputRow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputRowInput']
+      }
+    }
+    responses: {
+      /** @description The row. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputRow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateInputRow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputRowInput']
+      }
+    }
+    responses: {
+      /** @description The row. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputRow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteInputRow: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputHistory: {
+    parameters: {
+      query?: {
+        rowId?: string
+        /** @description The `seq` of the last entry of the previous page. */
+        before?: number
+        limit?: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description History entries. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputHistoryEntry'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  eraseInputTablePersonalData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputErasureRequest']
+      }
+    }
+    responses: {
+      /** @description What was erased. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            rows: number
+            historyEntries: number
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

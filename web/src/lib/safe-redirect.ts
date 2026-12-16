@@ -21,6 +21,9 @@ export const PUBLIC_PATHS = [
   '/invite',
   '/forgot-password',
   '/reset-password',
+  '/digests/preferences',
+  // Embedded pages get their identity from the host (ADR-0022).
+  '/embed',
 ] as const
 
 export function isPublicPath(pathname: string): boolean {

@@ -8,6 +8,7 @@ import (
 	"net/mail"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -77,28 +78,36 @@ type FirstUserHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
 
 // Service implements local accounts and sessions.
 type Service struct {
-	pool      *pgxpool.Pool
-	q         *queries.Queries
-	cfg       Config
-	hasher    *passwords.Hasher
-	policy    passwords.Policy
-	mailer    kmail.Sender
-	audit     audit.Recorder
-	firstUser FirstUserHook
-	onDelete  UserDeleteHook
-	logger    *slog.Logger
+	pool       *pgxpool.Pool
+	q          *queries.Queries
+	cfg        Config
+	hasher     *passwords.Hasher
+	policy     passwords.Policy
+	mailer     kmail.Sender
+	audit      audit.Recorder
+	firstUser  FirstUserHook
+	onDelete   UserDeleteHook
+	adminGuard AdminGuard
+	logger     *slog.Logger
 
 	cipher     Cipher
 	privileged PrivilegedFunc
 	wa         *webauthn.WebAuthn
 	mfaPolicy  policyCache
+	sso        ssoCache
 	// Per user: attempts at confirming a second factor while enrolling.
 	userLimit *limiter
 
 	// Per client IP: sign-in, setup and token redemption attempts.
 	ipLimit *limiter
+	// Per client IP: single sign-on starts and callbacks.
+	ssoLimit *limiter
 	// Per email address: reset emails, so nobody can flood an inbox.
 	mailLimit *limiter
+
+	// Background reset-mail work: bounded in flight, awaited by WaitBackground.
+	bg    sync.WaitGroup
+	bgSem chan struct{}
 }
 
 // Option configures NewService.
@@ -117,6 +126,16 @@ type UserDeleteHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
 
 // WithUserDeleteHook sets the hook run when a user is deleted.
 func WithUserDeleteHook(h UserDeleteHook) Option { return func(s *Service) { s.onDelete = h } }
+
+// AdminGuard runs fn in a transaction that holds the role-assignment lock
+// and fails with the last-administrator error, rolling fn back, if fn left
+// the instance without an active admin; authz.Service.WithAdminGuard
+// implements it.
+type AdminGuard func(ctx context.Context, fn func(tx pgx.Tx) error) error
+
+// WithAdminGuard sets the guard that stops the last active administrator
+// from being disabled.
+func WithAdminGuard(g AdminGuard) Option { return func(s *Service) { s.adminGuard = g } }
 
 // WithFirstUserHook registers h; see FirstUserHook.
 func WithFirstUserHook(h FirstUserHook) Option { return func(s *Service) { s.firstUser = h } }
@@ -142,8 +161,10 @@ func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
 		logger:    slog.New(slog.DiscardHandler),
 		ipLimit:   newLimiter(20, 10, time.Now),
 		mailLimit: newLimiter(2, 3, time.Now),
+		ssoLimit:  newLimiter(120, 60, time.Now),
 
 		userLimit: newLimiter(10, 10, time.Now),
+		bgSem:     make(chan struct{}, 8),
 	}
 	for _, o := range opts {
 		o(s)
@@ -239,6 +260,9 @@ func principalActor(p *Principal) audit.Actor {
 }
 
 func currentActor(ctx context.Context) audit.Actor {
+	if a, ok := audit.ActorFromContext(ctx); ok {
+		return a
+	}
 	if p, ok := PrincipalFrom(ctx); ok {
 		return principalActor(p)
 	}

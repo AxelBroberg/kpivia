@@ -66,6 +66,78 @@ func SetSessionCookie(ctx context.Context, c Cookies, s *NewSession) {
 	}
 }
 
+// SSOCookieName returns the name of the cookie that binds a pending single
+// sign-on to the browser that started it (same rules as the session cookie).
+func (c Cookies) SSOCookieName() string {
+	if c.Secure {
+		return "__Host-kpivia_sso"
+	}
+	return "kpivia_sso"
+}
+
+// SetSSOCookie asks Middleware to set the single sign-on state cookie, or
+// to delete it when value is empty. It lives for ttl, is HttpOnly and
+// SameSite=Lax (it must accompany the identity provider's redirect back,
+// a top-level cross-site navigation) and is never readable by scripts.
+func SetSSOCookie(ctx context.Context, c Cookies, value string, ttl time.Duration) {
+	sink, ok := ctx.Value(sinkKey{}).(*cookieSink)
+	if !ok {
+		return
+	}
+	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+		Name: c.SSOCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure, SameSite: http.SameSiteLaxMode,
+	}
+	if value == "" {
+		ck.MaxAge = -1
+	} else {
+		ck.MaxAge = int(ttl.Seconds())
+	}
+	sink.cookies = append(sink.cookies, ck)
+}
+
+// SAMLCookieName returns the name of the cookie that binds a pending SAML
+// sign-on to the browser that started it.
+func (c Cookies) SAMLCookieName() string {
+	if c.Secure {
+		return "__Host-kpivia_saml"
+	}
+	return "kpivia_saml"
+}
+
+// SetSAMLCookie asks Middleware to set the SAML state cookie, or to delete
+// it when value is empty. The identity provider returns the browser with a
+// cross-site POST, on which browsers withhold SameSite=Lax cookies, so the
+// cookie is SameSite=None (which requires Secure). Without Secure (local
+// plain-HTTP development only) no SameSite attribute is set, and browsers
+// apply their own default. It is HttpOnly, short-lived and holds only the
+// random state that is single use server-side.
+func SetSAMLCookie(ctx context.Context, c Cookies, value string, ttl time.Duration) {
+	sink, ok := ctx.Value(sinkKey{}).(*cookieSink)
+	if !ok {
+		return
+	}
+	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+		Name: c.SAMLCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure,
+	}
+	if c.Secure {
+		ck.SameSite = http.SameSiteNoneMode
+	}
+	if value == "" {
+		ck.MaxAge = -1
+	} else {
+		ck.MaxAge = int(ttl.Seconds())
+	}
+	sink.cookies = append(sink.cookies, ck)
+}
+
+// RequestFromContext returns the HTTP request that Middleware is serving.
+func RequestFromContext(ctx context.Context) (*http.Request, bool) {
+	r, ok := ctx.Value(requestKey{}).(*http.Request)
+	return r, ok
+}
+
+type requestKey struct{}
+
 // ClearSessionCookie asks Middleware to delete the session cookie.
 func ClearSessionCookie(ctx context.Context, c Cookies) {
 	if sink, ok := ctx.Value(sinkKey{}).(*cookieSink); ok {
@@ -118,8 +190,14 @@ func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 			sink := &cookieSink{}
 			sw := &sinkWriter{ResponseWriter: w, sink: sink}
 			ctx := context.WithValue(r.Context(), sinkKey{}, sink)
+			ctx = context.WithValue(ctx, requestKey{}, r)
 
-			if _, already := PrincipalFrom(ctx); !already {
+			// The SAML ACS is posted by the identity provider from another
+			// site and needs no session: whatever session cookie the browser
+			// holds is neither read nor subject to the CSRF check, and the
+			// handler signs the person in afresh.
+			skip := r.Method == http.MethodPost && (r.URL.Path == SAMLACSPath || r.URL.Path == EmbedExchangePath)
+			if _, already := PrincipalFrom(ctx); !already && !skip {
 				if secret, ok := bearerToken(r); ok {
 					p, err := svc.AuthenticateToken(ctx, secret)
 					switch {

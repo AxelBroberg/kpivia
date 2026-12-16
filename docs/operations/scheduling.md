@@ -88,6 +88,10 @@ Conditions:
   on an increase, decrease or either by at least a percentage. The first
   evaluation only records the baseline.
 - `missing`: never fires, only reports `no_data` when the result is empty.
+- `anomaly`: reads the result as a time series (`column` over `timeColumn`,
+  rows in any order) and fires when the latest point is an outlier against the
+  norm of earlier ones, for example "2.4 standard deviations above the Tuesday
+  norm". See [Anomaly detection](#anomaly-detection).
 
 Every condition reports `no_data` when the result has no rows or the value is
 NULL, so each alert is a small state machine per recipient: `ok`, `firing` or
@@ -138,3 +142,48 @@ that many days without a refresh; uploads retention handles the cleanup.
 The last status and a short detail (counts or a reason code, never data) show
 on the job. Audit events: `refresh.create`, `refresh.update`, `refresh.delete`,
 `refresh.run` (manual) and `refresh.complete` (system, with status).
+
+### Anomaly detection
+
+The `anomaly` condition (ADR-0017) needs no external service. The expected
+value of a point is the median of the same position in up to eight earlier
+seasons (the same weekday for daily series, the same hour for hourly series;
+`season` overrides the choice made from the spacing of the points) and the
+scale is the median absolute deviation of earlier residuals, so a few past
+outliers do not distort the norm. A point is flagged when its robust z-score
+reaches the `sensitivity` limit: `low` 4, `medium` 3 (default), `high` 2.5.
+The message says how far from the norm it is and which limit it passed.
+
+Options and false-positive controls:
+
+- `direction`: flag only `increase` or `decrease` (default `any`).
+- `minHistory` (default 14): until enough earlier points exist the alert stays
+  `ok` and says it is still learning; it never reports anomalies from a handful
+  of points.
+- `consecutive`: require the latest N points to be anomalous in the same
+  direction.
+- `skipLast`: leave out the newest period when it is still in progress.
+- A scale floor of 1% of the expected value stops an almost constant series
+  from flagging tiny moves.
+- `suppress`: annotations of known causes, `{"from","to","label"}` with dates
+  (whole days) or RFC 3339 timestamps, at most 50. Points inside them are not
+  learned from and a latest point inside one is never flagged; the message
+  names the annotation.
+- Snooze, repeat interval and recovery notices work as for every alert.
+
+Detection runs inside the alert evaluation, which is a scheduled job per alert
+and recipient, so the existing run limits apply. A series is cut to its last
+2000 points and each point looks at no more than eight earlier values. Like all
+alert conditions it is evaluated as each recipient, with that recipient's row
+and column policies.
+
+## Followed metrics and digests
+
+Following a metric (ADR-0017) sends a regular digest of a measure or metric from the semantic layer instead of a saved question: the value for the last complete day, week (Monday to Sunday) or month, the change against the period before, a trend of the last twelve periods and the top three drivers of the change. Choose the metric and its date dimension, the frequency (daily, weekly on Mondays, monthly on the 1st), the hour and the time zone in **Schedules, Followed metrics**, or use `POST /api/v1/follows`. Without recipients it is a personal digest for you; `schedules.manage` is needed, as for reports. `KPIVIA_PUBLIC_URL` must be set.
+
+**Digests never exceed the recipient's access.** The digest is built once per recipient, as that recipient, with their row and column policies: they must hold `query.builder` and a view grant on the data source, and a column or value a policy hides is not in their numbers or in their drivers. A dimension the recipient may not read is left out of the drivers. A recipient without an account (an external address or a Slack, Teams or webhook channel) only gets a notice without numbers, unless *send as owner* is enabled for the follow under the same rules as reports.
+
+**Unsubscribe and frequency controls are in every message.** The link in the message opens a page that needs no sign-in, where the recipient can unsubscribe, subscribe again, or choose a lower frequency than the follow's (weekly or monthly for a daily follow). The link carries a random per-recipient token that can do nothing else. Editing a follow keeps these choices; channel recipients are managed by the follow's owner.
+
+Audit events: `follow.create`, `follow.update`, `follow.delete`, `follow.send` (manual, and per recipient with the status and a reason code, never data) and `follow.preferences` (a recipient's own change). Follows and recipients are deleted with their owner's or recipient's account.
+

@@ -9,14 +9,15 @@ import {
   Undo2,
   Braces,
 } from 'lucide-react'
-import { useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import type { GridEngine, GridQuery, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { buildPivot } from '@/grid/engine'
-import { formulaStep, hideStep, quickStep } from '@/grid/steps'
-import type { Scope } from '@/grid/formula'
+import { formulaStep, hideStep } from '@/grid/steps'
+import type { GridFormulaCheck, GridFormulaCheckRequest } from '@/api/grid'
+import type { FnDoc, Scope } from '@/grid/formula'
 import { historyReducer, initialHistory, newStepId } from '@/grid/history'
 import { Button } from '@/components/ui/button'
 
@@ -30,17 +31,46 @@ import { at } from '@/grid/util'
 interface Props {
   engine: GridEngine
   base: GridQuery['base']
+  /** Server function library; the built-in set is used when absent. */
+  docs?: readonly FnDoc[]
+  /** A saved analysis to start from: its steps, ordering and totals. */
+  initial?: GridQuery
+  /** Called with the current query whenever it changes, so the page can save it. */
+  onQueryChange?: (query: GridQuery) => void
+  /** Server formula check (columns in scope are added here). */
+  checkFormula?: (req: GridFormulaCheckRequest, signal: AbortSignal) => Promise<GridFormulaCheck>
+  /** Pivot as a server step (set with the server engine). */
+  serverPivot?: boolean
+  /** The engine can return the compiled SQL (server engine). */
+  explainable?: boolean
 }
 
-export function Workbook({ engine, base }: Props) {
+const PAGE_SIZE = 1000
+
+export function Workbook({
+  engine,
+  base,
+  initial,
+  onQueryChange,
+  docs,
+  checkFormula,
+  serverPivot,
+  explainable,
+}: Props) {
   const { t } = useTranslation()
-  const [history, dispatch] = useReducer(historyReducer, initialHistory)
+  const [history, dispatch] = useReducer(historyReducer, {
+    ...initialHistory,
+    steps: initial?.steps ?? [],
+  })
   const [dialog, setDialog] = useState<DialogRequest | null>(null)
   const [showSteps, setShowSteps] = useState(true)
-  const [sort, setSort] = useState<{ column: string; desc: boolean } | null>(null)
-  const [totals, setTotals] = useState(false)
+  const [sort, setSort] = useState<{ column: string; desc: boolean } | null>(
+    initial?.sort?.[0] ? { column: initial.sort[0].column, desc: !!initial.sort[0].desc } : null,
+  )
+  const [totals, setTotals] = useState(initial?.totals ?? false)
   const [pivot, setPivot] = useState<PivotView | null>(null)
 
+  // The saved/shared query has no page or explain flag; they only shape what is fetched.
   const gridQuery: GridQuery = {
     base,
     steps: history.steps,
@@ -49,10 +79,26 @@ export function Workbook({ engine, base }: Props) {
     totals,
     explain: false,
   }
+  const [showSql, setShowSql] = useState(false)
+  const shapeKey = useMemo(() => ({}), [base, history.steps, sort, totals]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [pageState, setPageState] = useState({ key: shapeKey, page: 0 })
+  const page = pageState.key === shapeKey ? pageState.page : 0
+  const runQuery: GridQuery = {
+    ...gridQuery,
+    offset: page * PAGE_SIZE,
+    limit: PAGE_SIZE,
+    explain: showSql,
+  }
+
+  useEffect(() => {
+    onQueryChange?.(gridQuery)
+    // gridQuery is rebuilt each render; its parts are the dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, history.steps, sort, totals])
 
   const query = useQuery({
-    queryKey: ['grid', base, history.steps, sort, totals],
-    queryFn: ({ signal }) => engine.run(gridQuery, signal),
+    queryKey: ['grid', base, history.steps, sort, totals, page, showSql],
+    queryFn: ({ signal }) => engine.run(runQuery, signal),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   })
@@ -89,7 +135,7 @@ export function Workbook({ engine, base }: Props) {
     setDialog({ kind, column })
   }
 
-  const tools: { kind: DialogKind; icon: typeof Filter }[] = [
+  const tools: { kind: Exclude<DialogKind, 'quick' | 'group'>; icon: typeof Filter }[] = [
     { kind: 'filter', icon: Filter },
     { kind: 'summarize', icon: Table2 },
     { kind: 'bucket', icon: Layers },
@@ -127,7 +173,7 @@ export function Workbook({ engine, base }: Props) {
             }}
           >
             <Icon aria-hidden="true" />
-            {t(`grid.tool.${kind === 'group' ? 'bucket' : kind}`)}
+            {t(`grid.tool.${kind}`)}
           </Button>
         ))}
         <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
@@ -183,6 +229,20 @@ export function Workbook({ engine, base }: Props) {
       {scope && (
         <FormulaBar
           scope={scope}
+          docs={docs}
+          check={
+            checkFormula && result
+              ? (expression, signal) =>
+                  checkFormula(
+                    {
+                      expression,
+                      context: 'row',
+                      columns: result.columns.map((c) => ({ name: c.name, type: c.type })),
+                    },
+                    signal,
+                  )
+              : undefined
+          }
           onAdd={(name, formula) => {
             add([formulaStep(name, formula)])
           }}
@@ -195,6 +255,7 @@ export function Workbook({ engine, base }: Props) {
             <>
               <GridTable
                 result={shown ?? result}
+                pivot={data.pivot}
                 columnMenu={(c, trigger) => {
                   if (pivot) return trigger
                   const col = at(result.columns, c)
@@ -209,7 +270,7 @@ export function Workbook({ engine, base }: Props) {
                         openDialog(kind, col.name)
                       }}
                       onQuick={(calc: QuickCalc) => {
-                        add([quickStep(calc, col.name, `${t(`grid.quick.${calc}`)} ${col.name}`)])
+                        setDialog({ kind: 'quick', column: col.name, quick: calc })
                       }}
                       onHide={() => {
                         add([
@@ -223,11 +284,81 @@ export function Workbook({ engine, base }: Props) {
                   )
                 }}
               />
-              <p className="text-xs text-muted-foreground" role="status">
-                {data.totalRows !== result.rowCount
-                  ? t('grid.rowsOf', { shown: result.rowCount, count: data.totalRows })
-                  : t('grid.rows', { count: result.rowCount })}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <p role="status">
+                  {data.totalRows !== undefined && data.totalRows > result.rowCount
+                    ? t('grid.page.range', {
+                        from: page * PAGE_SIZE + 1,
+                        to: page * PAGE_SIZE + result.rowCount,
+                        count: data.totalRows,
+                      })
+                    : t('grid.rows', { count: result.rowCount })}
+                </p>
+                {(page > 0 || (data.totalRows ?? 0) > (page + 1) * PAGE_SIZE) && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page === 0}
+                      onClick={() => {
+                        setPageState({ key: shapeKey, page: page - 1 })
+                      }}
+                    >
+                      {t('grid.page.prev')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={(data.totalRows ?? 0) <= (page + 1) * PAGE_SIZE}
+                      onClick={() => {
+                        setPageState({ key: shapeKey, page: page + 1 })
+                      }}
+                    >
+                      {t('grid.page.next')}
+                    </Button>
+                  </>
+                )}
+                {explainable && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={showSql}
+                    onClick={() => {
+                      setShowSql((v) => !v)
+                    }}
+                  >
+                    {showSql ? t('grid.sql.hide') : t('grid.sql.show')}
+                  </Button>
+                )}
+              </div>
+              {showSql && data.plan && (
+                <section
+                  aria-label={t('grid.sql.title')}
+                  className="space-y-1 rounded-md border p-2"
+                >
+                  <p className="text-xs text-muted-foreground">
+                    {t('grid.sql.ran', { where: data.plan.execution })}
+                  </p>
+                  {data.plan.sql && (
+                    <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap">
+                      <code>{data.plan.sql}</code>
+                    </pre>
+                  )}
+                  {data.plan.fallbackSteps?.map((f) => (
+                    <p key={f.id} className="text-xs text-muted-foreground">
+                      {f.id}: {f.reason}
+                    </p>
+                  ))}
+                </section>
+              )}
+              {!!data.pivot?.truncatedColumns && (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {t('grid.pivotTruncated', { count: data.pivot.truncatedColumns })}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -253,7 +384,9 @@ export function Workbook({ engine, base }: Props) {
                         : 'bucket'
                       : s.op === 'topN'
                         ? 'topn'
-                        : 'filter'
+                        : s.op === 'pivot'
+                          ? 'pivot'
+                          : 'filter'
                 setDialog({ kind, editing: { id: s.id, step: s } })
               }}
               onRemove={(id) => {
@@ -278,6 +411,7 @@ export function Workbook({ engine, base }: Props) {
             setDialog(null)
           }}
           onSubmit={add}
+          serverPivot={serverPivot}
         />
       )}
     </div>

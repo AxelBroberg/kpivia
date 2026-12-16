@@ -1,0 +1,1 @@
+SELECT "q"."orders.revenue" FROM (SELECT SUM("d"."v0") AS "orders.revenue" FROM (SELECT "orders"."amount" AS "v0" FROM "shop"."orders" "orders") "d") "q" ORDER BY "q"."orders.revenue" DESC NULLS LAST FETCH NEXT 10000 ROWS ONLY

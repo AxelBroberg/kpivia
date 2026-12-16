@@ -37,11 +37,15 @@ const (
 	PoliciesManage    Permission = "policies.manage"
 	ContentRead       Permission = "content.read"
 	ContentCreate     Permission = "content.create"
+	ContentShare      Permission = "content.share"
 	ExportDownload    Permission = "export.download"
 	SchedulesManage   Permission = "schedules.manage"
 	SchedulesAdmin    Permission = "schedules.admin"
 	ExtractsRead      Permission = "extracts.read"
 	ExtractsManage    Permission = "extracts.manage"
+	InputRead         Permission = "input.read"
+	InputWrite        Permission = "input.write"
+	InputManage       Permission = "input.manage"
 )
 
 var descriptions = map[Permission]string{
@@ -60,11 +64,15 @@ var descriptions = map[Permission]string{
 	PoliciesManage:    "Define row- and column-level data policies (who sees which rows and columns).",
 	ContentRead:       "Open dashboards and questions (subject to collection grants).",
 	ContentCreate:     "Create dashboards, questions and collections.",
+	ContentShare:      "Share content you manage with users and groups, and look them up by name.",
 	ExportDownload:    "Download query results and export dashboards.",
-	SchedulesManage:   "Create and manage your own report subscriptions and alerts.",
+	SchedulesManage:   "Create and manage your own report subscriptions, alerts and metric follows.",
 	SchedulesAdmin:    "Manage everyone's subscriptions and alerts, delivery channels, and send-as-owner delivery.",
 	ExtractsRead:      "See extracts and how fresh they are (subject to access to the data source).",
 	ExtractsManage:    "Create, change, pause, refresh and delete extracts of data sources you manage.",
+	InputRead:         "See input tables and read their rows (subject to grants on each table).",
+	InputWrite:        "Add, change and delete rows of input tables you may edit.",
+	InputManage:       "Create input tables and change their columns, access and retention.",
 }
 
 // All returns every permission (excluding Public and Authenticated) in a
@@ -93,9 +101,9 @@ const (
 // one before it, except Auditor, which is separate: it can read the audit
 // log and the user list but change nothing (separation of duties).
 var builtIn = func() map[string][]Permission {
-	viewer := []Permission{ContentRead}
-	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage, ExtractsRead)
-	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage)
+	viewer := []Permission{ContentRead, InputRead}
+	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage, ExtractsRead, InputWrite)
+	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage, ContentShare, InputManage)
 	return map[string][]Permission{
 		RoleViewer:  viewer,
 		RoleAnalyst: analyst,

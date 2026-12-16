@@ -148,3 +148,11 @@ SELECT type, id, name, description, collection_id, collection_name, updated_at
 FROM hits
 ORDER BY score DESC, updated_at DESC, id
 LIMIT @row_limit::int;
+
+-- name: ListItemDefinitions :many
+-- Items of the given kinds with their definitions, for lineage. Callers
+-- filter by access afterwards.
+SELECT id, kind, collection_id, name, definition, created_by, updated_at
+FROM content_items
+WHERE kind = ANY(@kinds::text[])
+ORDER BY id;

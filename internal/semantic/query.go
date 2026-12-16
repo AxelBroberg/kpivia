@@ -7,10 +7,14 @@ type Query struct {
 	Dimensions []QueryDim     `json:"dimensions,omitempty"`
 	Filters    []*QueryFilter `json:"filters,omitempty"`
 	// Segments are named filters, as "model.segment".
-	Segments []string    `json:"segments,omitempty"`
-	Sort     []QuerySort `json:"sort,omitempty"`
-	Limit    int64       `json:"limit,omitempty"`
-	Offset   int64       `json:"offset,omitempty"`
+	Segments []string `json:"segments,omitempty"`
+	// Parameters set what-if parameters of models, keyed "model.name". Values
+	// are checked against the declared type and range and bound, never
+	// interpolated.
+	Parameters map[string]any `json:"parameters,omitempty"`
+	Sort       []QuerySort    `json:"sort,omitempty"`
+	Limit      int64          `json:"limit,omitempty"`
+	Offset     int64          `json:"offset,omitempty"`
 	// TimeZone is an IANA zone (e.g. "Europe/Stockholm") in which timestamps
 	// with time zone are bucketed into time grains. Default UTC.
 	TimeZone string `json:"time_zone,omitempty"`

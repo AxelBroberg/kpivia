@@ -56,7 +56,8 @@ import { useScheduleAccess } from './access'
 const AGGREGATES = ['first', 'sum', 'min', 'max', 'avg', 'count'] as const
 const OPS = ['gt', 'gte', 'lt', 'lte', 'eq', 'neq'] as const
 const DIRECTIONS = ['any', 'increase', 'decrease'] as const
-const KINDS = ['threshold', 'change', 'missing'] as const
+const KINDS = ['threshold', 'change', 'missing', 'anomaly'] as const
+const SENSITIVITIES = ['low', 'medium', 'high'] as const
 
 const SNOOZE_MS = { '1h': 3_600_000, '1d': 86_400_000, '7d': 7 * 86_400_000 } as const
 type SnoozeChoice = keyof typeof SNOOZE_MS | 'clear'
@@ -300,6 +301,13 @@ export function AlertsTab() {
 
 function describeCondition(c: AlertCondition, t: TFunction): string {
   if (c.kind === 'missing') return t('schedules.alerts.describeMissing')
+  if (c.kind === 'anomaly') {
+    return t('schedules.alerts.describeAnomaly', {
+      column: c.column ?? '',
+      timeColumn: c.timeColumn ?? '',
+      sensitivity: t(`schedules.alerts.sensitivities.${c.sensitivity ?? 'medium'}`),
+    })
+  }
   const target = `${c.aggregate}(${c.column ?? ''})`
   if (c.kind === 'threshold') {
     return t('schedules.alerts.describeThreshold', {
@@ -341,7 +349,16 @@ function ConditionBuilder({
         onChange={(e) => {
           const kind = e.target.value as AlertCondition['kind']
           if (kind === 'missing') onChange({ kind, aggregate: 'first' })
-          else if (kind === 'threshold') {
+          else if (kind === 'anomaly') {
+            onChange({
+              kind,
+              column: condition.column,
+              aggregate: 'first',
+              timeColumn: condition.timeColumn,
+              sensitivity: 'medium',
+              direction: 'any',
+            })
+          } else if (kind === 'threshold') {
             onChange({ kind, column: condition.column, aggregate: 'first', op: 'gt', value: 0 })
           } else {
             onChange({
@@ -374,16 +391,58 @@ function ConditionBuilder({
               set({ column: e.target.value })
             }}
           />
+          {condition.kind === 'anomaly' ? (
+            <Field
+              label={t('schedules.alerts.timeColumn')}
+              value={condition.timeColumn ?? ''}
+              maxLength={200}
+              required
+              onChange={(e) => {
+                set({ timeColumn: e.target.value })
+              }}
+            />
+          ) : (
+            <SelectField
+              label={t('schedules.alerts.aggregate')}
+              value={condition.aggregate}
+              onChange={(e) => {
+                set({ aggregate: e.target.value as AlertCondition['aggregate'] })
+              }}
+            >
+              {AGGREGATES.map((a) => (
+                <option key={a} value={a}>
+                  {t(`schedules.alerts.aggregates.${a}`)}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </div>
+      )}
+      {condition.kind === 'anomaly' && (
+        <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
-            label={t('schedules.alerts.aggregate')}
-            value={condition.aggregate}
+            label={t('schedules.alerts.sensitivity')}
+            value={condition.sensitivity ?? 'medium'}
             onChange={(e) => {
-              set({ aggregate: e.target.value as AlertCondition['aggregate'] })
+              set({ sensitivity: e.target.value as AlertCondition['sensitivity'] })
             }}
           >
-            {AGGREGATES.map((a) => (
-              <option key={a} value={a}>
-                {t(`schedules.alerts.aggregates.${a}`)}
+            {SENSITIVITIES.map((s) => (
+              <option key={s} value={s}>
+                {t(`schedules.alerts.sensitivities.${s}`)}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t('schedules.alerts.direction')}
+            value={condition.direction ?? 'any'}
+            onChange={(e) => {
+              set({ direction: e.target.value as AlertCondition['direction'] })
+            }}
+          >
+            {DIRECTIONS.map((d) => (
+              <option key={d} value={d}>
+                {t(`schedules.alerts.directions.${d}`)}
               </option>
             ))}
           </SelectField>

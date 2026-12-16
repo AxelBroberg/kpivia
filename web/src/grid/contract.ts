@@ -16,6 +16,7 @@ export type GridResult = S['GridResult']
 export type GridColumn = S['GridColumn']
 export type GridDiagnostic = S['GridDiagnostic']
 export type GridStepStatus = S['GridStepStatus']
+export type GridPivotInfo = S['GridPivotInfo']
 export type GridBucketStep = S['GridBucketStep']
 export type GridFunction = S['GridFunction']
 
@@ -29,7 +30,7 @@ export interface GridEngine {
 
 export type Aggregate = 'sum' | 'avg' | 'count' | 'countd' | 'min' | 'max' | 'median'
 export type QuickCalc =
-  'running_sum' | 'pct_total' | 'diff_prev' | 'pct_change' | 'rank' | 'moving_avg'
+  'running_sum' | 'pct_total' | 'diff_prev' | 'pct_change' | 'rank' | 'moving_avg' | 'ytd' | 'yoy'
 
 /** Pivot is a client-side view over the current result (the contract has no pivot step yet). */
 export interface PivotView {

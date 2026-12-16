@@ -41,6 +41,9 @@ import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
 import { Visualization } from '@/viz/Visualization'
 
+import { FreshnessBadge } from './freshness-badge'
+import { FreshnessRefresh } from './freshness-refresh'
+
 type RunData = Awaited<ReturnType<typeof runSemanticQuery>>
 
 /** The visual query builder: pick metrics, groupings and filters; the chart follows. */
@@ -511,6 +514,8 @@ function ResultPane({
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           {t('sql.summary', { count: data.rowCount, ms: data.durationMs ?? 0 })}
           {data.cached && <Badge variant="secondary">{t('sql.cached')}</Badge>}
+          <FreshnessBadge freshness={data.freshness} />
+          <FreshnessRefresh freshness={data.freshness} />
           {data.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
         </p>
         <div className="ml-auto flex items-center gap-2">

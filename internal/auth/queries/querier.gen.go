@@ -11,7 +11,7 @@ import (
 )
 
 type Querier interface {
-	ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) error
+	ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) (int64, error)
 	AdvanceTOTPStep(ctx context.Context, arg AdvanceTOTPStepParams) (int64, error)
 	BumpChallengeAttempts(ctx context.Context, id uuid.UUID) (int32, error)
 	ConfirmTOTP(ctx context.Context, arg ConfirmTOTPParams) (int64, error)
@@ -22,6 +22,7 @@ type Querier interface {
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (ApiToken, error)
 	CreateChallenge(ctx context.Context, arg CreateChallengeParams) error
+	CreateEmbedToken(ctx context.Context, arg CreateEmbedTokenParams) (ApiToken, error)
 	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) error
 	CreateRecoveryCode(ctx context.Context, arg CreateRecoveryCodeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
@@ -66,14 +67,19 @@ type Querier interface {
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (int64, error)
 	RevokeAPIToken(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeUserAPITokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	// Active people whose display name (or, when match_email, email) contains the
+	// pattern. The pattern is already escaped for LIKE by the caller.
+	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	SetAuthSetting(ctx context.Context, arg SetAuthSettingParams) error
 	SetChallengeSessionData(ctx context.Context, arg SetChallengeSessionDataParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	// disabled_by is 'admin' or 'scim' when disabling and NULL otherwise.
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error)
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSessionAuthenticated(ctx context.Context, id uuid.UUID) error
 	UpdatePasskeyCredential(ctx context.Context, arg UpdatePasskeyCredentialParams) error
+	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) (User, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpgradeSessionToMFA(ctx context.Context, id uuid.UUID) error
 	UpsertPendingTOTP(ctx context.Context, arg UpsertPendingTOTPParams) error

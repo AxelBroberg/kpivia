@@ -129,6 +129,11 @@ type Extract struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	DataSourceID uuid.UUID
+	// ProgressRows is the rows loaded so far by a running refresh.
+	ProgressRows        int64
+	ConsecutiveFailures int
+	RefreshStartedAt    *time.Time
+	CancelRequested     bool
 }
 
 // GenerationInfo describes one generation for the management UI.
@@ -169,7 +174,11 @@ type Deps struct {
 type Service struct {
 	deps Deps
 	q    *queries.Queries
+	jobs Enqueuer
 }
+
+// UseJobs sets the job client, created after the workers were registered.
+func (s *Service) UseJobs(j Enqueuer) { s.jobs = j }
 
 // New returns a Service.
 func New(d Deps) *Service {
@@ -259,6 +268,7 @@ func fromRow(r queries.ExtractDefinition) Extract {
 		ID: r.ID, DataSourceID: r.DataSourceID, Version: int(r.Version), Status: r.Status, LastError: r.LastError,
 		LastRefresh: ptrTime(r.LastRefreshAt), NextRefresh: ptrTime(r.NextRefreshAt), RequestedAt: ptrTime(r.RefreshRequestedAt),
 		LastUsedAt: ptrTime(r.LastUsedAt), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		ProgressRows: r.ProgressRows, ConsecutiveFailures: int(r.ConsecutiveFailures), RefreshStartedAt: ptrTime(r.RefreshStartedAt), CancelRequested: r.CancelRequested,
 		Input: Input{
 			Name: r.Name, DataSourceID: r.DataSourceID, SourceKind: r.SourceKind, SourceSchema: r.SourceSchema, SourceTable: r.SourceTable,
 			ModelID: r.ModelID, Columns: r.Columns, Filter: r.Filter, Strategy: r.Strategy, StrategyCfg: cfg, Cron: r.Cron, Timezone: r.Timezone,
@@ -567,7 +577,42 @@ func (s *Service) RequestRefresh(ctx context.Context, id uuid.UUID) (Extract, er
 			}
 			return err
 		}
+		if s.jobs != nil {
+			if _, err := s.jobs.InsertTx(ctx, tx, RefreshArgs{ExtractID: id}, nil); err != nil {
+				return err
+			}
+		}
 		return s.record(ctx, tx, "extract.refresh.request", id, nil)
+	})
+	if err != nil {
+		return Extract{}, mapDB(err)
+	}
+	return s.hydrate(ctx, row)
+}
+
+// CancelRefresh asks a running refresh to stop. The refresh notices within a
+// few seconds, discards its staging generation and leaves the serving one.
+func (s *Service) CancelRefresh(ctx context.Context, id uuid.UUID) (Extract, error) {
+	cur, err := s.q.GetDefinition(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Extract{}, ErrNotFound
+	}
+	if err != nil {
+		return Extract{}, err
+	}
+	if err := s.requireManage(ctx, cur.DataSourceID); err != nil {
+		return Extract{}, err
+	}
+	var row queries.ExtractDefinition
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		var err error
+		if row, err = q.RequestCancel(ctx, id); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return fmt.Errorf("%w: no refresh is running", ErrConflict)
+			}
+			return err
+		}
+		return s.record(ctx, tx, "extract.refresh.cancel.request", id, nil)
 	})
 	if err != nil {
 		return Extract{}, mapDB(err)
@@ -654,6 +699,39 @@ func (s *Service) List(ctx context.Context, dataSourceID *uuid.UUID) ([]Extract,
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+// ListAll returns every extract without checking access. It is for work done
+// for the instance, such as lineage signals; do not show its result to a user
+// as it is.
+func (s *Service) ListAll(ctx context.Context) ([]Extract, error) {
+	rows, err := s.q.ListDefinitions(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	serving, stored, err := s.stats(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Extract, len(rows))
+	for i, r := range rows {
+		out[i] = fromRow(r)
+		out[i].Serving, out[i].StoredBytes = serving[r.ID], stored[r.ID]
+	}
+	return out, nil
+}
+
+// ModeOf returns the mode of a scope without checking access (live when none
+// was set); see ListAll.
+func (s *Service) ModeOf(ctx context.Context, kind string, id uuid.UUID) (string, error) {
+	m, err := s.q.GetMode(ctx, queries.GetModeParams{ScopeKind: kind, ScopeID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ModeLive, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return m.Mode, nil
 }
 
 // Generations lists the live generations of an extract the caller may read.

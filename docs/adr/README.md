@@ -17,4 +17,12 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0011](0011-dbt-import-as-conversion.md) | dbt semantic models are imported by conversion, exactly or not at all | Accepted |
 | [0012](0012-git-sync-through-the-cli.md) | Git sync of models is a CLI the operator runs, not an integration | Accepted |
 | [0013](0013-spreadsheet-engine.md) | Spreadsheet engine: formulas and steps compiled over the semantic compiler | Accepted |
+| [0014](0014-embedding-and-export-renderer.md) | Signed embeds and the export renderer sidecar | Accepted |
 | [0015](0015-multi-factor-authentication.md) | Multi-factor authentication | Accepted |
+| [0016](0016-oidc-sso.md) | OpenID Connect single sign-on | Accepted |
+| [0017](0017-insights.md) | Insights: driver analysis, anomaly detection and metric digests | Accepted |
+| [0018](0018-lineage.md) | Lineage and impact analysis | Accepted |
+| [0019](0019-scim-provisioning.md) | SCIM 2.0 provisioning | Accepted |
+| [0020](0020-saml-sso.md) | SAML 2.0 single sign-on | Accepted |
+| [0021](0021-input-tables.md) | Governed input tables (write-back foundation) | Accepted |
+| [0022](0022-microsoft-365-embedding.md) | Microsoft 365 embedding (SharePoint, Teams) | Accepted |

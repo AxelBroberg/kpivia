@@ -26,6 +26,7 @@ STRIDE is applied per component and kept in `docs/threat-model.md` (living docum
 | SSRF via connectors/webhooks | Allow/deny lists for destination hosts, block link-local/metadata IPs by default, egress policy docs |
 | Supply chain compromise | Pinned and reviewed dependencies, Renovate, `govulncheck`/OSV scanning, signed releases, SLSA provenance, reproducible builds |
 | Malicious uploaded files (zip bombs, oversized files, path tricks, file reads from SQL) | Size cap enforced while streaming, xlsx decompression limit, server-chosen file names inside the source folder, loads run in a DuckDB sandbox (allowed directories limited to the staging folder, external access off, configuration locked), uploads sources queried read-only |
+| Second copy of source data in extracts (disclosure, stale personal data, erasure) | Per-generation encryption with cryptographic erasure, policies enforced by the compiler at query time (extracts store unfiltered rows), columns denied to everyone never extracted, idle and absolute retention, erasure hook, admin purge, `servedFrom` in the audit log; see [threat-model.md](threat-model.md) |
 | Tampering with audit logs | Hash-chained append-only table, DB role without UPDATE/DELETE, periodic anchoring and SIEM export |
 
 ## 3. Identity and access
@@ -35,6 +36,7 @@ STRIDE is applied per component and kept in `docs/threat-model.md` (living docum
 - **SSO**: OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik), SAML 2.0, with JIT provisioning and group → role mapping. **SCIM 2.0** for automated provisioning/deprovisioning (ISO A.5.18).
 - **Sessions**: server-side, opaque IDs in `HttpOnly; Secure; SameSite=Lax` cookies, CSRF tokens, idle and absolute timeouts, re-authentication for sensitive actions, "sign out everywhere".
 - **API tokens**: scoped, expiring, stored hashed, shown once, attributable to a user or service account.
+- **Privilege boundaries**: delegated managers cannot escalate. Acting on an account or service account that holds privileged permissions (`users.manage`, `groups.manage`, `roles.manage`, `settings.manage`, `tokens.manage`) needs every permission that account holds, or Admin: this covers password-reset links, MFA reset, disabling, session revocation, service-account tokens, adding members to groups that carry privileged roles and assigning privileged roles (`403 insufficient_privilege`, audited as `authz.deny`). The last active administrator cannot be disabled, removed or demoted.
 - **Authorisation model**: RBAC (built-in roles: Viewer, Analyst, Editor, Admin, Auditor + custom roles) combined with resource permissions on collections and data permissions on sources/schemas/tables. Row-level and column-level policies via user attributes. Separation of duties: the Auditor role can read audit logs but not change content or permissions.
 
 ## 4. Cryptography
@@ -65,10 +67,12 @@ Kpivia is typically run by the customer, who is the **controller**; Kpivia itsel
 
 | Requirement | Feature |
 |---|---|
-| Art. 5 minimisation & storage limitation | Retention policies for query result cache, exports, audit logs, sessions, deleted content; PII-tagged columns can be masked or hidden by default |
+| Art. 5 minimisation & storage limitation | Retention policies for query result cache, extracts (idle and absolute limits), exports, audit logs, sessions, deleted content; PII-tagged columns can be masked or hidden by default |
 | Art. 15/20 access & portability | Admin export of all data held about a user (profile, content, audit entries) as JSON |
-| Art. 17 erasure | User deletion with content reassignment; audit entries are pseudonymised (not deleted) to preserve integrity, documented as legitimate interest / legal obligation |
+| Art. 17 erasure | User deletion with content reassignment; audit entries are pseudonymised (not deleted) to preserve integrity, documented as legitimate interest / legal obligation. Erasure at the source propagates to extracts: affected extracts stop serving, are rebuilt and their old generations are destroyed with their keys (runbook in `docs/compliance/gdpr.md`) |
+| Art. 17 erasure in input tables (write-back) | Columns flagged personal are removed from rows and history on request (`POST /api/v1/input-tables/{id}/erasure`); history entries stay as pseudonymised evidence, audit events never hold values, per-table history retention; see ADR-0021 |
 | Art. 25 privacy by design | Secure defaults listed in §1, PII detection during schema sync, column masking |
+| Art. 21 objection and Art. 7(3) withdrawal for digests | Every metric digest carries sign-in-free unsubscribe and frequency controls (ADR-0017); automatic insights never analyse dimensions flagged as personal data and are built per recipient with their own row and column policies |
 | Art. 30 records of processing | Template in `docs/compliance/ropa-template.md` and an admin page listing the personal data Kpivia stores |
 | Art. 32 security of processing | Everything in this document |
 | Art. 33/34 breach notification | Audit trail and alerts support detection and investigation; incident runbook template |
@@ -84,14 +88,15 @@ Kpivia is typically run by the customer, who is the **controller**; Kpivia itsel
 | A.5.33 Protection of records, A.8.15 Logging | Hash-chained audit log, retention |
 | A.5.34 Privacy and PII protection | GDPR features above |
 | A.8.2 Privileged access rights | Admin role separation, re-auth for sensitive actions, Auditor role |
-| A.8.3 Information access restriction | Row/column-level policies, export controls |
+| A.8.3 Information access restriction | Row/column-level policies (also on queries served from extracts), export controls |
 | A.8.5 Secure authentication | MFA, SSO, session security |
 | A.8.9 Configuration management | Config as code, documented hardened defaults, `kpivia doctor` config checks |
 | A.8.12 Data leakage prevention | Export caps, watermarking, public links off by default, audit alerts |
 | A.8.13 Information backup | Backup/restore docs and `kpivia backup` for metadata |
 | A.8.16 Monitoring activities | OTLP/syslog export, security alerts |
 | A.8.20–8.22 Network security | TLS, SSRF protections, network segmentation guidance |
-| A.8.24 Use of cryptography | §4 and key rotation |
+| A.8.10 Information deletion | Retention limits, cryptographic erasure of extracts, erasure hook, admin purge |
+| A.8.24 Use of cryptography | §4 and key rotation; per-generation extract keys |
 | A.8.25–8.29 Secure development & testing | §9 secure SDLC |
 | A.8.8 Technical vulnerability management | Vulnerability disclosure policy, security advisories, patch releases |
 | A.8.32 Change management | PR workflow, signed releases, changelogs |

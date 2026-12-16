@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const activateInvitedUser = `-- name: ActivateInvitedUser :exec
+const activateInvitedUser = `-- name: ActivateInvitedUser :execrows
 UPDATE users
 SET status = 'active', display_name = $2, password_hash = $3, password_changed_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'invited'
@@ -24,9 +24,12 @@ type ActivateInvitedUserParams struct {
 	PasswordHash *string
 }
 
-func (q *Queries) ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) error {
-	_, err := q.db.Exec(ctx, activateInvitedUser, arg.ID, arg.DisplayName, arg.PasswordHash)
-	return err
+func (q *Queries) ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, activateInvitedUser, arg.ID, arg.DisplayName, arg.PasswordHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const countUsers = `-- name: CountUsers :one
@@ -43,7 +46,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, kind, email, display_name, status, password_hash, password_changed_at)
 VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6::text IS NULL THEN NULL ELSE now() END)
-RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at
+RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by
 `
 
 type CreateUserParams struct {
@@ -78,12 +81,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisabledBy,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users WHERE email = $1
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -102,12 +106,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisabledBy,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users WHERE id = $1
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -126,12 +131,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisabledBy,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users WHERE kind = 'user' ORDER BY lower(display_name), email
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by FROM users WHERE kind = 'user' ORDER BY lower(display_name), email
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -156,6 +162,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.LastLoginAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DisabledBy,
 		); err != nil {
 			return nil, err
 		}
@@ -210,6 +217,49 @@ func (q *Queries) RecordLoginSuccess(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const searchUsers = `-- name: SearchUsers :many
+SELECT id, display_name, email FROM users
+WHERE kind = 'user' AND status = 'active'
+  AND (display_name ILIKE '%' || $1::text || '%' ESCAPE '\'
+       OR ($2::bool AND email ILIKE '%' || $1::text || '%' ESCAPE '\'))
+ORDER BY lower(display_name), id
+LIMIT $3::int
+`
+
+type SearchUsersParams struct {
+	Pattern    string
+	MatchEmail bool
+	MaxRows    int32
+}
+
+type SearchUsersRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Email       string
+}
+
+// Active people whose display name (or, when match_email, email) contains the
+// pattern. The pattern is already escaped for LIKE by the caller.
+func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error) {
+	rows, err := q.db.Query(ctx, searchUsers, arg.Pattern, arg.MatchEmail, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchUsersRow{}
+	for rows.Next() {
+		var i SearchUsersRow
+		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setPassword = `-- name: SetPassword :exec
 UPDATE users
 SET password_hash = $2, password_changed_at = now(), failed_login_count = 0, locked_until = NULL, updated_at = now()
@@ -227,16 +277,18 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error 
 }
 
 const setUserStatus = `-- name: SetUserStatus :one
-UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at
+UPDATE users SET status = $2, disabled_by = $3::text, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by
 `
 
 type SetUserStatusParams struct {
-	ID     uuid.UUID
-	Status string
+	ID         uuid.UUID
+	Status     string
+	DisabledBy *string
 }
 
+// disabled_by is 'admin' or 'scim' when disabling and NULL otherwise.
 func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error) {
-	row := q.db.QueryRow(ctx, setUserStatus, arg.ID, arg.Status)
+	row := q.db.QueryRow(ctx, setUserStatus, arg.ID, arg.Status, arg.DisabledBy)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -251,12 +303,43 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisabledBy,
+	)
+	return i, err
+}
+
+const updateUserEmail = `-- name: UpdateUserEmail :one
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by
+`
+
+type UpdateUserEmailParams struct {
+	ID    uuid.UUID
+	Email string
+}
+
+func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserEmail, arg.ID, arg.Email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Email,
+		&i.DisplayName,
+		&i.Status,
+		&i.PasswordHash,
+		&i.PasswordChangedAt,
+		&i.FailedLoginCount,
+		&i.LockedUntil,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DisabledBy,
 	)
 	return i, err
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
-UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at
+UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by
 `
 
 type UpdateUserProfileParams struct {
@@ -280,6 +363,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisabledBy,
 	)
 	return i, err
 }

@@ -18,6 +18,7 @@ type Querier interface {
 	GetGenerationForUpdate(ctx context.Context, id uuid.UUID) (ExtractGeneration, error)
 	GetPromoted(ctx context.Context, extractID uuid.UUID) (ExtractGeneration, error)
 	InsertGeneration(ctx context.Context, arg InsertGenerationParams) (ExtractGeneration, error)
+	LastFullRefresh(ctx context.Context, extractID uuid.UUID) (time.Time, error)
 	ListDestroyable(ctx context.Context, arg ListDestroyableParams) ([]ExtractGeneration, error)
 	ListGenerations(ctx context.Context, extractID uuid.UUID) ([]ExtractGeneration, error)
 	ListLiveFiles(ctx context.Context) ([]ListLiveFilesRow, error)
@@ -27,6 +28,8 @@ type Querier interface {
 	MarkDestroyed(ctx context.Context, arg MarkDestroyedParams) error
 	PromoteGeneration(ctx context.Context, arg PromoteGenerationParams) (ExtractGeneration, error)
 	RetirePromoted(ctx context.Context, arg RetirePromotedParams) ([]ExtractGeneration, error)
+	// Makes every retired generation of an extract destroyable right away.
+	RetireRetiredNow(ctx context.Context, arg RetireRetiredNowParams) ([]ExtractGeneration, error)
 	UsageByExtract(ctx context.Context, extractID uuid.UUID) (int64, error)
 	UsageTotal(ctx context.Context) (int64, error)
 }

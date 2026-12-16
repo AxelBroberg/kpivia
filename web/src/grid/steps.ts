@@ -1,5 +1,5 @@
 import type { Aggregate, GridStep, QuickCalc, StepDraft } from './contract'
-import { quickFormula } from './engine'
+import { quickFormula, type QuickOptions } from './engine'
 
 /** Column reference in formula text; brackets always work, even for names with spaces. */
 export const ref = (name: string) => `[${name}]`
@@ -26,9 +26,14 @@ export function parseAgg(expression: string): { fn: Aggregate; column: string } 
   return m && fn ? { fn, column: m[2] ?? '' } : null
 }
 
-export const quickStep = (calc: QuickCalc, column: string, name: string): StepDraft => ({
+export const quickStep = (
+  calc: QuickCalc,
+  column: string,
+  name: string,
+  options: QuickOptions = {},
+): StepDraft => ({
   op: 'formula',
-  formula: { name, expression: quickFormula(calc, column), replace: false },
+  formula: { name, expression: quickFormula(calc, column, options), replace: false },
 })
 
 export const hideStep = (all: string[], column: string): StepDraft => ({
@@ -48,4 +53,4 @@ export const filterStep = (expression: string): StepDraft => ({
 
 /** Whether the step opens a dialog when edited (the rest are formulas shown as text). */
 export const isEditable = (s: GridStep) =>
-  s.op === 'filter' || s.op === 'group' || s.op === 'bucket' || s.op === 'topN'
+  s.op === 'filter' || s.op === 'group' || s.op === 'bucket' || s.op === 'topN' || s.op === 'pivot'

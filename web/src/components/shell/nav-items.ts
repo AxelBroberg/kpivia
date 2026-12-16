@@ -8,6 +8,7 @@ import {
   House,
   LayoutDashboard,
   Library,
+  Network,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -22,6 +23,7 @@ export const navItems = [
   { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
   { to: '/extracts', labelKey: 'nav.extracts', icon: HardDrive, group: 'manage' },
   { to: '/models', labelKey: 'nav.models', icon: Boxes, group: 'manage' },
+  { to: '/lineage', labelKey: 'nav.lineage', icon: Network, group: 'manage' },
   { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
 ] as const
 

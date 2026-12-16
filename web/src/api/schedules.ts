@@ -11,6 +11,10 @@ export type Alert = components['schemas']['Alert']
 export type AlertInput = components['schemas']['AlertInput']
 export type AlertCondition = components['schemas']['AlertCondition']
 export type AlertEvent = components['schemas']['AlertEvent']
+export type Follow = components['schemas']['Follow']
+export type FollowInput = components['schemas']['FollowInput']
+export type DigestFrequency = components['schemas']['DigestFrequency']
+export type DigestPreferences = components['schemas']['DigestPreferences']
 export type DeliveryChannel = components['schemas']['DeliveryChannel']
 export type DeliveryChannelInput = components['schemas']['DeliveryChannelInput']
 export type RefreshJob = components['schemas']['RefreshJob']
@@ -24,6 +28,7 @@ export const scheduleKeys = {
   runs: (id: string) => [...scheduleKeys.all, 'subscriptions', id, 'runs'] as const,
   alerts: () => [...scheduleKeys.all, 'alerts'] as const,
   history: (id: string) => [...scheduleKeys.all, 'alerts', id, 'history'] as const,
+  follows: () => [...scheduleKeys.all, 'follows'] as const,
   channels: () => [...scheduleKeys.all, 'channels'] as const,
   jobs: () => [...scheduleKeys.all, 'jobs'] as const,
 }
@@ -50,6 +55,11 @@ export const subscriptionRunsQueryOptions = (id: string) =>
         }),
       ).items,
   })
+
+export const followsQueryOptions = queryOptions({
+  queryKey: scheduleKeys.follows(),
+  queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/follows', { signal })).items,
+})
 
 export const alertsQueryOptions = queryOptions({
   queryKey: scheduleKeys.alerts(),
@@ -106,6 +116,23 @@ export function subscriptionToInput(s: Subscription): SubscriptionInput {
     sendAsOwner: s.sendAsOwner,
     enabled: s.enabled,
     recipients: s.recipients.map(recipientInput),
+  }
+}
+
+export function followToInput(f: Follow): FollowInput {
+  return {
+    name: f.name,
+    measure: f.measure,
+    timeDimension: f.timeDimension,
+    filters: f.filters,
+    segments: f.segments,
+    dimensions: f.dimensions,
+    frequency: f.frequency,
+    hour: f.hour,
+    timezone: f.timezone,
+    sendAsOwner: f.sendAsOwner,
+    enabled: f.enabled,
+    recipients: f.recipients.map(recipientInput),
   }
 }
 

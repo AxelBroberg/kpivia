@@ -23,6 +23,8 @@ const QUICK: QuickCalc[] = [
   'pct_change',
   'rank',
   'moving_avg',
+  'ytd',
+  'yoy',
 ]
 
 interface Props {

@@ -19,6 +19,10 @@ servers:
   - url: /
     description: Same origin as the web UI.
 tags:
+  - name: input
+    description: Governed input tables, the write-back foundation.
+  - name: lineage
+    description: Lineage and impact analysis across sources, models, questions and dashboards.
   - name: content
     description: Collections and content items.
   - name: extracts
@@ -29,12 +33,16 @@ tags:
     description: Saved questions, their versions and access.
   - name: dashboards
     description: Dashboards, their versions and access.
+  - name: analyses
+    description: Saved spreadsheet analyses, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
     description: Information about the running Kpivia server.
   - name: auth
     description: Sign-in, sessions, first-run setup, invites and password resets.
+  - name: embed
+    description: Microsoft 365 embedding (SharePoint and Teams), token exchange for embedded pages (ADR-0022).
   - name: users
     description: User administration.
   - name: settings
@@ -53,6 +61,12 @@ tags:
     description: Semantic models, query compilation and data policies.
   - name: grid
     description: Spreadsheet-style analysis with formulas, groups and steps.
+  - name: scim
+    description: |
+      Administration of SCIM 2.0 provisioning (the protocol itself is served
+      under `/scim/v2` by hand-written handlers and documented in
+      docs/operations/scim.md: it needs `application/scim+json` and its own
+      bearer token, which the generated server does not model).
 paths:
   /healthz:
     get:
@@ -195,6 +209,12 @@ paths:
                   - $ref: "#/components/schemas/MfaRequired"
         "401":
           $ref: "#/components/responses/Problem"
+        "403":
+          description: Single sign-on is enforced and this address may not use a password (problem code `sso_enforced`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "429":
           $ref: "#/components/responses/Problem"
         default:
@@ -745,6 +765,767 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/providers:
+    get:
+      operationId: listSsoLoginProviders
+      summary: List the identity providers people can sign in with
+      description: |
+        Public, for the sign-in page: id and name of every enabled provider, and
+        whether single sign-on is enforced (password sign-in then works only for
+        the break-glass accounts). Empty when SSO is not configured on the server
+        (it needs `KPIVIA_PUBLIC_URL` and encryption keys).
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The providers, sorted by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoLoginProviders"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/embed/config:
+    get:
+      operationId: getEmbedConfig
+      summary: Embedding settings for embedded pages
+      description: |
+        Public. Tells an embedded page whether the Microsoft 365 token exchange
+        is set up and which origins may host it (the `frame-ancestors`
+        allow-list, whose entries may start with `*.`). The page accepts
+        messages from its parent only from these origins.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The embedding settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedConfig"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/embed/microsoft/session:
+    post:
+      operationId: createMicrosoftEmbedSession
+      summary: Exchange a Microsoft Entra ID token for an embed session
+      description: |
+        Public (the Entra ID token is the credential). The host page (Teams or
+        SharePoint) obtains an Entra ID access token for Kpivia's API and the
+        embedded page sends it here. The token is verified (signature, issuer,
+        tenant, audience, expiry and delegated scope); the person is matched to
+        a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+        and a short-lived, read-only embed session of that user is returned. The
+        session is a bearer token for the `Authorization` header; it carries
+        only the permissions to read dashboards and run their queries, and the
+        user's own row and column policies apply. No cookie is set or read.
+        Every problem with the token is answered alike (401); reasons are in the
+        audit log.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MicrosoftEmbedSessionRequest"
+      responses:
+        "200":
+          description: The embed session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedSession"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/{providerId}/start:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: startSsoLogin
+      summary: Start a single sign-on
+      description: |
+        Redirects the browser to the identity provider (authorisation code flow
+        with PKCE, state and nonce). Sets a short-lived HttpOnly cookie that ties
+        the sign-in to this browser. `redirect` is a same-origin path to return to
+        afterwards; anything else is replaced by `/`. If the provider is unknown,
+        disabled or unreachable, the browser is sent to `/login?ssoError=sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: redirect
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "302":
+          description: Redirect to the identity provider (or back to the sign-in page on failure).
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The HttpOnly single sign-on state cookie.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/callback:
+    get:
+      operationId: completeSsoLogin
+      summary: Finish a single sign-on
+      description: |
+        The redirect URI registered at the identity provider. Verifies state, code
+        and ID token and signs the person in (session cookie), then redirects to the
+        path chosen at the start. When a second factor is still required the
+        redirect goes to `/login#mfa=...` (a URL fragment, never sent to a server).
+        Every failure redirects to `/login?ssoError=<code>` with a generic code.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        "302":
+          description: Redirect to the application or the sign-in page.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie on success; the state cookie is always cleared.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/metadata:
+    get:
+      operationId: getSamlMetadata
+      summary: SAML service provider metadata
+      description: |
+        Public. Kpivia's SAML 2.0 service provider metadata (entity ID, the
+        HTTP-POST assertion consumer service, signed assertions required), to
+        give to an identity provider. The same document serves every identity
+        provider. Needs `KPIVIA_PUBLIC_URL`; otherwise 422 `sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The metadata document.
+          content:
+            application/samlmetadata+xml:
+              schema:
+                type: string
+                format: binary
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/{providerId}/start:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: startSamlLogin
+      summary: Start a SAML single sign-on
+      description: |
+        Redirects the browser to the identity provider with a SAML
+        AuthnRequest (HTTP-Redirect binding). The RelayState is an opaque
+        server-side state that is also set in a short-lived HttpOnly cookie
+        tying the sign-in to this browser. `redirect` is a same-origin path to
+        return to afterwards; anything else is replaced by `/`. If the
+        provider is unknown or disabled the browser is sent to
+        `/login?ssoError=sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: redirect
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "302":
+          description: Redirect to the identity provider (or back to the sign-in page on failure).
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The HttpOnly SAML state cookie (SameSite=None; Secure, because the identity provider posts back cross-site).
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/acs:
+    post:
+      operationId: completeSamlLogin
+      summary: SAML assertion consumer service
+      description: |
+        The ACS URL registered at the identity provider (HTTP-POST binding).
+        Verifies the XML signature against the configured certificates only,
+        the issuer, audience, destination, recipient, validity period, that the
+        response answers the request this browser started (InResponseTo) and
+        that the assertion has not been used before, then signs the person in
+        (session cookie) and redirects to the path chosen at the start. When a
+        second factor is still required the redirect goes to `/login#mfa=...`.
+        Every failure redirects to `/login?ssoError=<code>` with a generic code.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                SAMLResponse:
+                  type: string
+                  maxLength: 700000
+                RelayState:
+                  type: string
+                  maxLength: 128
+      responses:
+        "302":
+          description: Redirect to the application or the sign-in page.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie on success; the state cookie is always cleared.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/providers:
+    get:
+      operationId: listSamlProviders
+      summary: List SAML identity providers
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: All SAML providers, enabled or not, sorted by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SamlProvider"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSamlProvider
+      summary: Add a SAML identity provider
+      description: "Audited. Holds no secrets: the certificates are public."
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlProviderInput"
+      responses:
+        "201":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/metadata/import:
+    post:
+      operationId: importSamlMetadata
+      summary: Read identity provider metadata
+      description: |
+        Fetches the metadata from `metadataUrl` (with the same SSRF-guarded
+        client as OIDC discovery) or reads pasted `metadataXml`, and returns the
+        entity ID, single sign-on URL and signing certificates to review.
+        Nothing is stored. Failures return 200 with `ok` false and a fixed
+        message; nothing from the document is echoed back.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlMetadataImportRequest"
+      responses:
+        "200":
+          description: The import result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlMetadataImportResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: getSamlProvider
+      summary: Get a SAML identity provider
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSamlProvider
+      summary: Change a SAML identity provider
+      description: "Replaces every setting, including the list of signing certificates (list the old and the new one during a rotation). Audited."
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlProviderInput"
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSamlProvider
+      summary: Remove a SAML identity provider
+      description: Deletes the provider with its linked identities; people keep their accounts. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso:
+    get:
+      operationId: getSsoSettings
+      summary: Read the single sign-on policy
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The policy and what the server supports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSsoSettings
+      summary: Change the single sign-on policy
+      description: |
+        `enforce` refuses password and passkey sign-in for everyone except the
+        `breakGlassEmails` (local accounts that keep working when the identity
+        provider is down; every use is audited as `auth.sso.break_glass`). Enforcing
+        needs at least one enabled provider (else 422 `sso_unavailable`). Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoSettingsInput"
+      responses:
+        "200":
+          description: The policy now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim:
+    get:
+      operationId: getScimSettings
+      summary: Read the SCIM provisioning settings
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The settings, the base URL for the identity provider and the token's metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateScimSettings
+      summary: Change the SCIM provisioning settings
+      description: |
+        SCIM is off until `enabled` is set and a token exists. `providerId` binds
+        SCIM to a single sign-on provider: people provisioned through SCIM may
+        then sign in through it even when it does not mark their email verified
+        (Microsoft Entra ID never does). Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimSettingsInput"
+      responses:
+        "200":
+          description: The settings now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/scim/token:
+    post:
+      operationId: createScimToken
+      summary: Create or rotate the SCIM token
+      description: |
+        Creates the bearer token that the identity provider sends to `/scim/v2`.
+        An earlier token stops working at once. The secret is returned only here;
+        Kpivia stores its SHA-256. Needs a browser session, not an API token.
+        The token expires after `expiresInDays` (default 365, 1 to 730); expired
+        tokens are refused with 401 and the expiry is audited. Audited.
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimTokenInput"
+      responses:
+        "201":
+          description: The new token. Copy it now; it cannot be shown again.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScimTokenCreated"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: revokeScimToken
+      summary: Revoke the SCIM token
+      tags: [scim]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Revoked. SCIM requests are refused until a new token is created.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers:
+    get:
+      operationId: listSsoProviders
+      summary: List identity providers
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: All providers, enabled or not, sorted by name. Client secrets are never returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SsoProvider"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSsoProvider
+      summary: Add an identity provider
+      description: The client secret is encrypted before it is stored and never returned (`secretSet`). Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoProviderInput"
+      responses:
+        "201":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/test:
+    post:
+      operationId: testSsoIssuer
+      summary: Test discovery for an issuer URL
+      description: |
+        Fetches the issuer's discovery document and reports whether it is usable.
+        Nothing is stored. The result never contains anything from the provider's
+        response beyond whether S256 PKCE is advertised.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoTestRequest"
+      responses:
+        "200":
+          description: The test result (also when discovery failed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoTestResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: getSsoProvider
+      summary: Get an identity provider
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSsoProvider
+      summary: Change an identity provider
+      description: Replaces every setting. Omit `clientSecret` to keep the stored one. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoProviderInput"
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSsoProvider
+      summary: Delete an identity provider
+      description: Removes the provider and its links to people. Their accounts and roles stay. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/{providerId}/test:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    post:
+      operationId: testSsoProvider
+      summary: Test a saved identity provider
+      description: Performs discovery against the saved issuer. Nothing is changed and no secret is involved or returned.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The test result (also when discovery failed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoTestResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2533,7 +3314,7 @@ paths:
       summary: List who may use a collection
       description: Grants apply to everything below the collection too. Needs `manage` on the collection.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this collection.
@@ -2556,7 +3337,7 @@ paths:
       summary: Grant or revoke access to a collection
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the collection.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -2580,7 +3361,7 @@ paths:
     get:
       operationId: listContent
       summary: List the content of a collection
-      description: Content items (questions, later dashboards) in one collection or at the root.
+      description: Content items (questions, dashboards, analyses) in one collection or at the root.
       tags: [content]
       x-kpivia-permission: content.read
       parameters:
@@ -2596,7 +3377,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question, dashboard]
+          enum: [question, dashboard, analysis]
       responses:
         "200":
           description: Items you can see, by name.
@@ -2617,6 +3398,55 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/directory:
+    get:
+      operationId: searchDirectory
+      summary: Look up users and groups to share with
+      description: |
+        Finds people and groups by name for the share dialog. Returns only an id
+        and a display name (plus the email for admins, who may also match on
+        it). `q` needs at least 2 characters; at most 20 results of each type.
+        Rate limited per caller. Inactive users are not returned.
+      tags: [access]
+      x-kpivia-permission: content.share
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: type
+          in: query
+          required: false
+          description: Only users or only groups; both when absent.
+          schema:
+            type: string
+            enum: [user, group]
+      responses:
+        "200":
+          description: Matches, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DirectoryEntry"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "429":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2903,7 +3733,7 @@ paths:
       summary: List who may use a question
       description: Access also comes from the question's collection. Needs `manage` on the question.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this question itself.
@@ -2926,7 +3756,7 @@ paths:
       summary: Grant or revoke access to a question
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the question.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -3229,7 +4059,7 @@ paths:
       summary: List who may use a dashboard
       description: Access also comes from the dashboard's collection. Needs `manage` on the dashboard.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this dashboard itself.
@@ -3252,7 +4082,333 @@ paths:
       summary: Grant or revoke access to a dashboard
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
       tags: [access]
+      x-kpivia-permission: content.share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses:
+    post:
+      operationId: createAnalysis
+      summary: Save an analysis
+      description: "An analysis is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history."
+      tags: [analyses]
       x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisCreate"
+      responses:
+        "201":
+          description: The saved analysis (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: getAnalysis
+      summary: Get an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The analysis.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateAnalysis
+      summary: Save a new version of an analysis
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisUpdate"
+      responses:
+        "200":
+          description: The analysis; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteAnalysis
+      summary: Delete an analysis and its history
+      description: Needs `manage`.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/move:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    post:
+      operationId: moveAnalysis
+      summary: Move an analysis to another collection
+      description: Needs `edit` on the analysis and on the destination. Moving creates no version.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved analysis.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: listAnalysisVersions
+      summary: List the version history of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getAnalysisVersion
+      summary: Get one version of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreAnalysisVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [analyses]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The analysis, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: diffAnalysisVersions
+      summary: Compare two versions of an analysis
+      tags: [analyses]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/analyses/{analysisId}/access:
+    parameters:
+      - $ref: "#/components/parameters/AnalysisId"
+    get:
+      operationId: listAnalysisAccess
+      summary: List who may use an analysis
+      description: Access also comes from the analysis's collection. Needs `manage` on the analysis.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The grants set on this analysis itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setAnalysisAccess
+      summary: Grant or revoke access to an analysis
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the analysis.
+      tags: [access]
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -3308,6 +4464,14 @@ paths:
             minimum: 1
             maximum: 50
             default: 20
+        - name: signals
+          in: query
+          required: false
+          description: >-
+            Add trust signals to questions and dashboards: how many deprecated or stale
+            objects each is built on. Counts only; the objects are not named.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Matches, best first.
@@ -3356,6 +4520,138 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/lineage:
+    get:
+      operationId: getLineage
+      summary: Lineage graph
+      description: >-
+        What feeds what: data sources, tables, columns, semantic models and their fields, saved
+        questions, dashboards, extracts, alerts and subscriptions. Only objects you can see are
+        included, and so are edges between them; lineage never reveals other objects. Edges found
+        by parsing saved SQL are best effort and carry a confidence. Without focus, the whole graph
+        without columns; with focus, that object, what it depends on (up) and what depends on it (down).
+      tags: [lineage]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: focus
+          in: query
+          description: Node ID, for example question:0194c7a6-0000-7000-8000-000000000001.
+          schema:
+            type: string
+            maxLength: 300
+        - name: up
+          in: query
+          description: Steps to follow upstream from the focus (default 2, at most 20; 0 for none).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20
+        - name: down
+          in: query
+          description: Steps to follow downstream from the focus (default 2, at most 20; 0 for none).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20
+      responses:
+        "200":
+          description: The graph.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineageGraph"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/lineage/impact:
+    get:
+      operationId: getLineageImpact
+      summary: Impact of changing an object
+      description: >-
+        Everything you can see that depends, directly or not, on a node, nearest first, with counts
+        per kind. Objects you cannot see are not listed or counted.
+      tags: [lineage]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: node
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        "200":
+          description: The affected objects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineageImpact"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/lineage/preview:
+    post:
+      operationId: previewLineageChange
+      summary: Preview what a model change would affect
+      description: >-
+        Compares a proposed definition with the stored model and lists the breaking changes (removed
+        fields, fields whose meaning changed, a changed source) and the objects you can see that depend
+        on them, with their owners. Nothing is saved. `blocked` is true when the instance refuses
+        breaking changes to certified models (KPIVIA_LINEAGE_BLOCK_CERTIFIED); saving then fails with 409.
+      tags: [lineage]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelId:
+                  type: string
+                  format: uuid
+                model:
+                  $ref: "#/components/schemas/SemanticModelDefinition"
+              required: [modelId, model]
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineagePreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -3530,6 +4826,102 @@ paths:
       responses:
         "202":
           description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/erase:
+    post:
+      operationId: eraseExtractData
+      summary: Propagate an erasure at the source to extracts
+      description: |
+        Call after personal data was erased at the source (GDPR). Every
+        affected extract stops serving at once (queries run on the source),
+        a full refresh is queued, and when it has replaced the data the old
+        generations are destroyed without a grace period. Extracts of
+        semantic models are always included. Needs manage access to the data
+        source.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractEraseRequest"
+      responses:
+        "202":
+          description: The extracts that were queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractEraseResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/purge:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: purgeExtractData
+      summary: Destroy an extract's stored data
+      description: Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "200":
+          description: The paused extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: cancelExtractRefresh
+      summary: Cancel a running refresh
+      description: The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "202":
+          description: Cancellation requested.
           content:
             application/json:
               schema:
@@ -4348,6 +5740,52 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/semantic/drivers:
+    post:
+      operationId: analyseMetricDrivers
+      summary: Explain why a metric moved between two periods
+      description: |
+        Ranks the dimension values that contributed most to the change of a
+        measure or ratio metric between two periods. A sum or count splits
+        into one change per value; a ratio splits into a rate effect and a
+        mix effect per value. The contributions of all values (with `other`)
+        add up to the total change exactly. Every query runs as the caller
+        through the semantic compiler, so row and column policies apply and a
+        dimension the caller may not read is an error. Dimensions with more
+        values than `maxValues` are skipped and reported. Personal data
+        dimensions are never analysed. The caller needs a view grant on the
+        data source.
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverAnalysisRequest"
+      responses:
+        "200":
+          description: The ranked drivers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverAnalysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/semantic/policies:
     get:
       operationId: getDataPolicies
@@ -4601,6 +6039,246 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows:
+    get:
+      operationId: listFollows
+      summary: List followed metrics
+      description: Your followed metrics. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Follows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Follow"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createFollow
+      summary: Follow a metric
+      description: |
+        Sends a digest of a semantic measure or metric (value, change against
+        the previous period, trend and top drivers) on a daily, weekly or
+        monthly schedule. Without recipients it is a personal digest for you.
+        The digest is built once per recipient, as that recipient, so nobody
+        receives more than their own row and column policies allow; a
+        recipient without an account only gets a notice without numbers.
+        Every message carries unsubscribe and frequency links, so
+        `KPIVIA_PUBLIC_URL` must be set.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "201":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    get:
+      operationId: getFollow
+      summary: Get a followed metric
+      description: Owner or `schedules.admin`; others get 404.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateFollow
+      summary: Replace a follow's settings
+      description: Recipients who stay keep their own choices (unsubscribed, frequency).
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteFollow
+      summary: Stop following a metric
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}/send:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    post:
+      operationId: sendFollowNow
+      summary: Send a digest now
+      description: Queues an immediate digest for the last complete period.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences/lookup:
+    post:
+      operationId: getDigestPreferences
+      summary: Read a digest recipient's choices
+      description: |
+        Behind the link in every digest. The token in the link is the
+        credential; it only gives access to these choices, never to data. It
+        is posted, not put in the URL, so that it stays out of server logs.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 200
+              required: [token]
+      responses:
+        "200":
+          description: The choices.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences:
+    post:
+      operationId: setDigestPreferences
+      summary: Unsubscribe from a digest or change its frequency
+      description: |
+        Unsubscribes, subscribes again, or sets a frequency no more frequent
+        than the follow's own. Audited. No session is needed; the token is
+        the credential.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DigestPreferenceChange"
+      responses:
+        "200":
+          description: The choices after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
         "404":
           $ref: "#/components/responses/Problem"
         "422":
@@ -4907,10 +6585,504 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/grid/groups/dimension:
+    post:
+      operationId: saveGridGroupAsDimension
+      summary: Save a group as a semantic-model dimension
+      description: |
+        Turns a `bucket` step (width, edges, conditions, values or date parts)
+        into a dimension of a semantic model, so everyone can group by it.
+        The dimension is a raw SQL expression over the model's columns, so
+        saving needs both `models.manage` and the raw SQL permission. The
+        group may only use plain columns of the model. Quantile and top-N
+        groups depend on the data and cannot be saved. The model is replaced
+        as a new version if it is still at `version` (409 otherwise), and the
+        change is audited like any model update.
+      tags: [grid]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GridSaveDimensionRequest"
+      responses:
+        "200":
+          description: The updated model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "501":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables:
+    get:
+      operationId: listInputTables
+      summary: List input tables
+      description: Input tables the caller can see, with the caller's access level on each.
+      tags: [input]
+      x-kpivia-permission: input.read
+      responses:
+        "200":
+          description: Input tables.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputTable"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createInputTable
+      summary: Create an input table
+      description: Creates a Kpivia-managed table with typed, validated columns. The caller gets `manage` on it. Rows are stored in Kpivia's own database, never in a data source.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputTableInput"
+      responses:
+        "201":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: getInputTable
+      summary: Get an input table
+      tags: [input]
+      x-kpivia-permission: input.read
+      responses:
+        "200":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateInputTable
+      summary: Change an input table
+      description: |
+        Changes the name, columns, scopes and retention. The request carries the
+        table `version` it is based on; a stale version is a 409. While the table
+        has rows, columns cannot be removed or retyped and no required column can
+        be added. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputTableInput"
+      responses:
+        "200":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteInputTable
+      summary: Delete an input table
+      description: Deletes the table with its rows and history. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/access:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputTableAccess
+      summary: List who may use an input table
+      description: Grants on the table. `view` reads rows, `edit` adds rows and changes the rows the table's write scope allows, `manage` changes the table, every row, the history and these grants.
+      tags: [access]
+      x-kpivia-permission: input.manage
+      responses:
+        "200":
+          description: The grants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setInputTableAccess
+      summary: Grant or revoke access to an input table
+      description: Sets one user's or group's level on the table; `none` revokes it. Needs `manage` on the table.
+      tags: [access]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/rows:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputRows
+      summary: List rows of an input table
+      description: |
+        Rows in creation order, after a cursor. When the table's read scope is
+        `own`, people who do not manage the table see their own rows only.
+        Restricted columns are left out unless the caller manages the table.
+      tags: [input]
+      x-kpivia-permission: input.read
+      parameters:
+        - name: after
+          in: query
+          description: The ID of the last row of the previous page.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        "200":
+          description: Rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputRow"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createInputRow
+      summary: Add a row
+      description: Validates the values against the columns and adds a row owned by the caller. Needs `edit` on the table.
+      tags: [input]
+      x-kpivia-permission: input.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputRowInput"
+      responses:
+        "201":
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputRow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/rows/{rowId}:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+      - $ref: "#/components/parameters/InputRowId"
+    put:
+      operationId: updateInputRow
+      summary: Replace the values of a row
+      description: |
+        The request carries the row `version` it is based on; a stale version is
+        a 409 and the client reloads the row. With write scope `own`, people who
+        do not manage the table change only their own rows. People who do not
+        manage the table cannot write restricted columns (403) and keep their
+        stored values.
+      tags: [input]
+      x-kpivia-permission: input.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputRowInput"
+      responses:
+        "200":
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputRow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteInputRow
+      summary: Delete a row
+      description: Deletes the row; its history stays. The `version` query parameter is the version the caller last saw.
+      tags: [input]
+      x-kpivia-permission: input.write
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/history:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputHistory
+      summary: List the changes of an input table
+      description: Every insert, update and delete with actor, before and after values, newest first. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.read
+      parameters:
+        - name: rowId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          description: The `seq` of the last entry of the previous page.
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        "200":
+          description: History entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputHistoryEntry"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/erasure:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    post:
+      operationId: eraseInputTablePersonalData
+      summary: Erase personal data from an input table
+      description: |
+        Pseudonymises personal data (GDPR Art. 17): removes the values of columns
+        marked `personal` from the rows owned by a person or listed, and from the
+        history entries about them or made by them. History entries stay, marked
+        erased, with the person detached. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputErasureRequest"
+      responses:
+        "200":
+          description: What was erased.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: integer
+                  historyEntries:
+                    type: integer
+                required: [rows, historyEntries]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    SsoProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     AlertId:
       name: alertId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FollowId:
+      name: followId
       in: path
       required: true
       schema:
@@ -4925,6 +7097,20 @@ components:
         format: uuid
     ExtractId:
       name: extractId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InputTableId:
+      name: tableId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InputRowId:
+      name: rowId
       in: path
       required: true
       schema:
@@ -4960,6 +7146,13 @@ components:
         format: uuid
     DashboardId:
       name: dashboardId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AnalysisId:
+      name: analysisId
       in: path
       required: true
       schema:
@@ -5218,6 +7411,30 @@ components:
           description: Emit a subtotal row per leading prefix of `by` (see `GridResult.rowKinds`).
           default: false
       required: [by]
+    GridSaveDimensionRequest:
+      type: object
+      required: [model, version, bucket, dimension]
+      properties:
+        model:
+          type: string
+          description: Name of the semantic model to add the dimension to.
+        version:
+          type: integer
+          minimum: 1
+          description: The model version the client last saw.
+        bucket:
+          $ref: "#/components/schemas/GridBucketStep"
+        dimension:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              description: Name of the new dimension (lower-case letters, digits and underscores).
+            label:
+              type: string
+            description:
+              type: string
     GridBucketStep:
       type: object
       description: |
@@ -5796,7 +8013,20 @@ components:
         updatedAt:
           type: string
           format: date-time
+        signals:
+          $ref: "#/components/schemas/ContentSignals"
       required: [type, id, name, description, collectionId, collectionName, updatedAt]
+    ContentSignals:
+      type: object
+      description: Trust signals of a question or dashboard, from lineage.
+      properties:
+        deprecatedUpstream:
+          type: integer
+          description: Deprecated models, fields or other objects it is built on.
+        staleUpstream:
+          type: integer
+          description: Objects it is built on that serve stale data.
+      required: [deprecatedUpstream, staleUpstream]
     Collection:
       type: object
       properties:
@@ -5853,7 +8083,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question, dashboard]
+          enum: [question, dashboard, analysis]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -5975,6 +8205,11 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/DashboardCard"
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardFilter"
       required: [schemaVersion, tabs, cards]
       additionalProperties: true
     DashboardTab:
@@ -5989,6 +8224,48 @@ components:
           minLength: 1
           maxLength: 100
       required: [id, name]
+    DashboardFilter:
+      type: object
+      description: |
+        A filter widget. The viewer's value is not stored. `mappings` give the
+        field to filter in each semantic model, so one widget can filter
+        questions built on different models; questions on a model without a
+        mapping are not filtered.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, starts_with]
+        default:
+          description: Value used until the viewer picks one.
+        mappings:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/DashboardFilterMapping"
+      required: [id, label, type, op, mappings]
+    DashboardFilterMapping:
+      type: object
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The field as `model.field`, as in a semantic query.
+      required: [modelId, field]
     DashboardCard:
       type: object
       properties:
@@ -6083,6 +8360,91 @@ components:
             definition:
               $ref: "#/components/schemas/DashboardDefinition"
           required: [definition]
+    AnalysisDefinition:
+      type: object
+      description: |
+        A saved spreadsheet-style analysis; never data. `query` is the
+        GridQuery that runs it: a base semantic query plus ordered steps.
+        Running it applies the viewer's own data permissions, so sharing an
+        analysis never shares data. Up to 200 steps, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        query:
+          $ref: "#/components/schemas/GridQuery"
+      required: [schemaVersion, query]
+    Analysis:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/AnalysisDefinition"
+          required: [definition]
+    AnalysisCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/AnalysisDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    AnalysisUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/AnalysisDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    AnalysisVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/AnalysisDefinition"
+          required: [definition]
+    DirectoryEntry:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [user, group]
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          description: Only returned to administrators.
+      required: [type, id, displayName]
     ContentMove:
       type: object
       properties:
@@ -6263,7 +8625,38 @@ components:
           type: string
           format: date-time
           description: When a cached result was produced at the data source.
+        freshness:
+          $ref: "#/components/schemas/ResultFreshness"
       required: [columns, data, rowCount, truncated]
+    ResultFreshness:
+      type: object
+      description: |
+        Where the rows came from and how old they are. Present only when the
+        query was answered from an extract (ADR-0010); absent means the live
+        source answered.
+      properties:
+        mode:
+          type: string
+          enum: [extract, live]
+          description: "`extract` when a promoted extract served the query."
+        extractId:
+          type: string
+          format: uuid
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the extract generation was loaded from the source.
+        generation:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Sequence number of the generation that answered.
+        maxStalenessSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The staleness the data source accepts; 0 means no limit.
+      required: [mode]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
       type: [string, number, boolean, "null"]
@@ -6321,6 +8714,9 @@ components:
         passkeyLogin:
           type: boolean
           description: Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
+        defaultLanguage:
+          type: string
+          description: The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins.
       required: [required, passwordMinLength]
     Email:
       type: string
@@ -6557,6 +8953,493 @@ components:
         required:
           $ref: "#/components/schemas/MfaPolicy"
       required: [required]
+    SsoLoginProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [oidc, saml]
+          description: Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+      required: [id, name, kind]
+    EmbedConfig:
+      type: object
+      properties:
+        microsoft:
+          type: boolean
+          description: The Microsoft 365 token exchange is set up (an audience is configured).
+        hostOrigins:
+          type: array
+          items:
+            type: string
+          description: Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`.
+      required: [microsoft, hostOrigins]
+    MicrosoftEmbedSessionRequest:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          maxLength: 16384
+          description: A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope).
+      required: [accessToken]
+    EmbedSession:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Bearer token for the `Authorization` header. Keep it in memory only.
+        expiresAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+          description: Name of the Kpivia user the session acts as.
+        scopes:
+          type: array
+          items:
+            type: string
+      required: [token, expiresAt, displayName, scopes]
+    SsoLoginProviders:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoLoginProvider"
+        enforced:
+          type: boolean
+          description: Password sign-in is refused except for break-glass accounts.
+      required: [items, enforced]
+    SsoSettings:
+      type: object
+      properties:
+        enforce:
+          type: boolean
+        breakGlassEmails:
+          type: array
+          items:
+            type: string
+        callbackUrl:
+          type: string
+          description: The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        available:
+          type: boolean
+          description: SSO works on this server (public URL set, and encryption keys for OIDC) and at least one provider is enabled.
+        samlEntityId:
+          type: string
+          description: Kpivia's SAML entity ID (audience) to register at identity providers. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        samlAcsUrl:
+          type: string
+          description: SAML assertion consumer service URL (HTTP-POST).
+        samlMetadataUrl:
+          type: string
+          description: Where Kpivia's SAML service provider metadata is published.
+      required: [enforce, breakGlassEmails, available]
+    SsoSettingsInput:
+      type: object
+      properties:
+        enforce:
+          type: boolean
+        breakGlassEmails:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+      required: [enforce, breakGlassEmails]
+    ScimSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+          description: Lets the identity provider put people into groups that carry administrative roles.
+        providerId:
+          type: [string, "null"]
+          format: uuid
+          description: The single sign-on provider whose directory SCIM provisions.
+        baseUrl:
+          type: string
+          description: The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        token:
+          type: [object, "null"]
+          description: The bearer token's metadata; null when none exists. The secret is never returned.
+          properties:
+            prefix:
+              type: string
+              description: The first characters of the token, to recognise it.
+            createdAt:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+              description: When the token stops working. The admin UI warns when fewer than 14 days remain.
+            lastUsedAt:
+              type: [string, "null"]
+              format: date-time
+          required: [prefix, createdAt, expiresAt, lastUsedAt]
+      required: [enabled, allowAdminGroups, providerId, token]
+    ScimSettingsInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowAdminGroups:
+          type: boolean
+        providerId:
+          type: [string, "null"]
+          format: uuid
+      required: [enabled, allowAdminGroups]
+    ScimTokenInput:
+      type: object
+      properties:
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 730
+          default: 365
+          description: How many days the token works.
+    ScimTokenCreated:
+      type: object
+      properties:
+        token:
+          type: string
+          description: The secret; shown once.
+        prefix:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+      required: [token, prefix, createdAt, expiresAt]
+    SsoGroupRole:
+      type: object
+      properties:
+        group:
+          type: string
+          maxLength: 256
+          description: A value of the provider's groups claim, matched exactly.
+        role:
+          type: string
+          description: Role key.
+      required: [group, role]
+    SsoProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        issuerUrl:
+          type: string
+        clientId:
+          type: string
+        secretSet:
+          type: boolean
+          description: A client secret is stored. The secret itself is never returned.
+        scopes:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+          description: Role of newly provisioned users; absent for none.
+        emailClaim:
+          type: string
+        nameClaim:
+          type: string
+        groupsClaim:
+          type: string
+        groupRoleMappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        requireEmailVerified:
+          type: boolean
+        trustEmail:
+          type: boolean
+        allowPrivilegedLinking:
+          type: boolean
+        callbackUrl:
+          type: string
+          description: Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, issuerUrl, clientId, secretSet, scopes, enabled, jitProvisioning, emailClaim, nameClaim, groupsClaim, groupRoleMappings, requireEmailVerified, trustEmail, allowPrivilegedLinking, createdAt, updatedAt]
+    SsoProviderInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        issuerUrl:
+          type: string
+          maxLength: 2048
+          description: https URL of the issuer (http only for localhost). Discovery happens at `<issuer>/.well-known/openid-configuration`.
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientSecret:
+          type: string
+          maxLength: 4096
+          description: Write-only. Omit to keep the stored secret (or to register a public client).
+        scopes:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+          description: Defaults to openid, email and profile; `openid` is always requested.
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+          description: Create an account at the first sign-in of somebody who has none.
+        defaultRole:
+          type: string
+          description: Role given to newly provisioned users (never Admin).
+        emailClaim:
+          type: string
+          default: email
+        nameClaim:
+          type: string
+          default: name
+        groupsClaim:
+          type: string
+          default: groups
+          description: Claim holding the person's groups; a dotted path reaches nested claims such as `realm_access.roles`.
+        groupRoleMappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        requireEmailVerified:
+          type: boolean
+          default: true
+          description: Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+        trustEmail:
+          type: boolean
+          default: false
+          description: The provider only issues verified addresses in the configured email claim. The standard `email_verified` claim is honoured only for the `email` claim; with any other email claim an address counts as verified only when this is on.
+        allowPrivilegedLinking:
+          type: boolean
+          default: false
+          description: Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+      required: [name, issuerUrl, clientId, enabled, jitProvisioning]
+    SsoTestRequest:
+      type: object
+      properties:
+        issuerUrl:
+          type: string
+          maxLength: 2048
+      required: [issuerUrl]
+    SsoTestResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        code:
+          type: string
+          enum: [ok, invalid_url, unreachable, invalid_response]
+        message:
+          type: string
+        pkce:
+          type: boolean
+          description: The provider advertises S256 PKCE (or does not say). Only when ok.
+      required: [ok, code, message]
+    SamlCertificate:
+      type: object
+      properties:
+        pem:
+          type: string
+        subject:
+          type: string
+        fingerprint:
+          type: string
+          description: SHA-256 of the certificate, hex with colons.
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+      required: [pem, subject, fingerprint, notBefore, notAfter]
+    SamlProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        idpEntityId:
+          type: string
+        ssoUrl:
+          type: string
+        metadataUrl:
+          type: string
+        certificates:
+          type: array
+          items:
+            $ref: "#/components/schemas/SamlCertificate"
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+        subjectAttribute:
+          type: string
+        emailAttribute:
+          type: string
+        nameAttribute:
+          type: string
+        groupsAttribute:
+          type: string
+        trustEmail:
+          type: boolean
+        trustIdpMfa:
+          type: boolean
+        allowPrivilegedLinking:
+          type: boolean
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+        groupRoleMappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        spEntityId:
+          type: string
+          description: Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        acsUrl:
+          type: string
+          description: Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, idpEntityId, ssoUrl, certificates, nameIdFormat, subjectAttribute, emailAttribute, nameAttribute, groupsAttribute, trustEmail, trustIdpMfa, allowPrivilegedLinking, enabled, jitProvisioning, groupRoleMappings, createdAt, updatedAt]
+    SamlProviderInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        idpEntityId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Issuer the identity provider puts into its responses and assertions.
+        ssoUrl:
+          type: string
+          maxLength: 2048
+          description: HTTP-Redirect single sign-on endpoint (https; http only for localhost).
+        metadataUrl:
+          type: string
+          maxLength: 2048
+          description: Where the metadata was read from; informational, never fetched during a sign-in.
+        certificates:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 16384
+          description: Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation.
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+          default: unspecified
+        subjectAttribute:
+          type: string
+          maxLength: 256
+          description: Attribute that identifies the person instead of the NameID.
+        emailAttribute:
+          type: string
+          maxLength: 256
+        nameAttribute:
+          type: string
+          maxLength: 256
+        groupsAttribute:
+          type: string
+          maxLength: 256
+        trustEmail:
+          type: boolean
+          default: false
+          description: The identity provider only issues email addresses it has verified. Needed to link a sign-in to an existing account by email; never assumed.
+        trustIdpMfa:
+          type: boolean
+          default: false
+          description: Accept a multi-factor authentication context in the assertion as the second factor.
+        allowPrivilegedLinking:
+          type: boolean
+          default: false
+          description: Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+        groupRoleMappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+      required: [name, idpEntityId, ssoUrl, certificates, enabled, jitProvisioning]
+    SamlMetadataImportRequest:
+      type: object
+      properties:
+        metadataUrl:
+          type: string
+          maxLength: 2048
+        metadataXml:
+          type: string
+          maxLength: 1048576
+      description: Exactly one of metadataUrl and metadataXml.
+    SamlMetadataImportResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        code:
+          type: string
+          enum: [ok, invalid_url, unreachable, invalid_metadata, no_redirect_binding, no_certificate]
+        message:
+          type: string
+        idpEntityId:
+          type: string
+        ssoUrl:
+          type: string
+        certificates:
+          type: array
+          items:
+            $ref: "#/components/schemas/SamlCertificate"
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+      required: [ok, code, message]
     TotpEnrolment:
       type: object
       properties:
@@ -6648,7 +9531,7 @@ components:
           description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token.
         authMethod:
           type: string
-          enum: [password, mfa, oidc, passkey, api_token]
+          enum: [password, mfa, oidc, saml, passkey, api_token]
         authenticatedAt:
           type: string
           format: date-time
@@ -7705,6 +10588,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
         pii:
           $ref: "#/components/schemas/SemanticPIIKind"
       required: [name, type]
@@ -7731,6 +10617,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
       required: [name, agg]
     SemanticMetric:
       type: object
@@ -7767,6 +10656,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
       required: [name, type]
     SemanticJoin:
       type: object
@@ -7805,6 +10697,29 @@ components:
           items:
             $ref: "#/components/schemas/SemanticFilter"
       required: [name, filters]
+    SemanticParameter:
+      type: object
+      description: A typed what-if input of a model (docs/semantic/models.md).
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [number, integer]
+        default:
+          type: number
+          format: double
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+      required: [name, type, default]
     SemanticModelDefinition:
       type: object
       description: |
@@ -7857,10 +10772,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SemanticSegment"
+        parameters:
+          type: array
+          description: What-if parameters that derived metrics use as `${param:name}`.
+          items:
+            $ref: "#/components/schemas/SemanticParameter"
         owner:
           type: string
         certified:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the model as one to stop using; content built on it is flagged in lineage and search.
         tags:
           type: array
           items:
@@ -7992,6 +10915,12 @@ components:
           type: array
           items:
             type: string
+        parameters:
+          type: object
+          description: Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated.
+          additionalProperties:
+            type: number
+            format: double
         sort:
           type: array
           items:
@@ -8042,6 +10971,163 @@ components:
           enum: [use, refresh, bypass]
           default: use
       required: [query]
+    DriverPeriod:
+      type: object
+      description: A half-open time range, from inclusive and to exclusive.
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+      required: [from, to]
+    DriverAnalysisRequest:
+      type: object
+      properties:
+        measure:
+          type: string
+          description: "`model.name` of a sum or count measure, or of a ratio metric over such measures."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension the periods apply to."
+        current:
+          $ref: "#/components/schemas/DriverPeriod"
+        previous:
+          $ref: "#/components/schemas/DriverPeriod"
+        dimensions:
+          type: array
+          description: Dimensions to analyse; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        timeZone:
+          type: string
+        topValues:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Values listed per dimension; the rest are summed as other. Default 5.
+        maxDimensions:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Dimensions analysed at most. Default 6.
+        maxValues:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Distinct values a dimension may have before it is skipped. Default 500.
+      required: [measure, timeDimension, current, previous]
+    Driver:
+      type: object
+      properties:
+        value:
+          type: string
+        previous:
+          type: [number, "null"]
+          format: double
+          description: The value's own metric in the previous period; null without data.
+        current:
+          type: [number, "null"]
+          format: double
+        change:
+          type: number
+          format: double
+          description: Contribution to the total change.
+        rate:
+          type: number
+          format: double
+          description: Part of the change caused by the value's own rate (ratios only).
+        mix:
+          type: number
+          format: double
+          description: Part of the change caused by its weight shifting (ratios only).
+        share:
+          type: number
+          format: double
+          description: Change divided by the total change; 0 when that is 0.
+      required: [value, previous, current, change, rate, mix, share]
+    DimensionDrivers:
+      type: object
+      properties:
+        dimension:
+          type: string
+        label:
+          type: string
+        values:
+          type: integer
+          description: Distinct values found in either period.
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Driver"
+        other:
+          $ref: "#/components/schemas/Driver"
+        concentration:
+          type: number
+          format: double
+          description: Share of all absolute movement the listed drivers account for.
+      required: [dimension, label, values, drivers, concentration]
+    DriverAnalysis:
+      type: object
+      properties:
+        measure:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [additive, ratio]
+        previous:
+          type: number
+          format: double
+        current:
+          type: number
+          format: double
+        change:
+          type: number
+          format: double
+        changePercent:
+          type: number
+          format: double
+          description: Relative change in percent; absent when the previous value is 0.
+        dimensions:
+          type: array
+          description: Ranked by concentration, most explanatory first.
+          items:
+            $ref: "#/components/schemas/DimensionDrivers"
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension:
+                type: string
+              reason:
+                type: string
+            required: [dimension, reason]
+        summary:
+          type: string
+          description: Plain-language account in English.
+      required: [measure, label, kind, previous, current, change, dimensions, skipped, summary]
     CompiledSemanticQuery:
       type: object
       properties:
@@ -8185,6 +11271,30 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ExtractEraseRequest:
+      type: object
+      properties:
+        dataSourceId:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          maxLength: 200
+          description: Limits the erasure to one source table together with `table`; optional.
+        table:
+          type: string
+          maxLength: 200
+          description: Source table the data was erased from. Empty means every extract of the data source.
+      required: [dataSourceId]
+    ExtractEraseResult:
+      type: object
+      properties:
+        extractIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [extractIds]
     ExtractSettings:
       type: object
       properties:
@@ -8293,6 +11403,164 @@ components:
           type: string
           format: date-time
       required: [generationId, sizeBytes, rowCount, refreshedAt]
+    LineageKind:
+      type: string
+      enum: [datasource, table, column, model, dimension, measure, metric, question, dashboard, extract, alert, subscription]
+    LineageNode:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Stable node ID, kind and key separated by a colon.
+        kind:
+          $ref: "#/components/schemas/LineageKind"
+        name:
+          type: string
+        ref:
+          type: string
+          description: ID of the object itself when it has a page.
+        detail:
+          type: string
+        owner:
+          type: string
+          description: Display name of the owner, in impact and preview results.
+        quality:
+          $ref: "#/components/schemas/LineageQuality"
+      required: [id, kind, name]
+    LineageQuality:
+      type: object
+      description: What to trust about an object.
+      properties:
+        certified:
+          type: boolean
+        deprecated:
+          type: boolean
+        stale:
+          type: boolean
+        staleReason:
+          type: string
+          enum: [failing, overdue, never_loaded, schema_sync, served_by_stale_extract]
+        changedAt:
+          type: string
+          format: date-time
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the data was last loaded (extracts) or the schema last synced (data sources).
+        contact:
+          type: string
+          description: The owner named in a model definition.
+        deprecatedUpstream:
+          type: array
+          description: Node IDs of deprecated objects this is built on.
+          items:
+            type: string
+        staleUpstream:
+          type: array
+          description: Node IDs of stale objects this is built on.
+          items:
+            type: string
+    LineageEdge:
+      type: object
+      description: "from feeds to: a change to the source can affect the target."
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        relation:
+          type: string
+          enum: [contains, reads, defines, derives, joins, uses, card, filter, target, extracts, runs_on]
+        confidence:
+          type: string
+          enum: [exact, best_effort]
+        score:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 1 for exact edges, the parser's confidence for best-effort edges.
+      required: [from, to, relation, confidence, score]
+    LineageGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageEdge"
+        truncated:
+          type: boolean
+          description: True when the graph was cut at the node limit; focus on an object to see more.
+        focus:
+          type: string
+      required: [nodes, edges, truncated]
+    LineageChange:
+      type: object
+      properties:
+        node:
+          type: string
+        kind:
+          $ref: "#/components/schemas/LineageKind"
+        name:
+          type: string
+        change:
+          type: string
+          enum: [removed, changed, source_changed]
+      required: [node, kind, name, change]
+    LineagePreview:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageChange"
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageAffected"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        certified:
+          type: boolean
+          description: The stored model is certified.
+        blocked:
+          type: boolean
+          description: Saving is refused because the model is certified and the change is breaking.
+      required: [changes, affected, counts, certified, blocked]
+    LineageAffected:
+      type: object
+      properties:
+        node:
+          $ref: "#/components/schemas/LineageNode"
+        distance:
+          type: integer
+        confidence:
+          type: string
+          enum: [exact, best_effort]
+        score:
+          type: number
+          format: double
+      required: [node, distance, confidence, score]
+    LineageImpact:
+      type: object
+      properties:
+        root:
+          $ref: "#/components/schemas/LineageNode"
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageAffected"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+      required: [root, affected, counts]
     Extract:
       allOf:
         - $ref: "#/components/schemas/ExtractInput"
@@ -8330,13 +11598,25 @@ components:
             lastUsedAt:
               type: string
               format: date-time
+            progressRows:
+              type: integer
+              format: int64
+              description: Rows loaded so far by a running refresh.
+            consecutiveFailures:
+              type: integer
+              description: Refreshes that failed in a row; refreshes are retried with a growing delay.
+            refreshStartedAt:
+              type: string
+              format: date-time
+            cancelRequested:
+              type: boolean
             createdAt:
               type: string
               format: date-time
             updatedAt:
               type: string
               format: date-time
-          required: [id, dataSourceId, version, status, lastError, storedBytes, createdAt, updatedAt]
+          required: [id, dataSourceId, version, status, lastError, storedBytes, progressRows, consecutiveFailures, cancelRequested, createdAt, updatedAt]
     ExtractGeneration:
       type: object
       properties:
@@ -8585,14 +11865,185 @@ components:
           maxLength: 256
           description: Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
       required: [name, kind]
+    DigestFrequency:
+      type: string
+      enum: [daily, weekly, monthly]
+    FollowInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        measure:
+          type: string
+          description: "`model.name` of a measure or metric."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension periods are cut on."
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        dimensions:
+          type: array
+          maxItems: 10
+          description: Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          default: 7
+          description: Local hour of the day digests are sent.
+        timezone:
+          type: string
+          example: Europe/Stockholm
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          maxItems: 50
+          description: Empty means you alone.
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, measure, timeDimension, frequency, timezone]
+    FollowRecipient:
+      allOf:
+        - $ref: "#/components/schemas/SubscriptionRecipient"
+        - type: object
+          properties:
+            frequency:
+              $ref: "#/components/schemas/DigestFrequency"
+            unsubscribed:
+              type: boolean
+          required: [unsubscribed]
+    Follow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        measure:
+          type: string
+        timeDimension:
+          type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+        timezone:
+          type: string
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, measure, timeDimension, filters, segments, dimensions, frequency, hour, timezone, sendAsOwner, enabled, nextRunAt, lastRunAt, recipients, createdAt, updatedAt]
+    DigestPreferences:
+      type: object
+      properties:
+        name:
+          type: string
+        measure:
+          type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        defaultFrequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        unsubscribed:
+          type: boolean
+        allowedFrequencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/DigestFrequency"
+      required: [name, measure, frequency, defaultFrequency, unsubscribed, allowedFrequencies]
+    DigestPreferenceChange:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        action:
+          type: string
+          enum: [unsubscribe, resubscribe, frequency]
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+      required: [token, action]
     AlertCondition:
       type: object
       description: |
-        `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+        `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
       properties:
         kind:
           type: string
-          enum: [threshold, change, missing]
+          enum: [threshold, change, missing, anomaly]
         column:
           type: string
           maxLength: 200
@@ -8613,6 +12064,47 @@ components:
           type: number
           format: double
           minimum: 0
+        timeColumn:
+          type: string
+          maxLength: 200
+          description: Anomaly only. The date or timestamp column of the series.
+        sensitivity:
+          type: string
+          enum: [low, medium, high]
+          description: Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+        season:
+          type: string
+          enum: [none, day_of_week, hour_of_day]
+          description: Anomaly only. Defaults to the pattern the spacing of the points suggests.
+        minHistory:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Anomaly only. Points needed before anything is flagged; default 14.
+        consecutive:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Anomaly only. How many latest points must all be anomalous; default 1.
+        skipLast:
+          type: boolean
+          description: Anomaly only. Leave out the newest period, which is still in progress.
+        suppress:
+          type: array
+          maxItems: 50
+          description: Anomaly only. Annotations of known causes, which are neither learned from nor flagged.
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+                description: A date (the whole day) or an RFC 3339 timestamp.
+              to:
+                type: string
+              label:
+                type: string
+                maxLength: 100
+            required: [from, to]
       required: [kind]
     AlertInput:
       type: object
@@ -8846,3 +12338,200 @@ components:
           type: string
           format: date-time
       required: [id, ownerId, name, kind, targetId, cron, timezone, enabled, warmUserIds, cacheTtlMinutes, destSourceId, destTable, retentionDays, nextRunAt, lastRunAt, lastStatus, lastDetail, lastRows, createdAt, updatedAt]
+    InputColumn:
+      type: object
+      description: A typed column with validation rules.
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+        label:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum: [text, integer, number, boolean, date, timestamp, enum]
+        required:
+          type: boolean
+        unique:
+          type: boolean
+        personal:
+          type: boolean
+          description: Personal data; erasure removes these values.
+        restricted:
+          type: boolean
+          description: Visible and writable only to people who manage the table.
+        min:
+          type: number
+        max:
+          type: number
+        minLength:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        maxLength:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        pattern:
+          type: string
+          maxLength: 500
+          description: RE2 expression the whole text value must match.
+        options:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 200
+      required: [name, type]
+    InputTableInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+          description: Stable identifier; required on create, ignored on update.
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/InputColumn"
+        readScope:
+          type: string
+          enum: [all, own]
+          default: all
+        writeScope:
+          type: string
+          enum: [all, own]
+          default: own
+        retentionDays:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 36500
+          description: History older than this is deleted; empty keeps it.
+        version:
+          type: integer
+          description: The table version an update is based on.
+      required: [name, columns]
+    InputTable:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/InputColumn"
+        readScope:
+          type: string
+          enum: [all, own]
+        writeScope:
+          type: string
+          enum: [all, own]
+        retentionDays:
+          type: [integer, "null"]
+        version:
+          type: integer
+        level:
+          type: string
+          enum: [view, edit, manage]
+          description: The caller's access level.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, slug, name, description, columns, readScope, writeScope, retentionDays, version, level, createdAt, updatedAt]
+    InputRowInput:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: true
+          description: Values keyed by column name.
+        version:
+          type: integer
+          description: The row version an update is based on.
+      required: [values]
+    InputRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        values:
+          type: object
+          additionalProperties: true
+        ownerId:
+          type: [string, "null"]
+          format: uuid
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, values, ownerId, version, createdAt, updatedAt]
+    InputHistoryEntry:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int64
+        rowId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        op:
+          type: string
+          enum: [insert, update, delete]
+        actorId:
+          type: [string, "null"]
+          format: uuid
+        changed:
+          type: array
+          items:
+            type: string
+        before:
+          type: [object, "null"]
+          additionalProperties: true
+        after:
+          type: [object, "null"]
+          additionalProperties: true
+        at:
+          type: string
+          format: date-time
+        erasedAt:
+          type: [string, "null"]
+          format: date-time
+      required: [seq, rowId, version, op, actorId, changed, before, after, at, erasedAt]
+    InputErasureRequest:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        rowIds:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            format: uuid

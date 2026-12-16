@@ -30,6 +30,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
+	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -39,8 +40,10 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -88,6 +91,9 @@ type App struct {
 	// unless KPIVIA_EXTRACTS_DIR is set and this build has DuckDB.
 	ExtractDefs *extract.Service
 	Extracts    *extractstore.Manager
+	// Input manages governed input tables (write-back); nil without a
+	// database.
+	Input *input.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -97,6 +103,12 @@ type App struct {
 	jobRegistry *jobs.Registry
 	// Auth authenticates users and manages sessions; nil without a database.
 	Auth *auth.Service
+	// SSO manages OIDC identity providers and sign-in; nil without a
+	// database.
+	SSO *sso.Service
+	// SCIM provisions people and groups for an identity provider; nil
+	// without a database.
+	SCIM *scim.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -162,6 +174,8 @@ func EncryptedFields() []crypto.Field {
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
 		{Table: "user_totp", Column: "secret", IDColumn: "user_id"},
 		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
+		{Table: "oidc_providers", Column: "client_secret", IDColumn: "id"},
+		{Table: "sso_login_states", Column: "code_verifier", IDColumn: "id"},
 	}
 }
 
@@ -292,6 +306,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		return nil, fmt.Errorf("auth: %w", err)
 	}
 	a.Auth = authSvc
+	a.SCIM = a.newSCIM()
+	a.Input = a.newInput()
+	a.SSO = a.newSSO()
 
 	// Modules register their workers above; the client comes last.
 	if a.DB != nil {
@@ -305,6 +322,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Jobs = jc
 		if a.Schedule != nil {
 			a.Schedule.UseJobs(jc)
+		}
+		if a.ExtractDefs != nil {
+			a.ExtractDefs.UseJobs(jc)
 		}
 		if a.Catalog != nil {
 			a.Catalog.UseJobs(jc)
@@ -335,31 +355,44 @@ func (a *App) auditActor(ctx context.Context) audit.Actor {
 //
 //	/healthz, /readyz, /api/v1/...  operations from api/openapi.yaml
 //	/api/...                        problem+json 404 for unknown API paths
+//	/scim/v2/...                    SCIM 2.0 provisioning (internal/scim)
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
 	deps := api.Deps{
-		Logger:        a.Logger,
-		Readiness:     a.Readiness,
-		Auth:          a.Auth,
-		Cookies:       a.cookies(),
-		DataSources:   a.DataSources,
-		Queries:       a.Queries,
-		Catalog:       a.Catalog,
-		Uploads:       a.Uploads,
-		UploadTimeout: a.Config.DataSource.UploadTimeout,
-		Principal:     a.principal,
-		AuthzService:  a.AuthzService,
-		Content:       a.Content,
-		Schedule:      a.Schedule,
-		Extracts:      a.ExtractDefs,
-		AuditDB:       a.DB,
-		Semantic:      a.Semantic,
+		DefaultLanguage:       a.Config.DefaultLanguage,
+		Logger:                a.Logger,
+		Readiness:             a.Readiness,
+		Auth:                  a.Auth,
+		Cookies:               a.cookies(),
+		DataSources:           a.DataSources,
+		Queries:               a.Queries,
+		Catalog:               a.Catalog,
+		Uploads:               a.Uploads,
+		UploadTimeout:         a.Config.DataSource.UploadTimeout,
+		Principal:             a.principal,
+		AuthzService:          a.AuthzService,
+		Content:               a.Content,
+		Schedule:              a.Schedule,
+		Extracts:              a.ExtractDefs,
+		Input:                 a.Input,
+		ExtractRouter:         a.extractRouter(),
+		AuditDB:               a.DB,
+		Semantic:              a.Semantic,
+		LineageBlockCertified: a.Config.Lineage.BlockCertified,
+		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
+		SSO:                   a.SSO,
+		SCIM:                  a.SCIM,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
 	}
 	api.Register(mux, api.NewServer(deps))
+	if a.SCIM != nil {
+		// SCIM has its own bearer-token authentication and media type, so it
+		// sits outside the session middleware and the generated API.
+		mux.Handle("/scim/v2/", scim.NewHandler(a.SCIM))
+	}
 
 	spa, err := webui.Handler(webui.Assets())
 	if err != nil {
@@ -413,6 +446,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.auditMaintainer != nil {
 		servers = append(servers, a.auditMaintainer.Run)
+	}
+	if a.Input != nil && a.Config.Roles.Worker {
+		servers = append(servers, a.Input.Run)
 	}
 	if a.Jobs != nil {
 		servers = append(servers, a.Jobs.Run)

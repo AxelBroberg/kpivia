@@ -461,7 +461,10 @@ func (q *Queries) UpdatePasskeyCredential(ctx context.Context, arg UpdatePasskey
 }
 
 const upgradeSessionToMFA = `-- name: UpgradeSessionToMFA :exec
-UPDATE sessions SET auth_method = 'mfa', authenticated_at = now() WHERE id = $1 AND auth_method = 'password'
+UPDATE sessions
+SET auth_method = CASE WHEN auth_method = 'password' THEN 'mfa' ELSE auth_method END,
+    mfa_verified = true
+WHERE id = $1 AND auth_method IN ('password', 'oidc', 'saml')
 `
 
 func (q *Queries) UpgradeSessionToMFA(ctx context.Context, id uuid.UUID) error {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { HardDrive, Pause, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { HardDrive, Pause, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { ApiError } from '@/api/client'
 import { type DataSource, dataSourcesQueryOptions } from '@/api/datasources'
 import {
+  cancelExtractRefresh,
   createExtract,
   deleteExtract,
   type Extract,
@@ -104,6 +105,21 @@ function ExtractsPage() {
     },
     onError: onActionError,
   })
+  const cancel = useMutation({
+    mutationFn: async (e: Extract) => cancelExtractRefresh(e.id),
+    onSuccess: async (e) => {
+      toast.success(t('extracts.cancelRequested', { name: e.name }))
+      await queryClient.invalidateQueries({ queryKey: extractKeys.list() })
+    },
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        toast.error(t('extracts.errors.notRunning'))
+        await queryClient.invalidateQueries({ queryKey: extractKeys.list() })
+        return
+      }
+      onActionError(error)
+    },
+  })
   const pause = useMutation({
     mutationFn: async (e: Extract) => setExtractPaused(e.id, e.enabled),
     onSuccess: async () => {
@@ -132,6 +148,14 @@ function ExtractsPage() {
         actions={forbidden ? undefined : add}
       />
       {settings.data && <StorageNotice settings={settings.data} />}
+      {extractsQuery.data && extractsQuery.data.length > 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('extracts.summary', {
+            count: extractsQuery.data.length,
+            failing: extractsQuery.data.filter((e) => e.status === 'failed').length,
+          })}
+        </p>
+      )}
       {extractsQuery.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : extractsQuery.isError ? (
@@ -156,6 +180,9 @@ function ExtractsPage() {
           onDelete={setDeleting}
           onRefresh={(e) => {
             refresh.mutate(e)
+          }}
+          onCancel={(e) => {
+            cancel.mutate(e)
           }}
           onTogglePause={(e) => {
             pause.mutate(e)
@@ -225,6 +252,7 @@ interface TableProps {
   onEdit: (e: Extract) => void
   onDelete: (e: Extract) => void
   onRefresh: (e: Extract) => void
+  onCancel: (e: Extract) => void
   onTogglePause: (e: Extract) => void
 }
 
@@ -236,6 +264,7 @@ function ExtractsTable({
   onEdit,
   onDelete,
   onRefresh,
+  onCancel,
   onTogglePause,
 }: TableProps) {
   const { t, i18n } = useTranslation()
@@ -276,8 +305,20 @@ function ExtractsTable({
               </TableCell>
               <TableCell>
                 <Badge variant={statusVariant[e.status]}>{t(`extracts.status.${e.status}`)}</Badge>
+                {e.status === 'refreshing' && (
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {t('extracts.loadingRows', {
+                      formatted: new Intl.NumberFormat(i18n.language).format(e.progressRows),
+                    })}
+                  </span>
+                )}
                 {e.status === 'failed' && e.lastError && (
                   <p className="mt-1 max-w-56 text-xs text-destructive">{e.lastError}</p>
+                )}
+                {e.status === 'failed' && e.consecutiveFailures > 1 && (
+                  <p className="mt-1 max-w-56 text-xs text-muted-foreground">
+                    {t('extracts.failedInARow', { count: e.consecutiveFailures })}
+                  </p>
                 )}
               </TableCell>
               <TableCell className="text-sm">
@@ -330,6 +371,19 @@ function ExtractsTable({
                     >
                       <Pencil aria-hidden="true" />
                     </Button>
+                    {e.status === 'refreshing' && (
+                      <Button
+                        variant="ghost"
+                        size={e.cancelRequested ? 'sm' : 'icon-sm'}
+                        aria-label={t('extracts.cancelRefresh', { name: e.name })}
+                        disabled={e.cancelRequested}
+                        onClick={() => {
+                          onCancel(e)
+                        }}
+                      >
+                        {e.cancelRequested ? t('extracts.cancelling') : <X aria-hidden="true" />}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"

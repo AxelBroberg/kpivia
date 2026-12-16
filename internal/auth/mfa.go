@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -231,6 +232,9 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (*TOTPEnrolment, error
 	if s.cipher == nil {
 		return nil, ErrMFAUnavailable
 	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, err
+	}
 	secret, err := newTOTPSecret()
 	if err != nil {
 		return nil, err
@@ -263,6 +267,9 @@ func (s *Service) ConfirmTOTPEnrolment(ctx context.Context, code string) ([]stri
 	}
 	if s.cipher == nil {
 		return nil, ErrMFAUnavailable
+	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, err
 	}
 	if err := s.limitIP(ctx, "mfa"); err != nil {
 		return nil, err
@@ -413,6 +420,21 @@ func (s *Service) RegenerateRecoveryCodes(ctx context.Context) ([]string, error)
 	return codes, err
 }
 
+// requireRecentAuthIfEnrolled demands recent authentication when the user
+// already has a second factor, so a hijacked idle session cannot add a
+// factor of its own. A user's first factor can be enrolled without it:
+// that is what a session restricted to enrolment is for. Sessions that
+// cannot confirm a password (single sign-on only) satisfy it by their own
+// sign-in time, which is when the identity provider last vouched for them.
+func (s *Service) requireRecentAuthIfEnrolled(ctx context.Context, p *Principal) error {
+	if has, err := s.mfaEnabledFor(ctx, p.User.ID); err != nil {
+		return err
+	} else if !has {
+		return nil
+	}
+	return s.requireRecentAuth(p)
+}
+
 func (s *Service) requireRecentAuth(p *Principal) error {
 	if p.SessionID == uuid.Nil {
 		return ErrSessionRequired
@@ -515,6 +537,58 @@ func (s *Service) ResetMFA(ctx context.Context, userID uuid.UUID) error {
 			Details: map[string]any{"totp_removed": t > 0, "passkeys_removed": k, "sessions_ended": n},
 		})
 	})
+}
+
+// ErrNotPerson means the account is a service account, which has no second factors.
+var ErrNotPerson = errors.New("auth: the account is a service account")
+
+// OperatorResetMFA removes every second factor of the person with the given
+// email address and ends their sessions. It is the recovery path for an
+// administrator who is locked out (`kpivia users reset-mfa`) and is audited
+// as the system. Whoever runs it holds the database credentials already, so
+// no principal is needed. Unknown addresses are ErrNotFound and service
+// accounts ErrNotPerson.
+func (s *Service) OperatorResetMFA(ctx context.Context, email string) (uuid.UUID, error) {
+	email, err := NormaliseEmail(email)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	var id uuid.UUID
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.GetUserByEmail(ctx, email)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		if row.Kind != string(KindUser) {
+			return ErrNotPerson
+		}
+		id = row.ID
+		t, err := q.DeleteUserTOTP(ctx, id)
+		if err != nil {
+			return err
+		}
+		k, err := q.DeleteUserPasskeys(ctx, id)
+		if err != nil {
+			return err
+		}
+		if _, err := q.DeleteUserRecoveryCodes(ctx, id); err != nil {
+			return err
+		}
+		if err := q.DeleteUserChallenges(ctx, &id); err != nil {
+			return err
+		}
+		n, err := q.DeleteUserSessions(ctx, id)
+		if err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{
+			Actor: audit.Actor{Type: audit.ActorSystem}, Action: "auth.mfa.reset", Target: userTarget(id), Outcome: audit.Success,
+			Details: map[string]any{"totp_removed": t > 0, "passkeys_removed": k, "sessions_ended": n, "via": "cli"},
+		})
+	})
+	return id, err
 }
 
 // limitUser rate-limits an operation per user.
@@ -625,15 +699,18 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		u := toUser(row)
 		actor = &u
 		locked := row.LockedUntil != nil && row.LockedUntil.After(time.Now())
-		failure, err = s.checkFactor(ctx, q, row, ch, a)
-		if err != nil {
-			return err
-		}
-		if failure == "" && locked {
+		// Lock and status are checked before the factor is checked, because a
+		// correct TOTP step or recovery code is consumed by checking it.
+		switch {
+		case locked:
 			failure = "locked"
-		}
-		if failure == "" && (u.Status != StatusActive || u.Kind != KindUser) {
+		case u.Status != StatusActive || u.Kind != KindUser:
 			failure = "status_" + string(u.Status)
+		default:
+			failure, err = s.checkFactor(ctx, q, row, ch, a)
+			if err != nil {
+				return err
+			}
 		}
 		if failure != "" {
 			if !locked {
@@ -656,7 +733,16 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 			return err
 		}
-		if sess, err = s.createSession(ctx, q, u, MethodMFA); err != nil {
+		method := MethodMFA
+		var cd challengeData
+		if len(ch.SessionData) > 0 {
+			_ = json.Unmarshal(ch.SessionData, &cd)
+		}
+		switch Method(cd.Via) {
+		case MethodOIDC, MethodSAML:
+			method = Method(cd.Via)
+		}
+		if sess, err = s.createSessionMFA(ctx, q, u, method, true); err != nil {
 			return err
 		}
 		if err := s.record(ctx, tx, audit.Event{
@@ -679,7 +765,7 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		}
 		return s.record(ctx, tx, audit.Event{
 			Actor: actorOf(u), Action: "auth.login", Target: userTarget(u.ID), Outcome: audit.Success,
-			Details: map[string]any{"method": string(MethodMFA), "factor": a.Method},
+			Details: map[string]any{"method": string(method), "factor": a.Method},
 		})
 	})
 	if err != nil {

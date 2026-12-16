@@ -204,7 +204,7 @@ func (s *Service) AuthenticateToken(ctx context.Context, secret string) (*Princi
 	}
 	p := &Principal{
 		User: u, Method: MethodAPIToken, AuthenticatedAt: now,
-		TokenID: t.ID, TokenName: t.Name, Scopes: t.Scopes,
+		TokenID: t.ID, TokenName: t.Name, Scopes: t.Scopes, Embed: t.Kind == EmbedTokenKind,
 	}
 	if t.LastUsedAt == nil || now.Sub(*t.LastUsedAt) > tokenTouchInterval {
 		if err := s.q.TouchAPIToken(ctx, queries.TouchAPITokenParams{ID: t.ID, Ip: parseIP(clientFrom(ctx).IP)}); err != nil {

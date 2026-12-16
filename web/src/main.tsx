@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { i18nReady } from './i18n'
+import { applyInstanceDefault } from './i18n/instance-default'
 import { AppProviders } from './app-providers'
 import { createAppRouter, createQueryClient } from './router'
 
@@ -26,3 +27,5 @@ createRoot(rootElement).render(
     </AppProviders>
   </StrictMode>,
 )
+
+void applyInstanceDefault()

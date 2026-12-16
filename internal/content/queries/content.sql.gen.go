@@ -400,6 +400,53 @@ func (q *Queries) ListCollections(ctx context.Context) ([]Collection, error) {
 	return items, nil
 }
 
+const listItemDefinitions = `-- name: ListItemDefinitions :many
+SELECT id, kind, collection_id, name, definition, created_by, updated_at
+FROM content_items
+WHERE kind = ANY($1::text[])
+ORDER BY id
+`
+
+type ListItemDefinitionsRow struct {
+	ID           uuid.UUID
+	Kind         string
+	CollectionID *uuid.UUID
+	Name         string
+	Definition   json.RawMessage
+	CreatedBy    string
+	UpdatedAt    time.Time
+}
+
+// Items of the given kinds with their definitions, for lineage. Callers
+// filter by access afterwards.
+func (q *Queries) ListItemDefinitions(ctx context.Context, kinds []string) ([]ListItemDefinitionsRow, error) {
+	rows, err := q.db.Query(ctx, listItemDefinitions, kinds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemDefinitionsRow{}
+	for rows.Next() {
+		var i ListItemDefinitionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.CollectionID,
+			&i.Name,
+			&i.Definition,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listItems = `-- name: ListItems :many
 SELECT id, kind, collection_id, name, description, version, created_by, updated_by, created_at, updated_at
 FROM content_items

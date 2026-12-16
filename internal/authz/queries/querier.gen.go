@@ -13,7 +13,8 @@ import (
 type Querier interface {
 	AddGroupMember(ctx context.Context, arg AddGroupMemberParams) (int64, error)
 	AssignRole(ctx context.Context, arg AssignRoleParams) (int64, error)
-	// Users holding the admin role directly or through a group.
+	// Active users holding the admin role directly or through a group. A
+	// disabled administrator cannot sign in and so does not count.
 	CountAdminUsers(ctx context.Context) (int64, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) error
 	CreateRole(ctx context.Context, arg CreateRoleParams) error
@@ -30,6 +31,8 @@ type Querier interface {
 	InsertUserAttribute(ctx context.Context, arg InsertUserAttributeParams) error
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	ListGroups(ctx context.Context) ([]ListGroupsRow, error)
+	// Roles assigned to a user or group directly.
+	ListPrincipalRoles(ctx context.Context, arg ListPrincipalRolesParams) ([]ListPrincipalRolesRow, error)
 	ListResourceGrants(ctx context.Context, arg ListResourceGrantsParams) ([]ListResourceGrantsRow, error)
 	// Grant levels the user holds, directly or through groups, on any of the
 	// given resources (a resource and its ancestors).
@@ -45,8 +48,11 @@ type Querier interface {
 	ListVisibleResources(ctx context.Context, arg ListVisibleResourcesParams) ([]ListVisibleResourcesRow, error)
 	PutGrant(ctx context.Context, arg PutGrantParams) error
 	RemoveGroupMember(ctx context.Context, arg RemoveGroupMemberParams) (int64, error)
+	SearchGroups(ctx context.Context, arg SearchGroupsParams) ([]SearchGroupsRow, error)
+	TouchGroup(ctx context.Context, id uuid.UUID) error
 	UnassignRole(ctx context.Context, arg UnassignRoleParams) (int64, error)
 	UpdateCustomRole(ctx context.Context, arg UpdateCustomRoleParams) (int64, error)
+	UpdateGroup(ctx context.Context, arg UpdateGroupParams) (int64, error)
 	UserExists(ctx context.Context, id uuid.UUID) (bool, error)
 }
 

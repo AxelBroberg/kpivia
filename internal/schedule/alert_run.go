@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -302,6 +303,8 @@ func describe(c Condition, o Outcome) string {
 		v = strconv.FormatFloat(*o.Value, 'f', -1, 64)
 	}
 	switch c.Kind {
+	case CondAnomaly:
+		return fmt.Sprintf("%s is unusual: %s", c.Column, strings.TrimSuffix(o.Detail, "."))
 	case CondThreshold:
 		return fmt.Sprintf("%s of %s is %s (%s %s)", c.Aggregate, c.Column, v, ops[c.Op], strconv.FormatFloat(*c.Value, 'f', -1, 64))
 	case CondChange:

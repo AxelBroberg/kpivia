@@ -37,8 +37,9 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 	cfg.DataSource.DataDir = t.TempDir()
 	admin, editor := db.NewUser(t), db.NewUser(t)
 	current := admin
+	bootstrapping := true // role assignments of set-up run without a subject
 	subject := func(context.Context) (authz.Subject, bool) {
-		return authz.Subject{UserID: current, Kind: authz.KindUser}, true
+		return authz.Subject{UserID: current, Kind: authz.KindUser}, !bootstrapping
 	}
 	a, err := New(cfg, slog.New(slog.DiscardHandler), WithDatabase(db.Pool), WithCrypto(crypto.NewService(ring)),
 		WithSubjectFunc(subject))
@@ -51,6 +52,7 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 	if err := a.AuthzService.AssignRole(t.Context(), authz.RoleEditor, authz.UserPrincipal(editor)); err != nil {
 		t.Fatal(err)
 	}
+	bootstrapping = false
 	h := a.Handler()
 	serve := func(req *http.Request) (int, map[string]any, string) {
 		t.Helper()

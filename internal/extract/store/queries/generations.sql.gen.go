@@ -17,7 +17,7 @@ const abandonStaging = `-- name: AbandonStaging :one
 UPDATE extract_generations
 SET state = 'retired', retired_at = $2::timestamptz, destroy_after = $2::timestamptz
 WHERE id = $1 AND state = 'staging'
-RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at
+RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh
 `
 
 type AbandonStagingParams struct {
@@ -42,6 +42,9 @@ func (q *Queries) AbandonStaging(ctx context.Context, arg AbandonStagingParams) 
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
@@ -56,7 +59,7 @@ func (q *Queries) DestroyKey(ctx context.Context, id uuid.UUID) error {
 }
 
 const getGeneration = `-- name: GetGeneration :one
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations WHERE id = $1
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations WHERE id = $1
 `
 
 func (q *Queries) GetGeneration(ctx context.Context, id uuid.UUID) (ExtractGeneration, error) {
@@ -76,12 +79,15 @@ func (q *Queries) GetGeneration(ctx context.Context, id uuid.UUID) (ExtractGener
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
 
 const getGenerationForUpdate = `-- name: GetGenerationForUpdate :one
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations WHERE id = $1 FOR UPDATE
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetGenerationForUpdate(ctx context.Context, id uuid.UUID) (ExtractGeneration, error) {
@@ -101,12 +107,15 @@ func (q *Queries) GetGenerationForUpdate(ctx context.Context, id uuid.UUID) (Ext
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
 
 const getPromoted = `-- name: GetPromoted :one
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations WHERE extract_id = $1 AND state = 'promoted'
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations WHERE extract_id = $1 AND state = 'promoted'
 `
 
 func (q *Queries) GetPromoted(ctx context.Context, extractID uuid.UUID) (ExtractGeneration, error) {
@@ -126,6 +135,9 @@ func (q *Queries) GetPromoted(ctx context.Context, extractID uuid.UUID) (Extract
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
@@ -133,7 +145,7 @@ func (q *Queries) GetPromoted(ctx context.Context, extractID uuid.UUID) (Extract
 const insertGeneration = `-- name: InsertGeneration :one
 INSERT INTO extract_generations (id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, created_at)
 VALUES ($1, $2, 'staging', $3, $4, $5, $6, $7)
-RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at
+RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh
 `
 
 type InsertGenerationParams struct {
@@ -171,12 +183,28 @@ func (q *Queries) InsertGeneration(ctx context.Context, arg InsertGenerationPara
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
 
+const lastFullRefresh = `-- name: LastFullRefresh :one
+SELECT created_at FROM extract_generations
+WHERE extract_id = $1 AND full_refresh AND promoted_at IS NOT NULL
+ORDER BY created_at DESC LIMIT 1
+`
+
+func (q *Queries) LastFullRefresh(ctx context.Context, extractID uuid.UUID) (time.Time, error) {
+	row := q.db.QueryRow(ctx, lastFullRefresh, extractID)
+	var created_at time.Time
+	err := row.Scan(&created_at)
+	return created_at, err
+}
+
 const listDestroyable = `-- name: ListDestroyable :many
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations
 WHERE state = 'retired' AND destroy_after <= $1
 ORDER BY destroy_after
 LIMIT $2
@@ -210,6 +238,9 @@ func (q *Queries) ListDestroyable(ctx context.Context, arg ListDestroyableParams
 			&i.RetiredAt,
 			&i.DestroyAfter,
 			&i.DestroyedAt,
+			&i.StoredColumns,
+			&i.DefinitionHash,
+			&i.FullRefresh,
 		); err != nil {
 			return nil, err
 		}
@@ -222,7 +253,7 @@ func (q *Queries) ListDestroyable(ctx context.Context, arg ListDestroyableParams
 }
 
 const listGenerations = `-- name: ListGenerations :many
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations WHERE extract_id = $1 AND state <> 'destroyed' ORDER BY created_at DESC
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations WHERE extract_id = $1 AND state <> 'destroyed' ORDER BY created_at DESC
 `
 
 func (q *Queries) ListGenerations(ctx context.Context, extractID uuid.UUID) ([]ExtractGeneration, error) {
@@ -248,6 +279,9 @@ func (q *Queries) ListGenerations(ctx context.Context, extractID uuid.UUID) ([]E
 			&i.RetiredAt,
 			&i.DestroyAfter,
 			&i.DestroyedAt,
+			&i.StoredColumns,
+			&i.DefinitionHash,
+			&i.FullRefresh,
 		); err != nil {
 			return nil, err
 		}
@@ -289,7 +323,7 @@ func (q *Queries) ListLiveFiles(ctx context.Context) ([]ListLiveFilesRow, error)
 }
 
 const listStaleStaging = `-- name: ListStaleStaging :many
-SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at FROM extract_generations WHERE state = 'staging' AND created_at < $1
+SELECT id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh FROM extract_generations WHERE state = 'staging' AND created_at < $1
 `
 
 func (q *Queries) ListStaleStaging(ctx context.Context, createdAt time.Time) ([]ExtractGeneration, error) {
@@ -315,6 +349,9 @@ func (q *Queries) ListStaleStaging(ctx context.Context, createdAt time.Time) ([]
 			&i.RetiredAt,
 			&i.DestroyAfter,
 			&i.DestroyedAt,
+			&i.StoredColumns,
+			&i.DefinitionHash,
+			&i.FullRefresh,
 		); err != nil {
 			return nil, err
 		}
@@ -354,16 +391,21 @@ func (q *Queries) MarkDestroyed(ctx context.Context, arg MarkDestroyedParams) er
 
 const promoteGeneration = `-- name: PromoteGeneration :one
 UPDATE extract_generations
-SET state = 'promoted', promoted_at = $1::timestamptz, size_bytes = $2, row_count = $3
-WHERE id = $4 AND state = 'staging'
-RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at
+SET state = 'promoted', promoted_at = $1::timestamptz, size_bytes = $2, row_count = $3,
+    stored_columns = $4::text[], definition_hash = $5::text,
+    full_refresh = $6::boolean
+WHERE id = $7 AND state = 'staging'
+RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh
 `
 
 type PromoteGenerationParams struct {
-	Now       time.Time
-	SizeBytes int64
-	RowCount  int64
-	ID        uuid.UUID
+	Now            time.Time
+	SizeBytes      int64
+	RowCount       int64
+	StoredColumns  []string
+	DefinitionHash string
+	FullRefresh    bool
+	ID             uuid.UUID
 }
 
 func (q *Queries) PromoteGeneration(ctx context.Context, arg PromoteGenerationParams) (ExtractGeneration, error) {
@@ -371,6 +413,9 @@ func (q *Queries) PromoteGeneration(ctx context.Context, arg PromoteGenerationPa
 		arg.Now,
 		arg.SizeBytes,
 		arg.RowCount,
+		arg.StoredColumns,
+		arg.DefinitionHash,
+		arg.FullRefresh,
 		arg.ID,
 	)
 	var i ExtractGeneration
@@ -388,6 +433,9 @@ func (q *Queries) PromoteGeneration(ctx context.Context, arg PromoteGenerationPa
 		&i.RetiredAt,
 		&i.DestroyAfter,
 		&i.DestroyedAt,
+		&i.StoredColumns,
+		&i.DefinitionHash,
+		&i.FullRefresh,
 	)
 	return i, err
 }
@@ -396,7 +444,7 @@ const retirePromoted = `-- name: RetirePromoted :many
 UPDATE extract_generations
 SET state = 'retired', retired_at = $2::timestamptz, destroy_after = $3::timestamptz
 WHERE extract_id = $1 AND state = 'promoted'
-RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at
+RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh
 `
 
 type RetirePromotedParams struct {
@@ -428,6 +476,58 @@ func (q *Queries) RetirePromoted(ctx context.Context, arg RetirePromotedParams) 
 			&i.RetiredAt,
 			&i.DestroyAfter,
 			&i.DestroyedAt,
+			&i.StoredColumns,
+			&i.DefinitionHash,
+			&i.FullRefresh,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const retireRetiredNow = `-- name: RetireRetiredNow :many
+UPDATE extract_generations SET destroy_after = $2::timestamptz
+WHERE extract_id = $1 AND state = 'retired'
+RETURNING id, extract_id, state, file_name, encryption, wrapped_key, size_bytes, row_count, created_at, promoted_at, retired_at, destroy_after, destroyed_at, stored_columns, definition_hash, full_refresh
+`
+
+type RetireRetiredNowParams struct {
+	ExtractID uuid.UUID
+	Now       time.Time
+}
+
+// Makes every retired generation of an extract destroyable right away.
+func (q *Queries) RetireRetiredNow(ctx context.Context, arg RetireRetiredNowParams) ([]ExtractGeneration, error) {
+	rows, err := q.db.Query(ctx, retireRetiredNow, arg.ExtractID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExtractGeneration{}
+	for rows.Next() {
+		var i ExtractGeneration
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExtractID,
+			&i.State,
+			&i.FileName,
+			&i.Encryption,
+			&i.WrappedKey,
+			&i.SizeBytes,
+			&i.RowCount,
+			&i.CreatedAt,
+			&i.PromotedAt,
+			&i.RetiredAt,
+			&i.DestroyAfter,
+			&i.DestroyedAt,
+			&i.StoredColumns,
+			&i.DefinitionHash,
+			&i.FullRefresh,
 		); err != nil {
 			return nil, err
 		}

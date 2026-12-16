@@ -16,17 +16,19 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 ## Administer
 
 - [Sign-in, sessions and users](operations/authentication.md)
+- [SCIM provisioning (Entra ID)](operations/scim.md)
+- [Microsoft 365 embedding (SharePoint and Teams)](operations/microsoft-365.md)
 - [Roles and permissions](operations/permissions.md)
 - [Data sources](operations/data-sources.md)
 - [Audit log](operations/audit.md)
 
 ## Model and query
 
-- [Semantic models](semantic/models.md), [queries](semantic/queries.md) and [data policies](semantic/policies.md).
+- [Semantic models](semantic/models.md), [queries](semantic/queries.md), [data policies](semantic/policies.md) and [driver analysis](semantic/drivers.md).
 
 ## Security and compliance
 
-- [Security and compliance design](security-compliance.md)
+- [Security and compliance design](security-compliance.md) and [threat model](threat-model.md)
 - [Compliance pack](compliance/README.md): hardening guide and ISO 27001, NIS2, GDPR and CRA mappings.
 - [Report a vulnerability](https://github.com/AxelBroberg/kpivia/blob/main/SECURITY.md)
 

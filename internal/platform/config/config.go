@@ -39,7 +39,11 @@
 //	KPIVIA_METRICS_ADDR               (unset)           Prometheus /metrics listen address (host:port); unset disables it
 //	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
 //	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
+//	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
+//	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
+//	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
+//	KPIVIA_EMBED_MICROSOFT_SCOPE      access_as_user    delegated scope an Entra ID token must carry for the embed exchange
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -61,7 +65,9 @@
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
+//	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
+//	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
 //	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
 //	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
@@ -77,6 +83,11 @@
 //	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
 //	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
 //	KPIVIA_EXTRACTS_EXTENSION_DIR     (unset)           directory of bundled DuckDB extensions (httpfs); the container image sets it
+//	KPIVIA_EXTRACTS_MAX_AGE           2160h             retires a generation older than this even if refreshes fail (0 = never)
+//	KPIVIA_EXTRACTS_REFRESH_TIMEOUT   2h                bounds one refresh of one extract (also the source statement timeout for it)
+//	KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE 1         refreshes reading one data source at the same time
+//	KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND 0               throttle for reading from a source; 0 is unlimited
+//	KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT 50               fail a refresh whose rows dropped by more than this against the serving generation (100 disables)
 //	KPIVIA_UPLOAD_MAX_MB              1024              largest file accepted for upload into an uploads data source (1 to 102400)
 //	KPIVIA_UPLOAD_TIMEOUT             10m               how long a client may take to send one upload
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
@@ -105,6 +116,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -112,6 +124,10 @@ import (
 
 // Prefix is prepended to every environment variable name.
 const Prefix = "KPIVIA_"
+
+// SupportedLanguages are the UI languages the web app ships (keep in sync
+// with web/src/i18n/locales/registry.ts).
+var SupportedLanguages = []string{"en", "sv", "de", "fr", "nl", "nl-BE", "fr-BE", "de-BE"}
 
 // Config is the complete runtime configuration.
 type Config struct {
@@ -123,17 +139,41 @@ type Config struct {
 	AuditExport AuditExport
 	// PublicURL is the externally visible base URL, without a trailing
 	// slash. Empty: links in emails cannot be generated.
-	PublicURL  string
-	Auth       Auth
-	SMTP       SMTP
-	Audit      Audit
-	Roles      Roles
-	Jobs       Jobs
-	DataSource DataSource
-	Delivery   Delivery
-	Schedule   Schedule
-	QueryCache QueryCache
-	Extracts   Extracts
+	PublicURL string
+	// DefaultLanguage is the UI language for people who have not chosen
+	// one (a value of SupportedLanguages); empty follows the browser.
+	DefaultLanguage string
+	Auth            Auth
+	SMTP            SMTP
+	Audit           Audit
+	Roles           Roles
+	Jobs            Jobs
+	DataSource      DataSource
+	Delivery        Delivery
+	SSO             SSO
+	Schedule        Schedule
+	Lineage         Lineage
+	Embed           Embed
+	QueryCache      QueryCache
+	Extracts        Extracts
+}
+
+// Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
+// HTTP.EmbedFrameAncestors.
+type Embed struct {
+	// MicrosoftAudiences are the token audiences (application ID URI and
+	// client ID of the Entra app registration that exposes Kpivia's API)
+	// accepted by the token exchange. Empty disables the exchange.
+	MicrosoftAudiences []string
+	// MicrosoftScope is the delegated scope an Entra token must carry.
+	MicrosoftScope string
+}
+
+// Lineage configures lineage and impact analysis (internal/lineage).
+type Lineage struct {
+	// BlockCertified refuses breaking changes to certified models. Off by
+	// default: changes go through and the owners of affected content are told.
+	BlockCertified bool
 }
 
 // Schedule configures scheduled reports and alerts (internal/schedule).
@@ -141,6 +181,16 @@ type Schedule struct {
 	// SendAsOwner permits subscriptions that query as their owner for
 	// recipients without an account. Off by default.
 	SendAsOwner bool
+}
+
+// SSO configures single sign-on egress (internal/sso).
+type SSO struct {
+	// EgressAllow lists CIDR prefixes or IPs that identity provider traffic
+	// (OIDC discovery, key sets, token and userinfo endpoints, SAML
+	// metadata) may reach even though they are private, for an identity
+	// provider on the internal network. Without it loopback, private and
+	// link-local ranges are denied.
+	EgressAllow []string
 }
 
 // Delivery configures report and alert delivery (internal/delivery).
@@ -191,6 +241,20 @@ type Extracts struct {
 	// ExtensionDir holds the bundled DuckDB extensions (httpfs, for
 	// Encryption "required"). Empty uses DuckDB's default location.
 	ExtensionDir string
+	// RefreshTimeout bounds one refresh of one extract.
+	RefreshTimeout time.Duration
+	// MaxAge retires a generation older than this; 0 disables the limit.
+	MaxAge time.Duration
+	// MaxConcurrentPerSource bounds simultaneous refreshes reading one data
+	// source.
+	MaxConcurrentPerSource int
+	// MaxRowsPerSecond throttles reading from a source; 0 is unlimited.
+	MaxRowsPerSecond int
+	// MaxShrinkPercent fails a refresh whose row count dropped by more than
+	// this much against the serving generation (a guard against a broken
+	// source or filter replacing good data with a nearly empty copy); 100
+	// disables the check.
+	MaxShrinkPercent int
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -374,6 +438,10 @@ type HTTP struct {
 	// TrustedProxies are networks whose X-Forwarded-For header is believed
 	// when determining the client IP (for audit, rate limits, sessions).
 	TrustedProxies []netip.Prefix
+	// EmbedFrameAncestors are the origins that may frame the embed routes
+	// (/embed/...), after presets are expanded. Empty means nothing may
+	// frame them. Every other route is never frameable.
+	EmbedFrameAncestors []string
 }
 
 // TLS configures in-process TLS termination. When both files are empty the
@@ -446,6 +514,7 @@ func Default() Config {
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
 		},
+		Embed: Embed{MicrosoftScope: "access_as_user"},
 		HTTP: HTTP{
 			// Loopback by default: exposing the server is an explicit choice.
 			// Container images set KPIVIA_HTTP_ADDR=:8080.
@@ -494,13 +563,14 @@ func Default() Config {
 			MaxEntryMB: 64,
 		},
 		Extracts: Extracts{
-			QuotaMB:       10240,
-			MaxExtractMB:  2048,
-			MemoryLimitMB: 1024,
-			Threads:       4,
-			MinFreeMB:     1024,
-			Grace:         10 * time.Minute,
-			Encryption:    "required",
+			QuotaMB:        10240,
+			MaxExtractMB:   2048,
+			MemoryLimitMB:  1024,
+			Threads:        4,
+			MinFreeMB:      1024,
+			Grace:          10 * time.Minute,
+			Encryption:     "required",
+			RefreshTimeout: 2 * time.Hour, MaxAge: 90 * 24 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
 		},
 		DataSource: DataSource{
 			UploadMaxMB:   1024,
@@ -559,7 +629,12 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("METRICS_ADDR", &cfg.Telemetry.MetricsAddr)
 	p.string("PUBLIC_URL", &cfg.PublicURL)
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
+	p.string("DEFAULT_LANGUAGE", &cfg.DefaultLanguage)
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
+	p.list("EMBED_FRAME_ANCESTORS", &cfg.HTTP.EmbedFrameAncestors)
+	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
+	p.list("EMBED_MICROSOFT_AUDIENCES", &cfg.Embed.MicrosoftAudiences)
+	p.string("EMBED_MICROSOFT_SCOPE", &cfg.Embed.MicrosoftScope)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -581,7 +656,9 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
+	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
+	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
 	p.int("QUERY_CACHE_MEMORY_MB", &cfg.QueryCache.MemoryMB)
@@ -597,6 +674,11 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.duration("EXTRACTS_GRACE", &cfg.Extracts.Grace)
 	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
 	p.string("EXTRACTS_EXTENSION_DIR", &cfg.Extracts.ExtensionDir)
+	p.duration("EXTRACTS_REFRESH_TIMEOUT", &cfg.Extracts.RefreshTimeout)
+	p.duration("EXTRACTS_MAX_AGE", &cfg.Extracts.MaxAge)
+	p.int("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", &cfg.Extracts.MaxConcurrentPerSource)
+	p.int("EXTRACTS_MAX_ROWS_PER_SECOND", &cfg.Extracts.MaxRowsPerSecond)
+	p.int("EXTRACTS_MAX_SHRINK_PERCENT", &cfg.Extracts.MaxShrinkPercent)
 	p.int("UPLOAD_MAX_MB", &cfg.DataSource.UploadMaxMB)
 	p.duration("UPLOAD_TIMEOUT", &cfg.DataSource.UploadTimeout)
 
@@ -634,7 +716,7 @@ func (c Config) Validate() error {
 	for _, l := range []struct {
 		name  string
 		items []string
-	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}} {
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}, {"SSO_EGRESS_ALLOW", c.SSO.EgressAllow}} {
 		for _, item := range l.items {
 			if _, err := netip.ParsePrefix(item); err == nil {
 				continue
@@ -686,6 +768,21 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.ExtensionDir != "" && !filepath.IsAbs(c.Extracts.ExtensionDir) {
 		add("EXTRACTS_EXTENSION_DIR", "must be an absolute path")
+	}
+	if c.Extracts.MaxAge < 0 || (c.Extracts.MaxAge > 0 && c.Extracts.MaxAge < time.Hour) {
+		add("EXTRACTS_MAX_AGE", "must be 0 or at least 1h, got %s", c.Extracts.MaxAge)
+	}
+	if c.Extracts.RefreshTimeout < time.Minute || c.Extracts.RefreshTimeout > 24*time.Hour {
+		add("EXTRACTS_REFRESH_TIMEOUT", "must be between 1m and 24h, got %s", c.Extracts.RefreshTimeout)
+	}
+	if c.Extracts.MaxConcurrentPerSource < 1 || c.Extracts.MaxConcurrentPerSource > 16 {
+		add("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", "must be between 1 and 16, got %d", c.Extracts.MaxConcurrentPerSource)
+	}
+	if c.Extracts.MaxRowsPerSecond < 0 {
+		add("EXTRACTS_MAX_ROWS_PER_SECOND", "must not be negative, got %d", c.Extracts.MaxRowsPerSecond)
+	}
+	if c.Extracts.MaxShrinkPercent < 0 || c.Extracts.MaxShrinkPercent > 100 {
+		add("EXTRACTS_MAX_SHRINK_PERCENT", "must be between 0 and 100, got %d", c.Extracts.MaxShrinkPercent)
 	}
 	switch c.Extracts.Encryption {
 	case "required", "mbedtls", "volume":
@@ -775,6 +872,26 @@ func (c Config) Validate() error {
 		}
 	}
 
+	if l := c.DefaultLanguage; l != "" && !slices.Contains(SupportedLanguages, l) {
+		add("DEFAULT_LANGUAGE", "must be one of %s, got %q", strings.Join(SupportedLanguages, ", "), l)
+	}
+	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
+		add("EMBED_FRAME_ANCESTORS", "%v", err)
+	}
+	if len(c.Embed.MicrosoftAudiences) > 10 {
+		add("EMBED_MICROSOFT_AUDIENCES", "at most 10 audiences")
+	}
+	for _, a := range c.Embed.MicrosoftAudiences {
+		if a == "" || len(a) > 256 || strings.ContainsAny(a, " \t\r\n\"'") {
+			add("EMBED_MICROSOFT_AUDIENCES", "invalid audience %q: use the application ID URI (api://bi.example.com/<client-id>) or the client ID", a)
+		}
+	}
+	if sc := c.Embed.MicrosoftScope; sc == "" || len(sc) > 100 || strings.ContainsAny(sc, " \t\r\n,\"'") {
+		add("EMBED_MICROSOFT_SCOPE", "must be one scope name without spaces, such as access_as_user")
+	}
+	if len(c.Embed.MicrosoftAudiences) > 0 && len(c.HTTP.EmbedFrameAncestors) == 0 {
+		add("EMBED_MICROSOFT_AUDIENCES", "needs EMBED_FRAME_ANCESTORS: without allowed hosts nothing can use the embed exchange")
+	}
 	if c.PublicURL != "" {
 		u, err := url.Parse(c.PublicURL)
 		switch {

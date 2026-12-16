@@ -133,6 +133,27 @@ type resultJSON struct {
 	DurationMs int64          `json:"durationMs"`
 	Cached     bool           `json:"cached"`
 	CachedAt   *time.Time     `json:"cachedAt,omitempty"`
+	// Freshness is set when an extract answered the query.
+	Freshness *freshnessJSON `json:"freshness,omitempty"`
+}
+
+type freshnessJSON struct {
+	Mode                string    `json:"mode"`
+	ExtractID           string    `json:"extractId"`
+	RefreshedAt         time.Time `json:"refreshedAt"`
+	Generation          int64     `json:"generation"`
+	MaxStalenessSeconds int64     `json:"maxStalenessSeconds"`
+}
+
+// freshnessOf describes the extract that answered x, nil for a live query.
+func freshnessOf(x *query.Execution) *freshnessJSON {
+	if x.Route == nil {
+		return nil
+	}
+	return &freshnessJSON{
+		Mode: "extract", ExtractID: x.Route.ExtractID.String(), RefreshedAt: x.Route.RefreshedAt.UTC(),
+		Generation: x.Route.Generation, MaxStalenessSeconds: int64(x.Route.MaxStaleness / time.Second),
+	}
 }
 
 // cachedAt is when a cached result was produced, nil for a fresh one.
@@ -176,7 +197,7 @@ func (j *jsonResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 	res := resultJSON{
 		QueryID: x.ID.String(), Columns: cols, Data: data, RowCount: x.Rows(),
 		Truncated: x.Stream.Truncated(), DurationMs: x.Duration().Milliseconds(),
-		Cached: x.Cached, CachedAt: cachedAt(x),
+		Cached: x.Cached, CachedAt: cachedAt(x), Freshness: freshnessOf(x),
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -246,6 +267,7 @@ func (s *sseResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 	_ = send("done", map[string]any{
 		"queryId": x.ID.String(), "rowCount": x.Rows(), "truncated": x.Stream.Truncated(),
 		"durationMs": x.Duration().Milliseconds(), "cached": x.Cached, "cachedAt": cachedAt(x),
+		"freshness": freshnessOf(x),
 	})
 	return nil
 }

@@ -14,19 +14,20 @@ import (
 )
 
 const createSession = `-- name: CreateSession :one
-INSERT INTO sessions (id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent)
-VALUES ($1, $2, $3, $4, now(), now(), $5, $6, $7)
-RETURNING id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, created_at
+INSERT INTO sessions (id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, mfa_verified)
+VALUES ($1, $2, $3, $4, now(), now(), $5, $6, $7, $8)
+RETURNING id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, created_at, mfa_verified
 `
 
 type CreateSessionParams struct {
-	ID         uuid.UUID
-	TokenHash  []byte
-	UserID     uuid.UUID
-	AuthMethod string
-	ExpiresAt  time.Time
-	Ip         *netip.Addr
-	UserAgent  *string
+	ID          uuid.UUID
+	TokenHash   []byte
+	UserID      uuid.UUID
+	AuthMethod  string
+	ExpiresAt   time.Time
+	Ip          *netip.Addr
+	UserAgent   *string
+	MfaVerified bool
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
@@ -38,6 +39,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 		arg.ExpiresAt,
 		arg.Ip,
 		arg.UserAgent,
+		arg.MfaVerified,
 	)
 	var i Session
 	err := row.Scan(
@@ -51,6 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 		&i.Ip,
 		&i.UserAgent,
 		&i.CreatedAt,
+		&i.MfaVerified,
 	)
 	return i, err
 }
@@ -125,7 +128,7 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) (int
 }
 
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
-SELECT sessions.id, sessions.token_hash, sessions.user_id, sessions.auth_method, sessions.authenticated_at, sessions.last_seen_at, sessions.expires_at, sessions.ip, sessions.user_agent, sessions.created_at, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at
+SELECT sessions.id, sessions.token_hash, sessions.user_id, sessions.auth_method, sessions.authenticated_at, sessions.last_seen_at, sessions.expires_at, sessions.ip, sessions.user_agent, sessions.created_at, sessions.mfa_verified, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by
 FROM sessions JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = $1
 `
@@ -149,6 +152,7 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 		&i.Session.Ip,
 		&i.Session.UserAgent,
 		&i.Session.CreatedAt,
+		&i.Session.MfaVerified,
 		&i.User.ID,
 		&i.User.Kind,
 		&i.User.Email,
@@ -161,12 +165,13 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 		&i.User.LastLoginAt,
 		&i.User.CreatedAt,
 		&i.User.UpdatedAt,
+		&i.User.DisabledBy,
 	)
 	return i, err
 }
 
 const listUserSessions = `-- name: ListUserSessions :many
-SELECT id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, created_at FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY last_seen_at DESC
+SELECT id, token_hash, user_id, auth_method, authenticated_at, last_seen_at, expires_at, ip, user_agent, created_at, mfa_verified FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY last_seen_at DESC
 `
 
 func (q *Queries) ListUserSessions(ctx context.Context, userID uuid.UUID) ([]Session, error) {
@@ -189,6 +194,7 @@ func (q *Queries) ListUserSessions(ctx context.Context, userID uuid.UUID) ([]Ses
 			&i.Ip,
 			&i.UserAgent,
 			&i.CreatedAt,
+			&i.MfaVerified,
 		); err != nil {
 			return nil, err
 		}

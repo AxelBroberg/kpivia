@@ -10,6 +10,8 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/lineage"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 )
 
 var errNoContent = clientError(http.StatusServiceUnavailable, "Content needs the metadata database.")
@@ -487,12 +489,23 @@ func (s *Server) SearchContent(ctx context.Context, req gen.SearchContentRequest
 	if err != nil {
 		return nil, contentError(err)
 	}
+	var signals map[string]lineage.Flags
+	if deref(req.Params.Signals) && len(hits) > 0 {
+		// Best effort: a failure leaves the signals out, never the results.
+		if signals, err = s.contentSignals(ctx); err != nil {
+			logging.FromContext(ctx).WarnContext(ctx, "search signals", "error", err)
+		}
+	}
 	out := gen.SearchContent200JSONResponse{Items: make([]gen.SearchResult, 0, len(hits))}
 	for _, h := range hits {
-		out.Items = append(out.Items, gen.SearchResult{
+		r := gen.SearchResult{
 			Type: gen.SearchResultType(h.Type), Id: h.ID, Name: h.Name, Description: h.Description,
 			CollectionId: h.CollectionID, CollectionName: h.CollectionName, UpdatedAt: h.UpdatedAt,
-		})
+		}
+		if f, ok := signals[h.ID.String()]; ok && (f.DeprecatedUpstream > 0 || f.StaleUpstream > 0) {
+			r.Signals = &gen.ContentSignals{DeprecatedUpstream: f.DeprecatedUpstream, StaleUpstream: f.StaleUpstream}
+		}
+		out.Items = append(out.Items, r)
 	}
 	return out, nil
 }

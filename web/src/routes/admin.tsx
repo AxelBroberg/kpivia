@@ -2,7 +2,9 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   KeyRound,
+  LogIn,
   type LucideIcon,
+  RefreshCw,
   ScrollText,
   ShieldCheck,
   UserCog,
@@ -17,15 +19,34 @@ export const Route = createFileRoute('/admin')({
 })
 
 interface Area {
-  to: '/admin/users' | '/admin/roles' | '/admin/groups' | '/admin/audit' | '/admin/security'
+  to:
+    | '/admin/users'
+    | '/admin/roles'
+    | '/admin/groups'
+    | '/admin/audit'
+    | '/admin/security'
+    | '/admin/sso'
+    | '/admin/saml'
+    | '/admin/scim'
   icon: LucideIcon
-  title: 'users.title' | 'roles.title' | 'groups.title' | 'audit.title' | 'mfa.admin.title'
+  title:
+    | 'users.title'
+    | 'roles.title'
+    | 'groups.title'
+    | 'audit.title'
+    | 'mfa.admin.title'
+    | 'sso.admin.title'
+    | 'saml.admin.title'
+    | 'scim.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
     | 'adminHome.groups'
     | 'adminHome.audit'
     | 'adminHome.security'
+    | 'adminHome.sso'
+    | 'adminHome.saml'
+    | 'adminHome.scim'
 }
 
 const areas: Area[] = [
@@ -39,6 +60,9 @@ const areas: Area[] = [
     title: 'mfa.admin.title',
     body: 'adminHome.security',
   },
+  { to: '/admin/sso', icon: LogIn, title: 'sso.admin.title', body: 'adminHome.sso' },
+  { to: '/admin/saml', icon: LogIn, title: 'saml.admin.title', body: 'adminHome.saml' },
+  { to: '/admin/scim', icon: RefreshCw, title: 'scim.title', body: 'adminHome.scim' },
 ]
 
 function AdminPage() {

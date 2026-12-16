@@ -8,10 +8,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/datasource/netguard"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
+	"github.com/AxelBroberg/kpivia/internal/scim"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
 // newAuth builds the authentication service from the configuration. It
@@ -73,7 +77,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 		}))
 	}
 	if a.AuthzService != nil {
-		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser))
+		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser), auth.WithAdminGuard(a.AuthzService.WithAdminGuard))
 	}
 	return auth.NewService(a.DB, cfg, opts...), nil
 }
@@ -97,7 +101,14 @@ func (a *App) authMiddleware(next http.Handler) http.Handler {
 	if a.Auth == nil {
 		return next
 	}
-	h := http.NewCrossOriginProtection().Handler(auth.Middleware(a.Auth, a.cookies())(next))
+	cop := http.NewCrossOriginProtection()
+	// The identity provider posts the SAML response to the ACS from another
+	// site, by design. It is protected by what the response proves instead:
+	// an XML signature by the configured certificates, the state cookie that
+	// ties it to the browser that started the sign-in, and the InResponseTo
+	// of a request issued here (docs/adr/0020-saml-sso.md).
+	cop.AddInsecureBypassPattern("POST " + auth.SAMLACSPath)
+	h := cop.Handler(auth.Middleware(a.Auth, a.cookies())(next))
 	// Only the API uses sessions; static files and probes skip the lookup.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -128,4 +139,52 @@ func authSubject(ctx context.Context) (authz.Subject, bool) {
 		}
 	}
 	return sub, true
+}
+
+// newSSO builds the single sign-on service; nil without a database.
+// Without KPIVIA_PUBLIC_URL or encryption keys it exists but reports SSO as
+// unavailable.
+func (a *App) newSSO() *sso.Service {
+	txRec, ok := a.Audit.(sso.Auditor)
+	if a.DB == nil || a.Auth == nil || a.AuthzService == nil || !ok {
+		return nil
+	}
+	d := sso.Deps{
+		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
+		EmbedAudiences: a.Config.Embed.MicrosoftAudiences, EmbedScope: a.Config.Embed.MicrosoftScope,
+	}
+	allow, err := netguard.ParsePrefixes(a.Config.SSO.EgressAllow)
+	if err != nil {
+		a.Logger.Error("invalid KPIVIA_SSO_EGRESS_ALLOW; allowing no private ranges")
+		allow = nil
+	}
+	d.EgressAllow = allow
+	if a.Authz != nil {
+		az := a.Authz
+		d.Privileged = func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return az.HoldsAny(ctx, id, authz.PrivilegedPermissions()...)
+		}
+	}
+	if a.SCIM != nil {
+		d.Directory = a.SCIM
+	}
+	if a.Crypto != nil {
+		d.Cipher = a.Crypto
+	}
+	return sso.New(d)
+}
+
+// newSCIM builds SCIM provisioning. It needs the database, people and groups.
+func (a *App) newSCIM() *scim.Service {
+	txRec, ok := a.Audit.(audit.TxRecorder)
+	if a.DB == nil || a.Auth == nil || a.AuthzService == nil || a.Authz == nil || !ok {
+		return nil
+	}
+	az := a.Authz
+	return scim.New(scim.Deps{
+		DB: a.DB, Users: a.Auth, Groups: a.AuthzService, Audit: txRec, PublicURL: a.Config.PublicURL,
+		Privileged: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return az.HoldsAny(ctx, id, authz.PrivilegedPermissions()...)
+		},
+	})
 }

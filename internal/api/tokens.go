@@ -5,6 +5,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -143,6 +145,23 @@ func (s *Server) RevokeAPIToken(ctx context.Context, r gen.RevokeAPITokenRequest
 	return gen.RevokeAPIToken204Response{}, nil
 }
 
+// coverageChecker is implemented by authz.Authorizer: the superset rule for
+// acting on accounts that hold privileged permissions.
+type coverageChecker interface {
+	RequireCovers(ctx context.Context, target uuid.UUID) error
+}
+
+// requireCovers refuses (403 insufficient_privilege) to act on a user or
+// service account that holds permissions the caller does not, unless the
+// caller is an Admin. Without a checker that can decide it denies.
+func (s *Server) requireCovers(ctx context.Context, target uuid.UUID) error {
+	c, ok := s.deps.Authz.(coverageChecker)
+	if !ok {
+		return authz.ErrDenied
+	}
+	return c.RequireCovers(ctx, target)
+}
+
 // require checks an extra permission inside a handler.
 func (s *Server) require(ctx context.Context, p authz.Permission) error {
 	if s.deps.Authz == nil {
@@ -203,6 +222,9 @@ func (s *Server) UpdateServiceAccount(ctx context.Context, r gen.UpdateServiceAc
 	if _, err := a.ServiceAccount(ctx, r.ServiceAccountId); err != nil {
 		return nil, err
 	}
+	if err := s.requireCovers(ctx, r.ServiceAccountId); err != nil {
+		return nil, err
+	}
 	u, err := a.UpdateUser(ctx, r.ServiceAccountId, auth.UserUpdate{DisplayName: r.Body.Name, Disabled: r.Body.Disabled})
 	if err != nil {
 		return nil, err
@@ -214,6 +236,9 @@ func (s *Server) UpdateServiceAccount(ctx context.Context, r gen.UpdateServiceAc
 func (s *Server) DeleteServiceAccount(ctx context.Context, r gen.DeleteServiceAccountRequestObject) (gen.DeleteServiceAccountResponseObject, error) {
 	a, err := s.authSvc()
 	if err != nil {
+		return nil, err
+	}
+	if err := s.requireCovers(ctx, r.ServiceAccountId); err != nil {
 		return nil, err
 	}
 	if err := a.DeleteServiceAccount(ctx, r.ServiceAccountId); err != nil {
@@ -245,6 +270,9 @@ func (s *Server) CreateServiceAccountToken(ctx context.Context, r gen.CreateServ
 		return nil, err
 	}
 	if _, err := a.ServiceAccount(ctx, r.ServiceAccountId); err != nil {
+		return nil, err
+	}
+	if err := s.requireCovers(ctx, r.ServiceAccountId); err != nil {
 		return nil, err
 	}
 	req, err := tokenRequest(r.Body)

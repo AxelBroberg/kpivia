@@ -24,23 +24,36 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
+	"github.com/AxelBroberg/kpivia/internal/extract/route"
+	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
 // Deps are the collaborators the API handlers need.
 type Deps struct {
+	// DefaultLanguage is the instance's default UI language, shown to the
+	// web app before sign-in; empty follows the browser.
+	DefaultLanguage string
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service
 	// Extracts manages extract definitions; nil without a database.
-	Extracts  *extract.Service
-	Logger    *slog.Logger
-	Readiness *health.Registry
+	Extracts *extract.Service
+	// Input manages governed input tables and their rows; nil without a
+	// database.
+	Input *input.Service
+	// ExtractRouter answers semantic queries from extracts when a data
+	// source or model is in extract or auto mode; nil runs everything live.
+	ExtractRouter *route.Router
+	Logger        *slog.Logger
+	Readiness     *health.Registry
 	// DataSources manages data sources; nil when the server runs without a
 	// metadata database (data source operations then return 503).
 	DataSources *sources.Service
@@ -68,14 +81,26 @@ type Deps struct {
 	Content *content.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
+	// SSO manages OIDC identity providers and signs people in with them; nil
+	// disables single sign-on.
+	SSO *sso.Service
+	// SCIM administers SCIM provisioning; nil without a database.
+	SCIM *scim.Service
 	// Semantic stores semantic models and data policies; nil disables
 	// those operations.
 	Semantic *store.Store
+	// LineageBlockCertified refuses breaking changes to certified models
+	// (KPIVIA_LINEAGE_BLOCK_CERTIFIED).
+	LineageBlockCertified bool
+	// EmbedHostOrigins are the origins that may frame the embed routes
+	// (KPIVIA_EMBED_FRAME_ANCESTORS). Without any, embedding is off.
+	EmbedHostOrigins []string
 }
 
 // Server implements gen.StrictServerInterface.
 type Server struct {
-	deps Deps
+	deps           Deps
+	directoryLimit directoryLimiter
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)
@@ -116,6 +141,14 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 		writeAuthProblem(w, r, p)
 		return
 	}
+	if p, ok := ssoProblem(err); ok {
+		problem.Write(w, r, p)
+		return
+	}
+	if p, ok := scimProblem(err); ok {
+		problem.Write(w, r, p)
+		return
+	}
 	if p, ok := semanticProblem(err); ok {
 		problem.Write(w, r, p)
 		return
@@ -123,6 +156,11 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, authz.ErrUnauthenticated):
 		problem.Error(w, r, http.StatusUnauthorized, "Sign in to use this operation.")
+		return
+	case errors.Is(err, authz.ErrInsufficientPrivilege):
+		d := problem.New(http.StatusForbidden, "This account, group or role holds permissions that you do not hold. Only an administrator, or someone who holds all of them, can change it.")
+		d.Code = "insufficient_privilege"
+		problem.Write(w, r, d)
 		return
 	case errors.Is(err, authz.ErrDenied):
 		problem.Error(w, r, http.StatusForbidden, "You do not have permission for this operation.")

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/extract"
@@ -59,7 +61,8 @@ func toAPIExtract(e extract.Extract) gen.Extract {
 		MaxStalenessSeconds: staleness, MaxRows: &in.MaxRows, MaxBytes: &in.MaxBytes, IdleRetentionDays: &in.IdleDays,
 		Enabled: &in.Enabled, Version: e.Version, Status: gen.ExtractStatus(e.Status), LastError: e.LastError,
 		StoredBytes: e.StoredBytes, LastRefreshAt: e.LastRefresh, NextRefreshAt: e.NextRefresh,
-		RefreshRequestedAt: e.RequestedAt, LastUsedAt: e.LastUsedAt, CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt,
+		RefreshRequestedAt: e.RequestedAt, LastUsedAt: e.LastUsedAt, ProgressRows: e.ProgressRows,
+		ConsecutiveFailures: e.ConsecutiveFailures, RefreshStartedAt: e.RefreshStartedAt, CancelRequested: e.CancelRequested, CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt,
 	}
 	if e.Serving != nil {
 		out.Serving = &gen.ExtractServing{GenerationId: e.Serving.GenerationID, SizeBytes: e.Serving.SizeBytes, RowCount: e.Serving.RowCount, RefreshedAt: e.Serving.RefreshedAt}
@@ -201,6 +204,19 @@ func (s *Server) RefreshExtract(ctx context.Context, req gen.RefreshExtractReque
 	return gen.RefreshExtract202JSONResponse(toAPIExtract(e)), nil
 }
 
+// CancelExtractRefresh implements gen.StrictServerInterface.
+func (s *Server) CancelExtractRefresh(ctx context.Context, req gen.CancelExtractRefreshRequestObject) (gen.CancelExtractRefreshResponseObject, error) {
+	svc, err := s.extracts()
+	if err != nil {
+		return nil, err
+	}
+	e, err := svc.CancelRefresh(ctx, req.ExtractId)
+	if err != nil {
+		return nil, extractError(err)
+	}
+	return gen.CancelExtractRefresh202JSONResponse(toAPIExtract(e)), nil
+}
+
 // PauseExtract implements gen.StrictServerInterface.
 func (s *Server) PauseExtract(ctx context.Context, req gen.PauseExtractRequestObject) (gen.PauseExtractResponseObject, error) {
 	svc, err := s.extracts()
@@ -268,4 +284,35 @@ func (s *Server) SetExtractMode(ctx context.Context, req gen.SetExtractModeReque
 		return nil, extractError(err)
 	}
 	return gen.SetExtractMode200JSONResponse{ScopeKind: gen.ExtractModeScopeKind(m.ScopeKind), ScopeId: m.ScopeID, Mode: gen.ExtractModeMode(m.Mode)}, nil
+}
+
+// PurgeExtractData implements gen.StrictServerInterface.
+func (s *Server) PurgeExtractData(ctx context.Context, req gen.PurgeExtractDataRequestObject) (gen.PurgeExtractDataResponseObject, error) {
+	svc, err := s.extracts()
+	if err != nil {
+		return nil, err
+	}
+	e, err := svc.PurgeData(ctx, req.ExtractId)
+	if err != nil {
+		return nil, extractError(err)
+	}
+	return gen.PurgeExtractData200JSONResponse(toAPIExtract(e)), nil
+}
+
+// EraseExtractData implements gen.StrictServerInterface.
+func (s *Server) EraseExtractData(ctx context.Context, req gen.EraseExtractDataRequestObject) (gen.EraseExtractDataResponseObject, error) {
+	svc, err := s.extracts()
+	if err != nil {
+		return nil, err
+	}
+	ids, err := svc.Erase(ctx, extract.EraseScope{
+		DataSourceID: req.Body.DataSourceId, Schema: deref(req.Body.Schema), Table: deref(req.Body.Table),
+	})
+	if err != nil {
+		return nil, extractError(err)
+	}
+	if ids == nil {
+		ids = []uuid.UUID{}
+	}
+	return gen.EraseExtractData202JSONResponse(gen.ExtractEraseResult{ExtractIds: ids}), nil
 }

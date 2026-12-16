@@ -1,5 +1,6 @@
 import { BookOpen, Plus } from 'lucide-react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { localizeDocs } from '@/grid/function-help-sv'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import type { GridFormulaCheck } from '@/api/grid'
 import { cn } from '@/lib/utils'
 import {
   compile,
@@ -36,6 +38,7 @@ function suggestionsAt(
   text: string,
   caret: number,
   columns: string[],
+  docs: readonly FnDoc[],
 ): { items: Suggestion[]; start: number } {
   const before = text.slice(0, caret)
   const ref = /\[([^\]]*)$/.exec(before)
@@ -48,12 +51,14 @@ function suggestionsAt(
     .map((c) => ({ kind: 'column', label: c, insert: ref ? `${c}]` : `[${c}]` }))
   const fns: Suggestion[] = ref
     ? []
-    : FUNCTION_DOCS.filter((f) => f.name.toLowerCase().startsWith(lower)).map((f) => ({
-        kind: 'function',
-        label: f.name,
-        insert: `${f.name}(`,
-        doc: f,
-      }))
+    : docs
+        .filter((f) => f.name.toLowerCase().startsWith(lower))
+        .map((f) => ({
+          kind: 'function',
+          label: f.name,
+          insert: `${f.name}(`,
+          doc: f,
+        }))
   const insertStart = ref ? start : start
   return { items: [...fns, ...cols].slice(0, 8), start: insertStart }
 }
@@ -82,16 +87,30 @@ function Signature({ doc, arg }: { doc: FnDoc; arg: number }) {
   )
 }
 
+type Status = { ok: true } | { ok: false; message: string; position?: number }
+
 interface FormulaBarProps {
   scope: Scope
   onAdd: (name: string, formula: string) => void
   disabled?: boolean
   /** Text to prefill, e.g. from a column menu. */
   initialName?: string
+  /** Function library for autocomplete and help; defaults to the built-in set. */
+  docs?: readonly FnDoc[]
+  /** Server-side check (parser, types, explanation); replaces the local check when set. */
+  check?: (expression: string, signal: AbortSignal) => Promise<GridFormulaCheck>
 }
 
-export function FormulaBar({ scope, onAdd, disabled, initialName = '' }: FormulaBarProps) {
-  const { t } = useTranslation()
+export function FormulaBar({
+  scope,
+  onAdd,
+  disabled,
+  initialName = '',
+  docs: docsProp = FUNCTION_DOCS,
+  check,
+}: FormulaBarProps) {
+  const { t, i18n } = useTranslation()
+  const docs = useMemo(() => localizeDocs(docsProp, i18n.language), [docsProp, i18n.language])
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
@@ -102,14 +121,14 @@ export function FormulaBar({ scope, onAdd, disabled, initialName = '' }: Formula
   const [browse, setBrowse] = useState(false)
 
   const { items, start } = useMemo(
-    () => suggestionsAt(text, caret, scope.columnNames),
-    [text, caret, scope.columnNames],
+    () => suggestionsAt(text, caret, scope.columnNames, docs),
+    [text, caret, scope.columnNames, docs],
   )
   const call = useMemo(() => callAt(text, caret), [text, caret])
-  const doc = call ? FUNCTION_DOCS.find((f) => f.name === call.name) : undefined
+  const doc = call ? docs.find((f) => f.name === call.name) : undefined
 
-  const status = useMemo(() => {
-    if (!text.trim()) return null
+  const localStatus = useMemo(() => {
+    if (!text.trim() || check) return null
     try {
       compile(text, scope)
       return { ok: true as const }
@@ -118,7 +137,40 @@ export function FormulaBar({ scope, onAdd, disabled, initialName = '' }: Formula
         return { ok: false as const, message: e.message, position: e.position }
       throw e
     }
-  }, [text, scope])
+  }, [text, scope, check])
+
+  // With a server check, validate (debounced) as the user types.
+  const [remote, setRemote] = useState<{
+    text: string
+    status: Status
+    explanation?: string
+  } | null>(null)
+  useEffect(() => {
+    if (!check || !text.trim()) return
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => {
+      check(text.replace(/^\s*=/, ''), ctrl.signal)
+        .then((r) => {
+          const first = r.diagnostics.find((d) => d.severity === 'error')
+          setRemote({
+            text,
+            explanation: r.explanation,
+            status: r.valid
+              ? { ok: true }
+              : { ok: false, message: first?.message ?? '', position: first?.start },
+          })
+        })
+        .catch(() => {
+          // Network or abort: keep the last answer.
+        })
+    }, 250)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [text, check])
+  const status: Status | null =
+    check && text.trim() ? (remote?.text === text ? remote.status : null) : localStatus
 
   const nameTaken = scope.columnNames.some((c) => c.toLowerCase() === name.trim().toLowerCase())
   const canAdd = !disabled && !!text.trim() && status?.ok === true && !!name.trim() && !nameTaken
@@ -258,6 +310,7 @@ export function FormulaBar({ scope, onAdd, disabled, initialName = '' }: Formula
             </Button>
           </DialogTrigger>
           <FunctionBrowser
+            docs={docs}
             onPick={(f) => {
               setText((x) => `${x}${f.name}(`)
               setBrowse(false)
@@ -285,23 +338,26 @@ export function FormulaBar({ scope, onAdd, disabled, initialName = '' }: Formula
         ) : (
           nameTaken && <p className="text-destructive">{t('grid.formula.nameTaken')}</p>
         )}
+        {check && remote?.text === text && remote.explanation && (
+          <p className="text-muted-foreground">{remote.explanation}</p>
+        )}
         {status?.ok && !doc && <p className="text-muted-foreground">{t('grid.formula.valid')}</p>}
       </div>
     </div>
   )
 }
 
-function FunctionBrowser({ onPick }: { onPick: (f: FnDoc) => void }) {
+function FunctionBrowser({ docs, onPick }: { docs: readonly FnDoc[]; onPick: (f: FnDoc) => void }) {
   const { t } = useTranslation()
   const [q, setQ] = useState('')
   const groups = useMemo(() => {
     const m = new Map<FnCategory, FnDoc[]>()
-    for (const f of FUNCTION_DOCS) {
+    for (const f of docs) {
       if (q && !`${f.name} ${f.description}`.toLowerCase().includes(q.toLowerCase())) continue
       m.set(f.category, [...(m.get(f.category) ?? []), f])
     }
     return [...m]
-  }, [q])
+  }, [q, docs])
   return (
     <DialogContent className="max-h-[80vh] overflow-auto sm:max-w-2xl">
       <DialogHeader>

@@ -45,6 +45,13 @@ const (
 	StatusDisabled Status = "disabled"
 )
 
+// Who disabled a person (users.disabled_by). The identity provider (SCIM)
+// may re-enable only people it disabled itself.
+const (
+	DisabledByAdmin = "admin"
+	DisabledByScim  = "scim"
+)
+
 // User is an account. It never carries credentials.
 type User struct {
 	ID          uuid.UUID
@@ -59,6 +66,15 @@ type User struct {
 	CreatedAt   time.Time
 }
 
+// SAMLACSPath is the assertion consumer service of SAML sign-in. It is the
+// one unsafe endpoint that browsers legitimately call cross-site.
+const SAMLACSPath = "/api/v1/auth/saml/acs"
+
+// EmbedExchangePath exchanges a Microsoft Entra ID token for an embed
+// session. The token is the credential, so cookies are neither read nor
+// subject to the CSRF check on it, like the SAML ACS.
+const EmbedExchangePath = "/api/v1/embed/microsoft/session"
+
 // Method says how a principal authenticated.
 type Method string
 
@@ -69,6 +85,7 @@ const (
 	// passkey as second factor).
 	MethodMFA      Method = "mfa"
 	MethodOIDC     Method = "oidc"
+	MethodSAML     Method = "saml"
 	MethodPasskey  Method = "passkey"
 	MethodAPIToken Method = "api_token"
 )
@@ -88,10 +105,16 @@ type Principal struct {
 	TokenName string
 	// Scopes, when non-nil, limits an API token to these permissions.
 	Scopes []string
+	// Embed is set for embed sessions (Method MethodAPIToken, token kind
+	// embed): short-lived tokens from the Microsoft 365 token exchange.
+	Embed bool
 	// MFAEnrolmentRequired is set for sessions of users whom the instance's
 	// MFA policy requires to enrol a second factor but who have not yet
 	// done so. Such sessions may only use the enrolment operations.
 	MFAEnrolmentRequired bool
+	// MFAVerified is set for sessions that proved a second factor: the
+	// identity provider's amr claim or a local factor after an OIDC sign-in.
+	MFAVerified bool
 }
 
 type principalKey struct{}
@@ -161,4 +184,10 @@ var (
 	ErrInvalidMFAPolicy = errors.New("auth: unknown MFA policy")
 	// ErrMFAEnrolmentRequired: the session may only enrol a second factor.
 	ErrMFAEnrolmentRequired = errors.New("auth: multi-factor authentication must be set up first")
+	// ErrSSOEnforced: password sign-in is refused because the instance
+	// enforces single sign-on and the email is not on the break-glass list.
+	ErrSSOEnforced = errors.New("auth: single sign-on is required")
+	// ErrInvalidSSOSettings: the SSO settings are invalid (for example an
+	// invalid break-glass email address).
+	ErrInvalidSSOSettings = errors.New("auth: invalid single sign-on settings")
 )
