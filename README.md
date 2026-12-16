@@ -81,4 +81,4 @@ Telemetry is off by default: nothing leaves the host until you enable an OpenTel
 
 ## License
 
-Kpivia is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Kpivia is licensed under the [GNU Affero General Public License v3.0](LICENSE). The software is provided without warranty and without liability, as set out in sections 15 and 16 of that licence. Licences of bundled third-party software are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
