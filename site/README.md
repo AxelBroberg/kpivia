@@ -10,3 +10,5 @@ pnpm build        # API reference + site into .vitepress/dist; fails on broken l
 ```
 
 New pages need no configuration: the sidebar lists every Markdown file of `docs/operations`, `docs/semantic`, `docs/compliance` and `docs/adr` by its first heading. Links to repository files outside `docs/` (code, workflows) are allowed and simply do not resolve on the site.
+
+The end-user guide lives in `../docs/user-guide` (English, with the Swedish translation in `sv/`) and has its own sidebar. Its screenshots are generated, see `../scripts/user-guide/README.md`.

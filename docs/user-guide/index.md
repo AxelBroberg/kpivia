@@ -1,0 +1,24 @@
+# User guide
+
+This guide is for people who use Kpivia every day to look at numbers, answer questions and share what they find. You do not need to know SQL or to run servers. If you install or administer Kpivia, start with the [administration pages](../operations/authentication.md) instead.
+
+[Svenska](sv/index.md)
+
+## Start here
+
+1. [Signing in and your account](signing-in.md): first sign-in, invitations, forgotten passwords and two-step verification.
+2. [Getting started](getting-started.md): connect a data source, ask your first question, save it.
+3. [Key concepts](concepts.md): data sources, models, questions, collections and dashboards in plain words.
+
+More chapters are added as features land: connecting data and uploading files, the query builder and the SQL editor, spreadsheet analysis, dashboards with sharing, subscriptions and alerts, and extracts and performance.
+
+## How the guide is written
+
+- Every page is organised around a task ("Ask your first question"), not around a screen.
+- Steps are numbered. A screenshot follows a step only where it saves you searching the screen.
+- Buttons and menu items are written in **bold**, exactly as they appear in the English interface. Switch language with the language button at the top right of Kpivia; the guide has a Swedish version of every page.
+- Screenshots use made-up demo data from a small web shop, so the numbers on your screen will differ.
+
+## What you can do depends on your role
+
+Your administrator decides what you may see and do. If a button or page described here is missing for you, you probably lack the permission for it; ask your administrator. See [roles and permissions](../operations/permissions.md) for how they are set.
