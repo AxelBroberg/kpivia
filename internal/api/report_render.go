@@ -139,6 +139,7 @@ func (s *Server) reportData(ctx context.Context, definition json.RawMessage, sup
 	if err != nil {
 		return nil, nil, queryError(err)
 	}
+	s.annotateColumns(ctx, tbl)
 	return tbl, params, nil
 }
 

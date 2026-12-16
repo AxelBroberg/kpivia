@@ -55,7 +55,11 @@ func (r SemanticRunner) Run(ctx context.Context, q content.Item, maxRows int64) 
 	if err != nil {
 		return nil, err
 	}
-	return schedule.CollectTable(ctx, x)
+	tbl, err := schedule.CollectTable(ctx, x)
+	if err == nil {
+		r.s.annotateColumns(ctx, tbl)
+	}
+	return tbl, err
 }
 
 // Warm implements schedule.Warmer.

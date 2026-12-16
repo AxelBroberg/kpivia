@@ -81,3 +81,44 @@ func TestXLSXRoundTrip(t *testing.T) {
 		t.Errorf("formula stored: %q", fx)
 	}
 }
+
+func labelled() *Table {
+	return &Table{
+		Columns: []query.Column{{Name: "sales.region", Label: "Region"}, {Name: "sales.revenue", Label: "Revenue", Format: "#,##0.00"}, {Name: "plain"}},
+		Data:    [][]any{{"North"}, {1234.5}, {7.0}},
+	}
+}
+
+func TestExportsUseDisplayLabels(t *testing.T) {
+	b, err := labelled().CSV()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(b), "Region,Revenue,plain\n") {
+		t.Errorf("csv header:\n%s", b)
+	}
+	// CSV keeps the raw number so that it stays machine-readable.
+	if !strings.Contains(string(b), "North,1234.5,7") {
+		t.Errorf("csv body:\n%s", b)
+	}
+}
+
+func TestXLSXAppliesNumberFormats(t *testing.T) {
+	b, err := labelled().XLSX()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := f.GetCellValue("Sheet1", "B1"); v != "Revenue" {
+		t.Errorf("header = %q", v)
+	}
+	if v, _ := f.GetCellValue("Sheet1", "B2"); v != "1,234.50" {
+		t.Errorf("formatted cell = %q", v)
+	}
+	if v, _ := f.GetCellValue("Sheet1", "C2"); v != "7" {
+		t.Errorf("unformatted cell = %q", v)
+	}
+}

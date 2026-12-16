@@ -23,6 +23,11 @@ type Column struct {
 	Type string
 	// Timezone is "UTC" for timestamps (Kpivia normalises instants to UTC).
 	Timezone string
+	// Label is the display name and Format the number pattern of the field
+	// from the semantic layer; both are empty for plain SQL results and are
+	// only filled in for exports.
+	Label  string
+	Format string
 }
 
 // Columns maps an Arrow schema onto API columns.
