@@ -2,6 +2,7 @@ import { Menu, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { HelpButton } from '@/help/help-button'
 import { isApplePlatform } from '@/lib/platform'
 
 import { LanguageSwitcher } from './language-switcher'
@@ -51,6 +52,7 @@ export function TopBar({ onOpenNavigation, onOpenCommand, onPrefetchCommand }: T
       </Button>
 
       <div className="ml-auto flex items-center gap-1">
+        <HelpButton />
         <LanguageSwitcher />
         <ThemeToggle />
         <UserMenu />

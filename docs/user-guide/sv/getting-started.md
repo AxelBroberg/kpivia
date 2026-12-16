@@ -85,7 +85,8 @@ En sparad fråga behåller sin sökning och sina diagraminställningar, inte res
 ## Vart nu?
 
 - Lär dig orden i [viktiga begrepp](concepts.md).
-- Instrumentpaneler, delning, prenumerationer och larm, kalkylbladsanalys och extrakt följer i guidens nästa kapitel.
+- Bygg [instrumentpaneler](dashboards.md), [dela dem](sharing.md) och ställ in [rapporter och larm](reports-and-alerts.md); [analysera data som i ett kalkylblad](spreadsheet-analysis.md); gör det snabbare med [extrakt](extracts.md).
+- Kört fast på en vy? Knappen **Hjälp** (ett frågetecken) i toppfältet öppnar guidens sida för vyn du är på, och korta tips vid första användningen länkar hit också. Din administratör kan stänga av länkarna eller peka dem mot en kopia av guiden inne i ert nätverk.
 
 ## Om något går fel
 

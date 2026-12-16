@@ -17,6 +17,7 @@ This guide is for people who use Kpivia every day to look at numbers, answer que
 7. [Build and use dashboards](dashboards.md), [share them](sharing.md) and get [reports, alerts and digests](reports-and-alerts.md).
 
 8. [Make questions fast with extracts](extracts.md): when to use live data or a copy, and how to read freshness.
+9. [See where data comes from with lineage](lineage.md) and [collect and approve data with apps](data-apps.md).
 
 ## How the guide is written
 

@@ -147,3 +147,11 @@ Release binaries for Linux (amd64, arm64) include DuckDB. The macOS and Windows 
 ## Default language
 
 `KPIVIA_DEFAULT_LANGUAGE` sets the UI language for people who have not chosen one (`en`, `sv`, `de`, `fr`, `nl`, or the Belgian variants `nl-BE`, `fr-BE`, `de-BE`). Unset, the browser language decides. A person's own choice in the language menu always wins and is stored in their browser.
+
+## In-app help links
+
+The web app has a **Help** button and short first-use tips that open the matching page of the [user guide](../user-guide/index.md). `KPIVIA_DOCS_URL` is the base URL of that guide, by default the published guide at `https://axelbroberg.github.io/kpivia/user-guide`. Pages are expected at `<url>/<page>` (the site uses clean URLs, so a plain file server needs a rule such as nginx `try_files $uri $uri.html`) and the Swedish pages under `<url>/sv/`; other languages use the English pages.
+
+For a self-hosted or offline installation, build the documentation site (`site/`) and serve it inside your network, then set `KPIVIA_DOCS_URL` to its user guide address, for example `https://docs.example.com/kpivia/user-guide`. Set it to `off` to hide the help button and tips.
+
+The links are ordinary links that a person opens in a new tab. Neither the server nor the browser fetches anything from this address, nothing is sent to it from the app, and the content security policy is unchanged.

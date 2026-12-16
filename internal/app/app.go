@@ -370,6 +370,7 @@ func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
 	deps := api.Deps{
 		DefaultLanguage:       a.Config.DefaultLanguage,
+		DocsURL:               a.Config.DocsURL,
 		Logger:                a.Logger,
 		Readiness:             a.Readiness,
 		Auth:                  a.Auth,

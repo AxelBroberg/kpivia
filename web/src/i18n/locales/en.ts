@@ -20,6 +20,31 @@ export const en = {
     signOut: 'Sign out',
     signOutFailed: 'Could not sign out: {{message}}',
   },
+  help: {
+    open: 'Open the user guide page for this screen (opens in a new tab)',
+    openShort: 'Help',
+    tipLabel: 'Tip',
+    learnMore: 'Read the guide',
+    dismissTip: 'Dismiss tip',
+    tips: {
+      builder:
+        'Pick metrics and groupings, and the chart updates as you go. Save the result as a question to reuse it on dashboards.',
+      sql: 'Write SQL against the selected data source. Use variables to let others change values without editing the query.',
+      analysis:
+        'Work like in a spreadsheet: type formulas, group and pivot, and every step is recorded so you can change it later.',
+      dashboards:
+        'A dashboard collects saved questions and notes on one page. Add filters that apply to every card at once.',
+      dataSources:
+        'A data source is a database or file Kpivia reads from. Add one, check the tables, then ask questions about them.',
+      schedules:
+        'Send a report on a schedule, or get an alert when a number crosses a limit or looks unusual.',
+      extracts:
+        'An extract is a regularly refreshed copy of a table or model that makes questions on large sources fast.',
+      lineage:
+        'See where data comes from and what depends on it before you change or remove something.',
+      apps: 'Data apps are pages with cards and actions, for example forms that write governed input into tables.',
+    },
+  },
   nav: {
     home: 'Home',
     explore: 'Explore',
