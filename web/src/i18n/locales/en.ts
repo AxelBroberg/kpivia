@@ -269,6 +269,23 @@ export const en = {
     },
   },
   format: {
+    chart: {
+      title: 'Chart style',
+      colorOf: 'Colour of {{name}}',
+      resetColor: 'Reset',
+      valueTitle: 'Value axis title',
+      categoryTitle: 'Category axis title',
+      min: 'Axis minimum',
+      max: 'Axis maximum',
+      legend: 'Legend',
+      legendTop: 'Top',
+      legendBottom: 'Bottom',
+      legendRight: 'Right',
+      legendHidden: 'Hidden',
+      grid: 'Gridlines',
+      log: 'Logarithmic scale',
+      values: 'Value labels',
+    },
     rules: {
       title: 'Conditional formatting',
       empty: 'No rules yet. Rules colour cells, shade columns or draw bars based on the values.',

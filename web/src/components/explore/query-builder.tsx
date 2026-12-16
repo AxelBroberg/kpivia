@@ -42,9 +42,11 @@ import {
 import { createTranslator } from '@/viz/i18n'
 import { withModelFormats } from '@/viz/model-format'
 import { ColumnNames, FormatPanel } from '@/components/format/format-panel'
+import { ChartStylePanel, type ChartStyle } from '@/components/format/chart-style-panel'
 import { RulesEditor } from '@/components/format/rules-editor'
 import type { ConditionalRule } from '@/viz/settings'
 import type { FormatOptions } from '@/viz/format'
+import { getVizPalette } from '@/viz/palette'
 import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
 import { Visualization } from '@/viz/Visualization'
@@ -62,6 +64,7 @@ export function QueryBuilder() {
   const [chartType, setChartType] = useState<VizType | ''>('')
   const [formats, setFormats] = useState<Record<string, FormatOptions>>({})
   const [labels, setLabels] = useState<Record<string, string>>({})
+  const [style, setStyle] = useState<ChartStyle>({})
   const [rules, setRules] = useState<ConditionalRule[]>([])
 
   const fields = useMemo(() => buildFields(models.data ?? []), [models.data])
@@ -124,6 +127,8 @@ export function QueryBuilder() {
           onLabels={setLabels}
           rules={rules}
           onRules={setRules}
+          style={style}
+          onStyle={setStyle}
           onDrill={setState}
         />
       </section>
@@ -523,6 +528,8 @@ function ResultPane({
   onLabels,
   rules,
   onRules,
+  style,
+  onStyle,
   onDrill,
 }: {
   query: ReturnType<typeof toQuery>
@@ -538,10 +545,13 @@ function ResultPane({
   onLabels: (l: Record<string, string>) => void
   rules: ConditionalRule[]
   onRules: (r: ConditionalRule[]) => void
+  style: ChartStyle
+  onStyle: (s: ChartStyle) => void
   onDrill: (next: BuilderState) => void
 }) {
   const { t, i18n } = useTranslation()
   const vt = createTranslator(i18n.language)
+  const palette = getVizPalette()
   const [showFormat, setShowFormat] = useState(false)
   if (!query) {
     return (
@@ -604,6 +614,7 @@ function ResultPane({
             formats={formats}
             labels={labels}
             rules={rules}
+            style={style}
             byRef={byRef}
           />
         </div>
@@ -612,7 +623,7 @@ function ResultPane({
         <Visualization
           result={data}
           type={chartType || undefined}
-          settings={{ format: formats, labels, conditional: rules }}
+          settings={{ format: formats, labels, conditional: rules, ...style }}
           height={380}
         />
       </div>
@@ -620,6 +631,14 @@ function ResultPane({
         <div className="grid gap-3 md:grid-cols-2" aria-label={t('format.title')} role="group">
           <div className="md:col-span-2">
             <ColumnNames columns={data.columns} labels={labels} onChange={onLabels} />
+          </div>
+          <div className="md:col-span-2">
+            <ChartStylePanel
+              columns={data.columns}
+              palette={palette}
+              style={style}
+              onChange={onStyle}
+            />
           </div>
           <div className="md:col-span-2">
             <RulesEditor columns={data.columns} rules={rules} onChange={onRules} />
@@ -735,6 +754,7 @@ function SaveQuestion({
   formats,
   labels,
   rules,
+  style,
   byRef,
 }: {
   query: NonNullable<ReturnType<typeof toQuery>>
@@ -742,6 +762,7 @@ function SaveQuestion({
   formats: Record<string, FormatOptions>
   labels: Record<string, string>
   rules: ConditionalRule[]
+  style: ChartStyle
   byRef: ReadonlyMap<string, BuilderField>
 }) {
   const { t } = useTranslation()
@@ -759,8 +780,11 @@ function SaveQuestion({
         query,
         visualisation: {
           ...(chartType ? { type: chartType } : {}),
-          ...(Object.keys(formats).length || Object.keys(labels).length || rules.length
-            ? { settings: { format: formats, labels, conditional: rules } }
+          ...(Object.keys(formats).length ||
+          Object.keys(labels).length ||
+          rules.length ||
+          Object.keys(style).length
+            ? { settings: { format: formats, labels, conditional: rules, ...style } }
             : {}),
         },
       })

@@ -274,6 +274,23 @@ export const sv: Resources = {
     },
   },
   format: {
+    chart: {
+      title: 'Diagramstil',
+      colorOf: 'Färg för {{name}}',
+      resetColor: 'Återställ',
+      valueTitle: 'Titel på värdeaxeln',
+      categoryTitle: 'Titel på kategoriaxeln',
+      min: 'Axelns minimum',
+      max: 'Axelns maximum',
+      legend: 'Teckenförklaring',
+      legendTop: 'Överst',
+      legendBottom: 'Nederst',
+      legendRight: 'Till höger',
+      legendHidden: 'Dold',
+      grid: 'Stödlinjer',
+      log: 'Logaritmisk skala',
+      values: 'Värdeetiketter',
+    },
     rules: {
       title: 'Villkorsstyrd formatering',
       empty:
