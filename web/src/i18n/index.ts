@@ -29,10 +29,10 @@ export function detectLanguage(): Language {
   return 'en'
 }
 
-export async function changeLanguage(language: Language) {
+export async function changeLanguage(language: Language, persist = true) {
   await ensureLoaded(language)
   try {
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
+    if (persist) localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   } catch {
     // Not persisted; the choice still applies to this page.
   }
@@ -64,6 +64,6 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false }, // React escapes output.
 })
 
-export const i18nReady: Promise<void> = changeLanguage(initialLanguage).catch(() => undefined)
+export const i18nReady: Promise<void> = changeLanguage(initialLanguage, false).catch(() => undefined)
 
 export default i18n
