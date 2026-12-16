@@ -54,6 +54,7 @@ const CODES = [
   'no_email',
   'email_unverified',
   'no_account',
+  'privileged_account',
   'account_disabled',
   'rate_limited',
 ] as const

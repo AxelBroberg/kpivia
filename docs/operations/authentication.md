@@ -93,7 +93,7 @@ Administrators with `settings.manage` choose the policy under Admin → Security
 | Value | Who must use a second factor |
 |---|---|
 | `off` (default) | Nobody; users may opt in. |
-| `privileged` | Users who hold a role (directly or through a group) with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
+| `privileged` | Users who hold a role (directly or through a group) with `users.manage`, `groups.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
 | `all` | Every person (service accounts have no password and are not affected). |
 
 Users who must enrol but have not get a **restricted session**: they can sign in, but every API operation except the enrolment ones (their session, security status, authenticator app and passkey setup, password confirmation) answers `403` with code `mfa_enrolment_required`, and the web UI sends them to `/account/security`. As soon as they finish enrolling, the same session is released. Users who signed in with a passkey, or with the second step, are never restricted. A policy change applies to existing sessions within a few seconds, and is audited (`auth.settings.update`, with the old and new value).
@@ -166,6 +166,16 @@ Provider notes (the issuer URL is the address whose
   verified". Providers that do not send `email_verified` cannot link existing
   accounts; a new account can still be created when the provider setting
   *Require a verified email address* is off.
+- `email_verified` only counts when the provider's email claim is the standard
+  `email`. If you configure another claim (for example `upn`), turn on *The
+  provider verifies the email claim* for linking by email to work.
+- **Administrator accounts are never linked by email automatically.** An
+  account that holds `users.manage`, `groups.manage`, `roles.manage`,
+  `settings.manage` or `tokens.manage` (directly or through a group) fails
+  with `privileged_account`, even with a verified address and when SCIM
+  provisioned it. To link one, turn on *Allow linking administrator accounts
+  by email* on the provider, let that administrator sign in once, and turn it
+  off again. The address must still be verified (or trusted, for SAML).
 - Invited users who have not accepted yet are activated by a verified match.
 - Disabled users cannot sign in.
 - Just-in-time provisioning is off by default, per provider. It creates an
@@ -226,6 +236,7 @@ The browser only sees a generic message; the audit log has the reason (event
 | `token_invalid` | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
 | `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it |
 | `no_account` | Provisioning is off and nobody matches the verified email |
+| `privileged_account` | The matching account holds administrative permissions and the provider does not allow linking those by email (see above) |
 | `account_disabled` | The Kpivia user is disabled |
 | `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
 
@@ -359,7 +370,8 @@ is not valid yet can be added in advance; an expired one is refused.
 
 Sessions show `saml` as the sign-in method. The instance's MFA policy applies as
 for passwords and OIDC: users with an authenticator app or passkey are asked
-for it after the redirect, users without one must enrol first. Only when *Trust
+for it after the redirect, whatever the policy, users without one must enrol first
+when the policy requires it. Only when *Trust
 the identity provider's multi-factor authentication* is on, an assertion whose
 AuthnContext is `MobileTwoFactorContract`, `TimeSyncToken` or Microsoft's
 `multipleauthn` (or whose `authnmethodsreferences` says `multipleauthn`, `mfa`,

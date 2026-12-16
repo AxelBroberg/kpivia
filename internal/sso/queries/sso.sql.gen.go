@@ -129,27 +129,29 @@ func (q *Queries) CreateLoginState(ctx context.Context, arg CreateLoginStatePara
 const createProvider = `-- name: CreateProvider :one
 INSERT INTO oidc_providers (
     id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role,
-    email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at
+    email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, trust_email, allow_privileged_linking
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at, trust_email, allow_privileged_linking
 `
 
 type CreateProviderParams struct {
-	ID                   uuid.UUID
-	Name                 string
-	IssuerUrl            string
-	ClientID             string
-	ClientSecret         []byte
-	Scopes               []string
-	Enabled              bool
-	JitProvisioning      bool
-	DefaultRole          *string
-	EmailClaim           string
-	NameClaim            string
-	GroupsClaim          string
-	GroupRoleMappings    json.RawMessage
-	RequireEmailVerified bool
-	CreatedBy            *uuid.UUID
+	ID                     uuid.UUID
+	Name                   string
+	IssuerUrl              string
+	ClientID               string
+	ClientSecret           []byte
+	Scopes                 []string
+	Enabled                bool
+	JitProvisioning        bool
+	DefaultRole            *string
+	EmailClaim             string
+	NameClaim              string
+	GroupsClaim            string
+	GroupRoleMappings      json.RawMessage
+	RequireEmailVerified   bool
+	CreatedBy              *uuid.UUID
+	TrustEmail             bool
+	AllowPrivilegedLinking bool
 }
 
 func (q *Queries) CreateProvider(ctx context.Context, arg CreateProviderParams) (OidcProvider, error) {
@@ -169,6 +171,8 @@ func (q *Queries) CreateProvider(ctx context.Context, arg CreateProviderParams) 
 		arg.GroupRoleMappings,
 		arg.RequireEmailVerified,
 		arg.CreatedBy,
+		arg.TrustEmail,
+		arg.AllowPrivilegedLinking,
 	)
 	var i OidcProvider
 	err := row.Scan(
@@ -189,6 +193,8 @@ func (q *Queries) CreateProvider(ctx context.Context, arg CreateProviderParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TrustEmail,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }
@@ -270,7 +276,7 @@ func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (SsoId
 }
 
 const getProvider = `-- name: GetProvider :one
-SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at FROM oidc_providers WHERE id = $1
+SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at, trust_email, allow_privileged_linking FROM oidc_providers WHERE id = $1
 `
 
 func (q *Queries) GetProvider(ctx context.Context, id uuid.UUID) (OidcProvider, error) {
@@ -294,6 +300,8 @@ func (q *Queries) GetProvider(ctx context.Context, id uuid.UUID) (OidcProvider, 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TrustEmail,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }
@@ -328,7 +336,7 @@ func (q *Queries) ListEnabledProviders(ctx context.Context) ([]ListEnabledProvid
 }
 
 const listProviders = `-- name: ListProviders :many
-SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at FROM oidc_providers ORDER BY lower(name)
+SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at, trust_email, allow_privileged_linking FROM oidc_providers ORDER BY lower(name)
 `
 
 func (q *Queries) ListProviders(ctx context.Context) ([]OidcProvider, error) {
@@ -358,6 +366,8 @@ func (q *Queries) ListProviders(ctx context.Context) ([]OidcProvider, error) {
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TrustEmail,
+			&i.AllowPrivilegedLinking,
 		); err != nil {
 			return nil, err
 		}
@@ -453,26 +463,29 @@ const updateProvider = `-- name: UpdateProvider :one
 UPDATE oidc_providers SET
     name = $2, issuer_url = $3, client_id = $4, client_secret = $5, scopes = $6, enabled = $7,
     jit_provisioning = $8, default_role = $9, email_claim = $10, name_claim = $11, groups_claim = $12,
-    group_role_mappings = $13, require_email_verified = $14, updated_at = now()
+    group_role_mappings = $13, require_email_verified = $14, trust_email = $15,
+    allow_privileged_linking = $16, updated_at = now()
 WHERE id = $1
-RETURNING id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at
+RETURNING id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at, trust_email, allow_privileged_linking
 `
 
 type UpdateProviderParams struct {
-	ID                   uuid.UUID
-	Name                 string
-	IssuerUrl            string
-	ClientID             string
-	ClientSecret         []byte
-	Scopes               []string
-	Enabled              bool
-	JitProvisioning      bool
-	DefaultRole          *string
-	EmailClaim           string
-	NameClaim            string
-	GroupsClaim          string
-	GroupRoleMappings    json.RawMessage
-	RequireEmailVerified bool
+	ID                     uuid.UUID
+	Name                   string
+	IssuerUrl              string
+	ClientID               string
+	ClientSecret           []byte
+	Scopes                 []string
+	Enabled                bool
+	JitProvisioning        bool
+	DefaultRole            *string
+	EmailClaim             string
+	NameClaim              string
+	GroupsClaim            string
+	GroupRoleMappings      json.RawMessage
+	RequireEmailVerified   bool
+	TrustEmail             bool
+	AllowPrivilegedLinking bool
 }
 
 func (q *Queries) UpdateProvider(ctx context.Context, arg UpdateProviderParams) (OidcProvider, error) {
@@ -491,6 +504,8 @@ func (q *Queries) UpdateProvider(ctx context.Context, arg UpdateProviderParams) 
 		arg.GroupsClaim,
 		arg.GroupRoleMappings,
 		arg.RequireEmailVerified,
+		arg.TrustEmail,
+		arg.AllowPrivilegedLinking,
 	)
 	var i OidcProvider
 	err := row.Scan(
@@ -511,6 +526,8 @@ func (q *Queries) UpdateProvider(ctx context.Context, arg UpdateProviderParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TrustEmail,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }

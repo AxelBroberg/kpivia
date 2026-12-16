@@ -232,6 +232,8 @@ export const en = {
       pct_change: 'Change from previous',
       rank: 'Rank',
       moving_avg: 'Moving average (3)',
+      ytd: 'Year to date',
+      yoy: 'Change vs last year (monthly rows)',
     },
     formula: {
       label: 'Formula',
@@ -338,6 +340,15 @@ export const en = {
       method: 'How to split',
       methodEdges: 'At my own thresholds',
       methodWidth: 'Equal widths',
+      methodConditions: 'Custom tiers (IF-style)',
+      tiersHint:
+        'First matching tier wins, like IFS. Write each condition as a formula, for example [Revenue] >= 1000.',
+      tierWhen: 'When, tier {{n}}',
+      tierLabel: 'Label, tier {{n}}',
+      removeTier: 'Remove tier {{n}}',
+      addTier: 'Add tier',
+      otherwise: 'Everything else is called',
+      tiersIncomplete: 'Every tier needs a condition and a label.',
       methodQuantile: 'Equal-sized groups (quantiles)',
       edges: 'Thresholds',
       edgesHint: 'Separate with commas, for example 100, 500',
@@ -855,6 +866,8 @@ export const en = {
         no_email: 'The identity provider did not share an email address, which Kpivia needs.',
         email_unverified: 'Your email address is not verified at the identity provider.',
         no_account: 'There is no Kpivia account for you. Ask an administrator for an invite.',
+        privileged_account:
+          'This administrator account cannot be linked to single sign-on automatically. Ask another administrator.',
         account_disabled: 'This account is disabled. Ask an administrator.',
         rate_limited: 'Too many attempts. Wait a moment and try again.',
         error: 'Single sign-on failed. Try again, or ask an administrator.',
@@ -918,6 +931,12 @@ export const en = {
       requireVerified: 'Require a verified email address',
       requireVerifiedHint:
         'Accounts are never linked by an unverified address. Turn this off only for providers that do not send email_verified.',
+      trustEmail: 'The provider verifies the email claim',
+      trustEmailHint:
+        'Needed when the email claim is not the standard email claim: email_verified is then not used. Turn this on only if users cannot choose their own address at the provider.',
+      allowPrivilegedLinking: 'Allow linking administrator accounts by email',
+      allowPrivilegedLinkingHint:
+        'Off: accounts with administrative permissions are never linked automatically, even with a verified address. Turn on only while an administrator signs in the first time.',
       defaultRole: 'Role for new accounts',
       noRole: 'No role',
       emailClaim: 'Email claim',
@@ -1071,6 +1090,9 @@ export const en = {
         'Needed to link a sign-in to an existing account by email. Turn this on only if users cannot choose their own address at the provider.',
       trustMfa: 'Trust the identity provider’s multi-factor authentication',
       trustMfaHint: 'Off: Kpivia’s own two-step policy still applies after the SAML sign-in.',
+      allowPrivilegedLinking: 'Allow linking administrator accounts by email',
+      allowPrivilegedLinkingHint:
+        'Off: accounts with administrative permissions are never linked automatically, even with a trusted address. Turn on only while an administrator signs in the first time.',
       defaultRole: 'Role for new accounts',
       noRole: 'No role',
       attributesHint:

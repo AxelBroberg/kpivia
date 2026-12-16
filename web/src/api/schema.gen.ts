@@ -4989,6 +4989,8 @@ export interface components {
       groupsClaim: string
       groupRoleMappings: components['schemas']['SsoGroupRole'][]
       requireEmailVerified: boolean
+      trustEmail: boolean
+      allowPrivilegedLinking: boolean
       /** @description Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
       callbackUrl?: string
       /** Format: date-time */
@@ -5025,6 +5027,16 @@ export interface components {
        * @default true
        */
       requireEmailVerified: boolean
+      /**
+       * @description The provider only issues verified addresses in the configured email claim. The standard `email_verified` claim is honoured only for the `email` claim; with any other email claim an address counts as verified only when this is on.
+       * @default false
+       */
+      trustEmail: boolean
+      /**
+       * @description Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+       * @default false
+       */
+      allowPrivilegedLinking: boolean
     }
     SsoTestRequest: {
       issuerUrl: string
@@ -5063,6 +5075,7 @@ export interface components {
       groupsAttribute: string
       trustEmail: boolean
       trustIdpMfa: boolean
+      allowPrivilegedLinking: boolean
       enabled: boolean
       jitProvisioning: boolean
       defaultRole?: string
@@ -5106,6 +5119,11 @@ export interface components {
        * @default false
        */
       trustIdpMfa: boolean
+      /**
+       * @description Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+       * @default false
+       */
+      allowPrivilegedLinking: boolean
       enabled: boolean
       jitProvisioning: boolean
       defaultRole?: string

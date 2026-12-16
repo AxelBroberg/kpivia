@@ -20,7 +20,9 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 
 Built-in roles take their permissions from the code, so a permission added in a new version reaches them on upgrade. Built-in roles cannot be edited or deleted; create **custom roles** with any combination of permissions instead. The Auditor role supports separation of duties: it can read the audit log and the user list but change nothing.
 
-Roles are assigned to users or to **groups**; a user holds the union of their own and their groups' roles. Kpivia refuses any change that would leave no user with the Admin role.
+Roles are assigned to users or to **groups**; a user holds the union of their own and their groups' roles. Kpivia refuses any change that would leave no user with the Admin role, including disabling the last active administrator.
+
+Delegating `users.manage`, `groups.manage`, `roles.manage` or `tokens.manage` does not let a holder take over a stronger account: to reset the password or two-step verification of, disable, sign out, issue tokens for, add to a group, or assign a role to something that holds privileged permissions, you must hold every permission it holds (Admins always do). Otherwise the API answers `403` with code `insufficient_privilege` and the attempt is audited.
 
 API tokens may carry **scopes**: a scoped token can only use the permissions in its scopes that its owner also holds.
 

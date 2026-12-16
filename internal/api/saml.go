@@ -20,7 +20,7 @@ func (s *Server) toAPISAMLProvider(p sso.SAMLProvider) gen.SamlProvider {
 	out := gen.SamlProvider{
 		Id: p.ID, Name: p.Name, IdpEntityId: p.IDPEntityID, SsoUrl: p.SSOURL, Certificates: make([]gen.SamlCertificate, len(p.Certificates)),
 		NameIdFormat: gen.SamlProviderNameIdFormat(p.NameIDFormat), SubjectAttribute: p.SubjectAttribute, EmailAttribute: p.EmailAttribute,
-		NameAttribute: p.NameAttribute, GroupsAttribute: p.GroupsAttribute, TrustEmail: p.TrustEmail, TrustIdpMfa: p.TrustIDPMFA,
+		NameAttribute: p.NameAttribute, GroupsAttribute: p.GroupsAttribute, TrustEmail: p.TrustEmail, TrustIdpMfa: p.TrustIDPMFA, AllowPrivilegedLinking: p.AllowPrivilegedLinking,
 		Enabled: p.Enabled, JitProvisioning: p.JITProvisioning, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 		GroupRoleMappings: make([]gen.SsoGroupRole, len(p.GroupRoleMappings)),
 	}
@@ -65,6 +65,9 @@ func fromAPISAMLProvider(in gen.SamlProviderInput) sso.SAMLProviderInput {
 	}
 	if in.TrustIdpMfa != nil {
 		out.TrustIDPMFA = *in.TrustIdpMfa
+	}
+	if in.AllowPrivilegedLinking != nil {
+		out.AllowPrivilegedLinking = *in.AllowPrivilegedLinking
 	}
 	if in.GroupRoleMappings != nil {
 		for _, m := range *in.GroupRoleMappings {

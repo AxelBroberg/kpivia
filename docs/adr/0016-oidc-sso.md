@@ -49,7 +49,16 @@ without risking a lock-out.
   user is matched by email only when the provider asserts
   `email_verified=true`; an unverified address is never linked, whatever the
   provider setting says (`require_email_verified` additionally refuses
-  sign-ins of new people with unverified addresses). Disabled users cannot
+  sign-ins of new people with unverified addresses). `email_verified` is
+  honoured only when the configured email claim is the standard `email`;
+  for any other claim (`upn`, `preferred_username`, ...) the address counts as
+  verified only if the administrator set `trust_email` on the provider.
+  Accounts that hold privileged permissions (`authz.PrivilegedPermissions`,
+  which includes `groups.manage`) are never linked by email, not even through
+  SCIM's trust, unless the address is verified **and** the administrator set
+  `allow_privileged_linking` (off by default) on the provider; otherwise the
+  sign-in fails with `privileged_account`. This stops a provider with
+  attacker-chosen addresses from taking over an administrator. Disabled users cannot
   sign in. Invited users are activated by a verified-email match. Just-in-time
   provisioning is opt-in per provider, creates an active user without a
   password through a separate path, and never runs the first-user hook, so
@@ -66,7 +75,8 @@ without risking a lock-out.
 - **MFA.** Sessions have `auth_method` `oidc` and a `mfa_verified` flag. If
   the ID token's `amr` contains `mfa`, `otp` or `hwk` the flag is set and the
   MFA policy of ADR-0012 is satisfied. Otherwise the policy applies exactly as
-  for password sessions: a user with a second factor gets the usual
+  for password sessions, except that anybody with an enrolled second factor
+  gets the challenge whatever the policy says (as after a password): a user with a second factor gets the usual
   challenge, completed with `POST /api/v1/auth/mfa/verify` (the challenge
   travels in the URL fragment of `/login`, which browsers never send to a
   server; the resulting session is still `oidc`), and a user without one gets

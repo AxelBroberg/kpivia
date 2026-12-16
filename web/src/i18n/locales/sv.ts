@@ -235,6 +235,8 @@ export const sv: Resources = {
       pct_change: 'Förändring mot föregående',
       rank: 'Rangordning',
       moving_avg: 'Glidande medelvärde (3)',
+      ytd: 'Hittills i år',
+      yoy: 'Förändring mot förra året (månadsrader)',
     },
     formula: {
       label: 'Formel',
@@ -350,6 +352,15 @@ export const sv: Resources = {
       method: 'Hur ska det delas',
       methodEdges: 'Vid egna tröskelvärden',
       methodWidth: 'Lika breda intervall',
+      methodConditions: 'Egna nivåer (IF-stil)',
+      tiersHint:
+        'Första träffen vinner, som IFS. Skriv varje villkor som en formel, till exempel [Revenue] >= 1000.',
+      tierWhen: 'När, nivå {{n}}',
+      tierLabel: 'Etikett, nivå {{n}}',
+      removeTier: 'Ta bort nivå {{n}}',
+      addTier: 'Lägg till nivå',
+      otherwise: 'Allt annat kallas',
+      tiersIncomplete: 'Varje nivå behöver ett villkor och en etikett.',
       methodQuantile: 'Lika stora grupper (kvantiler)',
       edges: 'Tröskelvärden',
       edgesHint: 'Skilj med kommatecken, till exempel 100, 500',
@@ -869,6 +880,8 @@ export const sv: Resources = {
         no_email: 'Identitetsleverantören delade ingen e-postadress, vilket Kpivia behöver.',
         email_unverified: 'Din e-postadress är inte verifierad hos identitetsleverantören.',
         no_account: 'Det finns inget Kpivia-konto åt dig. Be en administratör om en inbjudan.',
+        privileged_account:
+          'Det här administratörskontot kan inte kopplas till SSO automatiskt. Be en annan administratör.',
         account_disabled: 'Kontot är inaktiverat. Kontakta en administratör.',
         rate_limited: 'För många försök. Vänta en stund och försök igen.',
         error: 'SSO misslyckades. Försök igen eller kontakta en administratör.',
@@ -932,6 +945,12 @@ export const sv: Resources = {
       requireVerified: 'Kräv verifierad e-postadress',
       requireVerifiedHint:
         'Konton länkas aldrig via en overifierad adress. Stäng av detta bara för leverantörer som inte skickar email_verified.',
+      trustEmail: 'Leverantören verifierar e-post-claimen',
+      trustEmailHint:
+        'Krävs när e-post-claimen inte är standardclaimen email: email_verified används då inte. Slå på bara om användare inte kan välja sin egen adress hos leverantören.',
+      allowPrivilegedLinking: 'Tillåt länkning av administratörskonton via e-post',
+      allowPrivilegedLinkingHint:
+        'Av: konton med administrativa behörigheter länkas aldrig automatiskt, inte ens med verifierad adress. Slå på bara medan en administratör loggar in första gången.',
       defaultRole: 'Roll för nya konton',
       noRole: 'Ingen roll',
       emailClaim: 'E-post-claim',
@@ -1088,6 +1107,9 @@ export const sv: Resources = {
         'Krävs för att länka en inloggning till ett befintligt konto via e-post. Slå på bara om användare inte kan välja sin egen adress hos leverantören.',
       trustMfa: 'Lita på identitetsleverantörens flerstegsverifiering',
       trustMfaHint: 'Av: Kpivias egen tvåstegspolicy gäller även efter SAML-inloggningen.',
+      allowPrivilegedLinking: 'Tillåt länkning av administratörskonton via e-post',
+      allowPrivilegedLinkingHint:
+        'Av: konton med administrativa behörigheter länkas aldrig automatiskt, inte ens med betrodd adress. Slå på bara medan en administratör loggar in första gången.',
       defaultRole: 'Roll för nya konton',
       noRole: 'Ingen roll',
       attributesHint:

@@ -39,3 +39,9 @@ TOP_N_OTHER(customer, 10, SUM(revenue))
 
 The same results are available as structured `bucket` steps (width, edges,
 quantiles, conditions, values, date parts, top-N) without writing a formula.
+
+## Function library (v2)
+
+About 125 functions in 146 names, served with examples by `GET /api/v1/grid/functions`. Categories: logical (IF, IFS, SWITCH, IN, BETWEEN, XOR, NULLIF), math (ROUND, MOD, TRUNC, LOG, LEAST, GREATEST, CLAMP, trigonometry), text (LEFT, RIGHT, MID, FIND, STARTSWITH, TEXT, VALUE), date (DATE_TRUNC, DATEADD, DATEDIFF, TODAY, START_OF_* and END_OF_*), aggregate (SUM, AVG, COUNTD, SUMIFS, SUMPRODUCT, WEIGHTED_AVG), statistics (STDEV, VAR, CORREL, SLOPE, INTERCEPT, RSQ, COVAR, CV), window (running, moving, LAG/LEAD, RANK, PERCENT_OF_TOTAL) and lookup (`XLOOKUP`).
+
+`XLOOKUP(value, keys, results, [if_missing])` looks up within the same data as a correlated subquery; it is O(n²) without an index on large inputs, so prefer a group step plus a join in the model for big tables. It is not available on ClickHouse. Statistics are written with sums and counts so they run on every dialect. Date parts (and so DATEDIFF in months or years) are not available on Oracle.

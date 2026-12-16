@@ -157,6 +157,11 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, authz.ErrUnauthenticated):
 		problem.Error(w, r, http.StatusUnauthorized, "Sign in to use this operation.")
 		return
+	case errors.Is(err, authz.ErrInsufficientPrivilege):
+		d := problem.New(http.StatusForbidden, "This account, group or role holds permissions that you do not hold. Only an administrator, or someone who holds all of them, can change it.")
+		d.Code = "insufficient_privilege"
+		problem.Write(w, r, d)
+		return
 	case errors.Is(err, authz.ErrDenied):
 		problem.Error(w, r, http.StatusForbidden, "You do not have permission for this operation.")
 		return

@@ -41,6 +41,7 @@ const provider: SamlProvider = {
   groupsAttribute: '',
   trustEmail: true,
   trustIdpMfa: false,
+  allowPrivilegedLinking: false,
   enabled: true,
   jitProvisioning: true,
   defaultRole: 'viewer',
@@ -186,6 +187,7 @@ describe('SAML administration', () => {
       jitProvisioning: true,
       trustEmail: true,
       trustIdpMfa: false,
+      allowPrivilegedLinking: false,
       groupRoleMappings: [{ group: 'analysts', role: 'analyst' }],
     })
   })
