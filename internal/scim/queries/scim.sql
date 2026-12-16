@@ -9,13 +9,14 @@ RETURNING *;
 -- name: SetToken :one
 UPDATE scim_settings
 SET token_id = $1, token_hash = $2, token_prefix = $3, token_created_at = now(), token_created_by = $4,
-    token_last_used_at = NULL, token_last_audited_at = NULL, updated_at = now()
+    token_expires_at = now() + make_interval(days => @days::int),
+    token_last_used_at = NULL, token_last_audited_at = NULL, token_expiry_audited_at = NULL, updated_at = now()
 RETURNING *;
 
 -- name: ClearToken :execrows
 UPDATE scim_settings
 SET token_id = NULL, token_hash = NULL, token_prefix = NULL, token_created_at = NULL, token_created_by = NULL,
-    token_last_used_at = NULL, token_last_audited_at = NULL, updated_at = now()
+    token_expires_at = NULL, token_last_used_at = NULL, token_last_audited_at = NULL, token_expiry_audited_at = NULL, updated_at = now()
 WHERE token_hash IS NOT NULL;
 
 -- name: TouchToken :exec
@@ -23,6 +24,9 @@ UPDATE scim_settings SET token_last_used_at = now() WHERE token_id = $1;
 
 -- name: MarkTokenAudited :exec
 UPDATE scim_settings SET token_last_audited_at = now() WHERE token_id = $1;
+
+-- name: MarkTokenExpiryAudited :exec
+UPDATE scim_settings SET token_expiry_audited_at = now() WHERE token_id = $1;
 
 -- name: ProviderExists :one
 SELECT EXISTS (SELECT 1 FROM oidc_providers WHERE id = $1);

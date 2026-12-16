@@ -68,6 +68,8 @@ type User struct {
 	LastLoginAt       *time.Time
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	// admin: disabled in Kpivia, SCIM cannot re-enable; scim: disabled by the identity provider. NULL unless status is disabled.
+	DisabledBy *string
 }
 
 // Registered passkeys (WebAuthn credentials).

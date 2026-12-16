@@ -832,7 +832,8 @@ export interface paths {
      * @description Creates the bearer token that the identity provider sends to `/scim/v2`.
      *     An earlier token stops working at once. The secret is returned only here;
      *     Kpivia stores its SHA-256. Needs a browser session, not an API token.
-     *     Audited.
+     *     The token expires after `expiresInDays` (default 365, 1 to 730); expired
+     *     tokens are refused with 401 and the expiry is audited. Audited.
      */
     post: operations['createScimToken']
     /** Revoke the SCIM token */
@@ -4876,6 +4877,11 @@ export interface components {
         prefix: string
         /** Format: date-time */
         createdAt: string
+        /**
+         * Format: date-time
+         * @description When the token stops working. The admin UI warns when fewer than 14 days remain.
+         */
+        expiresAt: string
         /** Format: date-time */
         lastUsedAt: string | null
       } | null
@@ -4886,12 +4892,21 @@ export interface components {
       /** Format: uuid */
       providerId?: string | null
     }
+    ScimTokenInput: {
+      /**
+       * @description How many days the token works.
+       * @default 365
+       */
+      expiresInDays: number
+    }
     ScimTokenCreated: {
       /** @description The secret; shown once. */
       token: string
       prefix: string
       /** Format: date-time */
       createdAt: string
+      /** Format: date-time */
+      expiresAt: string
     }
     SsoGroupRole: {
       /** @description A value of the provider's groups claim, matched exactly. */
@@ -8058,7 +8073,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    requestBody?: never
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ScimTokenInput']
+      }
+    }
     responses: {
       /** @description The new token. Copy it now; it cannot be shown again. */
       201: {
@@ -8073,6 +8092,7 @@ export interface operations {
       }
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

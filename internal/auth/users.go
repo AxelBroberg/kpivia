@@ -485,7 +485,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 			}
 			switch {
 			case *upd.Disabled && row.Status != string(StatusDisabled):
-				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusDisabled)}); err != nil {
+				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusDisabled), DisabledBy: ptr(DisabledByAdmin)}); err != nil {
 					return err
 				}
 				if _, err := q.DeleteUserSessions(ctx, id); err != nil {

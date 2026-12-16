@@ -28,6 +28,8 @@ func scimProblem(err error) (problem.Details, bool) {
 	switch {
 	case errors.Is(err, scim.ErrInvalidProvider):
 		return mk(http.StatusUnprocessableEntity, "invalid_scim_provider", "Choose an identity provider that exists.")
+	case errors.Is(err, scim.ErrInvalidExpiry):
+		return mk(http.StatusUnprocessableEntity, "invalid_expiry", "The token lifetime must be 1 to 730 days.")
 	case errors.Is(err, scim.ErrNoToken):
 		return mk(http.StatusNotFound, "not_found", "There is no SCIM token.")
 	}
@@ -42,9 +44,10 @@ func toAPIScimSettings(st scim.Settings, baseURL string) gen.ScimSettings {
 	if st.Token != nil {
 		out.Token = &struct {
 			CreatedAt  time.Time  `json:"createdAt"`
+			ExpiresAt  time.Time  `json:"expiresAt"`
 			LastUsedAt *time.Time `json:"lastUsedAt"`
 			Prefix     string     `json:"prefix"`
-		}{CreatedAt: st.Token.CreatedAt, LastUsedAt: st.Token.LastUsedAt, Prefix: st.Token.Prefix}
+		}{CreatedAt: st.Token.CreatedAt, ExpiresAt: st.Token.ExpiresAt, LastUsedAt: st.Token.LastUsedAt, Prefix: st.Token.Prefix}
 	}
 	return out
 }
@@ -81,18 +84,25 @@ func (s *Server) UpdateScimSettings(ctx context.Context, r gen.UpdateScimSetting
 }
 
 // CreateScimToken creates or rotates the SCIM bearer token.
-func (s *Server) CreateScimToken(ctx context.Context, _ gen.CreateScimTokenRequestObject) (gen.CreateScimTokenResponseObject, error) {
+func (s *Server) CreateScimToken(ctx context.Context, r gen.CreateScimTokenRequestObject) (gen.CreateScimTokenResponseObject, error) {
 	svc, err := s.scimSvc()
 	if err != nil {
 		return nil, err
 	}
-	t, err := svc.CreateToken(ctx)
+	days := 0
+	if r.Body != nil && r.Body.ExpiresInDays != nil {
+		days = *r.Body.ExpiresInDays
+		if days == 0 {
+			days = -1 // an explicit 0 is invalid, not the default
+		}
+	}
+	t, err := svc.CreateToken(ctx, days)
 	if err != nil {
 		return nil, err
 	}
 	noStore := "no-store"
 	return gen.CreateScimToken201JSONResponse{
-		Body:    gen.ScimTokenCreated{Token: t.Secret, Prefix: t.Prefix, CreatedAt: t.CreatedAt},
+		Body:    gen.ScimTokenCreated{Token: t.Secret, Prefix: t.Prefix, CreatedAt: t.CreatedAt, ExpiresAt: t.ExpiresAt},
 		Headers: gen.CreateScimToken201ResponseHeaders{CacheControl: &noStore},
 	}, nil
 }

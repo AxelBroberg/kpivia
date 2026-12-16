@@ -40,6 +40,12 @@ limits what it can do as much as the protocol allows.
   (`scim.token.use`); the actor of everything SCIM does is the token
   (`api_token`). Failed token attempts are not audited, so that unauthenticated
   traffic cannot fill the audit log, but they are 401s in the access log.
+  The token expires (`scim_settings.token_expires_at`): the administrator
+  chooses 1 to 730 days when creating or rotating it (default 365; existing
+  tokens got 365 days from the migration). A correct but expired token is
+  refused with 401 and audited as `scim.token.expired`, at most hourly
+  (`token_expiry_audited_at`). The admin API and `/admin/scim` show the expiry
+  and warn below 14 days.
 - **Off by default.** `scim_settings.enabled` is a runtime setting. With a
   valid token and SCIM disabled the answer is 403; with a wrong token, 401.
 - **People: provisioned, never deleted.** `POST /Users` creates an active user
@@ -57,6 +63,15 @@ limits what it can do as much as the protocol allows.
   `Replace` in any case, path-less value objects with dotted keys,
   `emails[type eq "work"].value`, unknown attributes and extension schemas
   ignored.
+- **Who disabled a person.** `users.disabled_by` is `admin` when an administrator
+  disabled the person in Kpivia, `scim` when the identity provider did, and NULL
+  while the person is not disabled. SCIM `active: true` (PATCH or PUT) on a
+  person disabled by an administrator leaves them disabled and returns the
+  resource with `active: false` with status 200 (an error would make Entra retry
+  forever); the attempt is audited as `scim.user.enable_refused`. Disables by SCIM
+  remain re-enableable by SCIM, and an administrator's re-enable clears the
+  marker. The migration marks existing disabled people `scim` when their latest
+  `user.disable` audit event says `via: scim`, else `admin` (the safe side).
 - **Matching people to sign-ins.** SCIM links a person to the identity
   provider by email, because the OIDC `sub` of Entra ID differs from the
   directory object id. Entra does not send `email_verified`, so ADR-0016's rule

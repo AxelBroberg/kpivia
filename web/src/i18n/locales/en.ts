@@ -986,6 +986,12 @@ export const en = {
     tokenCreated: 'Created',
     tokenLastUsed: 'Last used',
     tokenNeverUsed: 'Never',
+    tokenExpires: 'Expires',
+    tokenExpired: 'Expired. Rotate the token.',
+    tokenExpiresSoon: 'Expires soon. Rotate the token before then.',
+    tokenDays: 'Valid for (days)',
+    tokenDaysHint:
+      'Applies when you generate or rotate the token: 1 to 730 days. Once it expires, the identity provider is refused until you rotate it.',
     generate: 'Generate token',
     rotate: 'Rotate token',
     revoke: 'Revoke token',

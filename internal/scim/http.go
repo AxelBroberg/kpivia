@@ -111,6 +111,10 @@ func (h *Handler) authenticated(fn func(http.ResponseWriter, *http.Request, *ses
 			w.Header().Set("WWW-Authenticate", `Bearer realm="scim", error="invalid_token"`)
 			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "The SCIM token is invalid or has been revoked."})
 			return
+		case errors.Is(err, ErrTokenExpired):
+			w.Header().Set("WWW-Authenticate", `Bearer realm="scim", error="invalid_token"`)
+			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "The SCIM token has expired. Create a new one in Kpivia."})
+			return
 		case errors.Is(err, ErrDisabled):
 			writeError(w, r, &Error{Status: http.StatusForbidden, Detail: "SCIM provisioning is disabled."})
 			return

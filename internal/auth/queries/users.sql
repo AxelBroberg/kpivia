@@ -19,7 +19,8 @@ SELECT * FROM users WHERE kind = 'user' ORDER BY lower(display_name), email;
 UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: SetUserStatus :one
-UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING *;
+-- disabled_by is 'admin' or 'scim' when disabling and NULL otherwise.
+UPDATE users SET status = $2, disabled_by = sqlc.narg('disabled_by')::text, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: SetPassword :exec
 UPDATE users
