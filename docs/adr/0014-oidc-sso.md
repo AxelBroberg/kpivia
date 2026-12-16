@@ -1,4 +1,4 @@
-# ADR-0013: OpenID Connect single sign-on
+# ADR-0014: OpenID Connect single sign-on
 
 - Status: Accepted
 - Date: 2026-12-16

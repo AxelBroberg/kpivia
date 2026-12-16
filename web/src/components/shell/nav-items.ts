@@ -1,5 +1,6 @@
 import {
   Boxes,
+  CalendarClock,
   ChartColumn,
   Compass,
   Database,
@@ -16,6 +17,7 @@ export const navItems = [
   { to: '/dashboards', labelKey: 'nav.dashboards', icon: LayoutDashboard, group: 'main' },
   { to: '/collections', labelKey: 'nav.collections', icon: Library, group: 'main' },
   { to: '/charts', labelKey: 'nav.charts', icon: ChartColumn, group: 'main' },
+  { to: '/schedules', labelKey: 'nav.schedules', icon: CalendarClock, group: 'main' },
   { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
   { to: '/models', labelKey: 'nav.models', icon: Boxes, group: 'manage' },
   { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
