@@ -20,6 +20,12 @@ import {
   snap,
 } from './model'
 
+/** Narrows a value that a test knows is there. */
+function must<T>(v: T | undefined): T {
+  if (v === undefined) throw new Error('missing')
+  return v
+}
+
 describe('report model', () => {
   it('computes the printable area for size and orientation', () => {
     const d = emptyReport()
@@ -70,17 +76,17 @@ describe('report model', () => {
     expect(snap(3.4)).toBe(3)
     let d = addElement(emptyReport(), 'detail', newElement('field', 'amount'))
     d = placeElement(d, 'detail', 0, 500, 500)
-    let el = elementsOf(d.bands.find((b) => b.id === 'detail')!)[0]!
+    let el = must(elementsOf(must(d.bands.find((b) => b.id === 'detail')))[0])
     expect(el.x).toBe(180 - el.w)
     expect(el.y).toBe(7 - el.h)
     d = placeElement(d, 'detail', 0, -10, -10)
-    el = elementsOf(d.bands.find((b) => b.id === 'detail')!)[0]!
+    el = must(elementsOf(must(d.bands.find((b) => b.id === 'detail')))[0])
     expect([el.x, el.y]).toEqual([0, 0])
     d = resizeElement(d, 'detail', 0, 1000, 1000)
-    el = elementsOf(d.bands.find((b) => b.id === 'detail')!)[0]!
+    el = must(elementsOf(must(d.bands.find((b) => b.id === 'detail')))[0])
     expect([el.w, el.h]).toEqual([180, 7])
     d = resizeElement(d, 'detail', 0, 0, 0)
-    el = elementsOf(d.bands.find((b) => b.id === 'detail')!)[0]!
+    el = must(elementsOf(must(d.bands.find((b) => b.id === 'detail')))[0])
     expect([el.w, el.h]).toEqual([1, 1])
   })
 
@@ -91,13 +97,15 @@ describe('report model', () => {
       'detail',
       newElement('box'),
     )
-    expect(elementsOf(base.bands[1]!)).toHaveLength(0)
-    expect(elementsOf(removeElement(d, 'detail', 0).bands[1]!).map((e) => e.type)).toEqual(['box'])
+    expect(elementsOf(must(base.bands[1]))).toHaveLength(0)
+    expect(elementsOf(must(removeElement(d, 'detail', 0).bands[1])).map((e) => e.type)).toEqual([
+      'box',
+    ])
   })
 
   it('lists dataset fields from dimensions and measures', () => {
     const d = emptyReport()
-    d.datasets[0]!.query = {
+    must(d.datasets[0]).query = {
       dimensions: [{ field: 'orders.customer' }],
       measures: ['orders.total'],
     }

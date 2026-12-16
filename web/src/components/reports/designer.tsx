@@ -775,7 +775,11 @@ function DataPanel({ definition, onChange }: DesignerProps) {
           />
           <TextField
             label={t('reports.props.paramDefault')}
-            value={p.default === undefined || p.default === null ? '' : String(p.default)}
+            value={
+              typeof p.default === 'string' || typeof p.default === 'number'
+                ? String(p.default)
+                : ''
+            }
             onChange={(v) => {
               setParams(
                 params.map((x, j) =>

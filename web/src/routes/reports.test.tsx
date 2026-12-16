@@ -92,7 +92,7 @@ describe('reports', () => {
     el.focus()
     await user.keyboard('{ArrowRight}{Shift>}{ArrowDown}{/Shift}')
     expect(screen.getByLabelText('Left (mm)')).toHaveValue(11)
-    expect(screen.getByLabelText('Top (mm)')).toHaveValue(2) // clamped: band is 8 mm and the element 5 mm
+    expect(screen.getByLabelText('Top (mm)')).toHaveValue(3) // 1 + 5 mm, clamped to the 8 mm band minus the 5 mm element
 
     // Pointer (touch, pen and mouse alike): 3 px per mm.
     fireEvent.pointerDown(el, { clientX: 100, clientY: 100, pointerId: 1 })

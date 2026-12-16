@@ -1,10 +1,10 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ReportDefinition } from '@/api/reports'
 import { cn } from '@/lib/utils'
 
-import { tl } from './labels'
+import { elementLabel, tl } from './labels'
 
 import {
   contentSize,
@@ -29,22 +29,6 @@ interface CanvasProps {
   zoom: number
   onSelect: (s: Selection | undefined) => void
   onChange: (d: ReportDefinition) => void
-}
-
-/** A short label of what an element shows, for the design view. */
-export function elementLabel(el: ReportElement): string {
-  switch (el.type) {
-    case 'text':
-      return el.text ?? ''
-    case 'field':
-      return `[${el.field ?? ''}]`
-    case 'expression':
-      return `= ${el.expr ?? ''}`
-    case 'summary':
-      return `${el.fn ?? 'sum'}(${el.field ?? ''})`
-    default:
-      return ''
-  }
 }
 
 /**
@@ -161,7 +145,7 @@ interface ElementViewProps {
   onChange: (d: ReportDefinition) => void
 }
 
-type Drag = {
+interface Drag {
   kind: 'move' | 'resize'
   sx: number
   sy: number
@@ -182,18 +166,18 @@ function ElementView({
   onChange,
 }: ElementViewProps) {
   useTranslation()
-  const drag = useRef<Drag | null>(null)
+  const [drag, setDrag] = useState<Drag | null>(null)
   const label = elementLabel(el)
   const kind = tl(`reports.element.${el.type}`)
 
   const start = (kind: Drag['kind']) => (e: React.PointerEvent) => {
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { kind, sx: e.clientX, sy: e.clientY, x: el.x, y: el.y, w: el.w, h: el.h }
+    setDrag({ kind, sx: e.clientX, sy: e.clientY, x: el.x, y: el.y, w: el.w, h: el.h })
     onSelect({ band: band.id, index })
   }
   const move = (e: React.PointerEvent) => {
-    const d = drag.current
+    const d = drag
     if (!d) return
     const dx = (e.clientX - d.sx) / zoom
     const dy = (e.clientY - d.sy) / zoom
@@ -204,7 +188,7 @@ function ElementView({
     )
   }
   const end = () => {
-    drag.current = null
+    setDrag(null)
   }
   const key = (e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 5 : 1

@@ -68,5 +68,5 @@ export async function renderReportPdf(reportId: string, params: Record<string, s
     const problem = error as { detail?: string; title?: string; status?: number } | undefined
     throw new ApiError(response.status, problem?.status ? (problem as never) : undefined)
   }
-  return data as unknown as Blob
+  return data
 }
