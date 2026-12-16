@@ -31,3 +31,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0025](0025-git-sync-of-content.md) | Git sync of content: ids kept, references by name | Accepted |
 | [0026](0026-promotion-between-installations.md) | Promotion between installations is an approved, recorded, reversible push | Accepted |
 | [0027](0027-input-tables-in-the-semantic-layer.md) | Input tables in the semantic layer | Accepted |
+| [0028](0028-paginated-reports.md) | Paginated reports: banded definition, native layout engine and PDF | Accepted |
