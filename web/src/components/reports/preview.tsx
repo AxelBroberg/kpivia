@@ -61,7 +61,13 @@ export function PreviewPageView({ page }: { page: PreviewPage }) {
 }
 
 /** Runs the current design against real data and shows the pages it produces. */
-export function ReportPreviewPanel({ definition }: { definition: ReportDefinition }) {
+export function ReportPreviewPanel({
+  definition,
+  params,
+}: {
+  definition: ReportDefinition
+  params: Record<string, string>
+}) {
   const { t } = useTranslation()
   const preview = useMutation({ mutationFn: previewReport })
   return (
@@ -71,7 +77,7 @@ export function ReportPreviewPanel({ definition }: { definition: ReportDefinitio
         className="min-h-11"
         disabled={preview.isPending}
         onClick={() => {
-          preview.mutate(definition)
+          preview.mutate({ definition, params })
         }}
       >
         <Eye aria-hidden="true" />

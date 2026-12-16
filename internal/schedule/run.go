@@ -390,18 +390,39 @@ func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscripti
 	if sub.Format == FormatNone {
 		return text, nil, "", ""
 	}
-	pdf, err := s.deps.Reports.RenderPDF(ctx, item)
+	var (
+		data  []byte
+		name  string
+		ctype string
+		what  string
+	)
+	switch sub.Format {
+	case FormatCSV, FormatXLSX:
+		var tbl *Table
+		if tbl, err = s.deps.Reports.RenderTable(ctx, item); err == nil {
+			if sub.Format == FormatCSV {
+				data, err = tbl.CSV()
+				name, ctype, what = fileName(sub.Name, "csv", s.deps.Now()), "text/csv", "CSV file"
+			} else {
+				data, err = tbl.XLSX()
+				name, ctype, what = fileName(sub.Name, "xlsx", s.deps.Now()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Excel file"
+			}
+		}
+	default:
+		data, err = s.deps.Reports.RenderPDF(ctx, item)
+		name, ctype, what = fileName(sub.Name, "pdf", s.deps.Now()), "application/pdf", "PDF"
+	}
 	switch {
 	case errors.Is(err, authz.ErrDenied):
 		return "", nil, "skipped", reasonNoAccess
 	case err != nil:
 		return "", nil, "failed", reasonQueryFailed
 	}
-	if int64(len(pdf)) > s.deps.MaxAttachmentBytes {
+	if int64(len(data)) > s.deps.MaxAttachmentBytes {
 		return text + " The file is too large to attach; open the report in Kpivia.", nil, "", ""
 	}
-	return text + " It is attached as a PDF.", []delivery.Attachment{{
-		Name: fileName(sub.Name, "pdf", s.deps.Now()), ContentType: "application/pdf", Data: pdf,
+	return text + " It is attached as a " + what + ".", []delivery.Attachment{{
+		Name: name, ContentType: ctype, Data: data,
 	}}, "", ""
 }
 
