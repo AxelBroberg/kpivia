@@ -539,7 +539,7 @@ func (s *Service) ResetMFA(ctx context.Context, userID uuid.UUID) error {
 	})
 }
 
-// ErrNotPerson: the account is a service account, which has no second factors.
+// ErrNotPerson means the account is a service account, which has no second factors.
 var ErrNotPerson = errors.New("auth: the account is a service account")
 
 // OperatorResetMFA removes every second factor of the person with the given
