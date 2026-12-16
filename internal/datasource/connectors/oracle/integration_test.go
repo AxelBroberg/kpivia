@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	_ "github.com/sijms/go-ora/v2"
 
@@ -64,6 +65,11 @@ func TestConformance(t *testing.T) {
 			t.Fatalf("%.80s: %v", s, err)
 		}
 	}
+	// A READ ONLY transaction cannot read a table whose definition changed
+	// after the transaction's snapshot (ORA-01466), and Oracle maps SCNs to
+	// time with a granularity of about three seconds, so give the fixture a
+	// moment before the first query.
+	time.Sleep(5 * time.Second)
 	t.Cleanup(func() {
 		for _, n := range []string{"kp_orders", "kp_customers", "kp_numbers", "kp_types"} {
 			_, _ = app.ExecContext(context.Background(), "DROP TABLE "+n+" PURGE")
