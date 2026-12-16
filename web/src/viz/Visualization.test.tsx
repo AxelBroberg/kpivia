@@ -49,6 +49,29 @@ describe('Visualization', () => {
     expect(within(table).getAllByText(/critical:/).length).toBeGreaterThan(0)
   })
 
+  it('styles table columns: hidden column, alignment and a totals row', async () => {
+    const s = sample('table')
+    const first = s.result.columns[0]?.name ?? ''
+    const amount = s.result.columns.find((c) => c.name.toLowerCase().includes('amount'))?.name ?? ''
+    render(
+      <Visualization
+        result={s.result}
+        type="table"
+        settings={{
+          ...s.settings,
+          columnStyle: { [first]: { hidden: true }, [amount]: { align: 'left', bold: true } },
+          totalsRow: true,
+        }}
+        locale="en-US"
+        theme="light"
+      />,
+    )
+    const table = await screen.findByRole('table')
+    expect(within(table).queryByRole('columnheader', { name: new RegExp(first) })).toBeNull()
+    expect(within(table).getByRole('columnheader', { name: /Amount/ })).toHaveClass('text-left')
+    expect(table.querySelector('tfoot')).not.toBeNull()
+  })
+
   it('renders a KPI with its change and comparison', async () => {
     const s = sample('kpi-target')
     render(

@@ -5,11 +5,14 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef, useState } from 'react'
 
 import { createCellStyler, STATUS_ICON, type CellStyle } from '../conditional'
-import { columnLabel, isNumericType } from '../result'
+import { columnLabel, isNumericType, toNumber } from '../result'
 import { sortedRowOrder, type SortState } from '../table-sort'
 import type { VizContext } from '../visualization'
 
 const ROW_HEIGHT = 32
+const ROW_HEIGHT_COMFORTABLE = 44
+
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
 
 function cellCss(style: CellStyle | undefined): React.CSSProperties | undefined {
   if (!style) return undefined
@@ -28,6 +31,23 @@ function cellCss(style: CellStyle | undefined): React.CSSProperties | undefined 
 export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) {
   const { result, formatters, palette, t } = ctx
   const [sort, setSort] = useState<SortState>(null)
+  const styles = useMemo(() => ctx.settings.columnStyle ?? {}, [ctx.settings.columnStyle])
+  const visible = useMemo(
+    () => result.columns.flatMap((c, i) => (styles[c.name]?.hidden ? [] : [{ col: c, index: i }])),
+    [result.columns, styles],
+  )
+  const rowHeight = ctx.settings.density === 'comfortable' ? ROW_HEIGHT_COMFORTABLE : ROW_HEIGHT
+  const alignOf = (name: string, numeric: boolean) =>
+    ALIGN[styles[name]?.align ?? (numeric ? 'right' : 'left')]
+  const totals = useMemo(() => {
+    if (!ctx.settings.totalsRow) return null
+    return visible.map(({ col, index }) => {
+      if (!isNumericType(col.type)) return null
+      let sum = 0
+      for (const v of result.data[index] ?? []) sum += toNumber(v) ?? 0
+      return sum
+    })
+  }, [ctx.settings.totalsRow, visible, result.data])
   const order = useMemo(() => sortedRowOrder(result, sort), [result, sort])
   const styler = useMemo(
     () => createCellStyler(result, ctx.settings.conditional ?? [], palette),
@@ -38,7 +58,7 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
   const virtualizer = useVirtualizer({
     count: order.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: 12,
     initialRect: { width: 800, height },
   })
@@ -70,7 +90,7 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
       <table className="w-full border-collapse text-sm" aria-rowcount={order.length + 1}>
         <thead className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <tr>
-            {result.columns.map((c, i) => {
+            {visible.map(({ col: c, index: i }) => {
               const numeric = isNumericType(c.type)
               const active = sort?.column === i ? sort.dir : undefined
               return (
@@ -80,7 +100,8 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
                   aria-sort={
                     active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none'
                   }
-                  className={`px-3 py-2 font-medium whitespace-nowrap text-muted-foreground ${numeric ? 'text-right' : 'text-left'}`}
+                  style={styles[c.name]?.width ? { width: styles[c.name]?.width } : undefined}
+                  className={`px-3 py-2 font-medium whitespace-nowrap text-muted-foreground ${alignOf(c.name, numeric)}`}
                 >
                   <button
                     type="button"
@@ -102,7 +123,7 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
         <tbody>
           {padTop > 0 && (
             <tr aria-hidden="true">
-              <td style={{ height: padTop, padding: 0 }} colSpan={result.columns.length} />
+              <td style={{ height: padTop, padding: 0 }} colSpan={visible.length} />
             </tr>
           )}
           {items.map((item) => {
@@ -110,18 +131,20 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
             return (
               <tr
                 key={r}
+                ref={virtualizer.measureElement}
+                data-index={item.index}
                 aria-rowindex={item.index + 2}
-                className="border-b border-border/60 hover:bg-muted/50"
-                style={{ height: ROW_HEIGHT }}
+                className={`border-b border-border/60 hover:bg-muted/50 ${ctx.settings.striped && item.index % 2 === 1 ? 'bg-muted/30' : ''}`}
+                style={{ height: rowHeight }}
               >
-                {result.columns.map((c, ci) => {
+                {visible.map(({ col: c, index: ci }) => {
                   const cell = result.data[ci]?.[r] ?? null
                   const style = styler(r, c.name)
                   const fmt = formatters[c.name]
                   return (
                     <td
                       key={c.name}
-                      className={`px-3 py-1 whitespace-nowrap ${isNumericType(c.type) ? 'text-right tabular-nums' : ''}`}
+                      className={`px-3 py-1 ${styles[c.name]?.wrap ? 'break-words whitespace-normal' : 'whitespace-nowrap'} ${alignOf(c.name, isNumericType(c.type))} ${isNumericType(c.type) ? 'tabular-nums' : ''} ${styles[c.name]?.bold ? 'font-semibold' : ''}`}
                       style={cellCss(style)}
                     >
                       {style?.status && (
@@ -139,10 +162,32 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
           })}
           {padBottom > 0 && (
             <tr aria-hidden="true">
-              <td style={{ height: padBottom, padding: 0 }} colSpan={result.columns.length} />
+              <td style={{ height: padBottom, padding: 0 }} colSpan={visible.length} />
             </tr>
           )}
         </tbody>
+        {totals && (
+          <tfoot className="sticky bottom-0 bg-background font-semibold shadow-[inset_0_1px_0_var(--border)]">
+            <tr>
+              {visible.map(({ col: c }, i) => {
+                const total = totals[i] ?? null
+                const fmt = formatters[c.name]
+                return (
+                  <td
+                    key={c.name}
+                    className={`px-3 py-2 tabular-nums ${alignOf(c.name, isNumericType(c.type))}`}
+                  >
+                    {i === 0 && total === null
+                      ? t('viz.total')
+                      : total !== null && fmt
+                        ? fmt(total)
+                        : ''}
+                  </td>
+                )
+              })}
+            </tr>
+          </tfoot>
+        )}
       </table>
       {result.truncated && (
         <p className="sticky left-0 px-3 py-2 text-xs text-muted-foreground">

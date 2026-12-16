@@ -499,6 +499,23 @@ export const en = {
     },
   },
   format: {
+    table: {
+      title: 'Table style',
+      density: 'Row height',
+      compact: 'Compact',
+      comfortable: 'Comfortable',
+      striped: 'Striped rows',
+      totals: 'Totals row',
+      align: 'Alignment',
+      alignAuto: 'Automatic',
+      left: 'Left',
+      center: 'Centre',
+      right: 'Right',
+      width: 'Width (px)',
+      wrap: 'Wrap text',
+      bold: 'Bold',
+      hidden: 'Hide column',
+    },
     rules: {
       title: 'Conditional formatting',
       empty: 'No rules yet. Rules colour cells, shade columns or draw bars based on the values.',
