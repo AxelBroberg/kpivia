@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const activateInvitedUser = `-- name: ActivateInvitedUser :exec
+const activateInvitedUser = `-- name: ActivateInvitedUser :execrows
 UPDATE users
 SET status = 'active', display_name = $2, password_hash = $3, password_changed_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'invited'
@@ -24,9 +24,12 @@ type ActivateInvitedUserParams struct {
 	PasswordHash *string
 }
 
-func (q *Queries) ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) error {
-	_, err := q.db.Exec(ctx, activateInvitedUser, arg.ID, arg.DisplayName, arg.PasswordHash)
-	return err
+func (q *Queries) ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, activateInvitedUser, arg.ID, arg.DisplayName, arg.PasswordHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const countUsers = `-- name: CountUsers :one

@@ -164,6 +164,19 @@ func (s *Service) ResendInvite(ctx context.Context, id uuid.UUID) (*Invitation, 
 	return inv, nil
 }
 
+// invalidateLifecycleTokens withdraws a user's outstanding invite and
+// password-reset links. It runs when the user is disabled or re-enabled or
+// their email changes, so a link issued for an earlier state of the account
+// cannot be used afterwards.
+func (s *Service) invalidateLifecycleTokens(ctx context.Context, q *queries.Queries, userID uuid.UUID) error {
+	for _, purpose := range []string{purposeInvite, purposeReset} {
+		if err := q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: userID, Purpose: purpose}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) createToken(ctx context.Context, q *queries.Queries, userID uuid.UUID, purpose string, hash []byte, ttl time.Duration) error {
 	var by *uuid.UUID
 	if u, ok := CurrentUser(ctx); ok {
@@ -217,6 +230,9 @@ func (s *Service) AcceptInvite(ctx context.Context, token, name, password string
 	if err != nil {
 		return nil, err
 	}
+	if peek.User.Status != string(StatusInvited) {
+		return nil, ErrInvalidToken
+	}
 	set, err := s.SSOSettings(ctx)
 	if err != nil {
 		return nil, err
@@ -240,8 +256,12 @@ func (s *Service) AcceptInvite(ctx context.Context, token, name, password string
 		if err != nil {
 			return err
 		}
-		if err := q.ActivateInvitedUser(ctx, queries.ActivateInvitedUserParams{ID: t.UserID, DisplayName: name, PasswordHash: &hash}); err != nil {
+		n, err := q.ActivateInvitedUser(ctx, queries.ActivateInvitedUserParams{ID: t.UserID, DisplayName: name, PasswordHash: &hash})
+		if err != nil {
 			return err
+		}
+		if n != 1 {
+			return ErrInvalidToken // not (or no longer) an invited user
 		}
 		row, err := q.GetUserByID(ctx, t.UserID)
 		if err != nil {
@@ -282,8 +302,39 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 	if ok, _ := s.mailLimit.allow(email); !ok {
 		return nil
 	}
+	// The lookup, the token and the mail run in the background so that the
+	// response takes the same time whether or not the address is known.
+	select {
+	case s.bgSem <- struct{}{}:
+	default:
+		return nil // too much mail in flight; the caller may try again
+	}
+	bg := context.WithoutCancel(ctx)
+	s.bg.Add(1)
+	go func() {
+		defer s.bg.Done()
+		defer func() { <-s.bgSem }()
+		bg, cancel := context.WithTimeout(bg, bgMailTimeout)
+		defer cancel()
+		if err := s.sendResetMail(bg, email); err != nil {
+			logging.FromContext(bg).WarnContext(bg, "password reset request failed", "error", err)
+		}
+	}()
+	return nil
+}
+
+// WaitBackground blocks until background work started by requests (reset
+// emails) has finished. Shutdown and tests use it.
+func (s *Service) WaitBackground() { s.bg.Wait() }
+
+// bgMailTimeout bounds one background reset request, including SMTP.
+const bgMailTimeout = 30 * time.Second
+
+// sendResetMail creates a reset token for email and mails it, if the address
+// belongs to an active person with a password.
+func (s *Service) sendResetMail(ctx context.Context, email string) error {
 	row, err := s.q.GetUserByEmail(ctx, email)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.Status != string(StatusActive) || row.Kind != string(KindUser))) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.Status != string(StatusActive) || row.Kind != string(KindUser) || row.PasswordHash == nil)) {
 		return nil
 	}
 	if err != nil {
@@ -351,6 +402,16 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string) err
 	if err != nil {
 		return err
 	}
+	if peek.User.Status != string(StatusActive) || peek.User.Kind != string(KindUser) {
+		return ErrInvalidToken
+	}
+	set, err := s.SSOSettings(ctx)
+	if err != nil {
+		return err
+	}
+	if blocked, _ := passwordBlocked(set, peek.User.Email); blocked {
+		return s.ssoRefused(ctx, MethodPassword)
+	}
 	if err := s.checkPassword(ctx, password, peek.User.Email, peek.User.DisplayName); err != nil {
 		return err
 	}
@@ -365,6 +426,13 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string) err
 		}
 		if err != nil {
 			return err
+		}
+		cur, err := q.GetUserByID(ctx, t.UserID)
+		if err != nil {
+			return err
+		}
+		if cur.Status != string(StatusActive) || cur.Kind != string(KindUser) {
+			return ErrInvalidToken // disabled since the link was issued
 		}
 		if err := q.SetPassword(ctx, queries.SetPasswordParams{ID: t.UserID, PasswordHash: &hash}); err != nil {
 			return err
@@ -421,6 +489,9 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 				if _, err := q.DeleteUserSessions(ctx, id); err != nil {
 					return err
 				}
+				if err := s.invalidateLifecycleTokens(ctx, q, id); err != nil {
+					return err
+				}
 				if err := s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.disable", Target: userTarget(id), Outcome: audit.Success}); err != nil {
 					return err
 				}
@@ -430,6 +501,9 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 					status = StatusInvited
 				}
 				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(status)}); err != nil {
+					return err
+				}
+				if err := s.invalidateLifecycleTokens(ctx, q, id); err != nil {
 					return err
 				}
 				if err := s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "user.enable", Target: userTarget(id), Outcome: audit.Success}); err != nil {

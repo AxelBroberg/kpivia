@@ -49,6 +49,9 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 				return User{}, err
 			}
 			fields = append(fields, "email")
+			if err := s.invalidateLifecycleTokens(ctx, q, id); err != nil {
+				return User{}, err
+			}
 		}
 	}
 	if upd.DisplayName != nil {
@@ -85,10 +88,8 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			if err != nil {
 				return User{}, err
 			}
-			for _, purpose := range []string{purposeInvite, purposeReset} {
-				if err := q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: id, Purpose: purpose}); err != nil {
-					return User{}, err
-				}
+			if err := s.invalidateLifecycleTokens(ctx, q, id); err != nil {
+				return User{}, err
 			}
 			if err := s.record(ctx, tx, audit.Event{
 				Actor: currentActor(ctx), Action: "user.disable", Target: userTarget(id), Outcome: audit.Success,
@@ -98,6 +99,9 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			}
 		case *upd.Active && row.Status == string(StatusDisabled):
 			if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusActive)}); err != nil {
+				return User{}, err
+			}
+			if err := s.invalidateLifecycleTokens(ctx, q, id); err != nil {
 				return User{}, err
 			}
 			if err := s.record(ctx, tx, audit.Event{

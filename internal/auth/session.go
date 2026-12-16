@@ -416,8 +416,20 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) erro
 	if row.PasswordHash == nil {
 		return ErrWrongPassword
 	}
-	if _, err := s.hasher.Verify(ctx, *row.PasswordHash, current); err != nil {
+	locked := row.LockedUntil != nil && row.LockedUntil.After(time.Now())
+	_, verr := s.hasher.Verify(ctx, *row.PasswordHash, current)
+	if verr == nil && locked {
+		// A correct password does not lift a lockout, as at sign-in.
+		verr = passwords.ErrMismatch
+	}
+	if verr != nil {
+		err := verr
 		if errors.Is(err, passwords.ErrMismatch) {
+			if !locked {
+				if _, ferr := s.q.RecordLoginFailure(ctx, s.failureParams(row.ID)); ferr != nil {
+					return ferr
+				}
+			}
 			_ = s.record(ctx, nil, audit.Event{Actor: actorOf(p.User), Action: "auth.password.change", Target: userTarget(p.User.ID), Outcome: audit.Failure})
 			return ErrWrongPassword
 		}

@@ -8,6 +8,7 @@ import (
 	"net/mail"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -102,6 +103,10 @@ type Service struct {
 	ssoLimit *limiter
 	// Per email address: reset emails, so nobody can flood an inbox.
 	mailLimit *limiter
+
+	// Background reset-mail work: bounded in flight, awaited by WaitBackground.
+	bg    sync.WaitGroup
+	bgSem chan struct{}
 }
 
 // Option configures NewService.
@@ -148,6 +153,7 @@ func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
 		ssoLimit:  newLimiter(120, 60, time.Now),
 
 		userLimit: newLimiter(10, 10, time.Now),
+		bgSem:     make(chan struct{}, 8),
 	}
 	for _, o := range opts {
 		o(s)
