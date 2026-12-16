@@ -64,6 +64,8 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false }, // React escapes output.
 })
 
-export const i18nReady: Promise<void> = changeLanguage(initialLanguage, false).catch(() => undefined)
+export const i18nReady: Promise<void> = changeLanguage(initialLanguage, false).catch(
+  () => undefined,
+)
 
 export default i18n
