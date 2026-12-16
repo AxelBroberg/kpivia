@@ -7,6 +7,7 @@ import {
   updateFilter,
   addTab,
   applyLayout,
+  arrangeCard,
   duplicateCard,
   emptyDefinition,
   MAX_TABS,
@@ -87,5 +88,39 @@ describe('dashboard model', () => {
     expect(at(def.filters ?? []).label).toBe('Country')
     def = removeFilter(def, f.id)
     expect(def.filters).toEqual([])
+  })
+})
+
+describe('arrangeCard', () => {
+  const grid = [
+    { i: 'a', x: 0, y: 0, w: 12, h: 3 },
+    { i: 'b', x: 0, y: 3, w: 6, h: 4 },
+    { i: 'c', x: 6, y: 3, w: 6, h: 4 },
+  ]
+  const pos = (l: readonly { i: string; x: number; y: number }[], i: string) =>
+    l.find((p) => p.i === i)
+
+  it('moves a card up past its neighbour and packs the rest', () => {
+    const out = arrangeCard(grid, 'b', 'up')
+    expect(pos(out, 'b')?.y).toBe(0)
+    expect(pos(out, 'a')?.y).toBe(4)
+  })
+
+  it('moves a card down below the card underneath it', () => {
+    const out = arrangeCard(grid, 'a', 'down')
+    expect(pos(out, 'a')?.y).toBe(4)
+    expect(pos(out, 'b')?.y).toBe(0)
+  })
+
+  it('keeps cards inside the 12 columns and above the minimum size', () => {
+    const wide = arrangeCard(grid, 'c', 'wider')
+    expect(pos(wide, 'c')).toMatchObject({ x: 5, w: 7 })
+    const narrow = arrangeCard([{ i: 'a', x: 0, y: 0, w: 2, h: 2 }], 'a', 'narrower')
+    expect(narrow[0]).toMatchObject({ w: 2 })
+    expect(arrangeCard(grid, 'c', 'right')[2]?.x).toBe(6)
+  })
+
+  it('ignores an unknown card', () => {
+    expect(arrangeCard(grid, 'zzz', 'up')).toEqual(grid)
   })
 })

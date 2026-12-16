@@ -85,14 +85,14 @@ export function PivotBuilder({ fields, layout, onChange }: Props) {
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', name)
       }}
-      className="inline-flex cursor-grab items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-sm"
+      className="inline-flex cursor-grab items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-sm pointer-coarse:py-2"
       data-field={name}
     >
       {name}
       {remove && (
         <button
           type="button"
-          className="rounded-sm p-0.5 hover:bg-muted"
+          className="rounded-sm p-0.5 hover:bg-muted pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:p-3"
           aria-label={t('grid.dialog.pivotRemove', { name })}
           onClick={remove}
         >

@@ -78,7 +78,7 @@ function ModelsPage() {
                     <Link
                       to="/models/$modelId"
                       params={{ modelId: id }}
-                      className="font-medium underline-offset-4 hover:underline"
+                      className="font-medium underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                     >
                       {model.label ?? model.name}
                     </Link>

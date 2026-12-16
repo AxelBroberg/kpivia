@@ -237,7 +237,7 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
         if (!o) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {role ? t('roles.editTitle', { name: role.name }) : t('roles.createTitle')}

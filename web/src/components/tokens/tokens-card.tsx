@@ -189,7 +189,7 @@ function CreateTokenDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('tokens.createTitle')}</DialogTitle>
           <DialogDescription>{t('tokens.createDescription')}</DialogDescription>

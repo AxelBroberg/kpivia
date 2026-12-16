@@ -39,7 +39,7 @@ export function TopBar({ onOpenNavigation, onOpenCommand, onPrefetchCommand }: T
         onFocus={onPrefetchCommand}
         aria-keyshortcuts={apple ? 'Meta+K' : 'Control+K'}
         aria-haspopup="dialog"
-        className="h-8 w-full max-w-sm justify-start gap-2 px-2.5 font-normal text-muted-foreground shadow-none sm:w-64 md:w-80"
+        className="h-8 w-full max-w-sm min-w-0 shrink justify-start gap-2 px-2.5 font-normal text-muted-foreground shadow-none sm:w-64 md:w-80"
       >
         <Search aria-hidden="true" />
         <span className="flex-1 truncate text-left">{t('shell.searchPlaceholder')}</span>

@@ -86,7 +86,10 @@ function CollectionsPage() {
       >
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <Link to="/collections" className="hover:text-foreground hover:underline">
+            <Link
+              to="/collections"
+              className="hover:text-foreground hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+            >
               {t('content.root')}
             </Link>
           </li>
@@ -101,7 +104,7 @@ function CollectionsPage() {
                 <Link
                   to="/collections"
                   search={{ c: c.id }}
-                  className="hover:text-foreground hover:underline"
+                  className="hover:text-foreground hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                 >
                   {c.name}
                 </Link>
