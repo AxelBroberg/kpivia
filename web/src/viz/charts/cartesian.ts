@@ -138,7 +138,7 @@ export function buildCartesian(ctx: VizContext, kind: CartesianKind) {
   const option = {
     ...baseOption(ctx, describeCartesian(ctx, ctx.t(CHART_KEY[kind]), data)),
     legend,
-    grid: gridOption(Boolean(legend)),
+    grid: gridOption(Boolean(legend), settings.legendPosition),
     tooltip: {
       ...(baseOption(ctx, '').tooltip as object),
       trigger: 'axis',

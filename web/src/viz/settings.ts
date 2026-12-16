@@ -63,6 +63,17 @@ export interface DataBarRule {
 
 export type ConditionalRule = ThresholdRule | ScaleRule | DataBarRule
 
+/** How one axis looks. Every field is optional. */
+export interface AxisStyle {
+  title?: string
+  min?: number
+  max?: number
+  /** Logarithmic scale (value axis only; needs positive values). */
+  log?: boolean
+  /** Draw gridlines for this axis. */
+  grid?: boolean
+}
+
 export type Aggregation = 'sum' | 'avg' | 'count' | 'min' | 'max'
 
 /**
@@ -125,4 +136,11 @@ export interface VizSettings {
   labels?: Record<string, string>
   conditional?: ConditionalRule[]
   annotations?: Annotation[]
+
+  /** Colour per series, keyed by series name or measure column; hex such as #257de0. */
+  seriesColors?: Record<string, string>
+  /** Axis titles, ranges, log scale and gridlines. */
+  valueAxis?: AxisStyle
+  categoryAxis?: AxisStyle
+  legendPosition?: 'top' | 'bottom' | 'right'
 }
