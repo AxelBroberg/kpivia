@@ -37,7 +37,7 @@ En rapport är en stapel av **band**, som skrivs ut i den här ordningen:
 
 Lägg till element i det valda bandet: **Text**, **Fält** (ett värde från raden), **Formel**, **Summa** (summa, antal, medelvärde, minimum eller maximum för gruppen eller hela rapporten), **Linje**, **Ruta** och **Underrapport**. Text kan innehålla `{page}` och `{pages}` för sidnummer.
 
-En **Formel** beräknas för varje rad, till exempel `[pris] * [antal]` eller `if([belopp] > 1000, 'Stort', '')`. Fält skrivs `[namn]`, parametrar `@namn`. **Synlig om** döljer ett band eller ett element när formeln är falsk. Se [Skriv formler](writing-formulas.md) för syntaxen.
+En **Formel** beräknas för varje rad, till exempel `[pris] * [antal]` eller `if([belopp] > 1000, 'Stort', '')`. Fält skrivs `[namn]`, parametrar `@namn`. **Synlig om** döljer ett band eller ett element när formeln är falsk.
 
 ## Parametrar
 

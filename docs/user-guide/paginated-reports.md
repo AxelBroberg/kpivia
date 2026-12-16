@@ -37,7 +37,7 @@ A report is a stack of **bands**, printed in this order:
 
 Add elements to the selected band: **Text**, **Field** (a value from the row), **Formula**, **Total** (sum, count, average, minimum or maximum for the group or the whole report), **Line**, **Box** and **Subreport**. Text can contain `{page}` and `{pages}` for page numbers.
 
-A **Formula** is calculated for every row, for example `[price] * [quantity]` or `if([amount] > 1000, 'Large', '')`. Fields are written `[name]`, parameters `@name`. **Visible if** hides a band or an element when its formula is false. See [Write formulas](writing-formulas.md) for the syntax.
+A **Formula** is calculated for every row, for example `[price] * [quantity]` or `if([amount] > 1000, 'Large', '')`. Fields are written `[name]`, parameters `@name`. **Visible if** hides a band or an element when its formula is false.
 
 ## Parameters
 
