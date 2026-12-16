@@ -86,10 +86,16 @@ export function KpiCard({ ctx, height }: { ctx: VizContext; height: number }) {
   )
 
   return (
-    <figure className="flex h-full flex-col justify-between gap-2" style={{ minHeight: height }}>
+    <figure
+      className="@container flex h-full min-w-0 flex-col justify-between gap-2"
+      style={{ minHeight: height }}
+    >
       <figcaption className="text-sm font-medium text-muted-foreground">{label}</figcaption>
       <div>
-        <p className="text-4xl font-semibold tracking-tight" style={{ color: p.textPrimary }}>
+        <p
+          className="truncate text-2xl font-semibold tracking-tight @[15rem]:text-3xl @[19rem]:text-4xl"
+          style={{ color: p.textPrimary }}
+        >
           {status && (
             <span
               className="mr-2 align-middle text-2xl"
