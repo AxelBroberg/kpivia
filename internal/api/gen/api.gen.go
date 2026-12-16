@@ -7218,6 +7218,25 @@ type SubscriptionRunStatus string
 // SubscriptionRunTrigger defines model for SubscriptionRun.Trigger.
 type SubscriptionRunTrigger string
 
+// SystemStatus defines model for SystemStatus.
+type SystemStatus struct {
+	Checks []CheckResult `json:"checks"`
+
+	// Database True when a metadata database is configured.
+	Database  bool   `json:"database"`
+	GoVersion string `json:"goVersion"`
+
+	// JobsRunning True when this process runs the background job client.
+	JobsRunning    bool `json:"jobsRunning"`
+	MailConfigured bool `json:"mailConfigured"`
+
+	// Roles Roles of the answering process, such as "web,worker".
+	Roles              string      `json:"roles"`
+	Time               time.Time   `json:"time"`
+	UpdateCheckEnabled bool        `json:"updateCheckEnabled"`
+	Version            VersionInfo `json:"version"`
+}
+
 // TLSMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the
 // chain; `require` encrypts without verifying; `disable` sends plaintext.
 type TLSMode string
@@ -7511,6 +7530,11 @@ type VersionNumber = int
 // SessionCreated defines model for SessionCreated.
 type SessionCreated = Session
 
+// SendTestEmailJSONBody defines body for SendTestEmail for application/json ContentType.
+type SendTestEmailJSONBody struct {
+	To openapi_types.Email `json:"to"`
+}
+
 // PurgeQueryCacheParams defines parameters for PurgeQueryCache.
 type PurgeQueryCacheParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
@@ -7747,6 +7771,9 @@ type DeleteSemanticModelParams struct {
 type ListSubscriptionsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
+
+// SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
+type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 
 // CreateAlertJSONRequestBody defines body for CreateAlert for application/json ContentType.
 type CreateAlertJSONRequestBody = AlertInput
@@ -8427,12 +8454,18 @@ func (t *Login200JSONResponseBody) UnmarshalJSON(b []byte) error {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// SendTestEmail Send a test email
+	// (POST /api/v1/admin/mail/test)
+	SendTestEmail(w http.ResponseWriter, r *http.Request)
 	// PurgeQueryCache Empty the query result cache
 	// (DELETE /api/v1/admin/query-cache)
 	PurgeQueryCache(w http.ResponseWriter, r *http.Request, params PurgeQueryCacheParams)
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(w http.ResponseWriter, r *http.Request)
+	// GetSystemStatus Show the state of this Kpivia instance
+	// (GET /api/v1/admin/status)
+	GetSystemStatus(w http.ResponseWriter, r *http.Request)
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
@@ -9272,6 +9305,20 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
+// SendTestEmail operation middleware
+func (siw *ServerInterfaceWrapper) SendTestEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendTestEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PurgeQueryCache operation middleware
 func (siw *ServerInterfaceWrapper) PurgeQueryCache(w http.ResponseWriter, r *http.Request) {
 
@@ -9310,6 +9357,20 @@ func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSystemStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetSystemStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSystemStatus(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16289,6 +16350,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readyz", wrapper.GetReadyz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/mail/test", wrapper.SendTestEmail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.GetSetupStatus)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/login", wrapper.Login)
@@ -16578,6 +16641,69 @@ type SessionCreatedJSONResponse struct {
 	Headers SessionCreatedResponseHeaders
 }
 
+type SendTestEmailRequestObject struct {
+	Body *SendTestEmailJSONRequestBody
+}
+
+type SendTestEmailResponseObject interface {
+	VisitSendTestEmailResponse(w http.ResponseWriter) error
+}
+
+type SendTestEmail204Response struct {
+}
+
+func (response SendTestEmail204Response) VisitSendTestEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SendTestEmail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SendTestEmail400ApplicationProblemPlusJSONResponse) VisitSendTestEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendTestEmail403ApplicationProblemPlusJSONResponse Problem
+
+func (response SendTestEmail403ApplicationProblemPlusJSONResponse) VisitSendTestEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendTestEmaildefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SendTestEmaildefaultApplicationProblemPlusJSONResponse) VisitSendTestEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PurgeQueryCacheRequestObject struct {
 	Params PurgeQueryCacheParams
 }
@@ -16670,6 +16796,60 @@ type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSystemStatusRequestObject struct {
+}
+
+type GetSystemStatusResponseObject interface {
+	VisitGetSystemStatusResponse(w http.ResponseWriter) error
+}
+
+type GetSystemStatus200JSONResponse SystemStatus
+
+func (response GetSystemStatus200JSONResponse) VisitGetSystemStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSystemStatus403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSystemStatus403ApplicationProblemPlusJSONResponse) VisitGetSystemStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSystemStatusdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSystemStatusdefaultApplicationProblemPlusJSONResponse) VisitGetSystemStatusResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -42570,12 +42750,18 @@ func (response GetReadyzdefaultApplicationProblemPlusJSONResponse) VisitGetReady
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// SendTestEmail Send a test email
+	// (POST /api/v1/admin/mail/test)
+	SendTestEmail(ctx context.Context, request SendTestEmailRequestObject) (SendTestEmailResponseObject, error)
 	// PurgeQueryCache Empty the query result cache
 	// (DELETE /api/v1/admin/query-cache)
 	PurgeQueryCache(ctx context.Context, request PurgeQueryCacheRequestObject) (PurgeQueryCacheResponseObject, error)
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
+	// GetSystemStatus Show the state of this Kpivia instance
+	// (GET /api/v1/admin/status)
+	GetSystemStatus(ctx context.Context, request GetSystemStatusRequestObject) (GetSystemStatusResponseObject, error)
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
@@ -43448,6 +43634,37 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
+// SendTestEmail operation middleware
+func (sh *strictHandler) SendTestEmail(w http.ResponseWriter, r *http.Request) {
+	var request SendTestEmailRequestObject
+
+	var body SendTestEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendTestEmail(ctx, request.(SendTestEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendTestEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendTestEmailResponseObject); ok {
+		if err := validResponse.VisitSendTestEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PurgeQueryCache operation middleware
 func (sh *strictHandler) PurgeQueryCache(w http.ResponseWriter, r *http.Request, params PurgeQueryCacheParams) {
 	var request PurgeQueryCacheRequestObject
@@ -43491,6 +43708,30 @@ func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
 		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSystemStatus operation middleware
+func (sh *strictHandler) GetSystemStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetSystemStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSystemStatus(ctx, request.(GetSystemStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSystemStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSystemStatusResponseObject); ok {
+		if err := validResponse.VisitGetSystemStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

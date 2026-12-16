@@ -152,6 +152,57 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/status:
+    get:
+      operationId: getSystemStatus
+      summary: Show the state of this Kpivia instance
+      description: |
+        Build, role, readiness checks, whether mail and the job worker are
+        configured. Reflects the server process that answers.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The system status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemStatus"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/mail/test:
+    post:
+      operationId: sendTestEmail
+      summary: Send a test email
+      description: |
+        Sends a short test message through the configured SMTP server to
+        `to`, so that an administrator can verify the mail settings. Returns
+        503 when SMTP is not configured and 502 when the server refuses.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to:
+                  type: string
+                  format: email
+                  maxLength: 254
+              required: [to]
+      responses:
+        "204":
+          description: The message was accepted by the SMTP server.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/auth/setup:
     get:
       operationId: getSetupStatus
@@ -10254,6 +10305,34 @@ components:
           type: string
           description: Why the last check failed; empty when it succeeded.
       required: [enabled, currentVersion, latestVersion, updateAvailable, security, releaseUrl, notes, error]
+    SystemStatus:
+      type: object
+      properties:
+        version:
+          $ref: "#/components/schemas/VersionInfo"
+        goVersion:
+          type: string
+        roles:
+          type: string
+          description: Roles of the answering process, such as "web,worker".
+        database:
+          type: boolean
+          description: True when a metadata database is configured.
+        jobsRunning:
+          type: boolean
+          description: True when this process runs the background job client.
+        mailConfigured:
+          type: boolean
+        updateCheckEnabled:
+          type: boolean
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckResult"
+        time:
+          type: string
+          format: date-time
+      required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time]
     QueryResult:
       type: object
       description: |

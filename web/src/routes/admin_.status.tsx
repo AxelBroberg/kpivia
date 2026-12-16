@@ -1,0 +1,144 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { createFileRoute } from '@tanstack/react-router'
+import { Activity } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { api, expectOk, unwrap } from '@/api/client'
+import { QueryError } from '@/components/admin/common'
+import { FormError } from '@/components/auth/fields'
+import { PageHeader } from '@/components/shell/page'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+
+export const Route = createFileRoute('/admin_/status')({
+  component: StatusPage,
+})
+
+const statusQueryOptions = {
+  queryKey: ['system-status'],
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    unwrap(await api.GET('/api/v1/admin/status', { signal })),
+  staleTime: 10_000,
+}
+
+function StatusPage() {
+  const { t } = useTranslation()
+  const status = useQuery(statusQueryOptions)
+
+  return (
+    <>
+      <PageHeader title={t('status.title')} description={t('status.description')} />
+      {status.isPending ? (
+        <Skeleton className="h-48 w-full" />
+      ) : status.isError ? (
+        <QueryError
+          error={status.error}
+          icon={Activity}
+          title={t('status.title')}
+          permission="settings.manage"
+        />
+      ) : (
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('status.about')}</CardTitle>
+              <CardDescription>{t('status.aboutBody')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                <Row label={t('status.version')} value={status.data.version.version} />
+                <Row label={t('status.commit')} value={status.data.version.commit} />
+                <Row label={t('status.built')} value={status.data.version.buildTime} />
+                <Row label={t('status.go')} value={status.data.goVersion} />
+                <Row label={t('status.roles')} value={status.data.roles} />
+                <Row label={t('status.license')} value="AGPL-3.0-only" />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('status.health')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                {status.data.checks.map((c) => (
+                  <Row key={c.name} label={c.name} value={c.status} />
+                ))}
+                <Row label={t('status.jobs')} value={yesNo(t, status.data.jobsRunning)} />
+                <Row label={t('status.mail')} value={yesNo(t, status.data.mailConfigured)} />
+                <Row
+                  label={t('status.updateCheck')}
+                  value={yesNo(t, status.data.updateCheckEnabled)}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          {status.data.mailConfigured ? <TestMailCard /> : null}
+        </div>
+      )}
+    </>
+  )
+}
+
+function yesNo(t: (key: 'status.yes' | 'status.no') => string, value: boolean) {
+  return t(value ? 'status.yes' : 'status.no')
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-mono break-all">{value}</dd>
+    </>
+  )
+}
+
+function TestMailCard() {
+  const { t } = useTranslation()
+  const [to, setTo] = useState('')
+  const send = useMutation({
+    mutationFn: async () => { expectOk(await api.POST('/api/v1/admin/mail/test', { body: { to } })); },
+    onSuccess: () => {
+      toast.success(t('status.testSent', { to }))
+    },
+  })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('status.testMail')}</CardTitle>
+        <CardDescription>{t('status.testMailBody')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send.mutate()
+          }}
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor="test-mail-to">{t('status.testMailTo')}</Label>
+            <Input
+              id="test-mail-to"
+              type="email"
+              required
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value)
+              }}
+            />
+          </div>
+          <Button type="submit" disabled={send.isPending}>
+            {t('status.testMailSend')}
+          </Button>
+        </form>
+        {send.isError ? <FormError error={send.error} /> : null}
+      </CardContent>
+    </Card>
+  )
+}

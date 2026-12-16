@@ -28,7 +28,9 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
+	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
 	"github.com/AxelBroberg/kpivia/internal/query"
@@ -49,6 +51,14 @@ type Deps struct {
 	// Updates reports whether a newer release exists; nil when the check is
 	// unavailable.
 	Updates *updatecheck.Checker
+	// Mailer sends email; nil when SMTP is not configured.
+	Mailer mail.Sender
+	// Jobs is the background job client; nil without a database.
+	Jobs *jobs.Client
+	// Roles describes what this process does, such as "web,worker".
+	Roles string
+	// UpdateCheck is true when the daily release check is on.
+	UpdateCheck bool
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service
