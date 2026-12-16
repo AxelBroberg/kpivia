@@ -1,12 +1,39 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Compass } from 'lucide-react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { ArrowRight, Code2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-import { SectionPage } from '@/components/shell/section-page'
+import { PageHeader } from '@/components/shell/page'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export const Route = createFileRoute('/explore')({
   component: ExplorePage,
 })
 
 function ExplorePage() {
-  return <SectionPage section="explore" icon={Compass} actionTo="/data-sources" />
+  const { t } = useTranslation()
+  return (
+    <>
+      <PageHeader title={t('pages.explore.title')} description={t('pages.explore.description')} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Code2 aria-hidden="true" className="size-4" />
+              {t('sql.title')}
+            </CardTitle>
+            <CardDescription>{t('pages.explore.sqlBody')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/explore/sql">
+                {t('pages.explore.sqlAction')}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  )
 }

@@ -3,14 +3,18 @@ package conntest
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
+	"strings"
+	"time"
 
 	"github.com/testcontainers/testcontainers-go"
 	tcclickhouse "github.com/testcontainers/testcontainers-go/modules/clickhouse"
 	tcmssql "github.com/testcontainers/testcontainers-go/modules/mssql"
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 // The shared servers below are used by the connector integration tests and
@@ -97,6 +101,42 @@ var ClickHouse = &Server{
 		}
 		u, err := c.ConnectionString(ctx)
 		return u, c, err
+	},
+}
+
+// Trino is Trino 484 (single node, no authentication) with a writable
+// in-memory catalog named "memory". Addr returns an http:// URL.
+var Trino = &Server{
+	EnvVar: "KPIVIA_TEST_TRINO_URL",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+			ContainerRequest: testcontainers.ContainerRequest{
+				Image:        "trinodb/trino:484",
+				ExposedPorts: []string{"8080/tcp"},
+				Files: []testcontainers.ContainerFile{{
+					Reader:            strings.NewReader("connector.name=memory\n"),
+					ContainerFilePath: "/etc/trino/catalog/memory.properties",
+					FileMode:          0o644,
+				}},
+				WaitingFor: wait.ForAll(
+					wait.ForLog("SERVER STARTED"),
+					wait.ForHTTP("/v1/info").WithPort("8080/tcp").
+						WithResponseMatcher(func(body io.Reader) bool {
+							b, _ := io.ReadAll(body)
+							return strings.Contains(string(b), `"starting":false`)
+						}),
+				).WithDeadline(4 * time.Minute),
+			},
+			Started: true,
+		})
+		if err != nil {
+			return "", c, err
+		}
+		addr, err := hostPort(ctx, c, "8080/tcp")
+		if err != nil {
+			return "", c, err
+		}
+		return "http://" + addr, c, nil
 	},
 }
 
