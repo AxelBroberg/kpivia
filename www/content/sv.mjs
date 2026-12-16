@@ -100,7 +100,7 @@ export default {
       title: 'Integritetspolicy',
       sections: [
         ['Personuppgiftsansvarig', 'TODO: juridisk person, organisationsnummer, adress och kontaktmejl.'],
-        ['Vad webbplatsen samlar in', 'Webbplatsen använder inga cookies, ingen spårning och inga tredjepartsskript, typsnitt eller inbäddningar. Vår driftleverantör kan behandla IP-adresser i serverloggar för säkerhet och drift. TODO: ange leverantör och lagringstid.'],
+        ['Vad webbplatsen samlar in', 'Webbplatsen sätter inga cookies och laddar inga typsnitt eller inbäddningar från tredje part. För sammanlagd trafikstatistik används Cloudflare Web Analytics, som enligt Cloudflare varken använder cookies eller lokal lagring och inte spårar enskilda besökare mellan webbplatser; tjänsten tar emot sidadress, hänvisare, webbläsaruppgifter och landsnivå för plats. TODO: jurist ska bekräfta rättslig grund (berättigat intresse) och Cloudflares roll. Vår driftleverantör kan behandla IP-adresser i serverloggar för säkerhet och drift. TODO: ange leverantör och lagringstid.'],
         ['Kontaktformulär', 'När formuläret kopplas på behandlas namn, e-post och meddelande för att besvara dig. Rättslig grund: berättigat intresse eller åtgärder före avtal (GDPR art. 6.1 f/b). TODO: personuppgiftsbiträde, lagringstid, mottagare.'],
         ['Dina rättigheter', 'Du kan begära tillgång, rättelse, radering, begränsning och portabilitet, invända mot behandling samt klaga hos Integritetsskyddsmyndigheten (IMY). TODO: kontaktväg.'],
       ],
@@ -108,7 +108,7 @@ export default {
     cookies: {
       title: 'Cookiepolicy',
       sections: [
-        ['Sammanfattning', 'Webbplatsen sätter inga cookies och lagrar inget i din webbläsare, så ingen samtyckesbanner visas.'],
+        ['Sammanfattning', 'Webbplatsen sätter inga cookies och lagrar inget i din webbläsare. Besöksstatistiken (Cloudflare Web Analytics) är cookiefri, så ingen samtyckesbanner visas.'],
         ['Om detta ändras', 'Analys eller annan icke nödvändig lagring läggs bara till efter ditt samtycke och listas på den här sidan.'],
       ],
     },

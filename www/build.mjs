@@ -19,7 +19,9 @@ const pages = ['index', 'features', 'pricing', 'demo', 'contact', 'privacy', 'co
 const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
 
 // Strict CSP: no inline script/style, no third-party origins, no framing.
-const csp = "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'";
+// Only Cloudflare Web Analytics (cookieless) is allowed as a third party, and only when configured.
+const cf = config.cloudflareAnalyticsToken;
+const csp = `default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'${cf ? ' https://static.cloudflareinsights.com' : ''}; connect-src ${cf ? 'https://cloudflareinsights.com' : "'none'"}; form-action 'none'; base-uri 'none'`;
 
 function layout(t, page, title, body) {
   const url = (l) => href(l, page);
@@ -62,7 +64,7 @@ ${body}
 <nav aria-label="${esc(t.footer.legal)}">${link('privacy', t.footer.privacy)}${link('cookies', t.footer.cookies)}${link('terms', t.footer.terms)}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
 </footer>
 <script src="${base}site.js" defer></script>
-</body>
+${cf ? `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${cf}"}'></script>\n` : ''}</body>
 </html>
 `;
 }
@@ -213,7 +215,7 @@ if (process.argv.includes('--check')) {
   for (const f of files) {
     const html = readFileSync(join(out, f), 'utf8');
     if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
-    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
+    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
     for (const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
       if (/^(https?:|mailto:)/.test(m[1])) continue;
       let p = m[1].startsWith(base) ? m[1].slice(base.length) : m[1];

@@ -100,7 +100,7 @@ export default {
       title: 'Privacy policy',
       sections: [
         ['Controller', 'TODO: legal entity, organisation number, address and contact email.'],
-        ['What this website collects', 'The website uses no cookies, no tracking and no third-party scripts, fonts or embeds. Our hosting provider may process IP addresses in server logs for security and operation. TODO: name the provider and the retention period.'],
+        ['What this website collects', 'The website sets no cookies and loads no third-party fonts or embeds. For aggregate traffic statistics it uses Cloudflare Web Analytics, which according to Cloudflare does not use cookies or local storage and does not track individual visitors across sites; it receives page address, referrer, browser and country-level location data. TODO: lawyer to confirm legal basis (legitimate interest) and the role of Cloudflare. Our hosting provider may process IP addresses in server logs for security and operation. TODO: name the provider and the retention period.'],
         ['Contact form', 'When connected, the contact form will process the name, email and message you enter to answer you. Legal basis: legitimate interest or steps before a contract (GDPR art. 6(1)(f)/(b)). TODO: processor, retention, recipients.'],
         ['Your rights', 'You may request access, rectification, erasure, restriction, portability and object to processing, and complain to the Swedish Authority for Privacy Protection (IMY). TODO: contact route.'],
       ],
@@ -108,7 +108,7 @@ export default {
     cookies: {
       title: 'Cookie notice',
       sections: [
-        ['Summary', 'This website sets no cookies and stores nothing in your browser, so no consent banner is shown.'],
+        ['Summary', 'This website sets no cookies and stores nothing in your browser. Its visitor statistics (Cloudflare Web Analytics) are cookieless, so no consent banner is shown.'],
         ['If this changes', 'Analytics or other non-essential storage will only be added after you give consent, and this page will list each one.'],
       ],
     },
