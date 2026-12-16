@@ -83,7 +83,7 @@ func New(t testing.TB) *Provider {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &Provider{ClientID: "kpivia-test", Secret: "s3cret-from-the-idp", codes: map[string]pending{}, key: key, other: other}
+	p := &Provider{ClientID: "kpivia-test", Secret: rand.Text(), codes: map[string]pending{}, key: key, other: other}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", p.discovery)
 	mux.HandleFunc("GET /jwks", p.jwks)
