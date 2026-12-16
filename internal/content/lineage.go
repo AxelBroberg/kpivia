@@ -17,6 +17,8 @@ type ItemDefinition struct {
 	CollectionID *uuid.UUID
 	Name         string
 	Definition   json.RawMessage
+	// CreatedBy is the ID of the user who made the item.
+	CreatedBy string
 }
 
 // ListViewableDefinitions returns the items of the given kinds, with their
@@ -63,5 +65,21 @@ func (s *Service) ListViewableDefinitions(ctx context.Context, kinds ...string) 
 }
 
 func toItemDefinition(r queries.ListItemDefinitionsRow) ItemDefinition {
-	return ItemDefinition{ID: r.ID, Kind: r.Kind, CollectionID: r.CollectionID, Name: r.Name, Definition: r.Definition}
+	return ItemDefinition{ID: r.ID, Kind: r.Kind, CollectionID: r.CollectionID, Name: r.Name, Definition: r.Definition, CreatedBy: r.CreatedBy}
+}
+
+// ListAllDefinitions returns every item of the given kinds with its
+// definition, without checking access. It is for work done on behalf of the
+// instance, such as telling owners that a change affects their content; its
+// result must not be shown to a user as it is.
+func (s *Service) ListAllDefinitions(ctx context.Context, kinds ...string) ([]ItemDefinition, error) {
+	rows, err := s.q.ListItemDefinitions(ctx, kinds)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ItemDefinition, len(rows))
+	for i, r := range rows {
+		out[i] = toItemDefinition(r)
+	}
+	return out, nil
 }

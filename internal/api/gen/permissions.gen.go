@@ -160,6 +160,7 @@ var Operations = map[string]Operation{
 	"MoveDashboard":                 {Method: "POST", Path: "/api/v1/dashboards/{dashboardId}/move", Permission: "content.create"},
 	"MoveQuestion":                  {Method: "POST", Path: "/api/v1/questions/{questionId}/move", Permission: "content.create"},
 	"PauseExtract":                  {Method: "POST", Path: "/api/v1/extracts/{extractId}/pause", Permission: "extracts.manage"},
+	"PreviewLineageChange":          {Method: "POST", Path: "/api/v1/lineage/preview", Permission: "models.manage"},
 	"PreviewUpload":                 {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/uploads/preview", Permission: "datasources.manage"},
 	"PurgeExtractData":              {Method: "POST", Path: "/api/v1/extracts/{extractId}/purge", Permission: "extracts.manage"},
 	"PurgeQueryCache":               {Method: "DELETE", Path: "/api/v1/admin/query-cache", Permission: "datasources.manage"},

@@ -35,8 +35,10 @@ type Model struct {
 
 // Content is a saved question or dashboard with its stored definition.
 type Content struct {
-	ID         string
-	Name       string
+	ID   string
+	Name string
+	// Owner is the user who made it, when known.
+	Owner      string
 	Definition json.RawMessage
 }
 
@@ -55,8 +57,10 @@ type Extract struct {
 
 // Scheduled is an alert or a report subscription on a question or dashboard.
 type Scheduled struct {
-	ID         string
-	Name       string
+	ID   string
+	Name string
+	// Owner is the user who set it up.
+	Owner      string
 	TargetKind string
 	TargetID   string
 }
@@ -366,7 +370,7 @@ type questionDef struct {
 
 func (b *builder) addQuestion(q Content) {
 	id := NodeID(KindQuestion, q.ID)
-	b.g.addNode(Node{ID: id, Kind: KindQuestion, Name: q.Name, Ref: q.ID})
+	b.g.addNode(Node{ID: id, Kind: KindQuestion, Name: q.Name, Ref: q.ID, Owner: q.Owner})
 	var d questionDef
 	if json.Unmarshal(q.Definition, &d) != nil {
 		return
@@ -438,7 +442,7 @@ type dashboardDef struct {
 
 func (b *builder) addDashboard(c Content) {
 	id := NodeID(KindDashboard, c.ID)
-	b.g.addNode(Node{ID: id, Kind: KindDashboard, Name: c.Name, Ref: c.ID})
+	b.g.addNode(Node{ID: id, Kind: KindDashboard, Name: c.Name, Ref: c.ID, Owner: c.Owner})
 	var d dashboardDef
 	if json.Unmarshal(c.Definition, &d) != nil {
 		return
@@ -464,7 +468,7 @@ func (b *builder) addScheduled(list []Scheduled, kind Kind) {
 			continue // the viewer cannot see the target; hide the object too
 		}
 		id := NodeID(kind, s.ID)
-		b.g.addNode(Node{ID: id, Kind: kind, Name: s.Name, Ref: s.ID})
+		b.g.addNode(Node{ID: id, Kind: kind, Name: s.Name, Ref: s.ID, Owner: s.Owner})
 		b.g.addEdge(target, id, RelTarget, Exact, 1)
 	}
 }

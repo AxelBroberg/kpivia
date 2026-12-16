@@ -1114,6 +1114,25 @@ export const sv: Resources = {
     distance_other: '{{count}} steg',
     bestEffort: 'Bästa gissning {{percent}} %',
     bestEffortHint: 'Hittad genom tolkning av sparad SQL, så den kan vara ofullständig eller fel.',
+    preview: {
+      title: 'Ändringen påverkar annat innehåll',
+      description:
+        'Att spara kan förstöra det som beror på modellen. Ägarna får besked efter att du har sparat.',
+      blocked:
+        'Modellen är certifierad och den här installationen tillåter inte brytande ändringar av certifierade modeller. Ta bort certifieringen eller undvik den brytande ändringen.',
+      changes: 'Vad som ändras',
+      affected_one: '{{count}} sak du kan se beror på den',
+      affected_other: '{{count}} saker du kan se beror på den',
+      owner: 'ägs av {{name}}',
+      visibleOnly: 'Bara innehåll du har åtkomst till listas.',
+      cancel: 'Gå tillbaka',
+      saveAnyway: 'Spara ändå',
+      change: {
+        removed: 'borttagen',
+        changed: 'betydelsen ändrad',
+        source_changed: 'källan ändrad',
+      },
+    },
     kinds: {
       datasource: 'Datakälla',
       table: 'Tabell',

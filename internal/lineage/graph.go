@@ -75,6 +75,9 @@ type Node struct {
 	// Ref is the ID of the object itself when it has a page (a model,
 	// question, dashboard, extract, data source, alert or subscription).
 	Ref string `json:"ref,omitempty"`
+	// Owner is the ID of the user who owns the object (who made a question or
+	// dashboard, who set up an alert or subscription), when known.
+	Owner string `json:"owner,omitempty"`
 	// Detail adds context, for example the model of a field or the data
 	// source of a table.
 	Detail string `json:"detail,omitempty"`
