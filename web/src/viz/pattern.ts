@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Excel-style number format patterns for power users, for example
  * `#,##0.00`, `0.0%`, `#,##0;[Red](#,##0)`, `0.0,,"M"` or `0 "kr"`.

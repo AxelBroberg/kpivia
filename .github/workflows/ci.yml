@@ -197,6 +197,17 @@ jobs:
         # Image pinned by digest in the Makefile; rules in redocly.yaml.
         run: make lint-api REDOCLY_FLAGS=--format=github-actions
 
+  spdx:
+    name: SPDX headers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check copyright and licence headers
+        run: scripts/check-spdx.sh
+
   generated:
     name: Generated code is up to date
     runs-on: ubuntu-24.04
@@ -302,7 +313,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [go, integration, web, web-tablet, openapi, generated, m365, sharepoint, pr-title]
+    needs: [go, integration, web, web-tablet, openapi, spdx, generated, m365, sharepoint, pr-title]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
