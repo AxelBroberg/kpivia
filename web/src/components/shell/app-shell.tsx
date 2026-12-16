@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {t('shell.skipToContent')}
       </a>
 
-      <AppSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+      <AppSidebar collapsed={collapsed || fullWidth} onToggleCollapsed={toggleCollapsed} />
       <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -104,11 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <div
-            className={
-              fullWidth
-                ? 'w-full px-2 py-3 md:px-3'
-                : 'mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10'
-            }
+            className={fullWidth ? 'w-full px-2 py-3 md:px-3' : 'w-full px-4 py-6 md:px-6 md:py-8'}
           >
             <AdminAlertNotice />
             <UpdateNotice />
