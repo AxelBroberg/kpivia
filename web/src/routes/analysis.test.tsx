@@ -406,4 +406,58 @@ describe('analysis grid on the server engine', () => {
       pivot: { rows: ['region'], values: [{ expression: 'SUM([revenue])', showAs: 'normal' }] },
     })
   })
+  it('pages through large results and shows the compiled SQL', async () => {
+    const user = userEvent.setup()
+    const spy = mockApi({
+      'GET /api/v1/semantic/models': () =>
+        jsonResponse([
+          {
+            id: '01940000-0000-7000-8000-000000000001',
+            version: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+            model: {
+              name: 'orders',
+              label: 'Orders',
+              dimensions: [{ name: 'region', label: 'Region', type: 'string' }],
+              measures: [],
+            },
+          },
+        ]),
+      'GET /api/v1/grid/functions': () => jsonResponse({ version: '1', functions: [] }),
+      'POST /api/v1/grid/query': () =>
+        jsonResponse({
+          result: {
+            columns: [{ name: 'region', type: 'string' }],
+            data: [['north', 'south']],
+            rowCount: 2,
+            truncated: false,
+          },
+          columns: [{ name: 'region', type: 'string', origin: 'base' }],
+          steps: [],
+          totalRows: 2500,
+          plan: { execution: 'database', sql: 'SELECT region FROM orders' },
+        }),
+    })
+    await renderApp('/analysis')
+    await user.click(await screen.findByRole('checkbox', { name: /Region/ }))
+    await user.click(screen.getByRole('button', { name: 'Open in the grid' }))
+    expect(await screen.findByText('Rows 1–2 of 2500')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(await screen.findByText(/Rows 1001/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show SQL' }))
+    expect(await screen.findByText('SELECT region FROM orders')).toBeInTheDocument()
+    const bodies = await Promise.all(
+      spy.mock.calls
+        .map(([input, init]) =>
+          input instanceof Request ? input : new Request(String(input), init),
+        )
+        .filter((r) => r.url.endsWith('/grid/query'))
+        .map(
+          (r) => r.clone().json() as Promise<{ offset: number; limit: number; explain: boolean }>,
+        ),
+    )
+    expect(bodies).toContainEqual(expect.objectContaining({ offset: 1000, limit: 1000 }))
+    expect(must(bodies.at(-1)).explain).toBe(true)
+  })
 })

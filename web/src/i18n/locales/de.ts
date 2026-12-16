@@ -292,6 +292,17 @@ export const de: PartialResources = {
       max: 'Maximum',
       median: 'Median',
     },
+    page: {
+      range: 'Zeilen {{from}}–{{to}} von {{count}}',
+      prev: 'Vorherige Seite',
+      next: 'Nächste Seite',
+    },
+    sql: {
+      show: 'SQL anzeigen',
+      hide: 'SQL ausblenden',
+      title: 'Kompiliertes SQL',
+      ran: 'Ausgeführt in: {{where}}',
+    },
     pivotTotal: 'Gesamt',
     pivotTruncated:
       '{{count}} weitere Pivot-Spalten werden nicht angezeigt. Grenzen Sie die Daten ein oder wählen Sie eine Spalte mit weniger Werten.',
