@@ -232,6 +232,9 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (*TOTPEnrolment, error
 	if s.cipher == nil {
 		return nil, ErrMFAUnavailable
 	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, err
+	}
 	secret, err := newTOTPSecret()
 	if err != nil {
 		return nil, err
@@ -264,6 +267,9 @@ func (s *Service) ConfirmTOTPEnrolment(ctx context.Context, code string) ([]stri
 	}
 	if s.cipher == nil {
 		return nil, ErrMFAUnavailable
+	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, err
 	}
 	if err := s.limitIP(ctx, "mfa"); err != nil {
 		return nil, err
@@ -412,6 +418,21 @@ func (s *Service) RegenerateRecoveryCodes(ctx context.Context) ([]string, error)
 		})
 	})
 	return codes, err
+}
+
+// requireRecentAuthIfEnrolled demands recent authentication when the user
+// already has a second factor, so a hijacked idle session cannot add a
+// factor of its own. A user's first factor can be enrolled without it:
+// that is what a session restricted to enrolment is for. Sessions that
+// cannot confirm a password (single sign-on only) satisfy it by their own
+// sign-in time, which is when the identity provider last vouched for them.
+func (s *Service) requireRecentAuthIfEnrolled(ctx context.Context, p *Principal) error {
+	if has, err := s.mfaEnabledFor(ctx, p.User.ID); err != nil {
+		return err
+	} else if !has {
+		return nil
+	}
+	return s.requireRecentAuth(p)
 }
 
 func (s *Service) requireRecentAuth(p *Principal) error {
@@ -626,15 +647,18 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		u := toUser(row)
 		actor = &u
 		locked := row.LockedUntil != nil && row.LockedUntil.After(time.Now())
-		failure, err = s.checkFactor(ctx, q, row, ch, a)
-		if err != nil {
-			return err
-		}
-		if failure == "" && locked {
+		// Lock and status are checked before the factor is checked, because a
+		// correct TOTP step or recovery code is consumed by checking it.
+		switch {
+		case locked:
 			failure = "locked"
-		}
-		if failure == "" && (u.Status != StatusActive || u.Kind != KindUser) {
+		case u.Status != StatusActive || u.Kind != KindUser:
 			failure = "status_" + string(u.Status)
+		default:
+			failure, err = s.checkFactor(ctx, q, row, ch, a)
+			if err != nil {
+				return err
+			}
 		}
 		if failure != "" {
 			if !locked {

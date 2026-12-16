@@ -26,7 +26,7 @@ UPDATE users
 SET password_hash = $2, password_changed_at = now(), failed_login_count = 0, locked_until = NULL, updated_at = now()
 WHERE id = $1;
 
--- name: ActivateInvitedUser :exec
+-- name: ActivateInvitedUser :execrows
 UPDATE users
 SET status = 'active', display_name = $2, password_hash = $3, password_changed_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'invited';

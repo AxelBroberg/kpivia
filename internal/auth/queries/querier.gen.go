@@ -11,7 +11,7 @@ import (
 )
 
 type Querier interface {
-	ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) error
+	ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) (int64, error)
 	AdvanceTOTPStep(ctx context.Context, arg AdvanceTOTPStepParams) (int64, error)
 	BumpChallengeAttempts(ctx context.Context, id uuid.UUID) (int32, error)
 	ConfirmTOTP(ctx context.Context, arg ConfirmTOTPParams) (int64, error)

@@ -83,6 +83,9 @@ func (s *Service) BeginPasskeyRegistration(ctx context.Context) (options json.Ra
 	if s.wa == nil {
 		return nil, "", ErrMFAUnavailable
 	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, "", err
+	}
 	if err := s.limitUser(p.User.ID, "passkey-register"); err != nil {
 		return nil, "", err
 	}
@@ -124,6 +127,9 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, token, name str
 	}
 	if s.wa == nil {
 		return nil, nil, ErrMFAUnavailable
+	}
+	if err := s.requireRecentAuthIfEnrolled(ctx, p); err != nil {
+		return nil, nil, err
 	}
 	name, err = normalisePasskeyName(name)
 	if err != nil {
