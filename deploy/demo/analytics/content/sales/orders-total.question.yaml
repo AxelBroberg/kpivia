@@ -1,0 +1,12 @@
+version: 1
+kind: question
+id: 0198d000-0000-7000-8000-000000000003
+name: Orders
+definition:
+  kind: semantic
+  model: orders
+  query:
+    measures: [orders.order_count]
+
+  visualisation:
+    type: kpi

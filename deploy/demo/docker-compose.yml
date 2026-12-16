@@ -1,0 +1,120 @@
+# Public demo stack for demo.kpivia.com. See README.md.
+#
+# No port is published: the only way in is the Cloudflare Tunnel (cloudflared
+# dials out to Cloudflare), so the server needs no open web ports and Docker
+# cannot bypass the firewall.
+name: kpivia-demo
+
+x-kpivia: &kpivia
+  image: ${KPIVIA_IMAGE:-kpivia:demo}
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  environment: &kpivia-env
+    KPIVIA_LOG_LEVEL: info
+    KPIVIA_LOG_FORMAT: json
+    # sslmode=disable: the database is only reachable on the internal network.
+    KPIVIA_DATABASE_URL: postgres://kpivia:${POSTGRES_PASSWORD:?run bin/bootstrap.sh}@postgres:5432/kpivia?sslmode=disable
+
+services:
+  migrate:
+    <<: *kpivia
+    command: ["migrate", "up"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
+
+  kpivia:
+    <<: *kpivia
+    command: ["serve"]
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *kpivia-env
+      KPIVIA_HTTP_ADDR: ":8080"
+      KPIVIA_PUBLIC_URL: https://demo.kpivia.com
+      KPIVIA_ENCRYPTION_KEYS_FILE: /run/secrets/encryption_keys
+      # Everything that could reach outside is off or confined:
+      KPIVIA_UPDATE_CHECK: "false"            # no call to GitHub
+      KPIVIA_SMTP_HOST: ""                    # no outgoing email at all
+      KPIVIA_SCHEDULE_ALLOWED_EMAIL_DOMAINS: demo.invalid   # no external report recipients even if SMTP is added
+      KPIVIA_AUTH_HIBP: "false"               # no call to Have I Been Pwned
+      KPIVIA_DATASOURCE_EGRESS_ALLOW: 172.29.20.0/24   # data sources may reach only the demo database
+      KPIVIA_HTTP_TRUSTED_PROXIES: 172.29.10.0/24      # cloudflared; client IP from X-Forwarded-For
+      KPIVIA_AUTH_LOCKOUT_THRESHOLD: "10"
+      KPIVIA_DATABASE_STATEMENT_TIMEOUT: 15s  # a heavy query cannot hog the small server
+      KPIVIA_DATABASE_MAX_CONNS: "10"
+      KPIVIA_QUERY_CACHE_MEMORY_MB: "128"
+      KPIVIA_DEFAULT_LANGUAGE: en
+    secrets: [encryption_keys]
+    networks:
+      frontend: { ipv4_address: 172.29.10.10 }
+      backend: {}
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 1536M }
+
+  postgres:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kpivia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bin/bootstrap.sh}
+      POSTGRES_DB: kpivia
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --data-checksums"
+      DEMO_RO_PASSWORD: ${DEMO_RO_PASSWORD:?run bin/bootstrap.sh}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      backend: { ipv4_address: 172.29.20.5 }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kpivia -d kpivia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m", "/var/run/postgresql:size=8m"]
+    shm_size: 128m
+    stop_grace_period: 60s
+
+  # Outbound-only tunnel to Cloudflare. The token comes from .env.
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?run bin/bootstrap.sh}
+    depends_on: [kpivia]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      frontend: {}
+
+networks:
+  # frontend has internet access (cloudflared dials out); kpivia sits on it only
+  # so the tunnel can reach it.
+  frontend:
+    ipam: { config: [{ subnet: 172.29.10.0/24 }] }
+  # backend has no outside access.
+  backend:
+    internal: true
+    ipam: { config: [{ subnet: 172.29.20.0/24 }] }
+
+volumes:
+  postgres-data:
+
+secrets:
+  encryption_keys:
+    file: ./secrets/encryption-keys

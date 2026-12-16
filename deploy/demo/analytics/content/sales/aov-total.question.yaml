@@ -1,0 +1,12 @@
+version: 1
+kind: question
+id: 0198d000-0000-7000-8000-000000000004
+name: Average order value
+definition:
+  kind: semantic
+  model: orders
+  query:
+    measures: [orders.aov]
+
+  visualisation:
+    type: kpi
