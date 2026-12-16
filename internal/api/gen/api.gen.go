@@ -9460,6 +9460,9 @@ type ServerInterface interface {
 	// PreviewLineageChange Preview what a model change would affect
 	// (POST /api/v1/lineage/preview)
 	PreviewLineageChange(w http.ResponseWriter, r *http.Request)
+	// GetThirdPartyNotices Third-party licence notices
+	// (GET /api/v1/notices)
+	GetThirdPartyNotices(w http.ResponseWriter, r *http.Request)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -14566,6 +14569,20 @@ func (siw *ServerInterfaceWrapper) PreviewLineageChange(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetThirdPartyNotices operation middleware
+func (siw *ServerInterfaceWrapper) GetThirdPartyNotices(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetThirdPartyNotices(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -17275,6 +17292,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/healthz", wrapper.GetHealthz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readyz", wrapper.GetReadyz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notices", wrapper.GetThirdPartyNotices)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/diagnostics", wrapper.GetDiagnostics)
@@ -35143,6 +35161,57 @@ func (response PreviewLineageChangedefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type GetThirdPartyNoticesRequestObject struct {
+}
+
+type GetThirdPartyNoticesResponseObject interface {
+	VisitGetThirdPartyNoticesResponse(w http.ResponseWriter) error
+}
+
+type GetThirdPartyNotices200TextResponse string
+
+func (response GetThirdPartyNotices200TextResponse) VisitGetThirdPartyNoticesResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(200)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetThirdPartyNotices401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetThirdPartyNotices401ApplicationProblemPlusJSONResponse) VisitGetThirdPartyNoticesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetThirdPartyNoticesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetThirdPartyNoticesdefaultApplicationProblemPlusJSONResponse) VisitGetThirdPartyNoticesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -45744,6 +45813,9 @@ type StrictServerInterface interface {
 	// PreviewLineageChange Preview what a model change would affect
 	// (POST /api/v1/lineage/preview)
 	PreviewLineageChange(ctx context.Context, request PreviewLineageChangeRequestObject) (PreviewLineageChangeResponseObject, error)
+	// GetThirdPartyNotices Third-party licence notices
+	// (GET /api/v1/notices)
+	GetThirdPartyNotices(ctx context.Context, request GetThirdPartyNoticesRequestObject) (GetThirdPartyNoticesResponseObject, error)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -51377,6 +51449,30 @@ func (sh *strictHandler) PreviewLineageChange(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewLineageChangeResponseObject); ok {
 		if err := validResponse.VisitPreviewLineageChangeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetThirdPartyNotices operation middleware
+func (sh *strictHandler) GetThirdPartyNotices(w http.ResponseWriter, r *http.Request) {
+	var request GetThirdPartyNoticesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetThirdPartyNotices(ctx, request.(GetThirdPartyNoticesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetThirdPartyNotices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetThirdPartyNoticesResponseObject); ok {
+		if err := validResponse.VisitGetThirdPartyNoticesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

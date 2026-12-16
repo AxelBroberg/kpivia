@@ -52,6 +52,24 @@ function StatusPage() {
                 <Row label={t('status.roles')} value={status.data.roles} />
                 <Row label={t('status.license')} value="AGPL-3.0-only" />
               </dl>
+              <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <a
+                  className="underline underline-offset-4"
+                  href="/api/v1/notices"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {t('status.notices')}
+                </a>
+                <a
+                  className="underline underline-offset-4"
+                  href="https://github.com/AxelBroberg/kpivia"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {t('status.source')}
+                </a>
+              </p>
             </CardContent>
           </Card>
           {status.data.alerts.length > 0 ? (
