@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { ids } from './api-mock'
 
 /** The main screens, one entry per area, shared by the layout and screenshot specs. */

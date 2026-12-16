@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
@@ -159,6 +162,42 @@ export function FormatPanel({
             </li>
           ))}
         </ul>
+      </div>
+    </fieldset>
+  )
+}
+
+/** Renames columns for one chart; an empty field keeps the model's label. */
+export function ColumnNames({
+  columns,
+  labels,
+  onChange,
+}: {
+  columns: readonly ResultColumn[]
+  labels: Record<string, string>
+  onChange: (next: Record<string, string>) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <fieldset className="grid gap-3 rounded-lg border p-3">
+      <legend className="px-1 text-sm font-medium">{t('format.names')}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {columns.map((c) => (
+          <div key={c.name} className="grid gap-1">
+            <Label htmlFor={`name-${c.name}`}>{c.label ?? c.name}</Label>
+            <Input
+              id={`name-${c.name}`}
+              placeholder={c.label ?? c.name}
+              value={labels[c.name] ?? ''}
+              onChange={(e) => {
+                const rest = Object.fromEntries(
+                  Object.entries(labels).filter(([k]) => k !== c.name),
+                )
+                onChange(e.target.value ? { ...rest, [c.name]: e.target.value } : rest)
+              }}
+            />
+          </div>
+        ))}
       </div>
     </fieldset>
   )

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package uploads loads CSV, Excel and Parquet files into data sources of
 // the uploads kind (see internal/datasource/connectors/uploads for the
 // storage layout and how they are queried).

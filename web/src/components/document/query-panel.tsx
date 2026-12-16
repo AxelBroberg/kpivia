@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useQueryClient } from '@tanstack/react-query'
 import { Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'

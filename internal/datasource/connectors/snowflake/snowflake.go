@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package snowflake connects Kpivia to Snowflake through the SQL API v2
 // (REST over HTTPS) with key pair JWT or programmatic access token
 // authentication. It does not use the official Go driver, so Kpivia gains

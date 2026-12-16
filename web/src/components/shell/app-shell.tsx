@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -34,7 +37,9 @@ function readCollapsed() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   // The document editor needs the whole width: its panels and page sit side by side.
-  const fullWidth = useRouterState({ select: (st) => /^\/documents\/[^/]+/.test(st.location.pathname) })
+  const fullWidth = useRouterState({
+    select: (st) => /^\/documents\/[^/]+/.test(st.location.pathname),
+  })
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)

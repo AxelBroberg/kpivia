@@ -1,7 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import { en } from './locales/en'
+import { registerRequiredSections } from './sections'
 import { catalogueOf, LANGUAGES, loadLocale, type Language } from './locales/registry'
 
 export { LANGUAGES, NATIVE_NAMES } from './locales/registry'
@@ -48,6 +52,8 @@ async function ensureLoaded(language: Language) {
   if (!i18n.hasResourceBundle(catalogue, 'translation')) {
     i18n.addResourceBundle(catalogue, 'translation', await loadLocale(catalogue), true, true)
   }
+  // Lazy sections (see sections.ts) already needed by the open page.
+  await registerRequiredSections(catalogue)
 }
 
 i18n.on('languageChanged', (language) => {

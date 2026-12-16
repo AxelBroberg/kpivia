@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package conntest starts database servers for connector integration
 // tests. Integration tests are opt-in: they skip unless KPIVIA_INTEGRATION
 // is set (make test-integration sets it). Servers run in Docker through

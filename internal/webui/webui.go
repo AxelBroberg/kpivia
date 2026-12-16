@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package webui serves the React single-page application.
 //
 // Files that exist in the asset tree are served directly. Vite emits

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -133,14 +136,14 @@ describe('document query panel', () => {
     expect(await within(dialog).findByText('2 rows in 5 ms')).toBeVisible()
     // The quick result table, as in Explore.
     await user.click(within(dialog).getByRole('button', { name: /table/i }))
-    expect(await within(dialog).findByRole('columnheader', { name: /revenue/ })).toBeVisible()
+    expect(await within(dialog).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
     expect(await axeViolations()).toEqual([])
 
     await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     // Dimension and measure from the semantic result.
-    expect(await screen.findByRole('button', { name: 'Add status' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: /^add status$/i })).toBeVisible()
     await user.click(await firstOf('tab', 'Measures'))
-    expect(await screen.findByRole('button', { name: 'Add revenue' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: /^add revenue$/i })).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
@@ -205,24 +208,24 @@ describe('document query panel', () => {
     await renderApp(`/documents/${id}`)
     await screen.findByTestId('block-b1')
     // A tap with no block selected explains what to do.
-    await user.click(await screen.findByRole('button', { name: 'Add status' }))
+    await user.click(await screen.findByRole('button', { name: /^add status$/i }))
     expect(await screen.findByText('Select a table or chart block first.')).toBeVisible()
 
     await user.click(screen.getByTestId('block-b1'))
-    await user.click(screen.getByRole('button', { name: 'Add status' }))
+    await user.click(screen.getByRole('button', { name: /^add status$/i }))
     await user.click(await firstOf('tab', 'Measures'))
-    await user.click(await screen.findByRole('button', { name: 'Add revenue' }))
+    await user.click(await screen.findByRole('button', { name: /^add revenue$/i }))
 
     const assignment = await firstOf('list', 'Data assignment')
-    expect(within(assignment).getByText('status')).toBeVisible()
-    expect(within(assignment).getByText('revenue')).toBeVisible()
+    expect(within(assignment).getByText(/^status$/i)).toBeVisible()
+    expect(within(assignment).getByText(/^revenue$/i)).toBeVisible()
     // The block shows the query's real rows through the table visualisation.
     expect(
-      await within(screen.getByTestId('block-b1')).findByRole('columnheader', { name: /revenue/ }),
+      await within(screen.getByTestId('block-b1')).findByRole('columnheader', { name: /revenue/i }),
     ).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: 'Remove status' }))
-    expect(screen.queryByRole('button', { name: 'Remove status' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^remove status$/i }))
+    expect(screen.queryByRole('button', { name: /^remove status$/i })).not.toBeInTheDocument()
   })
 
   it('assigns an object dropped on a block', async () => {
@@ -236,7 +239,7 @@ describe('document query panel', () => {
       },
     })
     expect(drop).toBe(false)
-    expect(await within(target).findByRole('columnheader', { name: /revenue/ })).toBeVisible()
+    expect(await within(target).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
   })
 
   it('refreshes every query from the top bar', async () => {
@@ -249,7 +252,7 @@ describe('document query panel', () => {
     )
     await renderApp(`/documents/${id}`)
     await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
-      name: /status/,
+      name: /status/i,
     })
     const before = calls(fetchMock, 'POST', '/api/v1/semantic/query').length
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -267,7 +270,7 @@ describe('document query panel', () => {
     )
     await renderApp(`/documents/${id}`)
     await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
-      name: /status/,
+      name: /status/i,
     })
     expect(await axeViolations()).toEqual([])
   })

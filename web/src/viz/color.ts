@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Colour science used to validate the chart palette and to pick readable
  * label colours: sRGB parsing, WCAG contrast, OKLab and colour vision

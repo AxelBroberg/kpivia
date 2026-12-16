@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package mysql implements semantic.Dialect for MySQL 8.0+ and MariaDB 10.6+.
 //
 // Time zone conversion uses CONVERT_TZ with IANA names, which needs the

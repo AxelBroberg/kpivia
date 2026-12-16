@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Document definition (ADR-0029, schemaVersion 1) and the pure, immutable
  * edits the editor makes to it. The shapes and limits mirror the Go
@@ -467,8 +470,7 @@ export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
     }
   }
   // Documents written before the discriminator existed hold a bare semantic query.
-  if (raw.kind === 'semantic' || raw.kind === undefined)
-    return { ...raw, kind: 'semantic' }
+  if (raw.kind === 'semantic' || raw.kind === undefined) return { ...raw, kind: 'semantic' }
   return undefined
 }
 

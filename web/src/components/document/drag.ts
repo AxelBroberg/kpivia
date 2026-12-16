@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** What a dragged object carries: the query it belongs to and its result column. */
 export interface DroppedField {
   queryId: string

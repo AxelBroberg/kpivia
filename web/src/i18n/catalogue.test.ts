@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { describe, expect, it } from 'vitest'
 
-import { en } from './locales/en'
 import { CATALOGUE_LANGUAGES, loadLocale } from './locales/registry'
+import { loadSection, SECTION_NAMES } from './sections'
 
 type Catalogue = Record<string, unknown>
 
@@ -23,7 +26,23 @@ function placeholders(text: string): string[] {
   return [...text.matchAll(/\{\{\s*([^,}\s]+)/g)].flatMap((m) => (m[1] ? [m[1]] : [])).sort()
 }
 
-const source = flatten(en)
+/**
+ * A language's whole catalogue: the main file plus its lazily loaded sections
+ * (sections.ts), which is what users see once those routes have loaded.
+ */
+async function fullCatalogue(language: Parameters<typeof loadLocale>[0]): Promise<Catalogue> {
+  const out: Catalogue = { ...(await loadLocale(language)) }
+  for (const name of SECTION_NAMES) {
+    const section = await loadSection(name, language)
+    if (section) {
+      expect(out, `section ${name} must not also be in the main catalogue`).not.toHaveProperty(name)
+      out[name] = section
+    }
+  }
+  return out
+}
+
+const source = flatten(await fullCatalogue('en'))
 
 // A plural group is a base with an `_other` form in English (so keys such as
 // `many_to_one` are not mistaken for plurals).
@@ -45,7 +64,7 @@ const LAGGING = new Set<string>(['de', 'fr', 'nl'])
 
 describe.each(CATALOGUE_LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
   it('has exactly the keys of English (plural forms excepted) with matching placeholders', async () => {
-    const target = flatten(await loadLocale(language))
+    const target = flatten(await fullCatalogue(language))
     const rules = new Intl.PluralRules(language)
     // French `many` only applies to round millions ("1 million de lignes");
     // i18next falls back to `other`, and the type of Resources has no `_many`.

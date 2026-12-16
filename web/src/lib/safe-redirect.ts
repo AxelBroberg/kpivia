@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Returns `target` if it is a same-origin path, else "/". Prevents open
  * redirects through the ?redirect= parameter of the sign-in page.

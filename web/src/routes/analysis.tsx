@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState } from 'react'
@@ -8,6 +11,7 @@ import { DataPicker } from '@/components/grid/data-picker'
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 import { AnalysisMenu } from '@/components/grid/analysis-menu'
 import type { Analysis } from '@/api/analyses'
 import type { GridQuery } from '@/grid/contract'
@@ -21,6 +25,7 @@ const Workbook = lazy(() =>
 )
 
 export const Route = createFileRoute('/analysis')({
+  loader: () => ensureSections('grid'),
   component: AnalysisPage,
 })
 

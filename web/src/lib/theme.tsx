@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
 
 export type Theme = 'light' | 'dark' | 'system'

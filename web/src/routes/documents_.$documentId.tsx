@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -5,8 +8,10 @@ import { useTranslation } from 'react-i18next'
 import { documentQueryOptions } from '@/api/documents'
 import { DocumentEditor } from '@/components/document/editor'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/documents_/$documentId')({
+  loader: () => ensureSections('documents'),
   component: DocumentPage,
 })
 

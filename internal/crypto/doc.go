@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package crypto encrypts secrets that Kpivia stores in its metadata
 // database (data source credentials, OIDC client secrets, TOTP seeds, SMTP
 // passwords) with AES-256-GCM envelope encryption.

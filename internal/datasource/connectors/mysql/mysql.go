@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package mysql connects Kpivia to MySQL and MariaDB (and compatibles such
 // as Amazon Aurora MySQL, PlanetScale and TiDB) through go-sql-driver/mysql.
 //

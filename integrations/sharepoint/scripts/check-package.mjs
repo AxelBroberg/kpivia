@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Verifies the built .sppkg: it exists, is a zip containing the web part
 // manifest and bundle, and carries no tenant addresses or secrets.
 import { execFileSync } from 'node:child_process'

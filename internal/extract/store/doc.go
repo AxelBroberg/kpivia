@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package store keeps extract generations: immutable DuckDB files holding a
 // copy of source data (ADR-0010).
 //

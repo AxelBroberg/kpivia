@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sqlite implements semantic.Dialect for SQLite 3.46+ (for the
 // 'floor' date modifier that clamps month ends).
 //

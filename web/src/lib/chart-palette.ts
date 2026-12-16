@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Categorical chart palette, defined as the --chart-1 ... --chart-8 design
  * tokens in index.css (with separate light and dark steps). The order is the

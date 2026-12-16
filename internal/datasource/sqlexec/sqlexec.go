@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sqlexec implements datasource.ResultStream for connectors built
 // on database/sql. It maps column types onto Kpivia's logical types,
 // converts driver values into Arrow record batches and enforces the row

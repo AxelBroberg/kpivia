@@ -1,0 +1,14 @@
+version: 1
+kind: question
+id: 0198d000-0000-7000-8000-000000000009
+name: Revenue by segment and category
+definition:
+  kind: semantic
+  model: orders
+  query:
+    measures: [orders.revenue, orders.order_count]
+    dimensions:
+      - field: orders.segment
+      - field: orders.category
+  visualisation:
+    type: table

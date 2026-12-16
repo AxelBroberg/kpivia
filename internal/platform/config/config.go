@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package config loads Kpivia's runtime configuration from environment
 // variables prefixed with KPIVIA_.
 //

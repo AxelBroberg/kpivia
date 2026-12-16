@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { cn } from '@/lib/utils'
 
 /** The Kpivia mark (same drawing as public/favicon.svg), in the brand colour. */

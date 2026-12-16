@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * The messages between an embedded Kpivia page and a host that is not Teams
  * (the SharePoint web part). Teams uses its own SDK instead. Everything is

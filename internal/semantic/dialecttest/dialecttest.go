@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package dialecttest is the conformance suite for semantic.Dialect
 // implementations. Every dialect runs [Static] in its unit tests and [Live]
 // in its integration tests against a real database:

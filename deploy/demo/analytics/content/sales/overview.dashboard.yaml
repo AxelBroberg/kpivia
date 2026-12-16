@@ -1,0 +1,29 @@
+version: 1
+kind: dashboard
+id: 0198d000-0000-7000-8000-0000000000a1
+name: Sales overview
+description: Meridian Tech, a fictional technology reseller. Demo data, reset every night.
+definition:
+  schemaVersion: 1
+  tabs: [{id: main, name: Overview}]
+  filters:
+    - id: country
+      label: Country
+      type: text
+      op: eq
+      mappings: [{model: orders, field: orders.country}]
+    - id: segment
+      label: Segment
+      type: text
+      op: eq
+      mappings: [{model: orders, field: orders.segment}]
+  cards:
+    - {id: k1, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000001, x: 0, y: 0, w: 3, h: 3}
+    - {id: k2, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000002, x: 3, y: 0, w: 3, h: 3}
+    - {id: k3, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000003, x: 6, y: 0, w: 3, h: 3}
+    - {id: k4, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000004, x: 9, y: 0, w: 3, h: 3}
+    - {id: c1, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000005, x: 0, y: 3, w: 8, h: 5}
+    - {id: c2, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000006, x: 8, y: 3, w: 4, h: 5}
+    - {id: c3, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000007, x: 0, y: 8, w: 6, h: 5}
+    - {id: c4, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000008, x: 6, y: 8, w: 6, h: 5}
+    - {id: c5, tab: main, type: question, questionId: 0198d000-0000-7000-8000-000000000009, x: 0, y: 13, w: 12, h: 5}

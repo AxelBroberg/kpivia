@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { SqlLanguage } from 'sql-formatter'
 
 /** sql-formatter language for a connector kind; generic SQL when unknown. */

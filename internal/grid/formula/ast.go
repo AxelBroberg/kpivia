@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package formula parses Excel-style formulas into a typed syntax tree. It
 // never builds SQL text from user input; compilation to SQL happens in
 // package grid from the tree, with values as bound parameters.

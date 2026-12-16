@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package dataapp runs the approval flows of data apps (ADR-0024): requests
 // that point at a row of an input table, the actions people take on them, the
 // append-only trail of those actions and the outbound webhooks they trigger.

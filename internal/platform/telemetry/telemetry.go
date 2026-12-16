@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package telemetry sets up OpenTelemetry tracing and metrics for Kpivia.
 //
 // Privacy by default: no telemetry leaves the host unless an operator enables

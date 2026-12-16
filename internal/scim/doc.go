@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package scim implements the server side of SCIM 2.0 (RFC 7643 and RFC 7644)
 // so that an identity provider such as Microsoft Entra ID can provision
 // people and groups into Kpivia.
