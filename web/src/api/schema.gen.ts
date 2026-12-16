@@ -7981,6 +7981,7 @@ export interface operations {
           'application/json': components['schemas']['UpdateStatus']
         }
       }
+      403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
