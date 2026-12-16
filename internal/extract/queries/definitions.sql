@@ -150,3 +150,31 @@ SET status = 'failed', last_error = 'The refresh did not finish (the worker stop
     consecutive_failures = consecutive_failures + 1, next_refresh_at = sqlc.arg(retry_at)::timestamptz, updated_at = now()
 WHERE status = 'refreshing' AND updated_at < sqlc.arg(stale_before)::timestamptz
 RETURNING id;
+
+-- name: ListServable :many
+-- Enabled extracts of a data source that have a promoted generation, with
+-- the model they were built from (if any). Used by query routing.
+SELECT d.id, d.source_kind, d.source_schema, d.source_table, d.model_id, d.columns, d.filter,
+       d.max_staleness_seconds,
+       g.id AS generation_id, g.created_at AS refreshed_at,
+       (SELECT count(*) FROM extract_generations x
+         WHERE x.extract_id = g.extract_id AND x.created_at <= g.created_at)::bigint AS generation_seq,
+       m.name AS model_name
+FROM extract_definitions d
+JOIN extract_generations g ON g.extract_id = d.id AND g.state = 'promoted'
+LEFT JOIN semantic_models m ON m.id = d.model_id
+WHERE d.data_source_id = $1 AND d.enabled
+ORDER BY d.created_at, d.id;
+
+-- name: ListModeScopes :many
+-- Modes that apply to a data source: its own and its models'.
+SELECT e.scope_kind, e.scope_id, e.mode, COALESCE(m.name, '')::text AS model_name
+FROM extract_modes e
+LEFT JOIN semantic_models m ON e.scope_kind = 'model' AND m.id = e.scope_id
+WHERE (e.scope_kind = 'data_source' AND e.scope_id = $1)
+   OR (e.scope_kind = 'model' AND lower(m.data_source) = lower($2));
+
+-- name: TouchUsed :exec
+-- Records use for idle retention, at most once a minute per extract.
+UPDATE extract_definitions SET last_used_at = now()
+WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');

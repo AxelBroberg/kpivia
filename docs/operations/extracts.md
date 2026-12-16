@@ -37,6 +37,20 @@ Extracts of semantic models copy the model's source relation (its table, or its 
 
 Audit events: `extract.refresh.request`, `.success`, `.fail` (reason code only), `.cancel.request`, `.cancel`.
 
+## Query routing
+
+Each data source and each model has a mode: `live` (the default), `extract` or `auto`.
+
+- `extract` answers a query from the extract whenever one covers it, however old it is; the result says so.
+- `auto` does the same only while the extract is younger than its maximum staleness, and never for partial extracts (those with a filter); otherwise the query runs on the source.
+- A mode set on a model wins over the data source's mode.
+
+Only semantic queries are routed. Raw SQL always runs live. A query runs live, even in `extract` mode, when it reads more than one model, when the model has a raw SQL expression in a dimension or measure, when a metric reads another model, or when the extract lacks a column the model uses. This is deliberate: the planner would rather be slow than wrong. Set `KPIVIA_LOG_LEVEL=debug` to see why a query was not served from an extract.
+
+The planner compiles the query for DuckDB with the caller's row and column policies, exactly as it does for a live source; the extract stores unfiltered rows and the compiler is still the only place where policies are enforced. The result cache key contains the generation, so a refresh never serves older cached rows. `QueryResult.freshness` carries the mode, extract, generation, refresh time and maximum staleness, and the audit event of every query records `servedFrom` (`source` or `extract`) with the extract and generation.
+
+Known differences from a live PostgreSQL source, checked by the differential tests in `internal/extract/route`: the average of a decimal column is a float (DuckDB) instead of a decimal, and sums of integers may be decimals. Values are equal; only the column type differs.
+
 ## Storage
 
 Each refresh builds a new generation, a single DuckDB file `<uuid>.duckdb` in `KPIVIA_EXTRACTS_DIR` (directory mode `0700`, files `0600`, opened through `os.Root`). A generation becomes visible only when it is promoted, which is one atomic Postgres update, and it is never modified afterwards. The previous generation is retired and destroyed after `KPIVIA_EXTRACTS_GRACE`: first its wrapped key is deleted (cryptographic erasure), then the files. A periodic sweep also abandons staging generations nobody promoted and removes orphaned files.
