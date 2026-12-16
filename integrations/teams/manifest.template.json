@@ -1,0 +1,48 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "{{VERSION}}",
+  "id": "{{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "{{DEVELOPER_NAME}}",
+    "websiteUrl": "{{KPIVIA_URL}}",
+    "privacyUrl": "{{PRIVACY_URL}}",
+    "termsOfUseUrl": "{{TERMS_URL}}"
+  },
+  "name": {
+    "short": "Kpivia",
+    "full": "Kpivia business intelligence"
+  },
+  "description": {
+    "short": "Your Kpivia dashboards in Teams.",
+    "full": "Show Kpivia dashboards as a tab in a channel or chat, and open your own dashboards from a personal app. Everyone sees only the data their Kpivia account allows."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#4F46E5",
+  "staticTabs": [
+    {
+      "entityId": "kpivia-home",
+      "name": "Dashboards",
+      "contentUrl": "{{KPIVIA_URL}}/embed/home?host=teams",
+      "websiteUrl": "{{KPIVIA_URL}}/dashboards",
+      "scopes": ["personal"]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "{{KPIVIA_URL}}/embed/teams/configure?host=teams",
+      "canUpdateConfiguration": true,
+      "scopes": ["team", "groupChat"],
+      "context": ["channelTab", "privateChatTab"]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": ["{{KPIVIA_HOST}}"],
+  "webApplicationInfo": {
+    "id": "{{ENTRA_CLIENT_ID}}",
+    "resource": "api://{{KPIVIA_HOST}}/{{ENTRA_CLIENT_ID}}"
+  }
+}

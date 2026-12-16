@@ -1622,6 +1622,34 @@ export const de: PartialResources = {
     cardForbidden: 'Sie haben keinen Zugriff auf diese Frage.',
     editing: 'Bearbeitung',
   },
+  embed: {
+    connecting: 'Verbindung mit Microsoft 365 wird hergestellt …',
+    errorTitle: 'Diese Seite kann hier nicht angezeigt werden',
+    forbidden: 'Sie haben keinen Zugriff auf dieses Dashboard.',
+    error: {
+      'not-configured':
+        'Die Einbettung in Microsoft 365 ist auf diesem Kpivia-Server nicht eingerichtet. Wenden Sie sich an eine Administratorin oder einen Administrator.',
+      'host-not-allowed':
+        'Diese Kpivia-Seite darf auf dieser Website nicht angezeigt werden. Bitten Sie eine Administratorin oder einen Administrator, sie zuzulassen.',
+      'no-host': 'Öffnen Sie diese Seite aus Microsoft Teams oder von einer SharePoint-Seite.',
+      'token-timeout':
+        'Microsoft 365 hat die Anmeldung nicht rechtzeitig geliefert. Laden Sie die Seite neu.',
+      'token-rejected':
+        'Kpivia hat Ihre Microsoft-Anmeldung nicht akzeptiert. Bitten Sie eine Administratorin oder einen Administrator zu prüfen, ob Ihr Konto in Kpivia eingerichtet ist.',
+      unavailable: 'Kpivia ist derzeit nicht verfügbar. Versuchen Sie es gleich noch einmal.',
+    },
+    home: {
+      title: 'Dashboards',
+      empty: 'Noch keine Dashboards',
+      emptyBody: 'Dashboards, die Sie öffnen können, erscheinen hier.',
+    },
+    configure: {
+      title: 'Dashboard auswählen',
+      description:
+        'Der Tab zeigt allen im Kanal dieses Dashboard, jeweils mit dem eigenen Zugriff.',
+      saveFailed: 'Der Tab konnte nicht gespeichert werden.',
+    },
+  },
   pages: {
     charts: {
       title: 'Diagramme',
