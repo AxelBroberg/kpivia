@@ -82,12 +82,12 @@ sections and saved-question import (issue #368, `Refs #368`):
 
 | Explore capability | In the document editor | Status |
 | --- | --- | --- |
-| Visual query builder (metrics, group by, filters, sort, limit) | Query panel, same `QueryBuilder` component | done |
-| Drill into a value | Same component, inside the panel | done |
+| Visual query builder (metrics, group by, filters, sort, limit) | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder` | done |
+| Drill into a value | Not in the query panel: blocks show the result and sections group it; drilling is the one Explore feature the panel does not carry | gap (small) |
 | SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench` | done |
-| Result table with row limit, truncation, cached and error states | Same result pane (`Visualization`) | done |
+| Result table with row limit, truncation, cached and error states | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh) | done |
 | Chart type switch, number formats | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel | done in panel; per-block formats next PR |
-| Freshness badge and extract refresh | Same result pane | done |
+| Freshness badge and extract refresh | Extract badge on the run summary; refreshing an extract is not in the panel | partly |
 | Run without placing a block | Run in the panel | done |
 | Save as question | Save the document (queries are stored in it) | done (by design) |
 | Export CSV | Not yet in the editor | next PR |
@@ -114,3 +114,57 @@ a document needs `query.sql`; only authors who could run the statement
 themselves can put it in front of others. Edited, unsaved queries in the editor
 use the ad hoc endpoints and so need `query.builder`; the editor hides Edit
 queries without it (`GET /api/v1/permissions/mine`).
+
+## Query panel
+
+The "Edit queries..." dialog is a query panel in the manner of the query
+panel of a classic enterprise BI tool, with our own naming and layout. It
+fills the screen (full screen on a tablet) and has, for the selected query:
+
+- **Objects** (left): the semantic models in a tree, one model or all, with a
+  search over label, name and description. The models have no folders, so
+  objects are grouped by role: Dimensions, Details (descriptive text such as a
+  description, address or e-mail, by name), Time (date and time dimensions) and
+  Measures. Each row has an info button (description, no hover needed), "Add to
+  results" and "Add as filter" buttons of at least 44 px, and can be dragged.
+- **Result objects**: ordered list of what the query returns. Drop objects
+  from the tree, reorder by drag or with the arrows, set the time bucket of a
+  date, remove. Dimensions come first and measures after them, as the engine
+  returns its columns, so the order is kept within each kind.
+- **Query filters**: drop an object to make a filter row with a condition
+  and typed value editors (text, number, date, date and time, true or false;
+  from and to for "between"; chips for lists). Conditions: is, is not, is one
+  of, is none of, greater than, at least, less than, at most, between,
+  contains, does not contain, starts with, is empty, is not empty. Filters are
+  stored in the query (`filters`), apply together (AND) and an incomplete one
+  is ignored. Filters may be on measures (applied after aggregation).
+- **Query properties**: maximum rows (1 to 10,000, the engine's cap) and sort.
+- **Data preview** (default 20 rows, 10 to 100) re-runs as the query changes;
+  **Run query** runs the whole query and shows rows, time and cached or fresh.
+  The result fills the same cache the blocks read. The top bar's Refresh
+  re-runs every query of the document.
+- **SQL** mode is unchanged (SQL editor with its own Run).
+
+The pure logic is `web/src/lib/query-panel.ts` (operator and type matrix,
+filter and query round trip, tree); it builds on `lib/query-builder.ts`.
+Drag and drop uses the pointer-event system of the editor (`dnd-context.ts`),
+so it works with touch (long press).
+
+### Gaps against the classic tool
+
+- **Not run by the engine**: "ends with" and "is not between" are shown but
+  disabled ("not available yet"); adding them needs the compiler, OpenAPI and
+  a security review of the pattern handling.
+- **Retrieve duplicate rows**: no toggle, because the semantic query has no
+  `distinct` option (it always aggregates).
+- **Filter groups**: no AND/OR groups; the query model has only a list of
+  filters combined with AND. Filter on "is one of" for OR on one field.
+- **Prompts**: filters with a value asked of the reader at refresh time. None;
+  filters are constants (see "Page filters and prompts" above).
+- **Combined queries** (union, intersection, minus), **subqueries** and
+  **filters on the result of another query** are not supported.
+- **Scope of analysis** (extra detail kept for drill down without a new query):
+  none; drilling means running another query.
+- **Merged dimensions** across queries (one dimension that joins the results of
+  two queries): none; blocks use one query.
+- **Sample preview size** is a view setting and is not stored.
