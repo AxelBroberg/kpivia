@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -60,6 +62,15 @@ func (a *App) newAuth() (*auth.Service, error) {
 	}
 	if a.firstUserHook != nil {
 		opts = append(opts, auth.WithFirstUserHook(a.firstUserHook))
+	}
+	if a.Crypto != nil {
+		opts = append(opts, auth.WithCipher(a.Crypto))
+	}
+	if a.Authz != nil {
+		az := a.Authz
+		opts = append(opts, auth.WithPrivilegedCheck(func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return az.HoldsAny(ctx, id, authz.PrivilegedPermissions()...)
+		}))
 	}
 	if a.AuthzService != nil {
 		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser))

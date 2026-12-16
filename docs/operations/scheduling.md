@@ -56,8 +56,10 @@ attached; the message links to the report instead. A run reads at most 100 000
 rows. PDF and PNG need the renderer sidecar of the dashboard export work and
 are not available yet.
 
-Semantic questions are skipped (`unsupported`) until the semantic query
-endpoint lands; SQL questions work today.
+SQL and semantic questions both run. A semantic question takes the same path
+as `POST /api/v1/semantic/query`: it is compiled for the recipient, so their
+row and column data policies apply, and they need view access to the model's
+data source. A recipient who is denied gets nothing, never the owner's result.
 
 ## Audit events
 

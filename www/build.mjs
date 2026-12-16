@@ -165,12 +165,22 @@ for (const [lang, t] of Object.entries(langs)) {
     write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
   }
 }
-write('index.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="robots" content="noindex"><title>${config.productName}</title><link rel="stylesheet" href="${base}style.css">
-<link rel="alternate" hreflang="en" href="${base}en/"><link rel="alternate" hreflang="sv" href="${base}sv/"></head>
-<body><main class="wrap hero"><h1>${config.productName}</h1><p><a class="btn" href="${base}en/" hreflang="en" lang="en">English</a> <a class="btn" href="${base}sv/" hreflang="sv" lang="sv">Svenska</a></p></main></body></html>
+// Root: no chooser page. English is the default; Swedish browsers are sent to /sv/
+// (language preference is read from the browser, nothing is stored).
+const rootPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="robots" content="noindex"><title>${config.productName}</title>
+<link rel="alternate" hreflang="en" href="${base}en/"><link rel="alternate" hreflang="sv" href="${base}sv/"><link rel="alternate" hreflang="x-default" href="${base}en/">
+<noscript><meta http-equiv="refresh" content="0; url=${base}en/"></noscript>
+<script src="${base}redirect.js" data-base="${base}" defer></script></head>
+<body><p><a href="${base}en/">English</a> · <a href="${base}sv/" lang="sv">Svenska</a></p></body></html>
+`;
+write('index.html', rootPage);
+write('redirect.js', `// Pick the language from the browser setting. No cookies or storage.
+const base = document.currentScript.dataset.base;
+const sv = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase().startsWith('sv');
+location.replace(base + (sv ? 'sv/' : 'en/'));
 `);
-write('404.html', readFileSync('dist/index.html', 'utf8'));
+write('404.html', rootPage);
 
 if (process.argv.includes('--check')) {
   let bad = 0;

@@ -21,6 +21,8 @@ type NewSession struct {
 	Principal *Principal
 }
 
+var errMFAUnusable = errors.New("auth: second factor unavailable")
+
 // touchInterval limits how often last_seen_at is written.
 const touchInterval = time.Minute
 
@@ -40,11 +42,21 @@ func (s *Service) createSession(ctx context.Context, q *queries.Queries, u User,
 	if err != nil {
 		return nil, err
 	}
-	return &NewSession{
-		Token:     token,
-		ExpiresAt: row.ExpiresAt,
-		Principal: &Principal{User: u, SessionID: row.ID, Method: m, AuthenticatedAt: row.AuthenticatedAt, CSRFToken: csrfToken(token)},
-	}, nil
+	p := &Principal{User: u, SessionID: row.ID, Method: m, AuthenticatedAt: row.AuthenticatedAt, CSRFToken: csrfToken(token)}
+	return &NewSession{Token: token, ExpiresAt: row.ExpiresAt, Principal: p}, nil
+}
+
+// markRestriction sets whether the new password-only session is limited to
+// MFA enrolment. It runs after the transaction that created the session: it
+// reads the policy and roles through the pool, and a transaction that waits
+// for a second connection can deadlock a busy pool.
+func (s *Service) markRestriction(ctx context.Context, ns *NewSession) error {
+	if ns == nil || ns.Principal.Method != MethodPassword {
+		return nil
+	}
+	var err error
+	ns.Principal.MFAEnrolmentRequired, err = s.mfaRequiredFor(ctx, ns.Principal.User)
+	return err
 }
 
 // SetupRequired reports whether no user exists yet, so the first-run setup
@@ -112,13 +124,20 @@ func (s *Service) Setup(ctx context.Context, email, name, password string) (*New
 	if err != nil {
 		return nil, err
 	}
+	if err := s.markRestriction(ctx, sess); err != nil {
+		return nil, err
+	}
 	return sess, nil
 }
 
-// Login checks an email and password and creates a session. All failures
+// Login checks an email and password. For users without a second factor it
+// creates a session; otherwise it returns a challenge for CompleteMFA and
+// creates nothing else (no session, and the failure counter is not reset,
+// so second-factor guessing cannot be interleaved with password successes).
+// All failures
 // that concern the account return ErrInvalidCredentials after the same
 // amount of work.
-func (s *Service) Login(ctx context.Context, email, password string) (*NewSession, error) {
+func (s *Service) Login(ctx context.Context, email, password string) (*LoginResult, error) {
 	if err := s.limitIP(ctx, "login"); err != nil {
 		return nil, err
 	}
@@ -141,12 +160,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (*NewSessio
 		// Checked after hashing so timing does not reveal the lock.
 		return nil, s.loginFailed(ctx, &u, "locked")
 	case verr != nil:
-		if _, err := s.q.RecordLoginFailure(ctx, queries.RecordLoginFailureParams{
-			ID:              u.ID,
-			Threshold:       int32(s.cfg.LockoutThreshold), //nolint:gosec // validated config, 3..100
-			BaseLockSeconds: s.cfg.LockoutBase.Seconds(),
-			MaxLockSeconds:  s.cfg.LockoutMax.Seconds(),
-		}); err != nil {
+		if _, err := s.q.RecordLoginFailure(ctx, s.failureParams(u.ID)); err != nil {
 			return nil, err
 		}
 		return nil, s.loginFailed(ctx, &u, "wrong_password")
@@ -159,13 +173,31 @@ func (s *Service) Login(ctx context.Context, email, password string) (*NewSessio
 			_ = s.q.SetPassword(ctx, queries.SetPasswordParams{ID: u.ID, PasswordHash: &h})
 		}
 	}
-	var sess *NewSession
+	var res LoginResult
 	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		methods, err := s.mfaMethods(ctx, q, u.ID)
+		if err != nil {
+			return err
+		}
+		if len(methods) == 0 {
+			// A user with a second factor that cannot be used (secrets
+			// encryption or WebAuthn not configured) must not fall back to
+			// the password alone.
+			if enabled, err := q.CountUserMFAMethods(ctx, u.ID); err != nil {
+				return err
+			} else if enabled.Totp+enabled.Passkeys > 0 {
+				return errMFAUnusable
+			}
+		}
+		if len(methods) > 0 {
+			token, exp, err := s.createChallenge(ctx, q, "mfa", &u.ID, nil)
+			res.MFA = &MFAChallenge{Token: token, Methods: methods, ExpiresAt: exp}
+			return err
+		}
 		if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 			return err
 		}
-		var err error
-		if sess, err = s.createSession(ctx, q, u, MethodPassword); err != nil {
+		if res.Session, err = s.createSession(ctx, q, u, MethodPassword); err != nil {
 			return err
 		}
 		return s.record(ctx, tx, audit.Event{
@@ -173,10 +205,16 @@ func (s *Service) Login(ctx context.Context, email, password string) (*NewSessio
 			Details: map[string]any{"method": string(MethodPassword)},
 		})
 	})
+	if errors.Is(err, errMFAUnusable) {
+		return nil, s.loginFailed(ctx, &u, "mfa_unavailable")
+	}
 	if err != nil {
 		return nil, err
 	}
-	return sess, nil
+	if err := s.markRestriction(ctx, res.Session); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 func (s *Service) loginFailed(ctx context.Context, u *User, reason string) error {
@@ -218,10 +256,18 @@ func (s *Service) Authenticate(ctx context.Context, token string) (*Principal, e
 			return nil, err
 		}
 	}
-	return &Principal{
+	p := &Principal{
 		User: u, SessionID: sess.ID, Method: Method(sess.AuthMethod),
 		AuthenticatedAt: sess.AuthenticatedAt, CSRFToken: csrfToken(token),
-	}, nil
+	}
+	// Sessions that only proved a password are limited to enrolment while
+	// the policy requires MFA of the user.
+	if p.Method == MethodPassword {
+		if p.MFAEnrolmentRequired, err = s.mfaRequiredFor(ctx, u); err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
 }
 
 // Logout ends the current session.
@@ -370,6 +416,9 @@ func (s *Service) Purge(ctx context.Context) (int64, error) {
 			}
 			if err == nil {
 				_, err = s.q.PurgeAPITokens(ctx)
+			}
+			if err == nil {
+				_, err = s.q.DeleteExpiredChallenges(ctx)
 			}
 			return total, err
 		}

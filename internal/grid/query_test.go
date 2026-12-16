@@ -58,3 +58,36 @@ func TestValidateConditionsRejectColumn(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestValidatePivot(t *testing.T) {
+	good := func() *Query {
+		return &Query{Steps: []Step{{ID: "pv", Op: OpPivot, Pivot: &PivotStep{
+			Rows: []string{"region"}, Columns: []string{"year"},
+			Values: []PivotValue{{Name: "Revenue", Expression: "SUM(revenue)", ShowAs: ShowPercentOfRow}},
+			Totals: PivotTotals{Rows: true, Columns: true, Grand: true},
+		}}}}
+	}
+	if err := good().Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		edit func(p *PivotStep)
+		want string
+	}{
+		"no columns":  {func(p *PivotStep) { p.Columns = nil }, "pivot.columns"},
+		"no values":   {func(p *PivotStep) { p.Values = nil }, "pivot.values"},
+		"bad show":    {func(p *PivotStep) { p.Values[0].ShowAs = "x" }, "showAs"},
+		"max columns": {func(p *PivotStep) { p.MaxColumns = 201 }, "maxColumns"},
+		"grand alone": {func(p *PivotStep) { p.Totals = PivotTotals{Grand: true} }, "grand"},
+		"duplicate":   {func(p *PivotStep) { p.Columns = []string{"region"} }, "more than once"},
+		"sort":        {func(p *PivotStep) { p.ColumnSort = "random" }, "columnSort"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			q := good()
+			tc.edit(q.Steps[0].Pivot)
+			if err := q.Validate(); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

@@ -45,6 +45,14 @@ memory. It also must never be a way around row and column policies (ADR-0007).
     `topN` step.
   - The structured step specs are sugar over formulas, so the UI needs no
     formula text; the result reports the equivalent formula per column.
+- **Pivots run on the server.** The `pivot` step has two bounded phases in
+  the caller's permission context: a distinct query for the column keys (at
+  most `maxColumns`, default 50, hard cap 200; the rest are counted, not
+  expanded), then one statement of conditional aggregates (`FILTER` or
+  `CASE WHEN`), with row/column totals and "show as percent / difference"
+  computed by window functions over the pivoted rows. Column keys are bound
+  parameters, never SQL text. `GridResult.pivot` maps result columns to value
+  and key so the UI can draw grouped headers without re-deriving them.
 - **Pushdown first.** Functions compile through the `semantic.Dialect`
   interface (extended with the expression helpers formulas need). A function a
   source lacks falls back to DuckDB over the compiled base result, reported in
