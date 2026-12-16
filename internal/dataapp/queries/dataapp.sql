@@ -80,3 +80,8 @@ WHERE id = @id;
 
 -- name: PurgeOutbox :execrows
 DELETE FROM app_outbox WHERE state <> 'pending' AND done_at < sqlc.arg(before)::timestamptz;
+
+-- name: PurgeOrphanSecrets :execrows
+-- Secrets of apps that no longer exist (the content item was deleted).
+DELETE FROM app_webhook_secrets w
+WHERE NOT EXISTS (SELECT 1 FROM content_items c WHERE c.id = w.app_id AND c.kind = 'app');

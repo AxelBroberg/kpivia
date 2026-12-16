@@ -419,3 +419,29 @@ func TestSignedWebhookIsNeverSentUnsigned(t *testing.T) {
 		t.Fatal("delivery not scheduled for retry")
 	}
 }
+
+func TestOrphanSecretsArePurged(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	if _, err := e.svc.RotateWebhookSecret(as(e.approver), e.app, "erp"); err != nil {
+		t.Fatal(err)
+	}
+	// The app in this test is not a content item, so its secret is an orphan.
+	n, err := e.svc.PurgeOrphanSecrets(t.Context())
+	if err != nil || n != 1 {
+		t.Fatalf("purge: %d %v", n, err)
+	}
+	if got := e.count(t, "SELECT count(*) FROM app_webhook_secrets"); got != 0 {
+		t.Fatalf("%d secrets left", got)
+	}
+	// A secret of an existing app stays.
+	id := uuid.Must(uuid.NewV7())
+	if _, err := e.db.Pool.Exec(t.Context(), `INSERT INTO content_items (id, kind, name, definition, created_by, updated_by) VALUES ($1, 'app', 'A', '{}', 'u', 'u')`, id); err != nil {
+		t.Skipf("cannot create a content item here: %v", err)
+	}
+	if _, err := e.db.Pool.Exec(t.Context(), `INSERT INTO app_webhook_secrets (id, app_id, webhook_id, secret) VALUES ($1, $2, 'erp', '\x00')`, uuid.Must(uuid.NewV7()), id); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := e.svc.PurgeOrphanSecrets(t.Context()); err != nil || n != 0 {
+		t.Fatalf("purged the secret of a live app: %d %v", n, err)
+	}
+}

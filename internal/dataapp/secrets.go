@@ -136,3 +136,18 @@ func (s *Service) ClearWebhookSecret(ctx context.Context, appID uuid.UUID, webho
 		return s.record(ctx, tx, sub, "app.webhook.secret.clear", appID, audit.Success, map[string]any{"webhook": webhookID})
 	})
 }
+
+// PurgeOrphanSecrets deletes the signing secrets of apps that were deleted
+// and returns how many it removed. Run daily; a deleted app's secrets are
+// useless meanwhile, because no webhook of that app fires any more.
+func (s *Service) PurgeOrphanSecrets(ctx context.Context) (int64, error) {
+	n, err := s.q.PurgeOrphanSecrets(ctx)
+	if err != nil || n == 0 {
+		return n, err
+	}
+	err = s.d.Audit.Record(ctx, audit.Event{
+		Actor: audit.Actor{Type: audit.ActorSystem}, Action: "app.webhook.secret.purge",
+		Target: audit.Target{Type: "app"}, Outcome: audit.Success, Details: map[string]any{"secrets": n},
+	})
+	return n, err
+}

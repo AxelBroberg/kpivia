@@ -10,6 +10,7 @@ import {
   AppWindow,
   Library,
   Network,
+  Table2,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -25,6 +26,7 @@ export const navItems = [
   { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
   { to: '/extracts', labelKey: 'nav.extracts', icon: HardDrive, group: 'manage' },
   { to: '/models', labelKey: 'nav.models', icon: Boxes, group: 'manage' },
+  { to: '/input-tables', labelKey: 'nav.inputTables', icon: Table2, group: 'manage' },
   { to: '/lineage', labelKey: 'nav.lineage', icon: Network, group: 'manage' },
   { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
 ] as const

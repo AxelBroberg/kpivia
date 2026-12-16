@@ -158,6 +158,9 @@ func (s *Service) Run(ctx context.Context) error {
 			if _, err := s.q.PurgeOutbox(ctx, s.d.Now().AddDate(0, 0, -30)); err != nil && ctx.Err() == nil {
 				slog.Default().Warn("dataapp: purging webhook deliveries failed", "error", err)
 			}
+			if _, err := s.PurgeOrphanSecrets(ctx); err != nil && ctx.Err() == nil {
+				slog.Default().Warn("dataapp: purging webhook secrets failed", "error", err)
+			}
 		}
 	}
 }

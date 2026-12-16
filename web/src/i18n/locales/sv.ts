@@ -26,6 +26,7 @@ export const sv: Resources = {
     home: 'Hem',
     explore: 'Utforska',
     dashboards: 'Instrumentpaneler',
+    inputTables: 'Inmatning',
     apps: 'Appar',
     collections: 'Samlingar',
     charts: 'Diagram',
@@ -2214,6 +2215,17 @@ export const sv: Resources = {
     showTrail: 'Visa spåret för {{row}}',
     hideTrail: 'Dölj spåret för {{row}}',
     trail: 'Spår',
+    webhooks: 'Webhooks',
+    webhooksHelp:
+      'Signerade webhooks har en X-Kpivia-Signature-header som du kan verifiera. En hemlighet visas en gång när den skapas.',
+    noWebhooks: 'Appen har inga webhooks.',
+    signed: 'Signerad',
+    unsigned: 'Inte signerad',
+    createSecret: 'Skapa hemlighet',
+    rotateSecret: 'Byt hemlighet',
+    removeSecret: 'Ta bort hemlighet',
+    secretOnce: 'Kopiera hemligheten nu. Den kan inte visas igen.',
+    close: 'Stäng',
     state: { pending: 'Väntar', approved: 'Godkänt', rejected: 'Avslaget' },
     action: {
       submit: 'Inskickat',
@@ -2222,6 +2234,38 @@ export const sv: Resources = {
       comment: 'Kommenterat',
       assign: 'Tilldelat',
     },
+  },
+  inputTables: {
+    title: 'Inmatningstabeller',
+    description:
+      'Tabeller som människor fyller i. Publicera en för att använda den i modeller och diagram.',
+    loadError: 'Det gick inte att läsa in inmatningstabellerna.',
+    empty: 'Inga inmatningstabeller ännu',
+    emptyBody:
+      'Skapa inmatningstabeller via API:et och lägg sedan till dem i instrumentpaneler och appar.',
+    name: 'Namn',
+    access: 'Din åtkomst',
+    actions: 'Åtgärder',
+    level: { view: 'Visa', edit: 'Redigera', manage: 'Hantera' },
+    publishing: 'Publicering',
+    publishAria: 'Publicering av {{name}}',
+    publishTitle: 'Publicera {{name}}',
+    publishHelp:
+      'Kopierar tabellen till en datakälla av typen uppladdade filer, så att modeller, regler och instrumentpaneler kan använda den. Kopian följer ändringar inom cirka 20 sekunder.',
+    publishedTo: 'Publicerad som {{table}} i {{source}}.',
+    pending: 'Ändringarna har inte nått kopian ännu.',
+    upToDate: 'Aktuell, senast uppdaterad {{date}}.',
+    refreshFailed: 'Senaste uppdateringen misslyckades: {{error}}',
+    noUploadSource:
+      'Det finns ingen datakälla för uppladdade filer. Skapa en under datakällor först.',
+    source: 'Datakälla',
+    chooseSource: 'Välj en datakälla',
+    tableName: 'Tabellnamn',
+    leftOut:
+      'Begränsade och personliga kolumner publiceras aldrig. Bara tabeller där alla ser alla rader kan publiceras.',
+    publish: 'Publicera',
+    unpublish: 'Sluta publicera',
+    close: 'Stäng',
   },
   pages: {
     charts: {

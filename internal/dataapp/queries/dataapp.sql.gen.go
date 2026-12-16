@@ -473,6 +473,20 @@ func (q *Queries) MarkOutboxSent(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const purgeOrphanSecrets = `-- name: PurgeOrphanSecrets :execrows
+DELETE FROM app_webhook_secrets w
+WHERE NOT EXISTS (SELECT 1 FROM content_items c WHERE c.id = w.app_id AND c.kind = 'app')
+`
+
+// Secrets of apps that no longer exist (the content item was deleted).
+func (q *Queries) PurgeOrphanSecrets(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeOrphanSecrets)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeOutbox = `-- name: PurgeOutbox :execrows
 DELETE FROM app_outbox WHERE state <> 'pending' AND done_at < $1::timestamptz
 `

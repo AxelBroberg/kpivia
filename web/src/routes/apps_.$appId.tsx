@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { api, unwrap } from '@/api/client'
 import { dataAppOptions, dataAppViewerOptions, visibleTo } from '@/api/apps'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { WebhooksDialog } from '@/components/apps/webhooks-dialog'
 import { RequestsPanel } from '@/components/apps/requests-panel'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
 import type { DashboardCard } from '@/components/dashboard/model'
@@ -37,6 +38,7 @@ function AppPage() {
   const app = useQuery(dataAppOptions(appId))
   const viewer = useQuery(dataAppViewerOptions(appId))
   const [editing, setEditing] = useState(false)
+  const [hooks, setHooks] = useState(false)
   const [page, setPage] = useState<string>()
 
   if (app.isPending || viewer.isPending) return <Skeleton className="h-64 w-full" />
@@ -58,15 +60,27 @@ function AppPage() {
         title={app.data.name}
         description={app.data.description || undefined}
         actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              setEditing(true)
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            {t('apps.editDefinition')}
-          </Button>
+          <div className="flex gap-2">
+            {(def.webhooks?.length ?? 0) > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setHooks(true)
+                }}
+              >
+                {t('apps.webhooks')}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(true)
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              {t('apps.editDefinition')}
+            </Button>
+          </div>
         }
       />
       {pages.length === 0 || active === undefined ? (
@@ -104,6 +118,14 @@ function AppPage() {
             </TabsContent>
           ))}
         </Tabs>
+      )}
+      {hooks && (
+        <WebhooksDialog
+          appId={appId}
+          onClose={() => {
+            setHooks(false)
+          }}
+        />
       )}
       {editing && (
         <DefinitionDialog
