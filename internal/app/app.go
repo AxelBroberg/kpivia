@@ -30,6 +30,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
+	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -90,6 +91,9 @@ type App struct {
 	// unless KPIVIA_EXTRACTS_DIR is set and this build has DuckDB.
 	ExtractDefs *extract.Service
 	Extracts    *extractstore.Manager
+	// Input manages governed input tables (write-back); nil without a
+	// database.
+	Input *input.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -303,6 +307,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	a.Auth = authSvc
 	a.SCIM = a.newSCIM()
+	a.Input = a.newInput()
 	a.SSO = a.newSSO()
 
 	// Modules register their workers above; the client comes last.
@@ -370,6 +375,7 @@ func (a *App) routes() (http.Handler, error) {
 		Content:         a.Content,
 		Schedule:        a.Schedule,
 		Extracts:        a.ExtractDefs,
+		Input:           a.Input,
 		ExtractRouter:   a.extractRouter(),
 		AuditDB:         a.DB,
 		Semantic:        a.Semantic,
@@ -438,6 +444,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.auditMaintainer != nil {
 		servers = append(servers, a.auditMaintainer.Run)
+	}
+	if a.Input != nil && a.Config.Roles.Worker {
+		servers = append(servers, a.Input.Run)
 	}
 	if a.Jobs != nil {
 		servers = append(servers, a.Jobs.Run)
