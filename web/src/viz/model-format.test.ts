@@ -19,7 +19,8 @@ describe('withModelFormats', () => {
     const out = withModelFormats(result, [
       { name: 'orders', measures: [{ name: 'revenue', format: '#,##0.0 "kr"' }] },
     ])
-    const col = out.columns[1]!
+    const col = out.columns[1]
+    if (!col) throw new Error('missing column')
     expect(createFormatter(col, 'en-US')(1234.5)).toBe('1,234.5 kr')
     expect(createFormatter(col, 'en-US', { pattern: '0' })(1234.5)).toBe('1235')
     expect(out.columns[0]).toBe(result.columns[0])
