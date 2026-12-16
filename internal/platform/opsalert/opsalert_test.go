@@ -26,7 +26,7 @@ func TestRecentReportsDiscardedJobsOnly(t *testing.T) {
 		{"completed", "fine.kind", time.Hour},          // not a problem
 	} {
 		if _, err := db.Pool.Exec(ctx,
-			`INSERT INTO river_job (state, max_attempts, kind, finalized_at) VALUES ($1::river_job_state, 3, $2, $3)`,
+			`INSERT INTO river_job (state, max_attempts, kind, args, finalized_at) VALUES ($1::river_job_state, 3, $2, '{}', $3)`,
 			j.state, j.kind, now.Add(-j.age)); err != nil {
 			t.Fatal(err)
 		}
