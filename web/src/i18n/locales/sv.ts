@@ -2128,6 +2128,12 @@ export const sv: Resources = {
       query: 'Datauppsättningens fråga (JSON)',
       queryHint:
         'En semantisk fråga. Använd "@namn" som värde för att binda en rapportparameter, till exempel i ett filter.',
+      noModels: 'Det finns inga semantiska modeller att bygga en datauppsättning på.',
+      savedQuestion: 'Sparad fråga',
+      savedQuestionSearch: 'Sök bland sparade frågor',
+      savedQuestionNotSemantic: 'Den här frågan bygger inte på det semantiska lagret.',
+      useQuestion: 'Använd frågan från {{name}}',
+      advancedQuery: 'Avancerat: redigera frågan som JSON',
       queryInvalid: 'Detta är inte ett giltigt JSON-objekt.',
       parameters: 'Parametrar',
       parameterName: 'Parameternamn',

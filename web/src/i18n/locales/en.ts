@@ -2099,6 +2099,12 @@ export const en = {
       query: 'Dataset query (JSON)',
       queryHint:
         'A semantic query. Use "@name" as a value to bind a report parameter, for example in a filter.',
+      noModels: 'No semantic models are available to build a dataset from.',
+      savedQuestion: 'Saved question',
+      savedQuestionSearch: 'Search saved questions',
+      savedQuestionNotSemantic: 'This question is not built on the semantic layer.',
+      useQuestion: 'Use the query of {{name}}',
+      advancedQuery: 'Advanced: edit query as JSON',
       queryInvalid: 'This is not a valid JSON object.',
       parameters: 'Parameters',
       parameterName: 'Parameter name',
