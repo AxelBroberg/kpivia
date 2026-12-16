@@ -3,6 +3,7 @@ import {
   ChartColumn,
   Compass,
   Database,
+  HardDrive,
   House,
   LayoutDashboard,
   Library,
@@ -17,6 +18,7 @@ export const navItems = [
   { to: '/collections', labelKey: 'nav.collections', icon: Library, group: 'main' },
   { to: '/charts', labelKey: 'nav.charts', icon: ChartColumn, group: 'main' },
   { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database, group: 'manage' },
+  { to: '/extracts', labelKey: 'nav.extracts', icon: HardDrive, group: 'manage' },
   { to: '/models', labelKey: 'nav.models', icon: Boxes, group: 'manage' },
   { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'manage' },
 ] as const

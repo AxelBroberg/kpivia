@@ -28,6 +28,8 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
+	"github.com/AxelBroberg/kpivia/internal/extract"
+	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
@@ -81,6 +83,11 @@ type App struct {
 	// Schedule runs report subscriptions; nil without a database or
 	// encryption keys.
 	Schedule *schedule.Service
+	// ExtractDefs manages extract definitions and Extracts keeps their
+	// generations; ExtractDefs is nil without a database and Extracts is nil
+	// unless KPIVIA_EXTRACTS_DIR is set and this build has DuckDB.
+	ExtractDefs *extract.Service
+	Extracts    *extractstore.Manager
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -248,6 +255,10 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		})
 	}
 
+	if err := a.newExtracts(); err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, err
+	}
 	if err := a.newSchedule(); err != nil {
 		_ = tel.Shutdown(context.Background())
 		return nil, err
@@ -340,6 +351,7 @@ func (a *App) routes() (http.Handler, error) {
 		AuthzService:  a.AuthzService,
 		Content:       a.Content,
 		Schedule:      a.Schedule,
+		Extracts:      a.ExtractDefs,
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,
 	}

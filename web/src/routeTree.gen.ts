@@ -17,6 +17,7 @@ import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as ExtractsRouteImport } from './routes/extracts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
@@ -71,6 +72,11 @@ const DataSourcesRoute = DataSourcesRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtractsRoute = ExtractsRouteImport.update({
+  id: '/extracts',
+  path: '/extracts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
   ExploreRoute: typeof ExploreRoute
+  ExtractsRoute: typeof ExtractsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extracts': {
+      id: '/extracts'
+      path: '/extracts'
+      fullPath: '/extracts'
+      preLoaderRoute: typeof ExtractsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -504,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,
   ExploreRoute: ExploreRoute,
+  ExtractsRoute: ExtractsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,

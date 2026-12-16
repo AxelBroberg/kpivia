@@ -4,6 +4,19 @@ Extracts are scheduled copies of source data in embedded DuckDB (ADR-0010). This
 
 Extracts need the cgo build with DuckDB. Builds without it report `extracts require a cgo build with DuckDB; queries run live` and every query runs live.
 
+## Definitions
+
+An extract definition names a source table (`schema.table`, optional column list and a read-only filter predicate) or a semantic model, a refresh strategy (`full`, `append` by watermark column, or `upsert` by key columns with a lookback window), a schedule (five-field cron in an IANA time zone, at least 5 minutes apart, optional maintenance window), a maximum staleness, optional row and byte limits and an idle retention period. Definitions are managed in **Extracts** in the sidebar or through `/api/v1/extracts`.
+
+| Permission | Built-in roles | Allows |
+| --- | --- | --- |
+| `extracts.read` | Analyst, Editor, Admin | see extracts (and their freshness) of data sources you can view |
+| `extracts.manage` | Admin | create, change, pause, refresh and delete extracts of data sources you **manage** |
+
+Both the permission and the matching access to the data source are required. Extracts of data sources you cannot view are invisible (404). Every change creates a new definition version (`extract_definition_versions`) and an audit event (`extract.create`, `.update`, `.pause`, `.resume`, `.refresh.request`, `.delete`, `.mode.set`). A table extract's filter is raw source SQL that runs read-only at refresh, which is why only managers of the data source can set it.
+
+Each data source and each semantic model has a **mode**: `live` (default, always query the source), `extract` (only use a fresh extract) or `auto` (use an extract when it is fresh enough and covers the query, otherwise go live). Raw SQL always runs live. Query routing arrives with #137; until then the mode is stored only. "Refresh now" queues a request that the refresh pipeline (#135) picks up.
+
 ## Storage
 
 Each refresh builds a new generation, a single DuckDB file `<uuid>.duckdb` in `KPIVIA_EXTRACTS_DIR` (directory mode `0700`, files `0600`, opened through `os.Root`). A generation becomes visible only when it is promoted, which is one atomic Postgres update, and it is never modified afterwards. The previous generation is retired and destroyed after `KPIVIA_EXTRACTS_GRACE`: first its wrapped key is deleted (cryptographic erasure), then the files. A periodic sweep also abandons staging generations nobody promoted and removes orphaned files.

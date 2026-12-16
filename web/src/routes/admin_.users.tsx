@@ -112,16 +112,18 @@ function StatusBadge({ status }: { status: User['status'] }) {
   }
 }
 
-function invitationLink(t: ReturnType<typeof useTranslation>['t'], inv: Invitation): ShownSecret {
-  return {
-    title: t('users.inviteLink'),
-    description: !inv.url
-      ? t('users.inviteNoLink')
-      : inv.emailed
-        ? t('users.inviteEmailed', { email: inv.user.email })
-        : t('users.inviteNotEmailed', { email: inv.user.email }),
-    url: inv.url,
-  }
+function invitationLink(
+  translate: ReturnType<typeof useTranslation>['t'],
+  inv: Invitation,
+): ShownSecret {
+  // The typed key union is too large for the nested instantiation here.
+  const t = translate as unknown as (key: string, options?: object) => string
+  const email = inv.user.email
+  let description: string
+  if (!inv.url) description = t('users.inviteNoLink')
+  else if (inv.emailed) description = t('users.inviteEmailed', { email })
+  else description = t('users.inviteNotEmailed', { email })
+  return { title: t('users.inviteLink'), description, url: inv.url }
 }
 
 function UsersTable({ users, onLink }: { users: User[]; onLink: (l: ShownSecret) => void }) {
