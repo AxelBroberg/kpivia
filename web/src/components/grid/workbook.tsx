@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 
 import type { GridEngine, GridQuery, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { buildPivot } from '@/grid/engine'
-import { formulaStep, hideStep, quickStep } from '@/grid/steps'
+import { formulaStep, hideStep } from '@/grid/steps'
 import type { GridFormulaCheck, GridFormulaCheckRequest } from '@/api/grid'
 import type { FnDoc, Scope } from '@/grid/formula'
 import { historyReducer, initialHistory, newStepId } from '@/grid/history'
@@ -94,7 +94,7 @@ export function Workbook({ engine, base, docs, checkFormula }: Props) {
     setDialog({ kind, column })
   }
 
-  const tools: { kind: DialogKind; icon: typeof Filter }[] = [
+  const tools: { kind: Exclude<DialogKind, 'quick' | 'group'>; icon: typeof Filter }[] = [
     { kind: 'filter', icon: Filter },
     { kind: 'summarize', icon: Table2 },
     { kind: 'bucket', icon: Layers },
@@ -132,7 +132,7 @@ export function Workbook({ engine, base, docs, checkFormula }: Props) {
             }}
           >
             <Icon aria-hidden="true" />
-            {t(`grid.tool.${kind === 'group' ? 'bucket' : kind}`)}
+            {t(`grid.tool.${kind}`)}
           </Button>
         ))}
         <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
@@ -228,7 +228,7 @@ export function Workbook({ engine, base, docs, checkFormula }: Props) {
                         openDialog(kind, col.name)
                       }}
                       onQuick={(calc: QuickCalc) => {
-                        add([quickStep(calc, col.name, `${t(`grid.quick.${calc}`)} ${col.name}`)])
+                        setDialog({ kind: 'quick', column: col.name, quick: calc })
                       }}
                       onHide={() => {
                         add([

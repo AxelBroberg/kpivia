@@ -100,6 +100,24 @@ describe('analysis grid', () => {
     expect(cells).toContain('500 and over')
   })
 
+  it('adds a running total ordered by date from the column menu', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Column menu for Revenue' }))
+    const sub = await screen.findByRole('menuitem', { name: 'Quick calculation' })
+    sub.focus()
+    await user.keyboard('{ArrowRight}')
+    await user.click(await screen.findByRole('menuitem', { name: 'Running total' }))
+    const dialog = await screen.findByRole('dialog')
+    // Rows are ordered by the first date column unless the user picks another.
+    expect(within(dialog).getByLabelText('Order rows by')).toHaveValue('Date')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    expect(
+      await screen.findByRole('columnheader', { name: /Running total Revenue/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/RUNNING_SUM\(\[Revenue\] ORDER BY \[Date\]\)/)).toBeInTheDocument()
+  })
+
   it('moves through cells with the keyboard', async () => {
     const user = userEvent.setup()
     await open()
