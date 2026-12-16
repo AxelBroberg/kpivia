@@ -3961,6 +3961,26 @@ type DriverPeriod struct {
 // Email defines model for Email.
 type Email = openapi_types.Email
 
+// EmbedConfig defines model for EmbedConfig.
+type EmbedConfig struct {
+	// HostOrigins Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`.
+	HostOrigins []string `json:"hostOrigins"`
+
+	// Microsoft The Microsoft 365 token exchange is set up (an audience is configured).
+	Microsoft bool `json:"microsoft"`
+}
+
+// EmbedSession defines model for EmbedSession.
+type EmbedSession struct {
+	// DisplayName Name of the Kpivia user the session acts as.
+	DisplayName string    `json:"displayName"`
+	ExpiresAt   time.Time `json:"expiresAt"`
+	Scopes      []string  `json:"scopes"`
+
+	// Token Bearer token for the `Authorization` header. Keep it in memory only.
+	Token string `json:"token"`
+}
+
 // Extract defines model for Extract.
 type Extract struct {
 	CancelRequested bool `json:"cancelRequested"`
@@ -5097,6 +5117,12 @@ type MfaVerifyRequest struct {
 
 // MfaVerifyRequestMethod defines model for MfaVerifyRequest.Method.
 type MfaVerifyRequestMethod string
+
+// MicrosoftEmbedSessionRequest defines model for MicrosoftEmbedSessionRequest.
+type MicrosoftEmbedSessionRequest struct {
+	// AccessToken A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope).
+	AccessToken string `json:"accessToken"`
+}
 
 // NewAPIToken defines model for NewAPIToken.
 type NewAPIToken struct {
@@ -6950,6 +6976,9 @@ type SetDigestPreferencesJSONRequestBody = DigestPreferenceChange
 // GetDigestPreferencesJSONRequestBody defines body for GetDigestPreferences for application/json ContentType.
 type GetDigestPreferencesJSONRequestBody GetDigestPreferencesJSONBody
 
+// CreateMicrosoftEmbedSessionJSONRequestBody defines body for CreateMicrosoftEmbedSession for application/json ContentType.
+type CreateMicrosoftEmbedSessionJSONRequestBody = MicrosoftEmbedSessionRequest
+
 // SetExtractModeJSONRequestBody defines body for SetExtractMode for application/json ContentType.
 type SetExtractModeJSONRequestBody = ExtractModeInput
 
@@ -7737,6 +7766,12 @@ type ServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
+	// GetEmbedConfig Embedding settings for embedded pages
+	// (GET /api/v1/embed/config)
+	GetEmbedConfig(w http.ResponseWriter, r *http.Request)
+	// CreateMicrosoftEmbedSession Exchange a Microsoft Entra ID token for an embed session
+	// (POST /api/v1/embed/microsoft/session)
+	CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID)
@@ -10576,6 +10611,34 @@ func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchDirectory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmbedConfig operation middleware
+func (siw *ServerInterfaceWrapper) GetEmbedConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmbedConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMicrosoftEmbedSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMicrosoftEmbedSession(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14108,6 +14171,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.GetMfaSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.UpdateMfaSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/providers", wrapper.ListSsoLoginProviders)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/embed/config", wrapper.GetEmbedConfig)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/embed/microsoft/session", wrapper.CreateMicrosoftEmbedSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/{providerId}/start", wrapper.StartSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/callback", wrapper.CompleteSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/saml/metadata", wrapper.GetSamlMetadata)
@@ -22958,6 +23023,127 @@ type SearchDirectorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchDirectorydefaultApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmbedConfigRequestObject struct {
+}
+
+type GetEmbedConfigResponseObject interface {
+	VisitGetEmbedConfigResponse(w http.ResponseWriter) error
+}
+
+type GetEmbedConfig200JSONResponse EmbedConfig
+
+func (response GetEmbedConfig200JSONResponse) VisitGetEmbedConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmbedConfigdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmbedConfigdefaultApplicationProblemPlusJSONResponse) VisitGetEmbedConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSessionRequestObject struct {
+	Body *CreateMicrosoftEmbedSessionJSONRequestBody
+}
+
+type CreateMicrosoftEmbedSessionResponseObject interface {
+	VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateMicrosoftEmbedSession200JSONResponse EmbedSession
+
+func (response CreateMicrosoftEmbedSession200JSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMicrosoftEmbedSession401ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMicrosoftEmbedSession422ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession429ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMicrosoftEmbedSession429ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateMicrosoftEmbedSessiondefaultApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -36748,6 +36934,12 @@ type StrictServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
+	// GetEmbedConfig Embedding settings for embedded pages
+	// (GET /api/v1/embed/config)
+	GetEmbedConfig(ctx context.Context, request GetEmbedConfigRequestObject) (GetEmbedConfigResponseObject, error)
+	// CreateMicrosoftEmbedSession Exchange a Microsoft Entra ID token for an embed session
+	// (POST /api/v1/embed/microsoft/session)
+	CreateMicrosoftEmbedSession(ctx context.Context, request CreateMicrosoftEmbedSessionRequestObject) (CreateMicrosoftEmbedSessionResponseObject, error)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(ctx context.Context, request GetExtractModeRequestObject) (GetExtractModeResponseObject, error)
@@ -40036,6 +40228,61 @@ func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchDirectoryResponseObject); ok {
 		if err := validResponse.VisitSearchDirectoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmbedConfig operation middleware
+func (sh *strictHandler) GetEmbedConfig(w http.ResponseWriter, r *http.Request) {
+	var request GetEmbedConfigRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmbedConfig(ctx, request.(GetEmbedConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmbedConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmbedConfigResponseObject); ok {
+		if err := validResponse.VisitGetEmbedConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMicrosoftEmbedSession operation middleware
+func (sh *strictHandler) CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request) {
+	var request CreateMicrosoftEmbedSessionRequestObject
+
+	var body CreateMicrosoftEmbedSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMicrosoftEmbedSession(ctx, request.(CreateMicrosoftEmbedSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMicrosoftEmbedSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMicrosoftEmbedSessionResponseObject); ok {
+		if err := validResponse.VisitCreateMicrosoftEmbedSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

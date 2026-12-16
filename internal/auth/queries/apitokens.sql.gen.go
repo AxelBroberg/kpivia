@@ -16,7 +16,7 @@ import (
 const createAPIToken = `-- name: CreateAPIToken :one
 INSERT INTO api_tokens (id, user_id, name, prefix, token_hash, scopes, expires_at, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at
+RETURNING id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at, kind
 `
 
 type CreateAPITokenParams struct {
@@ -55,6 +55,52 @@ func (q *Queries) CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) 
 		&i.LastUsedAt,
 		&i.LastUsedIp,
 		&i.RevokedAt,
+		&i.Kind,
+	)
+	return i, err
+}
+
+const createEmbedToken = `-- name: CreateEmbedToken :one
+INSERT INTO api_tokens (id, user_id, name, prefix, token_hash, scopes, expires_at, kind)
+VALUES ($1, $2, $3, $4, $5, $6, $7, 'embed')
+RETURNING id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at, kind
+`
+
+type CreateEmbedTokenParams struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Name      string
+	Prefix    string
+	TokenHash []byte
+	Scopes    []string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreateEmbedToken(ctx context.Context, arg CreateEmbedTokenParams) (ApiToken, error) {
+	row := q.db.QueryRow(ctx, createEmbedToken,
+		arg.ID,
+		arg.UserID,
+		arg.Name,
+		arg.Prefix,
+		arg.TokenHash,
+		arg.Scopes,
+		arg.ExpiresAt,
+	)
+	var i ApiToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Prefix,
+		&i.TokenHash,
+		&i.Scopes,
+		&i.ExpiresAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.LastUsedAt,
+		&i.LastUsedIp,
+		&i.RevokedAt,
+		&i.Kind,
 	)
 	return i, err
 }
@@ -77,7 +123,7 @@ func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) (int64, 
 }
 
 const getAPIToken = `-- name: GetAPIToken :one
-SELECT id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at FROM api_tokens WHERE id = $1
+SELECT id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at, kind FROM api_tokens WHERE id = $1
 `
 
 func (q *Queries) GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, error) {
@@ -96,12 +142,13 @@ func (q *Queries) GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, erro
 		&i.LastUsedAt,
 		&i.LastUsedIp,
 		&i.RevokedAt,
+		&i.Kind,
 	)
 	return i, err
 }
 
 const getAPITokenByHash = `-- name: GetAPITokenByHash :one
-SELECT api_tokens.id, api_tokens.user_id, api_tokens.name, api_tokens.prefix, api_tokens.token_hash, api_tokens.scopes, api_tokens.expires_at, api_tokens.created_by, api_tokens.created_at, api_tokens.last_used_at, api_tokens.last_used_ip, api_tokens.revoked_at, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at
+SELECT api_tokens.id, api_tokens.user_id, api_tokens.name, api_tokens.prefix, api_tokens.token_hash, api_tokens.scopes, api_tokens.expires_at, api_tokens.created_by, api_tokens.created_at, api_tokens.last_used_at, api_tokens.last_used_ip, api_tokens.revoked_at, api_tokens.kind, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at
 FROM api_tokens JOIN users ON users.id = api_tokens.user_id
 WHERE api_tokens.token_hash = $1
 `
@@ -127,6 +174,7 @@ func (q *Queries) GetAPITokenByHash(ctx context.Context, tokenHash []byte) (GetA
 		&i.ApiToken.LastUsedAt,
 		&i.ApiToken.LastUsedIp,
 		&i.ApiToken.RevokedAt,
+		&i.ApiToken.Kind,
 		&i.User.ID,
 		&i.User.Kind,
 		&i.User.Email,
@@ -144,8 +192,8 @@ func (q *Queries) GetAPITokenByHash(ctx context.Context, tokenHash []byte) (GetA
 }
 
 const listAPITokens = `-- name: ListAPITokens :many
-SELECT id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at FROM api_tokens
-WHERE user_id = $1 AND revoked_at IS NULL
+SELECT id, user_id, name, prefix, token_hash, scopes, expires_at, created_by, created_at, last_used_at, last_used_ip, revoked_at, kind FROM api_tokens
+WHERE user_id = $1 AND revoked_at IS NULL AND kind = 'api'
 ORDER BY created_at DESC
 `
 
@@ -171,6 +219,7 @@ func (q *Queries) ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ApiTok
 			&i.LastUsedAt,
 			&i.LastUsedIp,
 			&i.RevokedAt,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -223,6 +272,7 @@ const purgeAPITokens = `-- name: PurgeAPITokens :execrows
 DELETE FROM api_tokens
 WHERE (revoked_at IS NOT NULL AND revoked_at < now() - interval '90 days')
    OR expires_at < now() - interval '90 days'
+   OR (kind = 'embed' AND expires_at < now() - interval '1 day')
 `
 
 func (q *Queries) PurgeAPITokens(ctx context.Context) (int64, error) {

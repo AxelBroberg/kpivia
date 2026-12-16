@@ -150,6 +150,7 @@ func (a *App) newSSO() *sso.Service {
 	}
 	d := sso.Deps{
 		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
+		EmbedAudiences: a.Config.Embed.MicrosoftAudiences, EmbedScope: a.Config.Embed.MicrosoftScope,
 	}
 	if a.Authz != nil {
 		az := a.Authz

@@ -22,6 +22,7 @@ type Querier interface {
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (ApiToken, error)
 	CreateChallenge(ctx context.Context, arg CreateChallengeParams) error
+	CreateEmbedToken(ctx context.Context, arg CreateEmbedTokenParams) (ApiToken, error)
 	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) error
 	CreateRecoveryCode(ctx context.Context, arg CreateRecoveryCodeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)

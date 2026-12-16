@@ -570,6 +570,59 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/embed/config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Embedding settings for embedded pages
+     * @description Public. Tells an embedded page whether the Microsoft 365 token exchange
+     *     is set up and which origins may host it (the `frame-ancestors`
+     *     allow-list, whose entries may start with `*.`). The page accepts
+     *     messages from its parent only from these origins.
+     */
+    get: operations['getEmbedConfig']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/microsoft/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Exchange a Microsoft Entra ID token for an embed session
+     * @description Public (the Entra ID token is the credential). The host page (Teams or
+     *     SharePoint) obtains an Entra ID access token for Kpivia's API and the
+     *     embedded page sends it here. The token is verified (signature, issuer,
+     *     tenant, audience, expiry and delegated scope); the person is matched to
+     *     a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+     *     and a short-lived, read-only embed session of that user is returned. The
+     *     session is a bearer token for the `Authorization` header; it carries
+     *     only the permissions to read dashboards and run their queries, and the
+     *     user's own row and column policies apply. No cookie is set or read.
+     *     Every problem with the token is answered alike (401); reasons are in the
+     *     audit log.
+     */
+    post: operations['createMicrosoftEmbedSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/sso/{providerId}/start': {
     parameters: {
       query?: never
@@ -4836,6 +4889,25 @@ export interface components {
        */
       kind: 'oidc' | 'saml'
     }
+    EmbedConfig: {
+      /** @description The Microsoft 365 token exchange is set up (an audience is configured). */
+      microsoft: boolean
+      /** @description Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`. */
+      hostOrigins: string[]
+    }
+    MicrosoftEmbedSessionRequest: {
+      /** @description A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope). */
+      accessToken: string
+    }
+    EmbedSession: {
+      /** @description Bearer token for the `Authorization` header. Keep it in memory only. */
+      token: string
+      /** Format: date-time */
+      expiresAt: string
+      /** @description Name of the Kpivia user the session acts as. */
+      displayName: string
+      scopes: string[]
+    }
     SsoLoginProviders: {
       items: components['schemas']['SsoLoginProvider'][]
       /** @description Password sign-in is refused except for break-glass accounts. */
@@ -7650,6 +7722,55 @@ export interface operations {
           'application/json': components['schemas']['SsoLoginProviders']
         }
       }
+      default: components['responses']['Problem']
+    }
+  }
+  getEmbedConfig: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The embedding settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedConfig']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  createMicrosoftEmbedSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MicrosoftEmbedSessionRequest']
+      }
+    }
+    responses: {
+      /** @description The embed session. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedSession']
+        }
+      }
+      401: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

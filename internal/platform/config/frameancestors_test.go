@@ -78,3 +78,26 @@ func TestLoadEmbedFrameAncestors(t *testing.T) {
 		t.Error("wildcard accepted")
 	}
 }
+
+func TestEmbedMicrosoftConfig(t *testing.T) {
+	ok := map[string]string{
+		"KPIVIA_EMBED_FRAME_ANCESTORS":     "teams",
+		"KPIVIA_EMBED_MICROSOFT_AUDIENCES": "api://bi.example.com/abc, abc",
+	}
+	cfg, err := Load(env(ok))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Embed.MicrosoftAudiences) != 2 || cfg.Embed.MicrosoftScope != "access_as_user" {
+		t.Errorf("embed = %+v", cfg.Embed)
+	}
+	for name, vars := range map[string]map[string]string{
+		"audience without hosts": {"KPIVIA_EMBED_MICROSOFT_AUDIENCES": "abc"},
+		"blank in audience":      {"KPIVIA_EMBED_FRAME_ANCESTORS": "teams", "KPIVIA_EMBED_MICROSOFT_AUDIENCES": "a b"},
+		"bad scope":              {"KPIVIA_EMBED_FRAME_ANCESTORS": "teams", "KPIVIA_EMBED_MICROSOFT_SCOPE": "a b"},
+	} {
+		if _, err := Load(env(vars)); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
