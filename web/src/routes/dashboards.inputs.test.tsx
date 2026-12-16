@@ -118,8 +118,16 @@ async function route(req: Request) {
   const url = new URL(req.url)
   if (url.pathname === `/api/v1/dashboards/${id}`) return jsonResponse(dashboard)
   if (url.pathname === `/api/v1/questions/${q1}`) return jsonResponse(question)
-  if (url.pathname === '/api/v1/semantic/query') {
-    queries.push(((await req.json()) as { query: { parameters?: unknown } }).query)
+  if (/^\/api\/v1\/dashboards\/[^/]+\/cards\/[^/]+\/run$/.test(url.pathname)) {
+    const body = (await req.json()) as { parameters?: { id: string; value: number }[] }
+    // Parameters go by ID; shown here as the model key they set.
+    queries.push({
+      parameters: body.parameters
+        ? Object.fromEntries(
+            body.parameters.map((p) => [p.id === 'g' ? 'sales.growth' : p.id, p.value]),
+          )
+        : undefined,
+    })
     return jsonResponse({
       columns: [{ name: 'v', type: 'number' }],
       data: [[1]],

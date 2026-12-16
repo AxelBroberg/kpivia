@@ -275,6 +275,9 @@ func (s *Server) CreateQuestion(ctx context.Context, req gen.CreateQuestionReque
 	if err != nil {
 		return nil, contentError(err)
 	}
+	if err := s.requireQuestionSQLAuthoring(ctx, in.Definition, nil); err != nil {
+		return nil, err
+	}
 	item, err := svc.CreateItem(ctx, content.KindQuestion, req.Body.CollectionId, in)
 	if err != nil {
 		return nil, contentError(err)
@@ -315,6 +318,13 @@ func (s *Server) UpdateQuestion(ctx context.Context, req gen.UpdateQuestionReque
 	in, err := questionInput(req.Body.Name, req.Body.Description, req.Body.Definition, req.Body.Comment)
 	if err != nil {
 		return nil, contentError(err)
+	}
+	prev, err := svc.GetItem(ctx, content.KindQuestion, req.QuestionId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if err := s.requireQuestionSQLAuthoring(ctx, in.Definition, prev.Definition); err != nil {
+		return nil, err
 	}
 	item, err := svc.UpdateItem(ctx, content.KindQuestion, req.QuestionId, req.Body.Version, in)
 	if err != nil {
@@ -405,6 +415,17 @@ func (s *Server) RestoreQuestionVersion(ctx context.Context, req gen.RestoreQues
 	}
 	if req.Body == nil {
 		return nil, errMissingBody
+	}
+	cur, err := svc.GetItem(ctx, content.KindQuestion, req.QuestionId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	old, err := svc.GetVersion(ctx, content.KindQuestion, req.QuestionId, req.Version)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if err := s.requireQuestionSQLAuthoring(ctx, old.Definition, cur.Definition); err != nil {
+		return nil, err
 	}
 	item, err := svc.RestoreVersion(ctx, content.KindQuestion, req.QuestionId, req.Version, req.Body.CurrentVersion)
 	if err != nil {

@@ -365,7 +365,7 @@ func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 	x := g.x
 	defer func() { _ = x.Close(g.ctx) }()
 	extendDeadline(w)
-	cols := columnsJSON(x)
+	cols := columnsJSON(x, nil)
 	data := make([][]any, len(cols))
 	for i := range data {
 		data[i] = []any{}
