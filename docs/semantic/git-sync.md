@@ -60,7 +60,7 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - run: kpivia validate models/ # fast, offline, on every pull request too
+      - run: kpivia validate models/        # fast, offline, on every pull request too
       - run: kpivia models push .
         env:
           KPIVIA_DATABASE_URL: ${{ secrets.KPIVIA_DATABASE_URL }}

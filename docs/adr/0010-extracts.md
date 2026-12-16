@@ -9,7 +9,7 @@ Dashboards over slow or busy sources (OLTP databases, remote warehouses) are lim
 
 ## Decision
 
-**What an extract is.** A definition (source table or semantic model, selected columns, optional filter, refresh strategy, schedule, limits, retention) plus a series of immutable _generations_: one DuckDB file per generation under `KPIVIA_EXTRACTS_DIR`. A generation is built in staging, validated, and promoted by moving a pointer in Postgres. Readers only open promoted generations read-only, so any replica sharing the volume can serve them while a worker builds the next one. Retired generations are deleted after a short grace period.
+**What an extract is.** A definition (source table or semantic model, selected columns, optional filter, refresh strategy, schedule, limits, retention) plus a series of immutable *generations*: one DuckDB file per generation under `KPIVIA_EXTRACTS_DIR`. A generation is built in staging, validated, and promoted by moving a pointer in Postgres. Readers only open promoted generations read-only, so any replica sharing the volume can serve them while a worker builds the next one. Retired generations are deleted after a short grace period.
 
 **Modes.** Per data source and per model: `live`, `extract`, or `auto` (use the extract when it covers the query and is fresher than the configured maximum staleness, otherwise go live). Raw SQL always runs live, since it cannot be rewritten safely; exposing an extract as a queryable DuckDB source for the SQL editor is a later option and subject to the same `semantic.Restricts` check as raw SQL.
 
@@ -27,11 +27,11 @@ Dashboards over slow or busy sources (OLTP databases, remote warehouses) are lim
 
 ## Alternatives considered
 
-- _Only query-result materialisation (#52)._ Complementary and cheaper, but it only helps queries someone anticipated. Extracts are table-level and serve ad hoc exploration. #52 keeps cache warming and gets a `Materialiser` interface that reuses the extract store.
-- _Materialised views at the source._ Needs write access to customer databases and is not portable.
-- _A separate columnar service (ClickHouse)._ Violates ADR-0002 (Postgres is the only required service).
-- _Parquet files queried through DuckDB._ Simpler files, but no indexes or zonemaps, and encryption and atomic updates are harder to get right.
-- _Extract per policy context._ Strongest isolation, unacceptable storage and refresh cost.
+- *Only query-result materialisation (#52).* Complementary and cheaper, but it only helps queries someone anticipated. Extracts are table-level and serve ad hoc exploration. #52 keeps cache warming and gets a `Materialiser` interface that reuses the extract store.
+- *Materialised views at the source.* Needs write access to customer databases and is not portable.
+- *A separate columnar service (ClickHouse).* Violates ADR-0002 (Postgres is the only required service).
+- *Parquet files queried through DuckDB.* Simpler files, but no indexes or zonemaps, and encryption and atomic updates are harder to get right.
+- *Extract per policy context.* Strongest isolation, unacceptable storage and refresh cost.
 
 ## Consequences
 

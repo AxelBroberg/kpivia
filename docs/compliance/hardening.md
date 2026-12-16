@@ -62,13 +62,13 @@ Kpivia ships secure defaults (cookies `Secure`, strict CSP, deny-by-default auth
 
 ## Recommended settings for regulated environments
 
-| Setting                                         | Value                                                |
-| ----------------------------------------------- | ---------------------------------------------------- |
-| `KPIVIA_AUTH_COOKIE_SECURE`                     | `true` (default)                                     |
-| `KPIVIA_AUTH_SESSION_IDLE_TIMEOUT` / `_MAX_AGE` | `15m` / `8h`                                         |
-| `KPIVIA_AUTH_LOCKOUT_THRESHOLD`                 | `5` (default) or lower                               |
-| `KPIVIA_DATABASE_SSLMODE`                       | `verify-full` (default)                              |
-| `KPIVIA_AUDIT_RETENTION_DAYS`                   | per your policy; at least 365 for ISO 27001 evidence |
-| `KPIVIA_AUDIT_EXPORT_*`                         | at least one SIEM sink configured                    |
-| `KPIVIA_DATASOURCE_EGRESS_ALLOW`                | exact CIDRs of your databases                        |
-| `KPIVIA_QUERY_CACHE_TTL`                        | short for highly sensitive data, `0` to disable      |
+| Setting | Value |
+|---|---|
+| `KPIVIA_AUTH_COOKIE_SECURE` | `true` (default) |
+| `KPIVIA_AUTH_SESSION_IDLE_TIMEOUT` / `_MAX_AGE` | `15m` / `8h` |
+| `KPIVIA_AUTH_LOCKOUT_THRESHOLD` | `5` (default) or lower |
+| `KPIVIA_DATABASE_SSLMODE` | `verify-full` (default) |
+| `KPIVIA_AUDIT_RETENTION_DAYS` | per your policy; at least 365 for ISO 27001 evidence |
+| `KPIVIA_AUDIT_EXPORT_*` | at least one SIEM sink configured |
+| `KPIVIA_DATASOURCE_EGRESS_ALLOW` | exact CIDRs of your databases |
+| `KPIVIA_QUERY_CACHE_TTL` | short for highly sensitive data, `0` to disable |

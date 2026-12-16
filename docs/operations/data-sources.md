@@ -4,22 +4,22 @@ Kpivia only ever reads from your databases. Give it a dedicated login with
 read-only privileges; Kpivia adds its own protections on top, but the
 database's own permissions are the strongest guarantee.
 
-| Engine                     | Connector    | Kpivia's own read-only enforcement                                                                                                                                 | Cancellation                                      |
-| -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| PostgreSQL and compatibles | `postgres`   | READ ONLY transaction per query, `default_transaction_read_only`, rollback                                                                                         | cancel request                                    |
-| Amazon Redshift            | `redshift`   | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`)                                                                     | cancel request                                    |
-| Snowflake                  | `snowflake`  | statements must be queries (checked by Kpivia); the role's grants are the real protection                                                                          | statement cancelled through the SQL API           |
-| Google BigQuery            | `bigquery`   | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap                                              | job cancelled through the API                     |
-| Databricks                 | `databricks` | statements must be queries (checked by Kpivia); Unity Catalog privileges are the real protection                                                                   | statement cancelled through the SQL Statement API |
-| Trino, Starburst           | `trino`      | statements must be queries (checked by Kpivia); catalog access control is the real protection                                                                      | query deleted on the coordinator                  |
-| Amazon Athena              | `athena`     | statements must be queries (checked by Kpivia); the IAM policy and workgroup are the real protection                                                               | `StopQueryExecution`                              |
-| Oracle Database            | `oracle`     | statements must start with SELECT or WITH (checked by Kpivia) and run in a READ ONLY transaction that is rolled back; the account's grants are the real protection | break sent to the server                          |
-| MySQL, MariaDB             | `mysql`      | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE`                                                        | `KILL QUERY`                                      |
-| SQL Server, Azure SQL      | `mssql`      | none in the engine; every query runs in a transaction that is rolled back                                                                                          | TDS attention                                     |
-| ClickHouse                 | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered)                                                                                 | native cancel packet                              |
-| DuckDB                     | `duckdb`     | file opened `READ_ONLY`, external access disabled, configuration locked                                                                                            | interrupt                                         |
-| SQLite                     | `sqlite`     | file opened `mode=ro` with `query_only`                                                                                                                            | interrupt                                         |
-| Uploaded files             | `uploads`    | as DuckDB; only the upload API writes, to a fresh copy                                                                                                             | interrupt                                         |
+| Engine | Connector | Kpivia's own read-only enforcement | Cancellation |
+| --- | --- | --- | --- |
+| PostgreSQL and compatibles | `postgres` | READ ONLY transaction per query, `default_transaction_read_only`, rollback | cancel request |
+| Amazon Redshift | `redshift` | READ ONLY transaction per query and rollback (Redshift has no `default_transaction_read_only`) | cancel request |
+| Snowflake | `snowflake` | statements must be queries (checked by Kpivia); the role's grants are the real protection | statement cancelled through the SQL API |
+| Google BigQuery | `bigquery` | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap | job cancelled through the API |
+| Databricks | `databricks` | statements must be queries (checked by Kpivia); Unity Catalog privileges are the real protection | statement cancelled through the SQL Statement API |
+| Trino, Starburst | `trino` | statements must be queries (checked by Kpivia); catalog access control is the real protection | query deleted on the coordinator |
+| Amazon Athena | `athena` | statements must be queries (checked by Kpivia); the IAM policy and workgroup are the real protection | `StopQueryExecution` |
+| Oracle Database | `oracle` | statements must start with SELECT or WITH (checked by Kpivia) and run in a READ ONLY transaction that is rolled back; the account's grants are the real protection | break sent to the server |
+| MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
+| SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
+| ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
+| DuckDB | `duckdb` | file opened `READ_ONLY`, external access disabled, configuration locked | interrupt |
+| SQLite | `sqlite` | file opened `mode=ro` with `query_only` | interrupt |
+| Uploaded files | `uploads` | as DuckDB; only the upload API writes, to a fresh copy | interrupt |
 
 ## Amazon Redshift
 
@@ -39,7 +39,6 @@ KPIVIA_TEST_REDSHIFT_URL='postgres://user:pass@host:5439/dev?sslmode=require' \
 ```
 
 The test creates and drops its own schema. Never commit credentials.
-
 ## Snowflake
 
 Kpivia talks to Snowflake through the SQL API v2 over HTTPS, so it adds no
@@ -131,7 +130,7 @@ array sizes in `conformance_test.go`.
 
 Kpivia speaks the Trino client REST protocol directly, so it adds no driver
 dependency. Set **host**, **port** (8443 with TLS, 8080 without), the
-**database** as the Trino _catalog_ and the **username**; the optional
+**database** as the Trino *catalog* and the **username**; the optional
 `schema` option sets the default schema. A password is sent as HTTP basic
 authentication and a `access_token` option (secret) as a bearer token
 (JWT or OAuth2); both are refused without TLS, like Trino itself.
@@ -177,7 +176,7 @@ and the SigV4 signer against the published AWS test vector.
 Kpivia connects to Oracle Database 19c and later (also Autonomous Database
 and 23ai Free) with the pure Go driver go-ora, so no Oracle client
 libraries are needed. Set **host**, **port** (1521), the **database** as the
-Oracle _service name_ (for example `FREEPDB1`, not the SID) and the
+Oracle *service name* (for example `FREEPDB1`, not the SID) and the
 username and password. Enable TLS for Autonomous Database (TCPS, usually
 port 1522). Wallet-based and Kerberos sign-in are not supported yet.
 
@@ -236,7 +235,7 @@ GRANT ROLE kpivia_reader TO USER kpivia_user;
 Trino (file based access control, `rules.json`):
 
 ```json
-{ "catalogs": [{ "user": "kpivia", "catalog": "hive", "allow": "read-only" }] }
+{"catalogs": [{"user": "kpivia", "catalog": "hive", "allow": "read-only"}]}
 ```
 
 Databricks (Unity Catalog):
@@ -323,13 +322,13 @@ queries wait up to 30 seconds, then fail as busy).
 
 ## Server settings
 
-| Variable                         | Default | Meaning                                                                                  |
-| -------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `KPIVIA_DATA_DIR`                | unset   | Directory for file-based sources (SQLite, uploads). Unset disables them.                 |
-| `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset   | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
-| `KPIVIA_DATASOURCE_EGRESS_DENY`  | unset   | Further CIDRs or IPs data sources may not reach.                                         |
-| `KPIVIA_UPLOAD_MAX_MB`           | 1024    | Largest file accepted by an upload (1 to 102400).                                        |
-| `KPIVIA_UPLOAD_TIMEOUT`          | 10m     | How long a client may take to send one upload.                                           |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_DATA_DIR` | unset | Directory for file-based sources (SQLite, uploads). Unset disables them. |
+| `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
+| `KPIVIA_DATASOURCE_EGRESS_DENY` | unset | Further CIDRs or IPs data sources may not reach. |
+| `KPIVIA_UPLOAD_MAX_MB` | 1024 | Largest file accepted by an upload (1 to 102400). |
+| `KPIVIA_UPLOAD_TIMEOUT` | 10m | How long a client may take to send one upload. |
 
 Secrets (passwords, TLS client keys, SSH credentials, secret options) are
 encrypted with the server's key encryption keys (`KPIVIA_ENCRYPTION_KEYS`,
@@ -428,10 +427,10 @@ Responses say `cached: true` and when the result was produced (`cachedAt`).
   is set, its files are readable only by the server's user, and expired
   files are removed every minute. Encrypt the volume as for the database.
 
-| Variable                          | Default | Meaning                                                                           |
-| --------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `KPIVIA_QUERY_CACHE_TTL`          | `5m`    | How long results are reused (Go duration, at most `24h`). `0` disables the cache. |
-| `KPIVIA_QUERY_CACHE_MEMORY_MB`    | `256`   | In-memory tier size per process. `0` disables the tier.                           |
-| `KPIVIA_QUERY_CACHE_DIR`          | unset   | Absolute path of the Parquet tier. Unset disables it.                             |
-| `KPIVIA_QUERY_CACHE_DISK_MB`      | `2048`  | Size limit of the Parquet tier; files closest to expiry go first.                 |
-| `KPIVIA_QUERY_CACHE_MAX_ENTRY_MB` | `64`    | Largest result (in memory) that is cached.                                        |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_QUERY_CACHE_TTL` | `5m` | How long results are reused (Go duration, at most `24h`). `0` disables the cache. |
+| `KPIVIA_QUERY_CACHE_MEMORY_MB` | `256` | In-memory tier size per process. `0` disables the tier. |
+| `KPIVIA_QUERY_CACHE_DIR` | unset | Absolute path of the Parquet tier. Unset disables it. |
+| `KPIVIA_QUERY_CACHE_DISK_MB` | `2048` | Size limit of the Parquet tier; files closest to expiry go first. |
+| `KPIVIA_QUERY_CACHE_MAX_ENTRY_MB` | `64` | Largest result (in memory) that is cached. |

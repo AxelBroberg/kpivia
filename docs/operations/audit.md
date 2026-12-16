@@ -18,10 +18,10 @@ A database superuser can still rewrite the whole chain consistently. To detect t
 
 ## Retention and pseudonymisation
 
-| Variable                               | Default | Meaning                                                                                               |
-| -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS` | `180`   | Remove personal data (actor name, client IP, user agent) from events older than this. `0` never does. |
-| `KPIVIA_AUDIT_RETENTION_DAYS`          | `365`   | Delete events older than this. `0` keeps them forever; the minimum is 30.                             |
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS` | `180` | Remove personal data (actor name, client IP, user agent) from events older than this. `0` never does. |
+| `KPIVIA_AUDIT_RETENTION_DAYS` | `365` | Delete events older than this. `0` keeps them forever; the minimum is 30. |
 
 The server applies both hourly. Pseudonymisation deletes rows of `audit_event_personal`; the chain stays valid because events commit to that data only through a salted digest. Deletion removes the oldest events as a contiguous prefix of the chain (an old event after a newer one waits until everything before it may go) through the `audit_prune` database function, which refuses cutoffs younger than 30 days and stores a checkpoint (the last removed event's sequence number and hash) in `audit_checkpoints`. Verification then starts from the latest checkpoint. The application role can call `audit_prune` but cannot delete events or write checkpoints itself. Both steps are recorded as `audit.pseudonymise` and `audit.prune` events.
 
@@ -44,36 +44,26 @@ Users with the `audit.read` permission (the Admin and Auditor roles) can page th
 
 Kpivia forwards audit events to any combination of three sinks. All are off by default; nothing leaves the host until you configure one.
 
-| Variable                             | Default | Meaning                                                                                                                                                                                                                                                              |
-| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KPIVIA_AUDIT_EXPORT_WEBHOOK_URL`    | (unset) | HTTPS URL that receives batches as `POST` with JSON body `{"events": [...]}`. Plain HTTP is accepted only for loopback addresses. Redirects are not followed.                                                                                                        |
-| `KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET` | (unset) | Required with the URL, at least 32 characters. Each request carries `Kpivia-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`; verify it in constant time and reject old timestamps.                                                         |
-| `KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR`    | (unset) | `tcp+tls://host:6514` (RFC 5425, recommended), `tcp://host:601` or `udp://host:514`. Messages are RFC 5424, facility authpriv, severity notice (success) or warning (failure, denied), MSGID the action, and the event JSON as MSG.                                  |
-| `KPIVIA_AUDIT_EXPORT_OTLP`           | `false` | Send events as OpenTelemetry log records to the collector configured by `OTEL_EXPORTER_OTLP_{LOGS_}ENDPOINT`, `_PROTOCOL`, `_HEADERS` and so on. The body is the event JSON; attributes `kpivia.audit.*` carry the sequence number, action, outcome, actor and hash. |
-| `KPIVIA_AUDIT_EXPORT_PERSONAL`       | `true`  | Include actor names, client IPs and user agents. SIEM correlation usually needs them; set `false` to export pseudonymous events only.                                                                                                                                |
-| `KPIVIA_AUDIT_EXPORT_INTERVAL`       | `5s`    | How often exporters look for new events.                                                                                                                                                                                                                             |
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_AUDIT_EXPORT_WEBHOOK_URL` | (unset) | HTTPS URL that receives batches as `POST` with JSON body `{"events": [...]}`. Plain HTTP is accepted only for loopback addresses. Redirects are not followed. |
+| `KPIVIA_AUDIT_EXPORT_WEBHOOK_SECRET` | (unset) | Required with the URL, at least 32 characters. Each request carries `Kpivia-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`; verify it in constant time and reject old timestamps. |
+| `KPIVIA_AUDIT_EXPORT_SYSLOG_ADDR` | (unset) | `tcp+tls://host:6514` (RFC 5425, recommended), `tcp://host:601` or `udp://host:514`. Messages are RFC 5424, facility authpriv, severity notice (success) or warning (failure, denied), MSGID the action, and the event JSON as MSG. |
+| `KPIVIA_AUDIT_EXPORT_OTLP` | `false` | Send events as OpenTelemetry log records to the collector configured by `OTEL_EXPORTER_OTLP_{LOGS_}ENDPOINT`, `_PROTOCOL`, `_HEADERS` and so on. The body is the event JSON; attributes `kpivia.audit.*` carry the sequence number, action, outcome, actor and hash. |
+| `KPIVIA_AUDIT_EXPORT_PERSONAL` | `true` | Include actor names, client IPs and user agents. SIEM correlation usually needs them; set `false` to export pseudonymous events only. |
+| `KPIVIA_AUDIT_EXPORT_INTERVAL` | `5s` | How often exporters look for new events. |
 
 Delivery is ordered and at least once: each sink has a cursor in the database (`audit_export_cursors`), advanced only after the sink accepted a batch, with exponential backoff up to five minutes on failure. With several replicas, one at a time exports to each sink. A newly configured sink starts with the first event in the log, so the SIEM receives the full history. Receivers should deduplicate on `seq` or `id`.
 
 Each exported event looks like this:
 
 ```json
-{
-  "seq": 42,
-  "id": "0193e0b2-…",
-  "occurredAt": "2026-12-15T20:00:00.123456Z",
-  "actor": { "type": "user", "id": "0193…", "name": "ada@example.com" },
-  "action": "role.assign",
-  "target": { "type": "group", "id": "0193…" },
-  "outcome": "success",
-  "requestId": "…",
-  "traceId": "…",
-  "details": { "role": "editor" },
-  "client": { "ip": "192.0.2.1", "userAgent": "…" },
-  "personalDigest": "…",
-  "prevHash": "…",
-  "hash": "…"
-}
+{"seq":42,"id":"0193e0b2-…","occurredAt":"2026-12-15T20:00:00.123456Z",
+ "actor":{"type":"user","id":"0193…","name":"ada@example.com"},
+ "action":"role.assign","target":{"type":"group","id":"0193…"},"outcome":"success",
+ "requestId":"…","traceId":"…","details":{"role":"editor"},
+ "client":{"ip":"192.0.2.1","userAgent":"…"},
+ "personalDigest":"…","prevHash":"…","hash":"…"}
 ```
 
 For a one-off export or an archive, write JSON Lines to standard output:

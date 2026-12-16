@@ -4,19 +4,19 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 
 ## Built-in roles
 
-| Permission                                                                                                | Viewer | Analyst | Editor | Admin | Auditor |
-| --------------------------------------------------------------------------------------------------------- | :----: | :-----: | :----: | :---: | :-----: |
-| `content.read` open dashboards and questions (subject to collection grants)                               |   ✓    |    ✓    |   ✓    |   ✓   |         |
-| `content.create` create dashboards, questions and collections                                             |        |    ✓    |   ✓    |   ✓   |         |
-| `content.share` share content you manage and look up users and groups by name                             |        |         |   ✓    |   ✓   |         |
-| `query.builder` query with the visual builder                                                             |        |    ✓    |   ✓    |   ✓   |         |
-| `export.download` download results and exports                                                            |        |    ✓    |   ✓    |   ✓   |         |
-| `datasources.read` see data sources and schemas                                                           |        |    ✓    |   ✓    |   ✓   |         |
-| `query.sql` run native SQL                                                                                |        |         |   ✓    |   ✓   |         |
-| `models.manage` edit semantic models and metrics                                                          |        |         |   ✓    |   ✓   |         |
-| `datasources.manage`, `users.manage`, `groups.manage`, `roles.manage`, `tokens.manage`, `settings.manage` |        |         |        |   ✓   |         |
-| `users.read` list users, groups and roles                                                                 |        |         |        |   ✓   |    ✓    |
-| `audit.read` read and export the audit log                                                                |        |         |        |   ✓   |    ✓    |
+| Permission | Viewer | Analyst | Editor | Admin | Auditor |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `content.read` open dashboards and questions (subject to collection grants) | ✓ | ✓ | ✓ | ✓ | |
+| `content.create` create dashboards, questions and collections | | ✓ | ✓ | ✓ | |
+| `content.share` share content you manage and look up users and groups by name | | | ✓ | ✓ | |
+| `query.builder` query with the visual builder | | ✓ | ✓ | ✓ | |
+| `export.download` download results and exports | | ✓ | ✓ | ✓ | |
+| `datasources.read` see data sources and schemas | | ✓ | ✓ | ✓ | |
+| `query.sql` run native SQL | | | ✓ | ✓ | |
+| `models.manage` edit semantic models and metrics | | | ✓ | ✓ | |
+| `datasources.manage`, `users.manage`, `groups.manage`, `roles.manage`, `tokens.manage`, `settings.manage` | | | | ✓ | |
+| `users.read` list users, groups and roles | | | | ✓ | ✓ |
+| `audit.read` read and export the audit log | | | | ✓ | ✓ |
 
 Built-in roles take their permissions from the code, so a permission added in a new version reaches them on upgrade. Built-in roles cannot be edited or deleted; create **custom roles** with any combination of permissions instead. The Auditor role supports separation of duties: it can read the audit log and the user list but change nothing.
 
@@ -46,10 +46,10 @@ Administrators can give users attributes, for example `region = EU, US`, with `P
 
 Data sources are protected per source (resource type `datasource`), on top of the role permissions:
 
-| Grant on the source | With permission      | Allows                                                                                  |
-| ------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| view                | `datasources.read`   | See the source in lists and open it                                                     |
-| view                | `query.sql`          | Run SQL against it, see its query history                                               |
-| manage              | `datasources.manage` | Change, test and delete it; grant and revoke access (`/api/v1/datasources/{id}/access`) |
+| Grant on the source | With permission | Allows |
+| --- | --- | --- |
+| view | `datasources.read` | See the source in lists and open it |
+| view | `query.sql` | Run SQL against it, see its query history |
+| manage | `datasources.manage` | Change, test and delete it; grant and revoke access (`/api/v1/datasources/{id}/access`) |
 
 Whoever creates a source manages it. Admins can use every source. Sources without a grant are hidden from lists; asking for one directly returns 403, whether it exists or not. Deleting a source removes its grants. Access to individual schemas and tables is controlled through semantic models and data policies, not per table for raw SQL: give raw SQL access only to people who may read everything the source's credentials can read.
