@@ -87,7 +87,7 @@ type textStyle struct {
 }
 
 var (
-	textAligns = map[string]bool{"": true, "left": true, "center": true, "right": true}
+	textAligns = map[string]bool{"": true, "left": true, "centre": true, "right": true}
 	textSizes  = map[string]bool{"": true, "small": true, "normal": true, "large": true, "xlarge": true}
 	hexColour  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 )

@@ -18,7 +18,7 @@ const SIZES: Record<NonNullable<TextStyle['size']>, string> = {
 export function textStyleCss(style: TextStyle | undefined): CSSProperties {
   if (!style) return {}
   return {
-    textAlign: style.align,
+    textAlign: style.align === 'centre' ? 'center' : style.align,
     fontSize: style.size ? SIZES[style.size] : undefined,
     color: style.colour,
     backgroundColor: style.background,

@@ -82,7 +82,7 @@ export function TextStyleFields({
             }}
           >
             <option value="">{t('dashboards.textStyle.default')}</option>
-            {(['left', 'center', 'right'] as const).map((a) => (
+            {(['left', 'centre', 'right'] as const).map((a) => (
               <option key={a} value={a}>
                 {t(`dashboards.textStyle.aligns.${a}`)}
               </option>

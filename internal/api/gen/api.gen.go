@@ -556,7 +556,7 @@ func (e DashboardKind) Valid() bool {
 
 // Defines values for DashboardCardTextStyleAlign.
 const (
-	DashboardCardTextStyleAlignCenter DashboardCardTextStyleAlign = "center"
+	DashboardCardTextStyleAlignCentre DashboardCardTextStyleAlign = "centre"
 	DashboardCardTextStyleAlignLeft   DashboardCardTextStyleAlign = "left"
 	DashboardCardTextStyleAlignRight  DashboardCardTextStyleAlign = "right"
 )
@@ -564,7 +564,7 @@ const (
 // Valid indicates whether the value is a known member of the DashboardCardTextStyleAlign enum.
 func (e DashboardCardTextStyleAlign) Valid() bool {
 	switch e {
-	case DashboardCardTextStyleAlignCenter:
+	case DashboardCardTextStyleAlignCentre:
 		return true
 	case DashboardCardTextStyleAlignLeft:
 		return true
@@ -766,7 +766,7 @@ func (e DataAppActionType) Valid() bool {
 
 // Defines values for DataAppCardTextStyleAlign.
 const (
-	DataAppCardTextStyleAlignCenter DataAppCardTextStyleAlign = "center"
+	DataAppCardTextStyleAlignCentre DataAppCardTextStyleAlign = "centre"
 	DataAppCardTextStyleAlignLeft   DataAppCardTextStyleAlign = "left"
 	DataAppCardTextStyleAlignRight  DataAppCardTextStyleAlign = "right"
 )
@@ -774,7 +774,7 @@ const (
 // Valid indicates whether the value is a known member of the DataAppCardTextStyleAlign enum.
 func (e DataAppCardTextStyleAlign) Valid() bool {
 	switch e {
-	case DataAppCardTextStyleAlignCenter:
+	case DataAppCardTextStyleAlignCentre:
 		return true
 	case DataAppCardTextStyleAlignLeft:
 		return true

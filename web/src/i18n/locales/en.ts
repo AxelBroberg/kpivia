@@ -2205,7 +2205,7 @@ export const en = {
       background: 'Background',
       default: 'Default',
       clear: 'Clear',
-      aligns: { left: 'Left', center: 'Centre', right: 'Right' },
+      aligns: { left: 'Left', centre: 'Centre', right: 'Right' },
       sizes: { small: 'Small', normal: 'Normal', large: 'Large', xlarge: 'Extra large' },
     },
     textHint: 'Headings, lists, bold, italic, code and links. HTML is shown as plain text.',

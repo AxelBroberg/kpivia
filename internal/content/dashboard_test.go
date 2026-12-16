@@ -45,7 +45,7 @@ func TestValidateDashboard(t *testing.T) {
 		"param default out": {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":5,"min":0,"max":1}]}`, true},
 		"param bad step":    {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":0,"step":0}]}`, true},
 		"param duplicate":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":0},{"id":"q","label":"H","key":"a.b","default":0}]}`, true},
-		"text style ok":     {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","textStyle":{"align":"center","size":"large","colour":"#112233","background":"#FFEEDD"},"x":0,"y":0,"w":2,"h":2}]}`, false},
+		"text style ok":     {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","textStyle":{"align":"centre","size":"large","colour":"#112233","background":"#FFEEDD"},"x":0,"y":0,"w":2,"h":2}]}`, false},
 		"text style colour": {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","textStyle":{"colour":"red;x"},"x":0,"y":0,"w":2,"h":2}]}`, true},
 		"text style size":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","textStyle":{"size":"huge"},"x":0,"y":0,"w":2,"h":2}]}`, true},
 		"wrong field types": {`{"schemaVersion":1,"tabs":"x","cards":[]}`, true},

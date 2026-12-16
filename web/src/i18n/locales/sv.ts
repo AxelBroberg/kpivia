@@ -2230,7 +2230,7 @@ export const sv: Resources = {
       background: 'Bakgrund',
       default: 'Standard',
       clear: 'Rensa',
-      aligns: { left: 'Vänster', center: 'Centrerad', right: 'Höger' },
+      aligns: { left: 'Vänster', centre: 'Centrerad', right: 'Höger' },
       sizes: { small: 'Liten', normal: 'Normal', large: 'Stor', xlarge: 'Extra stor' },
     },
     textHint: 'Rubriker, listor, fet och kursiv stil, kod och länkar. HTML visas som vanlig text.',

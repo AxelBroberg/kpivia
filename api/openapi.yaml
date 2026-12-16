@@ -10057,7 +10057,7 @@ components:
           properties:
             align:
               type: string
-              enum: [left, center, right]
+              enum: [left, centre, right]
             size:
               type: string
               enum: [small, normal, large, xlarge]

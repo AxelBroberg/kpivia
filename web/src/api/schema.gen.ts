@@ -5484,7 +5484,7 @@ export interface components {
       /** @description How a text card looks. Colours are `#rrggbb`. */
       textStyle?: {
         /** @enum {string} */
-        align?: 'left' | 'center' | 'right'
+        align?: 'left' | 'centre' | 'right'
         /** @enum {string} */
         size?: 'small' | 'normal' | 'large' | 'xlarge'
         colour?: string

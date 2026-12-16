@@ -12,9 +12,9 @@ import { textStyleCss, type TextStyle } from './text-style-css'
 describe('TextStyleFields', () => {
   it('sets alignment and size and drops a field set back to default', () => {
     const onChange = vi.fn<(s: TextStyle) => void>()
-    render(<TextStyleFields style={{ align: 'center' }} onChange={onChange} />)
+    render(<TextStyleFields style={{ align: 'centre' }} onChange={onChange} />)
     fireEvent.change(screen.getByLabelText('Text size'), { target: { value: 'large' } })
-    expect(onChange).toHaveBeenLastCalledWith({ align: 'center', size: 'large' })
+    expect(onChange).toHaveBeenLastCalledWith({ align: 'centre', size: 'large' })
     fireEvent.change(screen.getByLabelText('Alignment'), { target: { value: '' } })
     expect(onChange).toHaveBeenLastCalledWith({})
   })
