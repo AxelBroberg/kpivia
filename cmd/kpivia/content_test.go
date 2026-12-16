@@ -240,3 +240,104 @@ definition:
 		t.Errorf("delete events = %d, want 6", n)
 	}
 }
+
+func TestIntegrationContentPromotion(t *testing.T) {
+	db := pgtest.New(t)
+	t.Setenv("KPIVIA_DATABASE_URL", db.URL)
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+
+	repo := t.TempDir()
+	b, err := os.ReadFile("../../internal/semantic/testdata/shop/orders.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cust, err := os.ReadFile("../../internal/semantic/testdata/shop/customers.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(repo, "models", "orders.yaml"), string(b))
+	writeFile(t, filepath.Join(repo, "models", "customers.yaml"), string(cust))
+	if out, errOut, code := runCLI(t, "models", "push", repo); code != 0 {
+		t.Fatalf("models push: exit %d\n%s%s", code, out, errOut)
+	}
+
+	id := uuid.NewString()
+	file := filepath.Join(repo, "content", "ops", "orders.question.yaml")
+	body := func(desc string) string {
+		return "version: 1\nkind: question\nid: " + id + "\nname: Orders\ndescription: " + desc + "\ndefinition:\n  kind: semantic\n  model: orders\n  query:\n    measures: [orders.order_count]\n"
+	}
+	writeFile(t, filepath.Join(repo, "content", "ops", "collection.yaml"), "version: 1\nname: Ops\n")
+	writeFile(t, file, body("first"))
+
+	// Without approval a promotion only shows the diff and the digest.
+	out, errOut, code := runCLI(t, "content", "promote", repo)
+	_, digest, ok := strings.Cut(out, "plan digest: ")
+	digest = strings.TrimSpace(digest)
+	if code != 0 || !ok || len(digest) != 64 || !strings.Contains(out, "+ name: Orders") {
+		t.Fatalf("promote: exit %d\n%s%s", code, out, errOut)
+	}
+	if n := count(t, db, "content_items"); n != 0 {
+		t.Fatalf("an unapproved promotion stored %d items", n)
+	}
+	// A wrong digest, or approval without a name, stores nothing.
+	if out, _, code = runCLI(t, "content", "promote", "-approve", strings.Repeat("0", 64), "-approved-by", "Ada", repo); code != 1 || !strings.Contains(out+errOut, "") {
+		t.Fatalf("wrong digest: exit %d\n%s", code, out)
+	}
+	if _, _, code = runCLI(t, "content", "promote", "-approve", digest, repo); code == 0 {
+		t.Fatal("approval without a name was accepted")
+	}
+	if n := count(t, db, "content_items"); n != 0 {
+		t.Fatal("a refused promotion stored content")
+	}
+	if out, errOut, code = runCLI(t, "content", "promote", "-approve", digest, "-approved-by", "Ada", repo); code != 0 || !strings.Contains(out, "2 created") {
+		t.Fatalf("approved promotion: exit %d\n%s%s", code, out, errOut)
+	}
+	if n := count(t, db, "content_promotions WHERE approved_by = 'Ada'"); n != 1 {
+		t.Fatalf("promotions = %d", n)
+	}
+	// The digest of an approved plan does not apply to later changes.
+	writeFile(t, file, body("second"))
+	if _, _, code = runCLI(t, "content", "promote", "-approve", digest, "-approved-by", "Ada", repo); code != 1 {
+		t.Fatalf("a stale approval must be refused, exit %d", code)
+	}
+
+	// A direct push is a promotion too; -diff shows the change.
+	out, _, code = runCLI(t, "content", "push", "-diff", repo)
+	if code != 0 || !strings.Contains(out, "- description: first") || !strings.Contains(out, "+ description: second") {
+		t.Fatalf("push -diff: exit %d\n%s", code, out)
+	}
+	list, _, _ := runCLI(t, "content", "promotions")
+	ids := strings.Fields(list)
+	if len(ids) < 2 {
+		t.Fatalf("promotions:\n%s", list)
+	}
+	latest := ids[0]
+	first := strings.Fields(strings.Split(strings.TrimSpace(list), "\n")[1])[0]
+
+	// Rollback restores the earlier version, once.
+	if out, errOut, code = runCLI(t, "content", "rollback", latest); code != 0 {
+		t.Fatalf("rollback: exit %d\n%s%s", code, out, errOut)
+	}
+	if n := count(t, db, "content_items WHERE id = '"+id+"' AND description = 'first' AND version = 3"); n != 1 {
+		t.Fatal("rollback did not restore the first description as a new version")
+	}
+	if _, _, code = runCLI(t, "content", "rollback", latest); code == 0 {
+		t.Fatal("a second rollback was accepted")
+	}
+	// A change made after the promotion blocks its rollback unless forced.
+	if _, err := db.Pool.Exec(t.Context(), "UPDATE content_items SET description = 'edited in the editor' WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, code = runCLI(t, "content", "rollback", first); code == 0 {
+		t.Fatalf("rollback over a later edit was accepted\n%s", out)
+	}
+	if out, errOut, code = runCLI(t, "content", "rollback", "-force", first); code != 0 {
+		t.Fatalf("forced rollback: exit %d\n%s%s", code, out, errOut)
+	}
+	if n := count(t, db, "content_items") + count(t, db, "collections"); n != 0 {
+		t.Fatalf("%d rows left after rolling back the creation", n)
+	}
+	if n := count(t, db, "audit_events WHERE action = 'content.promotion.rollback'"); n != 2 {
+		t.Errorf("rollback events = %d, want 2", n)
+	}
+}

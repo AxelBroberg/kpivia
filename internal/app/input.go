@@ -25,7 +25,7 @@ func (a *App) newInput() *input.Service {
 }
 
 // inputPublisher mirrors published input tables into uploads data sources
-// (ADR-0026). The uploads service stages the CSV, loads it into DuckDB,
+// (ADR-0027). The uploads service stages the CSV, loads it into DuckDB,
 // replaces the table and bumps the data source's version.
 type inputPublisher struct{ svc *uploads.Service }
 

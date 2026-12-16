@@ -66,7 +66,7 @@ type Deps struct {
 	Grants *authz.Service
 	Audit  Auditor
 	// Publisher mirrors published tables into the semantic layer; nil
-	// disables publication (ADR-0026).
+	// disables publication (ADR-0027).
 	Publisher Publisher
 	Now       func() time.Time
 }

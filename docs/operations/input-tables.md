@@ -62,4 +62,4 @@ rows to their owner; use row policies on the model instead). Build a semantic
 model over the table like over any other and its row and column policies
 apply. `GET` shows whether changes are still pending or the last refresh
 failed; `DELETE` stops publishing and drops the copy. Deleting the table drops
-it too. See ADR-0026.
+it too. See ADR-0027.

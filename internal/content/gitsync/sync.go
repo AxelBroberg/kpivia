@@ -33,12 +33,20 @@ type Options struct {
 	Prune bool
 	// DryRun validates and plans but stores nothing.
 	DryRun bool
+	// Approval, if set, is the digest of a plan someone approved (see
+	// Plan.Digest). The push is refused with ErrNotApproved unless its plan
+	// has exactly that digest. Real pushes are recorded as promotions either
+	// way, with the approver named.
+	Approval *Approval
 }
 
 // Plan lists what Apply changed, or with DryRun would change.
 type Plan struct {
 	Created, Updated, Moved, Deleted []string
 	Unchanged                        int
+	// Changes is the same list with the state before and after, for the diff,
+	// the digest and rollback.
+	Changes []Change
 }
 
 // Empty reports whether nothing changed.
@@ -318,7 +326,10 @@ func Apply(ctx context.Context, db *pgxpool.Pool, rec audit.TxRecorder, t *Tree,
 		if opts.DryRun {
 			return errDryRun
 		}
-		return nil
+		if opts.Approval != nil && opts.Approval.Digest != p.Digest() {
+			return ErrNotApproved
+		}
+		return recordPromotion(ctx, tx, rec, p, opts.Approval)
 	})
 	if errors.Is(err, errDryRun) {
 		err = nil
@@ -387,6 +398,8 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 					return plan, err
 				}
 				plan.Updated = append(plan.Updated, "collection: "+strings.Join(c.Path, "/"))
+				plan.Changes = append(plan.Changes, Change{Action: ActionUpdated, Kind: KindCollection, ID: cur.ID,
+					Before: &State{Path: paths[cur.ID], Description: cur.Description}, After: &State{Path: c.Path, Description: c.Description}})
 			} else {
 				plan.Unchanged++
 			}
@@ -413,6 +426,7 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 			return plan, err
 		}
 		plan.Created = append(plan.Created, "collection: "+strings.Join(c.Path, "/"))
+		plan.Changes = append(plan.Changes, Change{Action: ActionCreated, Kind: KindCollection, ID: id, After: &State{Path: c.Path, Description: c.Description}})
 	}
 
 	// Items.
@@ -442,9 +456,11 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 				return plan, err
 			}
 			plan.Created = append(plan.Created, label)
+			plan.Changes = append(plan.Changes, Change{Action: ActionCreated, Kind: it.Kind, ID: it.ID, After: itemState(it.Path, it.Name, it.Description, it.definition)})
 			continue
 		}
-		changed := false
+		changed, content := false, false
+		before := itemState(pathOf(paths, cur.collection), cur.name, cur.description, cur.definition)
 		if cur.name != it.Name || cur.description != it.Description || !jsonEqual(cur.definition, it.definition) {
 			row, err := q.UpdateItem(ctx, queries.UpdateItemParams{ID: it.ID, Name: it.Name, Description: it.Description, Definition: it.definition})
 			if err != nil {
@@ -459,7 +475,7 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 				return plan, err
 			}
 			plan.Updated = append(plan.Updated, label)
-			changed = true
+			changed, content = true, true
 		}
 		if !sameID(cur.collection, coll) {
 			if _, err := q.MoveItem(ctx, queries.MoveItemParams{ID: it.ID, CollectionID: coll}); err != nil {
@@ -473,11 +489,17 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 		}
 		if !changed {
 			plan.Unchanged++
+		} else {
+			action := ActionMoved
+			if content {
+				action = ActionUpdated
+			}
+			plan.Changes = append(plan.Changes, Change{Action: action, Kind: it.Kind, ID: it.ID, Before: before, After: itemState(it.Path, it.Name, it.Description, it.definition)})
 		}
 	}
 
 	if opts.Prune {
-		if err := prune(ctx, tx, q, record, t, stored, inTree, colByPath, &plan); err != nil {
+		if err := prune(ctx, tx, q, record, t, stored, inTree, colByPath, paths, &plan); err != nil {
 			return plan, err
 		}
 	}
@@ -485,7 +507,7 @@ func apply(ctx context.Context, tx pgx.Tx, rec audit.TxRecorder, t *Tree, names 
 }
 
 func prune(ctx context.Context, tx pgx.Tx, q *queries.Queries, record func(string, string, uuid.UUID, map[string]any) error,
-	t *Tree, stored []storedItem, inTree map[uuid.UUID]bool, colByPath map[string]queries.Collection, plan *Plan) error {
+	t *Tree, stored []storedItem, inTree map[uuid.UUID]bool, colByPath map[string]queries.Collection, paths map[uuid.UUID][]string, plan *Plan) error {
 	for _, s := range stored {
 		if inTree[s.id] {
 			continue
@@ -500,6 +522,7 @@ func prune(ctx context.Context, tx pgx.Tx, q *queries.Queries, record func(strin
 			return err
 		}
 		plan.Deleted = append(plan.Deleted, s.kind+": "+s.name)
+		plan.Changes = append(plan.Changes, Change{Action: ActionDeleted, Kind: s.kind, ID: s.id, Before: itemState(pathOf(paths, s.collection), s.name, s.description, s.definition)})
 	}
 	// Collections that are not in the tree go when nothing is left in them;
 	// deepest first so a branch of empty collections goes as a whole.
@@ -533,6 +556,7 @@ func prune(ctx context.Context, tx pgx.Tx, q *queries.Queries, record func(strin
 			return err
 		}
 		plan.Deleted = append(plan.Deleted, "collection: "+c.Name)
+		plan.Changes = append(plan.Changes, Change{Action: ActionDeleted, Kind: KindCollection, ID: c.ID, Before: &State{Path: paths[c.ID], Description: c.Description}})
 	}
 	return nil
 }
@@ -549,4 +573,11 @@ func sameID(a, b *uuid.UUID) bool {
 		return a == b
 	}
 	return *a == *b
+}
+
+func pathOf(paths map[uuid.UUID][]string, id *uuid.UUID) []string {
+	if id == nil {
+		return nil
+	}
+	return paths[*id]
 }

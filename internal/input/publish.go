@@ -72,7 +72,7 @@ func PublishedColumns(cols []Column) []Column {
 }
 
 // Publish starts mirroring a table into a table of a data source (an uploads
-// source), so that models, policies and dashboards can use it (ADR-0026). It
+// source), so that models, policies and dashboards can use it (ADR-0027). It
 // needs manage on the table and permission to manage data sources, because it
 // writes into one. Only tables whose rows everyone with access sees (read
 // scope all) can be published, and restricted and personal columns are left

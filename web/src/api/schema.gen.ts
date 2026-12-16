@@ -4135,7 +4135,7 @@ export interface paths {
      * Publish a table to a data source
      * @description Mirrors the table into a table of an uploads data source, so that
      *     semantic models, their row and column policies and dashboards treat it
-     *     like any other source table (ADR-0026). The copy is refreshed within
+     *     like any other source table (ADR-0027). The copy is refreshed within
      *     about 20 seconds of every change. Restricted and personal columns are
      *     never published, and only tables whose read scope is `all` can be
      *     published. Needs `manage` on the table and `datasources.manage`,

@@ -29,4 +29,5 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0023](0023-dashboard-inputs-and-parameters.md) | Dashboard input widgets and what-if parameters | Accepted |
 | [0024](0024-data-apps.md) | Data apps with actions, approvals and webhooks | Accepted |
 | [0025](0025-git-sync-of-content.md) | Git sync of content: ids kept, references by name | Accepted |
-| [0026](0026-input-tables-in-the-semantic-layer.md) | Input tables in the semantic layer | Accepted |
+| [0026](0026-promotion-between-installations.md) | Promotion between installations is an approved, recorded, reversible push | Accepted |
+| [0027](0027-input-tables-in-the-semantic-layer.md) | Input tables in the semantic layer | Accepted |

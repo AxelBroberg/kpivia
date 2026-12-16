@@ -1,4 +1,4 @@
-# ADR-0026: Input tables in the semantic layer
+# ADR-0027: Input tables in the semantic layer
 
 - Status: Accepted
 - Date: 2026-12-16
