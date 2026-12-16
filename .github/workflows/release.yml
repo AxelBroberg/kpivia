@@ -261,9 +261,43 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  sharepoint:
+    name: SharePoint package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Validate tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::invalid tag: $TAG"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Build the package
+        working-directory: integrations/sharepoint
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run package
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sharepoint
+          path: integrations/sharepoint/sharepoint/solution/kpivia.sppkg
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Upload release assets
-    needs: [image, binaries]
+    needs: [image, binaries, sharepoint]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

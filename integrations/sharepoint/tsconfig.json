@@ -1,0 +1,13 @@
+{
+  "extends": "./node_modules/@microsoft/rush-stack-compiler-5.3/includes/tsconfig-web.json",
+  "compilerOptions": {
+    "outDir": "lib",
+    "inlineSources": false,
+    "noImplicitAny": true,
+    "skipLibCheck": true,
+    "lib": ["es2017", "dom"],
+    "typeRoots": ["./node_modules/@types", "./node_modules/@microsoft"],
+    "types": ["webpack-env"]
+  },
+  "include": ["src/**/*.ts"]
+}
