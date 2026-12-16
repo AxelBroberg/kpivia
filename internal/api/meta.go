@@ -2,8 +2,10 @@ package api
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"net/mail"
+	"runtime"
 	"strings"
 	"time"
 
@@ -45,13 +47,17 @@ func (s *Server) GetUpdateStatus(context.Context, gen.GetUpdateStatusRequestObje
 
 // GetSystemStatus implements gen.StrictServerInterface.
 func (s *Server) GetSystemStatus(ctx context.Context, _ gen.GetSystemStatusRequestObject) (gen.GetSystemStatusResponseObject, error) {
+	return gen.GetSystemStatus200JSONResponse(s.systemStatus(ctx)), nil
+}
+
+func (s *Server) systemStatus(ctx context.Context) gen.SystemStatus {
 	bi := buildinfo.Get()
 	rep := s.deps.Readiness.Run(ctx)
 	checks := make([]gen.CheckResult, 0, len(rep.Checks))
 	for _, c := range rep.Checks {
 		checks = append(checks, gen.CheckResult{Name: c.Name, Status: gen.CheckStatus(c.Status)})
 	}
-	return gen.GetSystemStatus200JSONResponse{
+	return gen.SystemStatus{
 		Version:            gen.VersionInfo{Version: bi.Version, Commit: bi.Commit, BuildTime: bi.BuildTime},
 		GoVersion:          bi.GoVersion,
 		Roles:              s.deps.Roles,
@@ -61,7 +67,7 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ gen.GetSystemStatusReque
 		UpdateCheckEnabled: s.deps.UpdateCheck,
 		Checks:             checks,
 		Time:               time.Now().UTC(),
-	}, nil
+	}
 }
 
 var errNoMail = clientError(http.StatusServiceUnavailable, "Email is not configured: set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM.")
@@ -85,4 +91,25 @@ func (s *Server) SendTestEmail(ctx context.Context, req gen.SendTestEmailRequest
 		return nil, clientError(http.StatusBadGateway, "The SMTP server did not accept the message. Check the server log.")
 	}
 	return gen.SendTestEmail204Response{}, nil
+}
+
+// GetDiagnostics implements gen.StrictServerInterface.
+func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequestObject) (gen.GetDiagnosticsResponseObject, error) {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	heap := int64(math.MaxInt64)
+	if ms.HeapAlloc <= math.MaxInt64 {
+		heap = int64(ms.HeapAlloc)
+	}
+	settings := s.deps.Settings
+	if settings == nil {
+		settings = map[string]string{}
+	}
+	return gen.GetDiagnostics200JSONResponse{
+		GeneratedAt: time.Now().UTC(),
+		Status:      s.systemStatus(ctx),
+		Os:          runtime.GOOS, Arch: runtime.GOARCH, Cpus: runtime.NumCPU(),
+		Goroutines: runtime.NumGoroutine(), HeapBytes: heap,
+		Settings: settings,
+	}, nil
 }

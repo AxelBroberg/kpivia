@@ -16,7 +16,7 @@ import {
 import ReactGridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
 import { useTranslation } from 'react-i18next'
 import 'react-grid-layout/css/styles.css'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -81,6 +81,25 @@ export function DashboardCanvas({
   const layout = cards.map((c) => ({ i: c.id, x: c.x, y: c.y, w: c.w, h: c.h, minW: 2, minH: 2 }))
 
   const stacked = mounted && width < STACK_BELOW
+
+  // The grid first lays out at its default width and then snaps to the measured
+  // one; its item transition would play that as a slide wider than the screen
+  // (a flash of horizontal scrolling on tablets). Clip and skip the transition
+  // until the first measurement has been painted.
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (!mounted) return
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        setSettled(true)
+      })
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [mounted])
 
   const renderCard = (card: DashboardCard) => (
     <Card className="h-full gap-0 overflow-hidden py-0">
@@ -193,7 +212,12 @@ export function DashboardCanvas({
   }
 
   return (
-    <div ref={containerRef} data-testid="dashboard-canvas" data-layout="grid">
+    <div
+      ref={containerRef}
+      data-testid="dashboard-canvas"
+      data-layout="grid"
+      className={settled ? undefined : 'overflow-x-clip [&_.react-grid-item]:transition-none!'}
+    >
       {mounted && (
         <ReactGridLayout
           width={width}
