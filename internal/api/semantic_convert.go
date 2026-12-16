@@ -95,6 +95,7 @@ func modelFromAPI(in *gen.SemanticModelDefinition) (*semantic.Model, error) {
 		PrimaryKey:  list(in.PrimaryKey),
 		Owner:       val(in.Owner),
 		Certified:   val(in.Certified),
+		Deprecated:  val(in.Deprecated),
 		Tags:        list(in.Tags),
 	}
 	if in.Table != nil {
@@ -130,6 +131,7 @@ func dimensionFromAPI(d gen.SemanticDimension) (*semantic.Dimension, error) {
 		TimeGrains:  castList[gen.SemanticTimeGrain, semantic.TimeGrain](d.TimeGrains),
 		Format:      val(d.Format),
 		Hidden:      val(d.Hidden),
+		Deprecated:  val(d.Deprecated),
 		PII:         semantic.PIIKind(val(d.Pii)),
 	}, nil
 }
@@ -157,6 +159,7 @@ func measureFromAPI(x gen.SemanticMeasure) (*semantic.Measure, error) {
 		Filters:     fs,
 		Format:      val(x.Format),
 		Hidden:      val(x.Hidden),
+		Deprecated:  val(x.Deprecated),
 	}, nil
 }
 
@@ -176,6 +179,7 @@ func metricFromAPI(x gen.SemanticMetric) (*semantic.Metric, error) {
 		Comparison:    semantic.Comparison(val(x.Comparison)),
 		Format:        val(x.Format),
 		Hidden:        val(x.Hidden),
+		Deprecated:    val(x.Deprecated),
 	}, nil
 }
 

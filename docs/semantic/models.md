@@ -27,6 +27,7 @@ models:
     primary_key: [id]            # enables fan-out protection
     owner: data-team
     certified: true
+    deprecated: false            # true flags the model and everything built on it in lineage and search
 
     dimensions:
       - name: status

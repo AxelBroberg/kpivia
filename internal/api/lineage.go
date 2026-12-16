@@ -4,12 +4,14 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/extract"
 	"github.com/AxelBroberg/kpivia/internal/lineage"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -66,7 +68,7 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 			}
 			for _, d := range list {
 				if allowed[d.ID] {
-					in.DataSources = append(in.DataSources, lineage.DataSource{ID: d.ID.String(), Name: d.Name})
+					in.DataSources = append(in.DataSources, s.lineageDataSource(ctx, d.ID, d.Name))
 				}
 			}
 		}
@@ -81,7 +83,7 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 				return in, err
 			}
 			for _, m := range ms {
-				in.Models = append(in.Models, lineage.Model{ID: m.ID.String(), Model: m.Model})
+				in.Models = append(in.Models, lineage.Model{ID: m.ID.String(), Model: m.Model, UpdatedAt: m.UpdatedAt})
 			}
 		}
 	}
@@ -90,7 +92,7 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 		return in, err
 	}
 	for _, it := range items {
-		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy)}
+		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy), UpdatedAt: it.UpdatedAt}
 		if it.Kind == content.KindDashboard {
 			in.Dashboards = append(in.Dashboards, c)
 		} else {
@@ -105,16 +107,9 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 			if err != nil {
 				return in, err
 			}
+			modes := map[string]bool{}
 			for _, e := range list {
-				x := lineage.Extract{
-					ID: e.ID.String(), Name: e.Input.Name, DataSourceID: e.DataSourceID.String(),
-					SourceKind: e.Input.SourceKind, SourceSchema: e.Input.SourceSchema, SourceTable: e.Input.SourceTable,
-					Columns: e.Input.Columns,
-				}
-				if e.Input.ModelID != nil {
-					x.ModelID = e.Input.ModelID.String()
-				}
-				in.Extracts = append(in.Extracts, x)
+				in.Extracts = append(in.Extracts, s.lineageExtract(ctx, e, modes, false))
 			}
 		}
 	}
@@ -181,6 +176,32 @@ func toAPILineageNode(n lineage.Node, names map[uuid.UUID]string) gen.LineageNod
 	}
 	if n.Detail != "" {
 		out.Detail = &n.Detail
+	}
+	if q := n.Quality; q != nil {
+		aq := gen.LineageQuality{ChangedAt: q.ChangedAt, RefreshedAt: q.RefreshedAt}
+		if q.Certified {
+			aq.Certified = &q.Certified
+		}
+		if q.Deprecated {
+			aq.Deprecated = &q.Deprecated
+		}
+		if q.Stale {
+			aq.Stale = &q.Stale
+		}
+		if q.StaleReason != "" {
+			r := gen.LineageQualityStaleReason(q.StaleReason)
+			aq.StaleReason = &r
+		}
+		if q.Contact != "" {
+			aq.Contact = &q.Contact
+		}
+		if len(q.DeprecatedUpstream) > 0 {
+			aq.DeprecatedUpstream = &q.DeprecatedUpstream
+		}
+		if len(q.StaleUpstream) > 0 {
+			aq.StaleUpstream = &q.StaleUpstream
+		}
+		out.Quality = &aq
 	}
 	return out
 }
@@ -291,18 +312,37 @@ func (s *Server) lineageInputsAll(ctx context.Context) (lineage.Inputs, error) {
 		return in, err
 	}
 	for _, m := range ms {
-		in.Models = append(in.Models, lineage.Model{ID: m.ID.String(), Model: m.Model})
+		in.Models = append(in.Models, lineage.Model{ID: m.ID.String(), Model: m.Model, UpdatedAt: m.UpdatedAt})
 	}
 	items, err := s.deps.Content.ListAllDefinitions(ctx, content.KindQuestion, content.KindDashboard)
 	if err != nil {
 		return in, err
 	}
 	for _, it := range items {
-		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy)}
+		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy), UpdatedAt: it.UpdatedAt}
 		if it.Kind == content.KindDashboard {
 			in.Dashboards = append(in.Dashboards, c)
 		} else {
 			in.Questions = append(in.Questions, c)
+		}
+	}
+	if s.deps.DataSources != nil {
+		list, err := s.deps.DataSources.List(ctx)
+		if err != nil {
+			return in, err
+		}
+		for _, d := range list {
+			in.DataSources = append(in.DataSources, s.lineageDataSource(ctx, d.ID, d.Name))
+		}
+	}
+	if s.deps.Extracts != nil {
+		list, err := s.deps.Extracts.ListAll(ctx)
+		if err != nil {
+			return in, err
+		}
+		modes := map[string]bool{}
+		for _, e := range list {
+			in.Extracts = append(in.Extracts, s.lineageExtract(ctx, e, modes, true))
 		}
 	}
 	if s.deps.Schedule != nil {
@@ -415,4 +455,100 @@ func (s *Server) notifyOwners(ctx context.Context, modelID uuid.UUID, modelName 
 			return b.String()
 		},
 	})
+}
+
+// schemaSyncStale is how old the last successful schema sync may be (the
+// catalogue syncs daily) before the data source is flagged.
+const schemaSyncStale = 72 * time.Hour
+
+// lineageDataSource adds the freshness of the schema catalogue.
+func (s *Server) lineageDataSource(ctx context.Context, id uuid.UUID, name string) lineage.DataSource {
+	d := lineage.DataSource{ID: id.String(), Name: name}
+	if s.deps.Catalog == nil {
+		return d
+	}
+	st, err := s.deps.Catalog.SyncState(ctx, id)
+	if err != nil {
+		return d
+	}
+	var last *time.Time
+	if st != nil && st.FinishedAt != nil && st.Status != "failed" {
+		last = st.FinishedAt
+	}
+	d.SchemaSyncedAt = last
+	d.SchemaStale = last == nil || time.Since(*last) > schemaSyncStale
+	return d
+}
+
+// lineageExtract converts an extract with its freshness: failing, never
+// loaded, or older than its maximum staleness. It also works out whether
+// queries are answered from it (its model or data source is in extract or
+// auto mode); modes caches the answers per scope.
+func (s *Server) lineageExtract(ctx context.Context, e extract.Extract, modes map[string]bool, unchecked bool) lineage.Extract {
+	x := lineage.Extract{
+		ID: e.ID.String(), Name: e.Input.Name, DataSourceID: e.DataSourceID.String(),
+		SourceKind: e.Input.SourceKind, SourceSchema: e.Input.SourceSchema, SourceTable: e.Input.SourceTable,
+		Columns: e.Input.Columns,
+	}
+	if e.Input.ModelID != nil {
+		x.ModelID = e.Input.ModelID.String()
+	}
+	if e.Serving != nil {
+		t := e.Serving.RefreshedAt
+		x.RefreshedAt = &t
+	}
+	switch {
+	case e.Status == extract.StatusFailed || e.ConsecutiveFailures > 0:
+		x.Stale = lineage.StaleFailing
+	case e.Serving == nil:
+		x.Stale = lineage.StaleNever
+	case e.Input.MaxStaleness > 0 && time.Since(e.Serving.RefreshedAt) > e.Input.MaxStaleness:
+		x.Stale = lineage.StaleOverdue
+	}
+	if x.Stale != "" && s.deps.Extracts != nil {
+		serves := func(kind string, id uuid.UUID) bool {
+			key := kind + ":" + id.String()
+			if v, ok := modes[key]; ok {
+				return v
+			}
+			var mode string
+			var err error
+			if unchecked {
+				mode, err = s.deps.Extracts.ModeOf(ctx, kind, id)
+			} else {
+				var m extract.Mode
+				m, err = s.deps.Extracts.GetMode(ctx, kind, id)
+				mode = m.Mode
+			}
+			modes[key] = err == nil && mode != extract.ModeLive
+			return modes[key]
+		}
+		x.Serving = serves(extract.ScopeDataSource, e.DataSourceID) ||
+			(e.Input.ModelID != nil && serves(extract.ScopeModel, *e.Input.ModelID))
+	}
+	return x
+}
+
+// contentSignals returns, for questions and dashboards, how many deprecated
+// or stale objects each is built on, as counts only. It uses the instance-wide
+// graph so that a viewer who cannot see a deprecated model still learns that
+// their question depends on one; nothing about the model is returned.
+func (s *Server) contentSignals(ctx context.Context) (map[string]lineage.Flags, error) {
+	in, err := s.lineageInputsAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g := lineage.Build(in)
+	out := map[string]lineage.Flags{}
+	for _, q := range in.Questions {
+		if f, ok := g.FlagsOf(lineage.NodeID(lineage.KindQuestion, q.ID)); ok {
+			out[q.ID] = f
+		}
+	}
+	for _, d := range in.Dashboards {
+		if f, ok := g.FlagsOf(lineage.NodeID(lineage.KindDashboard, d.ID)); ok {
+			out[d.ID] = f
+		}
+	}
+	return out, nil
 }

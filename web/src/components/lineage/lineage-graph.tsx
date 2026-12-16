@@ -4,6 +4,7 @@ import type { LineageGraph as Graph, LineageNode } from '@/api/lineage'
 import { cn } from '@/lib/utils'
 
 import { layoutGraph, NODE_H, NODE_W } from './layout'
+import { useQualityLabels } from './use-quality-labels'
 
 interface LineageGraphProps {
   graph: Graph
@@ -49,27 +50,50 @@ export function LineageGraph({ graph, focus, onSelect }: LineageGraphProps) {
           })}
         </svg>
         {layout.nodes.map(({ node, x, y }) => (
-          <button
-            key={node.id}
-            type="button"
-            onClick={() => {
-              onSelect(node)
-            }}
-            aria-current={node.id === focus ? 'true' : undefined}
-            aria-label={`${t(`lineage.kinds.${node.kind}`)}: ${node.name}`}
-            className={cn(
-              'absolute flex flex-col justify-center rounded-lg border bg-background px-3 text-left text-sm shadow-xs transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              node.id === focus && 'border-brand bg-brand-subtle',
-            )}
-            style={{ left: x, top: y, width: NODE_W, height: NODE_H }}
-          >
-            <span className="truncate text-[11px] leading-tight text-muted-foreground">
-              {t(`lineage.kinds.${node.kind}`)}
-            </span>
-            <span className="truncate leading-tight font-medium">{node.name}</span>
-          </button>
+          <GraphNode key={node.id} node={node} x={x} y={y} focus={focus} onSelect={onSelect} />
         ))}
       </div>
     </div>
+  )
+}
+
+function GraphNode({
+  node,
+  x,
+  y,
+  focus,
+  onSelect,
+}: {
+  node: LineageNode
+  x: number
+  y: number
+  focus?: string
+  onSelect: (node: LineageNode) => void
+}) {
+  const { t } = useTranslation()
+  const labels = useQualityLabels(node)
+  const kind = t(`lineage.kinds.${node.kind}`)
+  const flags = labels.map((l) => l.text).join(', ')
+  const serious = labels.some((l) => l.variant !== 'success')
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onSelect(node)
+      }}
+      aria-current={node.id === focus ? 'true' : undefined}
+      aria-label={flags ? `${kind}: ${node.name} (${flags})` : `${kind}: ${node.name}`}
+      className={cn(
+        'absolute flex flex-col justify-center rounded-lg border bg-background px-3 text-left text-sm shadow-xs transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        node.id === focus && 'border-brand bg-brand-subtle',
+        serious && 'border-warning/60',
+      )}
+      style={{ left: x, top: y, width: NODE_W, height: NODE_H }}
+    >
+      <span className="truncate text-[11px] leading-tight text-muted-foreground">
+        {flags ? `${kind} · ${flags}` : kind}
+      </span>
+      <span className="truncate leading-tight font-medium">{node.name}</span>
+    </button>
   )
 }

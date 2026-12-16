@@ -124,4 +124,28 @@ describe('lineage', () => {
     await renderApp('/lineage')
     expect(await screen.findByText('Nothing to show yet')).toBeVisible()
   })
+  it('shows certification, deprecation and stale signals with their sources', async () => {
+    const deprecatedModel = {
+      ...model,
+      quality: { certified: true, deprecated: true, contact: 'finance@example.com' },
+    }
+    const builtOn = {
+      ...question,
+      quality: { deprecatedUpstream: [model.id], staleUpstream: [model.id] },
+    }
+    const signalled: LineageGraph = {
+      ...focused,
+      focus: question.id,
+      nodes: [orders, deprecatedModel, revenue, builtOn],
+    }
+    mockApi(handlers({ 'GET /api/v1/lineage': () => jsonResponse(signalled) }))
+    const { container } = await renderApp(`/lineage?focus=${question.id}`)
+    const graph = await screen.findByRole('group', { name: 'Lineage graph' })
+    expect(
+      within(graph).getByRole('button', { name: /Model: Orders \(Deprecated, Certified\)/ }),
+    ).toBeVisible()
+    expect(screen.getByText('Built on deprecated: Orders')).toBeVisible()
+    expect(screen.getByText('Built on stale data: Orders')).toBeVisible()
+    expect(await axeViolations(container)).toEqual([])
+  })
 })

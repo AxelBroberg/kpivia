@@ -69,7 +69,12 @@ export const searchQueryOptions = (q: string) =>
   queryOptions({
     queryKey: ['content', 'search', q],
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET('/api/v1/search', { params: { query: { q, limit: 8 } }, signal })).items,
+      unwrap(
+        await api.GET('/api/v1/search', {
+          params: { query: { q, limit: 8, signals: true } },
+          signal,
+        }),
+      ).items,
     staleTime: 15_000,
   })
 

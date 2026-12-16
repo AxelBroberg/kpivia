@@ -701,6 +701,39 @@ func (s *Service) List(ctx context.Context, dataSourceID *uuid.UUID) ([]Extract,
 	return out, nil
 }
 
+// ListAll returns every extract without checking access. It is for work done
+// for the instance, such as lineage signals; do not show its result to a user
+// as it is.
+func (s *Service) ListAll(ctx context.Context) ([]Extract, error) {
+	rows, err := s.q.ListDefinitions(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	serving, stored, err := s.stats(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Extract, len(rows))
+	for i, r := range rows {
+		out[i] = fromRow(r)
+		out[i].Serving, out[i].StoredBytes = serving[r.ID], stored[r.ID]
+	}
+	return out, nil
+}
+
+// ModeOf returns the mode of a scope without checking access (live when none
+// was set); see ListAll.
+func (s *Service) ModeOf(ctx context.Context, kind string, id uuid.UUID) (string, error) {
+	m, err := s.q.GetMode(ctx, queries.GetModeParams{ScopeKind: kind, ScopeID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ModeLive, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return m.Mode, nil
+}
+
 // Generations lists the live generations of an extract the caller may read.
 func (s *Service) Generations(ctx context.Context, id uuid.UUID) ([]GenerationInfo, error) {
 	if _, err := s.Get(ctx, id); err != nil {

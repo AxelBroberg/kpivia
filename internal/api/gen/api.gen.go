@@ -1652,6 +1652,33 @@ func (e LineageKind) Valid() bool {
 	}
 }
 
+// Defines values for LineageQualityStaleReason.
+const (
+	Failing              LineageQualityStaleReason = "failing"
+	NeverLoaded          LineageQualityStaleReason = "never_loaded"
+	Overdue              LineageQualityStaleReason = "overdue"
+	SchemaSync           LineageQualityStaleReason = "schema_sync"
+	ServedByStaleExtract LineageQualityStaleReason = "served_by_stale_extract"
+)
+
+// Valid indicates whether the value is a known member of the LineageQualityStaleReason enum.
+func (e LineageQualityStaleReason) Valid() bool {
+	switch e {
+	case Failing:
+		return true
+	case NeverLoaded:
+		return true
+	case Overdue:
+		return true
+	case SchemaSync:
+		return true
+	case ServedByStaleExtract:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	LivenessStatusOk LivenessStatus = "ok"
@@ -3379,6 +3406,15 @@ type ContentMove struct {
 	CollectionId *openapi_types.UUID `json:"collectionId"`
 }
 
+// ContentSignals Trust signals of a question or dashboard, from lineage.
+type ContentSignals struct {
+	// DeprecatedUpstream Deprecated models, fields or other objects it is built on.
+	DeprecatedUpstream int `json:"deprecatedUpstream"`
+
+	// StaleUpstream Objects it is built on that serve stale data.
+	StaleUpstream int `json:"staleUpstream"`
+}
+
 // CreateAPITokenRequest defines model for CreateAPITokenRequest.
 type CreateAPITokenRequest struct {
 	// ExpiresAt Defaults to 90 days from now; at most KPIVIA_AUTH_TOKEN_MAX_LIFETIME (365 days by default).
@@ -4912,6 +4948,9 @@ type LineageNode struct {
 	// Owner Display name of the owner, in impact and preview results.
 	Owner *string `json:"owner,omitempty"`
 
+	// Quality What to trust about an object.
+	Quality *LineageQuality `json:"quality,omitempty"`
+
 	// Ref ID of the object itself when it has a page.
 	Ref *string `json:"ref,omitempty"`
 }
@@ -4928,6 +4967,30 @@ type LineagePreview struct {
 	Changes   []LineageChange `json:"changes"`
 	Counts    map[string]int  `json:"counts"`
 }
+
+// LineageQuality What to trust about an object.
+type LineageQuality struct {
+	Certified *bool      `json:"certified,omitempty"`
+	ChangedAt *time.Time `json:"changedAt,omitempty"`
+
+	// Contact The owner named in a model definition.
+	Contact    *string `json:"contact,omitempty"`
+	Deprecated *bool   `json:"deprecated,omitempty"`
+
+	// DeprecatedUpstream Node IDs of deprecated objects this is built on.
+	DeprecatedUpstream *[]string `json:"deprecatedUpstream,omitempty"`
+
+	// RefreshedAt When the data was last loaded (extracts) or the schema last synced (data sources).
+	RefreshedAt *time.Time                 `json:"refreshedAt,omitempty"`
+	Stale       *bool                      `json:"stale,omitempty"`
+	StaleReason *LineageQualityStaleReason `json:"staleReason,omitempty"`
+
+	// StaleUpstream Node IDs of stale objects this is built on.
+	StaleUpstream *[]string `json:"staleUpstream,omitempty"`
+}
+
+// LineageQualityStaleReason defines model for LineageQuality.StaleReason.
+type LineageQualityStaleReason string
 
 // Link defines model for Link.
 type Link struct {
@@ -5723,8 +5786,11 @@ type SearchResult struct {
 	Description    string             `json:"description"`
 	Id             openapi_types.UUID `json:"id"`
 	Name           string             `json:"name"`
-	Type           SearchResultType   `json:"type"`
-	UpdatedAt      time.Time          `json:"updatedAt"`
+
+	// Signals Trust signals of a question or dashboard, from lineage.
+	Signals   *ContentSignals  `json:"signals,omitempty"`
+	Type      SearchResultType `json:"type"`
+	UpdatedAt time.Time        `json:"updatedAt"`
 }
 
 // SearchResultType defines model for SearchResult.Type.
@@ -5742,7 +5808,10 @@ type SemanticDialect string
 // SemanticDimension defines model for SemanticDimension.
 type SemanticDimension struct {
 	// Column Source column; defaults to the name when neither column nor expr is set.
-	Column      *string `json:"column,omitempty"`
+	Column *string `json:"column,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool   `json:"deprecated,omitempty"`
 	Description *string `json:"description,omitempty"`
 
 	// Expr SQL expression over source columns, written as ${column}.
@@ -5801,14 +5870,17 @@ type SemanticJoinType string
 
 // SemanticMeasure defines model for SemanticMeasure.
 type SemanticMeasure struct {
-	Agg         SemanticAggregation `json:"agg"`
-	Column      *string             `json:"column,omitempty"`
-	Description *string             `json:"description,omitempty"`
-	Expr        *string             `json:"expr,omitempty"`
-	Filters     *[]SemanticFilter   `json:"filters,omitempty"`
-	Format      *string             `json:"format,omitempty"`
-	Hidden      *bool               `json:"hidden,omitempty"`
-	Label       *string             `json:"label,omitempty"`
+	Agg    SemanticAggregation `json:"agg"`
+	Column *string             `json:"column,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool             `json:"deprecated,omitempty"`
+	Description *string           `json:"description,omitempty"`
+	Expr        *string           `json:"expr,omitempty"`
+	Filters     *[]SemanticFilter `json:"filters,omitempty"`
+	Format      *string           `json:"format,omitempty"`
+	Hidden      *bool             `json:"hidden,omitempty"`
+	Label       *string           `json:"label,omitempty"`
 
 	// Name Lowercase identifier.
 	Name SemanticName `json:"name"`
@@ -5818,13 +5890,16 @@ type SemanticMeasure struct {
 type SemanticMetric struct {
 	Comparison  *SemanticMetricComparison `json:"comparison,omitempty"`
 	Denominator *string                   `json:"denominator,omitempty"`
-	Description *string                   `json:"description,omitempty"`
-	Expr        *string                   `json:"expr,omitempty"`
-	Format      *string                   `json:"format,omitempty"`
-	Grain       *SemanticTimeGrain        `json:"grain,omitempty"`
-	Hidden      *bool                     `json:"hidden,omitempty"`
-	Label       *string                   `json:"label,omitempty"`
-	Measure     *string                   `json:"measure,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool              `json:"deprecated,omitempty"`
+	Description *string            `json:"description,omitempty"`
+	Expr        *string            `json:"expr,omitempty"`
+	Format      *string            `json:"format,omitempty"`
+	Grain       *SemanticTimeGrain `json:"grain,omitempty"`
+	Hidden      *bool              `json:"hidden,omitempty"`
+	Label       *string            `json:"label,omitempty"`
+	Measure     *string            `json:"measure,omitempty"`
 
 	// Name Lowercase identifier.
 	Name          SemanticName       `json:"name"`
@@ -5862,8 +5937,11 @@ type SemanticModel struct {
 // (docs/semantic/models.md), hence snake_case members. Set either
 // `table` or `sql`.
 type SemanticModelDefinition struct {
-	Certified   *bool                `json:"certified,omitempty"`
-	DataSource  string               `json:"data_source"`
+	Certified  *bool  `json:"certified,omitempty"`
+	DataSource string `json:"data_source"`
+
+	// Deprecated Flags the model as one to stop using; content built on it is flagged in lineage and search.
+	Deprecated  *bool                `json:"deprecated,omitempty"`
 	Description *string              `json:"description,omitempty"`
 	Dimensions  *[]SemanticDimension `json:"dimensions,omitempty"`
 	Joins       *[]SemanticJoin      `json:"joins,omitempty"`
@@ -6672,6 +6750,9 @@ type SearchContentParams struct {
 	// Types Limit results to these types.
 	Types *[]SearchContentParamsTypes `form:"types,omitempty" json:"types,omitempty"`
 	Limit *int                        `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Signals Add trust signals to questions and dashboards: how many deprecated or stale objects each is built on. Counts only; the objects are not named.
+	Signals *bool `form:"signals,omitempty" json:"signals,omitempty"`
 }
 
 // SearchContentParamsTypes defines parameters for SearchContent.
@@ -12505,6 +12586,19 @@ func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "signals" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "signals", r.URL.Query(), &params.Signals, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "signals"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "signals", Err: err})
 		}
 		return
 	}

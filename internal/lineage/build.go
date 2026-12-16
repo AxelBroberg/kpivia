@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
@@ -25,12 +26,18 @@ type Inputs struct {
 type DataSource struct {
 	ID   string
 	Name string
+	// SchemaStale is set when the schema catalogue has not synced recently;
+	// SchemaSyncedAt is the last successful sync, if any.
+	SchemaStale    bool
+	SchemaSyncedAt *time.Time
 }
 
 // Model is a semantic model.
 type Model struct {
 	ID    string
 	Model *semantic.Model
+	// UpdatedAt is when the definition last changed.
+	UpdatedAt time.Time
 }
 
 // Content is a saved question or dashboard with its stored definition.
@@ -38,7 +45,9 @@ type Content struct {
 	ID   string
 	Name string
 	// Owner is the user who made it, when known.
-	Owner      string
+	Owner string
+	// UpdatedAt is when it last changed.
+	UpdatedAt  time.Time
 	Definition json.RawMessage
 }
 
@@ -53,6 +62,14 @@ type Extract struct {
 	SourceTable  string
 	ModelID      string
 	Columns      []string
+	// RefreshedAt is when the serving generation was loaded; nil when none.
+	RefreshedAt *time.Time
+	// Stale is empty when the data is fresh, else one of the Stale*
+	// reasons the caller worked out (failing, overdue, never loaded).
+	Stale string
+	// Serving is set when queries are answered from this extract (the mode of
+	// its model or data source is extract or auto).
+	Serving bool
 }
 
 // Scheduled is an alert or a report subscription on a question or dashboard.
@@ -82,7 +99,14 @@ func Build(in Inputs) *Graph {
 	}
 	for _, d := range in.DataSources {
 		id := NodeID(KindDataSource, d.ID)
-		b.g.addNode(Node{ID: id, Kind: KindDataSource, Name: d.Name, Ref: d.ID})
+		n := Node{ID: id, Kind: KindDataSource, Name: d.Name, Ref: d.ID}
+		if d.SchemaStale || d.SchemaSyncedAt != nil {
+			n.Quality = &Quality{Stale: d.SchemaStale, RefreshedAt: d.SchemaSyncedAt}
+			if d.SchemaStale {
+				n.Quality.StaleReason = StaleSchema
+			}
+		}
+		b.g.addNode(n)
 		b.dsByName[d.Name] = d.ID
 	}
 	for _, m := range in.Models {
@@ -106,6 +130,7 @@ func Build(in Inputs) *Graph {
 	}
 	b.addScheduled(in.Alerts, KindAlert)
 	b.addScheduled(in.Subscriptions, KindSubscription)
+	b.g.propagate(b.sources)
 	return b.g
 }
 
@@ -119,6 +144,8 @@ type builder struct {
 	tables map[string][]string
 	// segments maps model node ID -> segment name -> dimension node IDs.
 	segments map[string]map[string][]string
+	// sources are nodes served by a stale extract.
+	sources []string
 }
 
 func tableKey(dsID, schema, name string) string {
@@ -154,28 +181,34 @@ func (b *builder) addModel(m Model) {
 	if name == "" {
 		name = m.Model.Name
 	}
-	b.g.addNode(Node{ID: mid, Kind: KindModel, Name: name, Ref: m.ID, Detail: m.Model.Name})
+	q := &Quality{Certified: m.Model.Certified, Deprecated: m.Model.Deprecated, Contact: m.Model.Owner}
+	if !m.UpdatedAt.IsZero() {
+		t := m.UpdatedAt
+		q.ChangedAt = &t
+	}
+	b.g.addNode(Node{ID: mid, Kind: KindModel, Name: name, Ref: m.ID, Detail: m.Model.Name, Quality: q})
 	b.modelByName[m.Model.Name] = mid
 	b.modelByID[m.ID] = m.Model
 	idx := fieldIndex{}
 	b.fields[mid] = idx
-	add := func(kind Kind, fname, label string) {
+	add := func(kind Kind, fname, label string, deprecated bool) {
 		if label == "" {
 			label = fname
 		}
 		id := NodeID(kind, m.ID+"."+fname)
-		b.g.addNode(Node{ID: id, Kind: kind, Name: label, Ref: m.ID, Detail: m.Model.Name + "." + fname})
+		fq := &Quality{Certified: m.Model.Certified, Deprecated: deprecated || m.Model.Deprecated, ChangedAt: q.ChangedAt}
+		b.g.addNode(Node{ID: id, Kind: kind, Name: label, Ref: m.ID, Detail: m.Model.Name + "." + fname, Quality: fq})
 		idx[fname] = id
 		b.g.addEdge(mid, id, RelDefines, Exact, 1)
 	}
 	for _, d := range m.Model.Dimensions {
-		add(KindDimension, d.Name, d.Label)
+		add(KindDimension, d.Name, d.Label, d.Deprecated)
 	}
 	for _, x := range m.Model.Measures {
-		add(KindMeasure, x.Name, x.Label)
+		add(KindMeasure, x.Name, x.Label, x.Deprecated)
 	}
 	for _, x := range m.Model.Metrics {
-		add(KindMetric, x.Name, x.Label)
+		add(KindMetric, x.Name, x.Label, x.Deprecated)
 	}
 }
 
@@ -332,16 +365,26 @@ func splitTableLabel(label string) (schema, name string, hasSchema bool) {
 
 func (b *builder) addExtract(e Extract) {
 	id := NodeID(KindExtract, e.ID)
-	b.g.addNode(Node{ID: id, Kind: KindExtract, Name: e.Name, Ref: e.ID})
+	b.g.addNode(Node{ID: id, Kind: KindExtract, Name: e.Name, Ref: e.ID,
+		Quality: &Quality{Stale: e.Stale != "", StaleReason: e.Stale, RefreshedAt: e.RefreshedAt}})
+	// A stale extract that serves queries makes its source, and everything
+	// built on it, stale too.
+	markSource := func(src string) {
+		if e.Stale != "" && e.Serving && b.g.has(src) {
+			b.sources = append(b.sources, src)
+		}
+	}
 	switch e.SourceKind {
 	case "model":
 		b.g.addEdge(NodeID(KindModel, e.ModelID), id, RelExtracts, Exact, 1)
+		markSource(NodeID(KindModel, e.ModelID))
 	case "table":
 		if !b.g.has(NodeID(KindDataSource, e.DataSourceID)) {
 			return
 		}
 		t := b.addTable(e.DataSourceID, e.SourceSchema, e.SourceTable)
 		b.g.addEdge(t, id, RelExtracts, Exact, 1)
+		markSource(t)
 		for _, c := range e.Columns {
 			b.g.addEdge(b.addColumn(t, c), id, RelExtracts, Exact, 1)
 		}
@@ -370,7 +413,7 @@ type questionDef struct {
 
 func (b *builder) addQuestion(q Content) {
 	id := NodeID(KindQuestion, q.ID)
-	b.g.addNode(Node{ID: id, Kind: KindQuestion, Name: q.Name, Ref: q.ID, Owner: q.Owner})
+	b.g.addNode(Node{ID: id, Kind: KindQuestion, Name: q.Name, Ref: q.ID, Owner: q.Owner, Quality: changed(q.UpdatedAt)})
 	var d questionDef
 	if json.Unmarshal(q.Definition, &d) != nil {
 		return
@@ -442,7 +485,7 @@ type dashboardDef struct {
 
 func (b *builder) addDashboard(c Content) {
 	id := NodeID(KindDashboard, c.ID)
-	b.g.addNode(Node{ID: id, Kind: KindDashboard, Name: c.Name, Ref: c.ID, Owner: c.Owner})
+	b.g.addNode(Node{ID: id, Kind: KindDashboard, Name: c.Name, Ref: c.ID, Owner: c.Owner, Quality: changed(c.UpdatedAt)})
 	var d dashboardDef
 	if json.Unmarshal(c.Definition, &d) != nil {
 		return
@@ -471,4 +514,11 @@ func (b *builder) addScheduled(list []Scheduled, kind Kind) {
 		b.g.addNode(Node{ID: id, Kind: kind, Name: s.Name, Ref: s.ID, Owner: s.Owner})
 		b.g.addEdge(target, id, RelTarget, Exact, 1)
 	}
+}
+
+func changed(t time.Time) *Quality {
+	if t.IsZero() {
+		return nil
+	}
+	return &Quality{ChangedAt: &t}
 }

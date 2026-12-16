@@ -3,6 +3,7 @@ package lineage
 import (
 	"sort"
 	"strings"
+	"time"
 )
 
 // Kind is the type of a node.
@@ -78,9 +79,41 @@ type Node struct {
 	// Owner is the ID of the user who owns the object (who made a question or
 	// dashboard, who set up an alert or subscription), when known.
 	Owner string `json:"owner,omitempty"`
+	// Quality holds trust signals; nil when there is nothing to say.
+	Quality *Quality `json:"quality,omitempty"`
 	// Detail adds context, for example the model of a field or the data
 	// source of a table.
 	Detail string `json:"detail,omitempty"`
+}
+
+// Stale reasons.
+const (
+	// StaleFailing: the last refresh failed or kept failing.
+	StaleFailing = "failing"
+	// StaleOverdue: the data is older than the extract's maximum staleness.
+	StaleOverdue = "overdue"
+	// StaleNever: nothing has been loaded yet.
+	StaleNever = "never_loaded"
+	// StaleSchema: the schema catalogue has not synced recently.
+	StaleSchema = "schema_sync"
+	// StaleSource: the object is served from a stale extract.
+	StaleSource = "served_by_stale_extract"
+)
+
+// Quality is what to trust about an object.
+type Quality struct {
+	Certified   bool       `json:"certified,omitempty"`
+	Deprecated  bool       `json:"deprecated,omitempty"`
+	Stale       bool       `json:"stale,omitempty"`
+	StaleReason string     `json:"staleReason,omitempty"`
+	ChangedAt   *time.Time `json:"changedAt,omitempty"`
+	RefreshedAt *time.Time `json:"refreshedAt,omitempty"`
+	// Contact is the owner named in a model definition (free text).
+	Contact string `json:"contact,omitempty"`
+	// DeprecatedUpstream and StaleUpstream list the nearest sources, as node
+	// IDs, that are deprecated or stale and that this object is built on.
+	DeprecatedUpstream []string `json:"deprecatedUpstream,omitempty"`
+	StaleUpstream      []string `json:"staleUpstream,omitempty"`
 }
 
 // Edge says that From feeds To: a change to From can affect To.

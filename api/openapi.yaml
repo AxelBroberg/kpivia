@@ -4392,6 +4392,14 @@ paths:
             minimum: 1
             maximum: 50
             default: 20
+        - name: signals
+          in: query
+          required: false
+          description: >-
+            Add trust signals to questions and dashboards: how many deprecated or stale
+            objects each is built on. Counts only; the objects are not named.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Matches, best first.
@@ -7865,7 +7873,20 @@ components:
         updatedAt:
           type: string
           format: date-time
+        signals:
+          $ref: "#/components/schemas/ContentSignals"
       required: [type, id, name, description, collectionId, collectionName, updatedAt]
+    ContentSignals:
+      type: object
+      description: Trust signals of a question or dashboard, from lineage.
+      properties:
+        deprecatedUpstream:
+          type: integer
+          description: Deprecated models, fields or other objects it is built on.
+        staleUpstream:
+          type: integer
+          description: Objects it is built on that serve stale data.
+      required: [deprecatedUpstream, staleUpstream]
     Collection:
       type: object
       properties:
@@ -10356,6 +10377,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
         pii:
           $ref: "#/components/schemas/SemanticPIIKind"
       required: [name, type]
@@ -10382,6 +10406,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
       required: [name, agg]
     SemanticMetric:
       type: object
@@ -10418,6 +10445,9 @@ components:
           type: string
         hidden:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the field as one to stop using; content built on it is flagged.
       required: [name, type]
     SemanticJoin:
       type: object
@@ -10512,6 +10542,9 @@ components:
           type: string
         certified:
           type: boolean
+        deprecated:
+          type: boolean
+          description: Flags the model as one to stop using; content built on it is flagged in lineage and search.
         tags:
           type: array
           items:
@@ -11146,7 +11179,42 @@ components:
         owner:
           type: string
           description: Display name of the owner, in impact and preview results.
+        quality:
+          $ref: "#/components/schemas/LineageQuality"
       required: [id, kind, name]
+    LineageQuality:
+      type: object
+      description: What to trust about an object.
+      properties:
+        certified:
+          type: boolean
+        deprecated:
+          type: boolean
+        stale:
+          type: boolean
+        staleReason:
+          type: string
+          enum: [failing, overdue, never_loaded, schema_sync, served_by_stale_extract]
+        changedAt:
+          type: string
+          format: date-time
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the data was last loaded (extracts) or the schema last synced (data sources).
+        contact:
+          type: string
+          description: The owner named in a model definition.
+        deprecatedUpstream:
+          type: array
+          description: Node IDs of deprecated objects this is built on.
+          items:
+            type: string
+        staleUpstream:
+          type: array
+          description: Node IDs of stale objects this is built on.
+          items:
+            type: string
     LineageEdge:
       type: object
       description: "from feeds to: a change to the source can affect the target."
