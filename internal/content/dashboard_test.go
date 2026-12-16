@@ -28,6 +28,12 @@ func TestValidateDashboard(t *testing.T) {
 		"unknown type":      {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"iframe","x":0,"y":0,"w":2,"h":2}]}`, true},
 		"duplicate card":    {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","x":0,"y":0,"w":2,"h":2},{"id":"a","tab":"t","type":"text","x":2,"y":0,"w":2,"h":2}]}`, true},
 		"markdown too long": {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"text","markdown":"` + strings.Repeat("x", MaxCardMarkdownRunes+1) + `","x":0,"y":0,"w":2,"h":2}]}`, true},
+		"filter ok":         {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"Region","type":"text","op":"in","mappings":[{"modelId":"` + qid + `","field":"orders.region"}]}]}`, false},
+		"filter bad op":     {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"text","op":"is_null"}]}`, true},
+		"filter bad type":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"json","op":"eq"}]}`, true},
+		"filter no label":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"","type":"text","op":"eq"}]}`, true},
+		"filter dup model":  {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"text","op":"eq","mappings":[{"modelId":"` + qid + `","field":"a.b"},{"modelId":"` + qid + `","field":"a.c"}]}]}`, true},
+		"filter bad model":  {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"text","op":"eq","mappings":[{"modelId":"x","field":"a.b"}]}]}`, true},
 		"wrong field types": {`{"schemaVersion":1,"tabs":"x","cards":[]}`, true},
 	}
 	for name, c := range cases {

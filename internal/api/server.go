@@ -24,6 +24,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
+	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -42,9 +43,12 @@ type Deps struct {
 	// without a database or encryption keys.
 	Schedule *schedule.Service
 	// Extracts manages extract definitions; nil without a database.
-	Extracts  *extract.Service
-	Logger    *slog.Logger
-	Readiness *health.Registry
+	Extracts *extract.Service
+	// ExtractRouter answers semantic queries from extracts when a data
+	// source or model is in extract or auto mode; nil runs everything live.
+	ExtractRouter *route.Router
+	Logger        *slog.Logger
+	Readiness     *health.Registry
 	// DataSources manages data sources; nil when the server runs without a
 	// metadata database (data source operations then return 503).
 	DataSources *sources.Service

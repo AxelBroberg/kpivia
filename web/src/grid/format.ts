@@ -1,14 +1,15 @@
+import { defaultLocale } from '@/viz/i18n'
 import { toNumber } from '@/viz/result'
 import type { Cell } from '@/viz/types'
 
 import { at } from './util'
 
-export const formatCell = (c: Cell, numeric: boolean): string => {
+export const formatCell = (c: Cell, numeric: boolean, locale?: string): string => {
   if (c === null) return ''
   if (typeof c === 'boolean') return c ? 'TRUE' : 'FALSE'
   if (numeric) {
     const n = toNumber(c)
-    if (n !== null) return n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+    if (n !== null) return n.toLocaleString(locale ?? defaultLocale(), { maximumFractionDigits: 4 })
   }
   return String(c)
 }

@@ -42,7 +42,7 @@ export const Route = createFileRoute('/collections')({
 })
 
 function CollectionsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { c: openId } = Route.useSearch()
   const collections = useQuery(collectionsQueryOptions)
   const items = useQuery(contentQueryOptions(openId))
@@ -162,7 +162,7 @@ function CollectionsPage() {
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {t('content.questionMeta', {
                           version: item.version,
-                          date: new Date(item.updatedAt).toLocaleDateString(),
+                          date: new Date(item.updatedAt).toLocaleDateString(i18n.language),
                         })}
                       </span>
                     </Link>

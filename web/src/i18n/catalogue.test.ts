@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { en } from './locales/en'
-import { LANGUAGES, loadLocale } from './locales/registry'
+import { CATALOGUE_LANGUAGES, loadLocale } from './locales/registry'
 
 type Catalogue = Record<string, unknown>
 
@@ -43,7 +43,7 @@ function pluralParts(key: string): { base: string; category: string } | null {
 /** Locales allowed to lag behind English (machine-translated drafts). */
 const LAGGING = new Set<string>(['de', 'fr', 'nl'])
 
-describe.each(LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
+describe.each(CATALOGUE_LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
   it('has exactly the keys of English (plural forms excepted) with matching placeholders', async () => {
     const target = flatten(await loadLocale(language))
     const rules = new Intl.PluralRules(language)

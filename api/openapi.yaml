@@ -4766,6 +4766,52 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/semantic/drivers:
+    post:
+      operationId: analyseMetricDrivers
+      summary: Explain why a metric moved between two periods
+      description: |
+        Ranks the dimension values that contributed most to the change of a
+        measure or ratio metric between two periods. A sum or count splits
+        into one change per value; a ratio splits into a rate effect and a
+        mix effect per value. The contributions of all values (with `other`)
+        add up to the total change exactly. Every query runs as the caller
+        through the semantic compiler, so row and column policies apply and a
+        dimension the caller may not read is an error. Dimensions with more
+        values than `maxValues` are skipped and reported. Personal data
+        dimensions are never analysed. The caller needs a view grant on the
+        data source.
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverAnalysisRequest"
+      responses:
+        "200":
+          description: The ranked drivers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverAnalysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/semantic/policies:
     get:
       operationId: getDataPolicies
@@ -6400,6 +6446,11 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/DashboardCard"
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardFilter"
       required: [schemaVersion, tabs, cards]
       additionalProperties: true
     DashboardTab:
@@ -6414,6 +6465,48 @@ components:
           minLength: 1
           maxLength: 100
       required: [id, name]
+    DashboardFilter:
+      type: object
+      description: |
+        A filter widget. The viewer's value is not stored. `mappings` give the
+        field to filter in each semantic model, so one widget can filter
+        questions built on different models; questions on a model without a
+        mapping are not filtered.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, starts_with]
+        default:
+          description: Value used until the viewer picks one.
+        mappings:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/DashboardFilterMapping"
+      required: [id, label, type, op, mappings]
+    DashboardFilterMapping:
+      type: object
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The field as `model.field`, as in a semantic query.
+      required: [modelId, field]
     DashboardCard:
       type: object
       properties:
@@ -8696,6 +8789,163 @@ components:
           enum: [use, refresh, bypass]
           default: use
       required: [query]
+    DriverPeriod:
+      type: object
+      description: A half-open time range, from inclusive and to exclusive.
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+      required: [from, to]
+    DriverAnalysisRequest:
+      type: object
+      properties:
+        measure:
+          type: string
+          description: "`model.name` of a sum or count measure, or of a ratio metric over such measures."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension the periods apply to."
+        current:
+          $ref: "#/components/schemas/DriverPeriod"
+        previous:
+          $ref: "#/components/schemas/DriverPeriod"
+        dimensions:
+          type: array
+          description: Dimensions to analyse; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        timeZone:
+          type: string
+        topValues:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Values listed per dimension; the rest are summed as other. Default 5.
+        maxDimensions:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Dimensions analysed at most. Default 6.
+        maxValues:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Distinct values a dimension may have before it is skipped. Default 500.
+      required: [measure, timeDimension, current, previous]
+    Driver:
+      type: object
+      properties:
+        value:
+          type: string
+        previous:
+          type: [number, "null"]
+          format: double
+          description: The value's own metric in the previous period; null without data.
+        current:
+          type: [number, "null"]
+          format: double
+        change:
+          type: number
+          format: double
+          description: Contribution to the total change.
+        rate:
+          type: number
+          format: double
+          description: Part of the change caused by the value's own rate (ratios only).
+        mix:
+          type: number
+          format: double
+          description: Part of the change caused by its weight shifting (ratios only).
+        share:
+          type: number
+          format: double
+          description: Change divided by the total change; 0 when that is 0.
+      required: [value, previous, current, change, rate, mix, share]
+    DimensionDrivers:
+      type: object
+      properties:
+        dimension:
+          type: string
+        label:
+          type: string
+        values:
+          type: integer
+          description: Distinct values found in either period.
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Driver"
+        other:
+          $ref: "#/components/schemas/Driver"
+        concentration:
+          type: number
+          format: double
+          description: Share of all absolute movement the listed drivers account for.
+      required: [dimension, label, values, drivers, concentration]
+    DriverAnalysis:
+      type: object
+      properties:
+        measure:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [additive, ratio]
+        previous:
+          type: number
+          format: double
+        current:
+          type: number
+          format: double
+        change:
+          type: number
+          format: double
+        changePercent:
+          type: number
+          format: double
+          description: Relative change in percent; absent when the previous value is 0.
+        dimensions:
+          type: array
+          description: Ranked by concentration, most explanatory first.
+          items:
+            $ref: "#/components/schemas/DimensionDrivers"
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension:
+                type: string
+              reason:
+                type: string
+            required: [dimension, reason]
+        summary:
+          type: string
+          description: Plain-language account in English.
+      required: [measure, label, kind, previous, current, change, dimensions, skipped, summary]
     CompiledSemanticQuery:
       type: object
       properties:

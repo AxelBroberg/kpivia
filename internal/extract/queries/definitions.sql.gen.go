@@ -613,6 +613,116 @@ func (q *Queries) ListGenerationSummaries(ctx context.Context, extractID uuid.UU
 	return items, nil
 }
 
+const listModeScopes = `-- name: ListModeScopes :many
+SELECT e.scope_kind, e.scope_id, e.mode, COALESCE(m.name, '')::text AS model_name
+FROM extract_modes e
+LEFT JOIN semantic_models m ON e.scope_kind = 'model' AND m.id = e.scope_id
+WHERE (e.scope_kind = 'data_source' AND e.scope_id = $1)
+   OR (e.scope_kind = 'model' AND lower(m.data_source) = lower($2))
+`
+
+type ListModeScopesParams struct {
+	ScopeID uuid.UUID
+	Lower   string
+}
+
+type ListModeScopesRow struct {
+	ScopeKind string
+	ScopeID   uuid.UUID
+	Mode      string
+	ModelName string
+}
+
+// Modes that apply to a data source: its own and its models'.
+func (q *Queries) ListModeScopes(ctx context.Context, arg ListModeScopesParams) ([]ListModeScopesRow, error) {
+	rows, err := q.db.Query(ctx, listModeScopes, arg.ScopeID, arg.Lower)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListModeScopesRow{}
+	for rows.Next() {
+		var i ListModeScopesRow
+		if err := rows.Scan(
+			&i.ScopeKind,
+			&i.ScopeID,
+			&i.Mode,
+			&i.ModelName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listServable = `-- name: ListServable :many
+SELECT d.id, d.source_kind, d.source_schema, d.source_table, d.model_id, d.columns, d.filter,
+       d.max_staleness_seconds,
+       g.id AS generation_id, g.created_at AS refreshed_at,
+       (SELECT count(*) FROM extract_generations x
+         WHERE x.extract_id = g.extract_id AND x.created_at <= g.created_at)::bigint AS generation_seq,
+       m.name AS model_name
+FROM extract_definitions d
+JOIN extract_generations g ON g.extract_id = d.id AND g.state = 'promoted'
+LEFT JOIN semantic_models m ON m.id = d.model_id
+WHERE d.data_source_id = $1 AND d.enabled
+ORDER BY d.created_at, d.id
+`
+
+type ListServableRow struct {
+	ID                  uuid.UUID
+	SourceKind          string
+	SourceSchema        string
+	SourceTable         string
+	ModelID             *uuid.UUID
+	Columns             []string
+	Filter              string
+	MaxStalenessSeconds int32
+	GenerationID        uuid.UUID
+	RefreshedAt         time.Time
+	GenerationSeq       int64
+	ModelName           *string
+}
+
+// Enabled extracts of a data source that have a promoted generation, with
+// the model they were built from (if any). Used by query routing.
+func (q *Queries) ListServable(ctx context.Context, dataSourceID uuid.UUID) ([]ListServableRow, error) {
+	rows, err := q.db.Query(ctx, listServable, dataSourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListServableRow{}
+	for rows.Next() {
+		var i ListServableRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SourceKind,
+			&i.SourceSchema,
+			&i.SourceTable,
+			&i.ModelID,
+			&i.Columns,
+			&i.Filter,
+			&i.MaxStalenessSeconds,
+			&i.GenerationID,
+			&i.RefreshedAt,
+			&i.GenerationSeq,
+			&i.ModelName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaleQueued = `-- name: ListStaleQueued :many
 SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions
 WHERE status = 'queued' AND refresh_requested_at < $1
@@ -1034,6 +1144,17 @@ func (q *Queries) StoredBytes(ctx context.Context) ([]StoredBytesRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const touchUsed = `-- name: TouchUsed :exec
+UPDATE extract_definitions SET last_used_at = now()
+WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')
+`
+
+// Records use for idle retention, at most once a minute per extract.
+func (q *Queries) TouchUsed(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, touchUsed, id)
+	return err
 }
 
 const updateDefinition = `-- name: UpdateDefinition :one

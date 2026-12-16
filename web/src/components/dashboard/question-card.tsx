@@ -3,13 +3,28 @@ import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/api/client'
 import { questionRunOptions } from '@/api/dashboards'
+import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
+import { FreshnessBadge } from '@/components/explore/freshness-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visualization } from '@/viz'
 
 /** The body of a question card: runs the question as the viewer and draws it. */
-export function QuestionCardBody({ questionId, height }: { questionId: string; height: number }) {
+export function QuestionCardBody({
+  questionId,
+  label,
+  height,
+  filters,
+  values,
+}: {
+  questionId: string
+  /** The card's title; names a table for assistive technology. */
+  label?: string
+  height: number
+  filters: readonly DashboardFilter[]
+  values: FilterValues
+}) {
   const { t } = useTranslation()
-  const run = useQuery(questionRunOptions(questionId))
+  const run = useQuery(questionRunOptions(questionId, filters, values))
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />
@@ -28,12 +43,26 @@ export function QuestionCardBody({ questionId, height }: { questionId: string; h
       </p>
     )
   }
+  // Several tables on one page need distinct names (a landmark rule).
+  const settings =
+    run.data.type === 'table' && label
+      ? { ...run.data.settings, title: run.data.settings?.title ?? label }
+      : run.data.settings
+  const freshness = run.data.result.freshness
+  const asOf = freshness?.mode === 'extract'
   return (
-    <Visualization
-      result={run.data.result}
-      type={run.data.type}
-      settings={run.data.settings}
-      height={height}
-    />
+    <div className="flex h-full flex-col">
+      {asOf && (
+        <div className="flex justify-end pb-1">
+          <FreshnessBadge freshness={freshness} />
+        </div>
+      )}
+      <Visualization
+        result={run.data.result}
+        type={run.data.type}
+        settings={settings}
+        height={asOf ? Math.max(height - 28, 40) : height}
+      />
+    </div>
   )
 }

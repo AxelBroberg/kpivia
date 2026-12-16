@@ -364,6 +364,7 @@ func (a *App) routes() (http.Handler, error) {
 		Content:         a.Content,
 		Schedule:        a.Schedule,
 		Extracts:        a.ExtractDefs,
+		ExtractRouter:   a.extractRouter(),
 		AuditDB:         a.DB,
 		Semantic:        a.Semantic,
 		SSO:             a.SSO,

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   addCard,
+  addFilter,
+  removeFilter,
+  updateFilter,
   addTab,
   applyLayout,
   duplicateCard,
@@ -73,5 +76,16 @@ describe('dashboard model', () => {
     expect(def.cards).toHaveLength(0)
     for (let i = 0; i < MAX_TABS + 2; i++) def = addTab(def, `t${String(i)}`)
     expect(def.tabs).toHaveLength(MAX_TABS)
+  })
+
+  it('adds, edits and removes filters', () => {
+    let def = emptyDefinition('A')
+    def = addFilter(def, { label: 'Region', type: 'text', op: 'eq', mappings: [] })
+    const f = at(def.filters ?? [])
+    expect(f.id).not.toBe('')
+    def = updateFilter(def, { ...f, label: 'Country' })
+    expect(at(def.filters ?? []).label).toBe('Country')
+    def = removeFilter(def, f.id)
+    expect(def.filters).toEqual([])
   })
 })
