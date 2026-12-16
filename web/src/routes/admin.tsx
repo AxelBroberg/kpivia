@@ -25,6 +25,7 @@ interface Area {
     | '/admin/audit'
     | '/admin/security'
     | '/admin/sso'
+    | '/admin/saml'
   icon: LucideIcon
   title:
     | 'users.title'
@@ -33,6 +34,7 @@ interface Area {
     | 'audit.title'
     | 'mfa.admin.title'
     | 'sso.admin.title'
+    | 'saml.admin.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
@@ -40,6 +42,7 @@ interface Area {
     | 'adminHome.audit'
     | 'adminHome.security'
     | 'adminHome.sso'
+    | 'adminHome.saml'
 }
 
 const areas: Area[] = [
@@ -54,6 +57,7 @@ const areas: Area[] = [
     body: 'adminHome.security',
   },
   { to: '/admin/sso', icon: LogIn, title: 'sso.admin.title', body: 'adminHome.sso' },
+  { to: '/admin/saml', icon: LogIn, title: 'saml.admin.title', body: 'adminHome.saml' },
 ]
 
 function AdminPage() {

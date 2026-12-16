@@ -11,7 +11,7 @@ import {
   parseMfaFragment,
   ssoErrorCode,
   ssoLoginProvidersQueryOptions,
-  ssoStartUrl,
+  loginStartUrl,
 } from '@/api/sso'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { Field, FormError, FormNotice, PasswordField } from '@/components/auth/fields'
@@ -127,7 +127,7 @@ function LoginPage() {
         <div className="mb-4 grid gap-2">
           {providers.map((p) => (
             <Button key={p.id} variant="outline" asChild>
-              <a href={ssoStartUrl(p.id, search.redirect)}>
+              <a href={loginStartUrl(p, search.redirect)}>
                 <LogIn aria-hidden="true" />
                 {t('sso.login.with', { name: p.name })}
               </a>
