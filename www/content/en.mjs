@@ -65,6 +65,7 @@ export default {
     lead: 'A read-only demo with fictional data, no sign-up needed.',
     soon: 'The public demo is not live yet. Leave your details on the contact page and we will let you know.',
     open: 'Open the demo',
+    logins: 'Sign in with viewer@demo.kpivia.com (read-only dashboards) or analyst@demo.kpivia.com (also build your own questions). Password: meridian-demo-2026. The data is fictional and the demo resets every night.',
   },
   contact: {
     title: 'Contact and trial',

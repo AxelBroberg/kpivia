@@ -50,6 +50,38 @@ Back in the tunnel (Zero Trust, Networks, Tunnels, `kpivia-demo`, **Published ap
 
 Cloudflare creates the DNS record itself. Within a minute `https://demo.kpivia.com` loads. The tunnel shows **Healthy** once the server is connected.
 
+### Alternative: tunnel without a token (CLI-managed)
+
+If you cannot use the dashboard token (this is how the first demo went live), create the tunnel from the server instead. Run in `/opt/kpivia-demo/stack` after `bootstrap.sh` has started (give it any non-empty `TUNNEL_TOKEN` in `.env`):
+
+```sh
+mkdir -p ../cloudflared && chown 65532:65532 ../cloudflared
+CF="docker run --rm -it -v /opt/kpivia-demo/cloudflared:/home/nonroot/.cloudflared cloudflare/cloudflared:2025.11.1"
+$CF tunnel login                                  # open the printed URL, pick kpivia.com
+$CF tunnel create kpivia-demo-server              # prints the tunnel id
+$CF tunnel route dns kpivia-demo-server demo.kpivia.com
+cat > ../cloudflared/config.yml <<'YML'
+tunnel: <tunnel id>
+credentials-file: /etc/cloudflared/<tunnel id>.json
+ingress:
+  - hostname: demo.kpivia.com
+    service: http://kpivia:8080
+  - service: http_status:404
+YML
+rm ../cloudflared/cert.pem                        # the account-wide login is no longer needed
+cat > docker-compose.override.yml <<'YML'
+services:
+  cloudflared:
+    command: [tunnel, --no-autoupdate, --config, /etc/cloudflared/config.yml, run]
+    environment: !reset {}
+    volumes:
+      - ../cloudflared:/etc/cloudflared:ro
+YML
+docker compose up -d cloudflared
+```
+
+The credentials file stays on the server and is mounted read-only. Skip steps 1 and 3 above when you use this route.
+
 ### 4. Rate limiting and bot protection (Cloudflare, free plan)
 
 Dashboard, `kpivia.com`, **Security**, **WAF**, **Rate limiting rules**, **Create rule**:

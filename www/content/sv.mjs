@@ -65,6 +65,7 @@ export default {
     lead: 'En skrivskyddad demo med fiktiv data, utan registrering.',
     soon: 'Den publika demon är inte live ännu. Lämna dina uppgifter på kontaktsidan så hör vi av oss.',
     open: 'Öppna demon',
+    logins: 'Logga in med viewer@demo.kpivia.com (skrivskyddade dashboards) eller analyst@demo.kpivia.com (bygg även egna frågor). Lösenord: meridian-demo-2026. Datan är fiktiv och demon återställs varje natt.',
   },
   contact: {
     title: 'Kontakt och provperiod',

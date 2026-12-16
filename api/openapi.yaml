@@ -385,6 +385,32 @@ paths:
                 $ref: "#/components/schemas/Session"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/auth/preferences:
+    put:
+      operationId: updatePreferences
+      summary: Change my preferences
+      description: Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+      tags: [auth]
+      x-kpivia-permission: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesRequest"
+      responses:
+        "401":
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/auth/sessions:
     get:
       operationId: listSessions
@@ -11446,6 +11472,10 @@ components:
         hasPassword:
           type: boolean
           description: Whether the user has a local password (false for SSO-only and invited users).
+        formatRegion:
+          type: string
+          description: Region (for example sv-SE) that formats the user's numbers and dates; empty follows the interface language.
+          example: sv-SE
         mfaEnabled:
           type: boolean
           description: Whether the user has a second factor. Only set in user lists and when reading one user.
@@ -11456,6 +11486,14 @@ components:
           type: string
           format: date-time
       required: [id, kind, email, displayName, status, hasPassword, createdAt]
+    PreferencesRequest:
+      type: object
+      properties:
+        formatRegion:
+          type: string
+          description: One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
+          maxLength: 8
+      required: [formatRegion]
     MfaRequired:
       type: object
       description: The password was correct but a second factor is needed. No session exists yet.
