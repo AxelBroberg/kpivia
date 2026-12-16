@@ -7,8 +7,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -111,11 +109,7 @@ func toAPITest(r sso.TestResult) gen.SsoTestResult {
 
 // ListSsoLoginProviders lists the providers for the sign-in page.
 func (s *Server) ListSsoLoginProviders(ctx context.Context, _ gen.ListSsoLoginProvidersRequestObject) (gen.ListSsoLoginProvidersResponseObject, error) {
-	out := gen.SsoLoginProviders{}
-	out.Items = []struct {
-		Id   uuid.UUID `json:"id"`
-		Name string    `json:"name"`
-	}{}
+	out := gen.SsoLoginProviders{Items: []gen.SsoLoginProvider{}}
 	if s.deps.SSO == nil || s.deps.Auth == nil {
 		return gen.ListSsoLoginProviders200JSONResponse(out), nil
 	}
@@ -124,10 +118,7 @@ func (s *Server) ListSsoLoginProviders(ctx context.Context, _ gen.ListSsoLoginPr
 		return nil, err
 	}
 	for _, p := range list {
-		out.Items = append(out.Items, struct {
-			Id   uuid.UUID `json:"id"`
-			Name string    `json:"name"`
-		}{p.ID, p.Name})
+		out.Items = append(out.Items, gen.SsoLoginProvider{Id: p.ID, Name: p.Name})
 	}
 	if len(out.Items) > 0 {
 		set, err := s.deps.Auth.SSOSettings(ctx)

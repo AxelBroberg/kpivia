@@ -57,7 +57,7 @@ func startKeycloak(t *testing.T) string {
 	})
 	if err != nil {
 		msg := err.Error()
-		unavailable := regexp.MustCompile(`(?i)pull|manifest|quay\.io|no such host|i/o timeout|denied|unauthorized|proxy|connection refused|tls`).MatchString(msg)
+		unavailable := regexp.MustCompile(`(?i)pull|manifest|quay\.io|no such host|i/o timeout|denied|unauthori[sz]ed|proxy|connection refused|tls`).MatchString(msg)
 		if unavailable && os.Getenv(requireKeycloakEnv) == "" {
 			t.Skipf("Keycloak image %s is not available here (set %s=1 to make this a failure): %v", keycloakImage, requireKeycloakEnv, err)
 		}

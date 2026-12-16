@@ -222,7 +222,7 @@ func (s *Service) validate(ctx context.Context, in ProviderInput) (validated, er
 	}
 	raw := make([]mj, len(maps))
 	for i, m := range maps {
-		raw[i] = mj{m.Group, m.Role}
+		raw[i] = mj(m)
 	}
 	var err error
 	if v.mappings, err = json.Marshal(raw); err != nil {

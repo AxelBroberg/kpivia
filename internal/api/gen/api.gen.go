@@ -3241,14 +3241,17 @@ type SsoGroupRole struct {
 	Role string `json:"role"`
 }
 
+// SsoLoginProvider defines model for SsoLoginProvider.
+type SsoLoginProvider struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // SsoLoginProviders defines model for SsoLoginProviders.
 type SsoLoginProviders struct {
 	// Enforced Password sign-in is refused except for break-glass accounts.
-	Enforced bool `json:"enforced"`
-	Items    []struct {
-		Id   openapi_types.UUID `json:"id"`
-		Name string             `json:"name"`
-	} `json:"items"`
+	Enforced bool               `json:"enforced"`
+	Items    []SsoLoginProvider `json:"items"`
 }
 
 // SsoProvider defines model for SsoProvider.
@@ -12404,6 +12407,22 @@ func (response CompleteSsoLogin302Response) VisitCompleteSsoLoginResponse(w http
 	return nil
 }
 
+type CompleteSsoLogin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteSsoLogin400ApplicationProblemPlusJSONResponse) VisitCompleteSsoLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CompleteSsoLogindefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
 	StatusCode int
@@ -12498,6 +12517,22 @@ func (response StartSsoLogin302Response) VisitStartSsoLoginResponse(w http.Respo
 	}
 	w.WriteHeader(302)
 	return nil
+}
+
+type StartSsoLogin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response StartSsoLogin400ApplicationProblemPlusJSONResponse) VisitStartSsoLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type StartSsoLogindefaultApplicationProblemPlusJSONResponse struct {

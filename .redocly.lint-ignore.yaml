@@ -8,3 +8,4 @@ api/openapi.yaml:
     - '#/paths/~1readyz/get/responses'
     - '#/paths/~1api~1v1~1version/get/responses'
     - '#/paths/~1api~1v1~1auth~1setup/get/responses'
+    - '#/paths/~1api~1v1~1auth~1sso~1providers/get/responses'

@@ -3130,12 +3130,13 @@ export interface components {
     MfaSettings: {
       required: components['schemas']['MfaPolicy']
     }
+    SsoLoginProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+    }
     SsoLoginProviders: {
-      items: {
-        /** Format: uuid */
-        id: string
-        name: string
-      }[]
+      items: components['schemas']['SsoLoginProvider'][]
       /** @description Password sign-in is refused except for break-glass accounts. */
       enforced: boolean
     }
@@ -5196,6 +5197,7 @@ export interface operations {
         }
         content?: never
       }
+      400: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -5222,6 +5224,7 @@ export interface operations {
         }
         content?: never
       }
+      400: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

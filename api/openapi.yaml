@@ -804,6 +804,8 @@ paths:
               description: The HttpOnly single sign-on state cookie.
               schema:
                 type: string
+        "400":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/auth/sso/callback:
@@ -849,6 +851,8 @@ paths:
               description: The session cookie on success; the state cookie is always cleared.
               schema:
                 type: string
+        "400":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/settings/sso:
@@ -5655,20 +5659,22 @@ components:
         required:
           $ref: "#/components/schemas/MfaPolicy"
       required: [required]
+    SsoLoginProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required: [id, name]
     SsoLoginProviders:
       type: object
       properties:
         items:
           type: array
           items:
-            type: object
-            properties:
-              id:
-                type: string
-                format: uuid
-              name:
-                type: string
-            required: [id, name]
+            $ref: "#/components/schemas/SsoLoginProvider"
         enforced:
           type: boolean
           description: Password sign-in is refused except for break-glass accounts.
