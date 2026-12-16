@@ -1,20 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { BarChart3, Table2 } from 'lucide-react'
-import { useRef } from 'react'
+import { BarChart3, Database, MousePointerSquareDashed, Table2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { BlockData } from './block-data'
 import { showsData } from './block-viz'
-import { FIELD_MIME, readDroppedField, type DroppedField } from './drag'
+import type { DragPayload, Point } from './dnd'
+import { dropRing, useDragScroller, useDropTarget } from './dnd-context'
 import { blockLabel } from './labels'
 import {
   moveBlock,
   resizeBlock,
   snap,
+  takesData,
+  type BlockSpec,
   type DocumentBlock,
   type DocumentDefinition,
   type DocumentReport,
@@ -32,7 +36,16 @@ interface CanvasProps {
   onChange: (d: DocumentDefinition) => void
   onGestureEnd: () => void
   /** An object dragged from the data panel was dropped on a block. */
-  onDropField?: (blockId: string, field: DroppedField) => void
+  onDropField?: (blockId: string, payload: DragPayload) => void
+  /** An object or column was dropped on a block's header: insert it at this index. */
+  onInsertField?: (blockId: string, payload: DragPayload, index: number) => void
+  /** A ribbon item was dropped on the page at a point of the page. */
+  onDropSpec?: (spec: BlockSpec, at: Point) => void
+  /** An object was dropped on empty page space. */
+  onDropObject?: (payload: DragPayload, at: Point) => void
+  /** The document has queries; the empty page then asks for objects instead of a query. */
+  hasQueries?: boolean
+  onOpenQueries?: () => void
 }
 
 interface Drag {
@@ -60,12 +73,35 @@ export function DocumentCanvas({
   onChange,
   onGestureEnd,
   onDropField,
+  onInsertField,
+  onDropSpec,
+  onDropObject,
+  hasQueries = false,
+  onOpenQueries,
 }: CanvasProps) {
   const { t } = useTranslation()
-  const width = Math.max(960, ...report.blocks.map((b) => b.x + b.w + 64))
-  const height = Math.max(520, ...report.blocks.map((b) => b.y + b.h + 64))
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const scrollRef = useDragScroller()
+  const size = useSize(scroller)
+  // The page fills the available area and grows past it with its blocks.
+  const width = Math.max(size.w, ...report.blocks.map((b) => b.x + b.w + 64))
+  const height = Math.max(size.h, ...report.blocks.map((b) => b.y + b.h + 64))
+  const [dropRef, drop] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    accepts: (p) => p.type === 'spec' || p.type === 'object',
+    onDrop: (p, at, el) => {
+      const r = el.getBoundingClientRect()
+      const point = { x: Math.max(0, at.x - r.left), y: Math.max(0, at.y - r.top) }
+      if (p.type === 'spec') onDropSpec?.(p.spec, point)
+      else onDropObject?.(p, point)
+    },
+  })
   return (
     <div
+      ref={(el) => {
+        scroller.current = el
+        scrollRef(el)
+      }}
       className="min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/40 p-3"
       data-testid="document-canvas"
       onPointerDown={(e) => {
@@ -73,18 +109,18 @@ export function DocumentCanvas({
       }}
     >
       <div
+        ref={dropRef}
         role="group"
         aria-label={t('documents.editor.canvas')}
-        className="relative bg-white shadow-sm ring-1 ring-border"
+        data-testid="document-page"
+        className={cn('relative bg-white shadow-sm ring-1 ring-border', dropRing(drop))}
         style={{ width, height }}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) onSelect(undefined)
         }}
       >
         {report.blocks.length === 0 && (
-          <p className="absolute top-6 left-6 text-sm text-muted-foreground">
-            {t('documents.editor.canvasEmpty')}
-          </p>
+          <EmptyPage hasQueries={hasQueries} readOnly={readOnly} onOpenQueries={onOpenQueries} />
         )}
         {report.blocks.map((b) => (
           <BlockView
@@ -99,8 +135,75 @@ export function DocumentCanvas({
             onChange={onChange}
             onGestureEnd={onGestureEnd}
             onDropField={onDropField}
+            onInsertField={onInsertField}
           />
         ))}
+      </div>
+    </div>
+  )
+}
+
+/** The size of an element's content box, kept up to date. */
+function useSize(ref: React.RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState({ w: 960, h: 520 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // The scroll container has 12 px of padding on each side.
+    const measure = () => {
+      setSize({ w: Math.max(320, el.clientWidth - 24), h: Math.max(320, el.clientHeight - 24) })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+    }
+  }, [ref])
+  return size
+}
+
+function EmptyPage({
+  hasQueries,
+  readOnly,
+  onOpenQueries,
+}: {
+  hasQueries: boolean
+  readOnly: boolean
+  onOpenQueries?: () => void
+}) {
+  const { t } = useTranslation()
+  if (readOnly) {
+    return (
+      <p className="absolute top-6 left-6 text-sm text-muted-foreground">
+        {t('documents.editor.canvasEmpty')}
+      </p>
+    )
+  }
+  return (
+    <div
+      data-testid="canvas-empty"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center p-6"
+    >
+      <div className="pointer-events-auto grid max-w-md justify-items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center">
+        {hasQueries ? (
+          <MousePointerSquareDashed aria-hidden="true" className="size-10 text-brand" />
+        ) : (
+          <Database aria-hidden="true" className="size-10 text-brand" />
+        )}
+        <h2 className="text-lg font-semibold">
+          {hasQueries ? t('documents.onboarding.dropTitle') : t('documents.onboarding.startTitle')}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {hasQueries ? t('documents.onboarding.dropBody') : t('documents.onboarding.startBody')}
+        </p>
+        {!hasQueries && (
+          <Button className="min-h-11" onClick={onOpenQueries}>
+            <Database aria-hidden="true" />
+            {t('documents.onboarding.chooseData')}
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -123,8 +226,18 @@ function BlockView({
   onChange,
   onGestureEnd,
   onDropField,
+  onInsertField,
 }: BlockViewProps) {
   useTranslation()
+  const [dropRef, drop] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    priority: 1,
+    accepts: (p) => p.type === 'object' && takesData(block),
+    onDrop: (p) => {
+      onSelect(block.id)
+      onDropField?.(block.id, p)
+    },
+  })
   const drag = useRef<Drag | null>(null)
   const label = blockLabel(block)
   const withData = showsData(definition, block)
@@ -132,7 +245,8 @@ function BlockView({
   const start = (kind: Drag['kind'], e: React.PointerEvent) => {
     e.stopPropagation()
     onSelect(block.id)
-    if (readOnly) return
+    // A header inside the block has its own drag (reorder); it does not move the block.
+    if (readOnly || (e.target as HTMLElement).closest('[data-draggable]')) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = {
       kind,
@@ -190,6 +304,7 @@ function BlockView({
       aria-current={withData && selected ? 'true' : undefined}
       data-testid={`block-${block.id}`}
       data-block-id={block.id}
+      ref={dropRef}
       onPointerDown={(e) => {
         start('move', e)
       }}
@@ -197,19 +312,6 @@ function BlockView({
       onPointerUp={end}
       onPointerCancel={end}
       onKeyDown={key}
-      onDragOver={(e) => {
-        if (readOnly || !onDropField || !e.dataTransfer.types.includes(FIELD_MIME)) return
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'copy'
-      }}
-      onDrop={(e) => {
-        if (readOnly || !onDropField) return
-        const field = readDroppedField(e.dataTransfer)
-        if (!field) return
-        e.preventDefault()
-        onSelect(block.id)
-        onDropField(block.id, field)
-      }}
       onFocus={() => {
         onSelect(block.id)
       }}
@@ -217,11 +319,22 @@ function BlockView({
         'absolute touch-none overflow-hidden rounded-md border bg-card text-xs outline-none select-none',
         readOnly ? 'cursor-default' : 'cursor-move',
         selected ? 'border-primary ring-2 ring-primary' : 'border-border',
+        drop.over
+          ? 'bg-primary/10 outline-2 outline-primary'
+          : drop.canDrop && 'outline-2 -outline-offset-2 outline-primary/60 outline-dashed',
       )}
       style={{ left: block.x, top: block.y, width: block.w, height: block.h, zIndex: block.z ?? 0 }}
     >
       {withData ? (
-        <BlockData definition={definition} block={block} />
+        <BlockData
+          definition={definition}
+          block={block}
+          readOnly={readOnly}
+          onInsert={(p, index) => {
+            onSelect(block.id)
+            onInsertField?.(block.id, p, index)
+          }}
+        />
       ) : (
         <BlockPlaceholder block={block} label={label} />
       )}
@@ -245,6 +358,7 @@ function BlockView({
 }
 
 function BlockPlaceholder({ block, label }: { block: DocumentBlock; label: string }) {
+  const { t } = useTranslation()
   if (block.type === 'cell') {
     const raw = block.formula ?? block.text ?? ''
     const content = raw === '' ? (block.kind === 'number' ? '0' : '\u00a0') : raw
@@ -252,6 +366,11 @@ function BlockPlaceholder({ block, label }: { block: DocumentBlock; label: strin
       <div className="flex h-full flex-col justify-center px-3">
         <span className="text-[10px] font-medium text-muted-foreground uppercase">{label}</span>
         <span className="truncate text-base font-semibold">{content}</span>
+        {block.kind === 'number' && raw === '' && (
+          <span className="truncate text-[10px] text-muted-foreground">
+            {t('documents.canvas.dropMeasure')}
+          </span>
+        )}
       </div>
     )
   }
@@ -262,6 +381,7 @@ function BlockPlaceholder({ block, label }: { block: DocumentBlock; label: strin
         <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         <span className="truncate">{label}</span>
       </div>
+      <p className="text-[11px] text-muted-foreground">{t('documents.canvas.dropHere')}</p>
       {block.type === 'table' ? (
         <div className="grid flex-1 content-start gap-1.5" aria-hidden="true">
           <div className="h-3 rounded-sm bg-brand/80" />

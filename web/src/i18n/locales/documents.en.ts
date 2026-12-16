@@ -37,7 +37,7 @@ export const documentsEn = {
     canvas: 'Page',
     canvasEmpty: 'Add a table, chart or cell from the ribbon.',
     canvasHint:
-      'Drag blocks to move them, drag the corner to resize, or use the arrow keys (Alt and arrows resize).',
+      'Drag tables, charts and data objects onto the page. Drag blocks to move them, the corner to resize, or use the arrow keys (Alt and arrows resize).',
     readingHint: 'Reading mode: blocks are shown as they will be read. Switch to Design to edit.',
     placeholderData: 'Data appears here once a query is assigned.',
     conflict: 'Someone else saved this document. Reload to see their version.',
@@ -115,9 +115,17 @@ export const documentsEn = {
     turnInto: 'Turn into',
     turnIntoNone: 'Select a block first',
     assignment: 'Data assignment',
-    assignmentEmpty: 'Drag objects here or tap + to add.',
+    assignmentNone: 'Select a block to see and change its data.',
+    assignmentCell: 'This block takes no data. Turn it into a number cell to show a measure.',
+    slotCount: '{{n}}',
+    slotCountMax: '{{n}} of {{max}}',
+    slotEmpty: 'Drop objects here.',
+    slotEmptyMeasure: 'Drop a measure here.',
+    slotEmptyDimension: 'Drop a dimension here.',
+    slotAdd: 'Add to {{slot}}',
+    slotAddPlaceholder: 'Add…',
+    structureDelete: 'Delete {{name}}',
     assignmentRemove: 'Remove {{name}}',
-    assignmentAdd: 'Add object',
     instantApply: 'Instant apply',
     structure: 'Document structure',
     structureReport: 'Report: {{name}}',
@@ -142,6 +150,11 @@ export const documentsEn = {
   blockData: {
     error: 'The data could not be loaded.',
     loading: 'Loading data…',
+    needValues: 'Add a measure to show this chart.',
+    needMeasure: 'Drop a measure here.',
+    needCross: 'Add rows or columns and a measure.',
+    total: 'Total',
+    noRecord: 'No record.',
   },
   objects: {
     title: 'Data objects',
@@ -154,7 +167,33 @@ export const documentsEn = {
     loading: 'Running the query…',
     error: 'The query could not run.',
     add: 'Add {{name}}',
-    selectBlock: 'Select a table or chart block first.',
+    selectBlock: 'Select a table, chart or number block first.',
+    dragHint:
+      'Drag an object onto the page, a block or a slot, or tap it to add it to the selected block.',
+  },
+  dnd: {
+    dragging:
+      'Dragging {{name}}. Release over a highlighted area to drop it, or press Escape to cancel.',
+  },
+  onboarding: {
+    startTitle: 'Start by choosing data',
+    startBody: 'Add a query, then drag its dimensions and measures onto the page.',
+    chooseData: 'Choose data',
+    dropTitle: 'Drop objects here',
+    dropBody:
+      'Drag a dimension or measure from the data panel, or a table or chart from the ribbon, onto the page.',
+  },
+  canvas: {
+    dropHere: 'Drop dimensions and measures here.',
+    dropMeasure: 'Drop a measure here.',
+  },
+  slot: {
+    fields: { vertical: 'Columns', horizontal: 'Rows', form: 'Fields' },
+    rows: 'Rows',
+    columns: 'Columns',
+    values: 'Values',
+    category: 'Category',
+    series: 'Series',
   },
   tabs: {
     label: 'Reports',

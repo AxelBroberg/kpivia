@@ -9,6 +9,21 @@
 
 import type { SemanticQuery } from '@/lib/query-builder'
 
+import { moveItem, type Point } from './dnd'
+import {
+  SLOT_IDS,
+  convertAssignment,
+  putField,
+  removeField,
+  slotsFor,
+  takesData,
+  type Classify,
+  type FieldKind,
+  type SlotId,
+} from './slots'
+
+export { takesData }
+
 export const MAX_REPORTS = 30
 export const MAX_QUERIES = 20
 export const MAX_BLOCKS = 300
@@ -208,7 +223,12 @@ const topZ = (r: DocumentReport) => r.blocks.reduce((m, b) => Math.max(m, b.z ??
 const bottomZ = (r: DocumentReport) => r.blocks.reduce((m, b) => Math.min(m, b.z ?? 0), 0)
 
 /** Adds a block, cascaded so that new blocks do not hide each other, on top. */
-export function addBlock(d: DocumentDefinition, reportId: string, spec: BlockSpec): Result {
+export function addBlock(
+  d: DocumentDefinition,
+  reportId: string,
+  spec: BlockSpec,
+  at?: Point,
+): Result {
   const report = findReport(d, reportId)
   if (!report || report.blocks.length >= MAX_BLOCKS || !isKind(spec.type, spec.kind)) {
     return { definition: d }
@@ -218,8 +238,8 @@ export function addBlock(d: DocumentDefinition, reportId: string, spec: BlockSpe
   const block: DocumentBlock = {
     id,
     ...spec,
-    x: GRID * 2 + step,
-    y: GRID * 2 + step,
+    x: at ? geom(snap(at.x)) : GRID * 2 + step,
+    y: at ? geom(snap(at.y)) : GRID * 2 + step,
     ...DEFAULT_SIZE[spec.type],
     z: report.blocks.length === 0 ? 0 : topZ(report) + 1,
   }
@@ -323,23 +343,22 @@ export function sendToBack(
 export { bottomZ, topZ }
 
 /**
- * Changes what a block is, keeping its place and size. Data assignment is
- * kept only between kinds of the same type; a formula only on cells.
+ * Changes what a block is, keeping its place and size and its data: objects
+ * move to the slots that mean the same (rows and category, columns and
+ * series, values). A formula is kept only on cells.
  */
 export function turnInto(
   d: DocumentDefinition,
   reportId: string,
   blockId: string,
   spec: BlockSpec,
+  classify?: Classify,
 ): DocumentDefinition {
   if (!isKind(spec.type, spec.kind)) return d
   return updateBlock(d, reportId, blockId, (b) => {
     if (b.type === spec.type && b.kind === spec.kind) return b
-    const next: DocumentBlock = { ...b, type: spec.type, kind: spec.kind }
-    if (b.type !== spec.type) {
-      delete next.assignment
-      delete next.format
-    }
+    const next: DocumentBlock = { ...convertAssignment(b, spec, classify), ...spec }
+    if (b.type !== spec.type) delete next.format
     if (spec.type !== 'cell') {
       delete next.formula
       delete next.text
@@ -419,6 +438,34 @@ export function toggleSectionBreak(
 
 // Structure tree.
 
+/** Blocks from the back of the page to the front: what the structure panel lists. */
+export const stackOrder = (r: DocumentReport): DocumentBlock[] =>
+  [...r.blocks].sort((a, b) => (a.z ?? 0) - (b.z ?? 0) || a.y - b.y || a.x - b.x)
+
+/** Moves a block in the stack to an insertion index of the stack order and renumbers z to match. */
+export function moveInStack(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  toIndex: number,
+): DocumentDefinition {
+  const report = findReport(d, reportId)
+  if (!report) return d
+  const order = stackOrder(report)
+  const from = order.findIndex((b) => b.id === blockId)
+  if (from < 0) return d
+  const ids = moveItem(
+    order.map((b) => b.id),
+    from,
+    toIndex,
+  )
+  if (ids.every((id, i) => id === order[i]?.id)) return d
+  return updateReport(d, reportId, (r) => ({
+    ...r,
+    blocks: r.blocks.map((b) => ({ ...b, z: ids.indexOf(b.id) })),
+  }))
+}
+
 export type TreeNode =
   | { kind: 'report'; id: string; label: string; children: TreeNode[] }
   | { kind: 'section'; id: string; label: string; children: TreeNode[] }
@@ -428,9 +475,13 @@ export type TreeNode =
 export function documentTree(d: DocumentDefinition, reportId: string): TreeNode | undefined {
   const report = findReport(d, reportId)
   if (!report) return undefined
-  const blocks: TreeNode[] = [...report.blocks]
-    .sort((a, b) => (a.z ?? 0) - (b.z ?? 0) || a.y - b.y || a.x - b.x)
-    .map((b) => ({ kind: 'block', id: b.id, label: b.id, block: b, children: [] }))
+  const blocks: TreeNode[] = stackOrder(report).map((b) => ({
+    kind: 'block',
+    id: b.id,
+    label: b.id,
+    block: b,
+    children: [],
+  }))
   const sections: TreeNode[] = (report.sections ?? []).map((s) => ({
     kind: 'section',
     id: s.id,
@@ -573,18 +624,24 @@ export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDef
 
 // Data assignment.
 
-/** The fields (result column names) assigned to a block. */
-export function assignedFields(b: Pick<DocumentBlock, 'assignment'>): string[] {
-  const f = b.assignment?.fields
-  return Array.isArray(f) ? f.filter((x): x is string => typeof x === 'string') : []
+/** The fields (result column names) assigned to a block, in slot order. */
+export function assignedFields(
+  b: Pick<DocumentBlock, 'assignment'> & Partial<BlockSpec>,
+): string[] {
+  const ids: readonly SlotId[] =
+    b.type && b.kind ? slotsFor({ type: b.type, kind: b.kind }).map((s) => s.id) : SLOT_IDS
+  const list = (id: string) => {
+    const v = b.assignment?.[id]
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  }
+  // `fields` is also read on blocks whose kind has other slots: older documents hold it.
+  return [...new Set([...ids, 'fields'].flatMap(list))]
 }
 
-/** Whether a block shows data: tables and charts do, cells do not. */
-export const takesData = (b: Pick<DocumentBlock, 'type'>) => b.type !== 'cell'
-
 /**
- * Adds an object of a query to a block's data assignment. A block takes data
- * from one query: assigning from another query starts the assignment over.
+ * Adds an object of a query to a block, in its default slot (or `slot` at an
+ * insertion `index`). A block takes data from one query: assigning from
+ * another query starts the assignment over.
  */
 export function assignField(
   d: DocumentDefinition,
@@ -592,15 +649,10 @@ export function assignField(
   blockId: string,
   queryId: string,
   field: string,
+  opts?: { slot?: SlotId; index?: number; classify?: Classify },
 ): DocumentDefinition {
   if (!findQuery(d, queryId)) return d
-  return updateBlock(d, reportId, blockId, (b) => {
-    if (!takesData(b)) return b
-    const same = b.queryId === queryId
-    const fields = same ? assignedFields(b) : []
-    if (fields.includes(field)) return b
-    return { ...b, queryId, assignment: { ...b.assignment, fields: [...fields, field] } }
-  })
+  return updateBlock(d, reportId, blockId, (b) => putField(b, queryId, field, opts))
 }
 
 export function unassignField(
@@ -608,12 +660,52 @@ export function unassignField(
   reportId: string,
   blockId: string,
   field: string,
+  classify?: Classify,
 ): DocumentDefinition {
-  return updateBlock(d, reportId, blockId, (b) => {
-    const fields = assignedFields(b)
-    if (!fields.includes(field)) return b
-    const rest = fields.filter((f) => f !== field)
-    if (rest.length > 0) return { ...b, assignment: { ...b.assignment, fields: rest } }
-    return omit(b, ['queryId', 'assignment'])
-  })
+  return updateBlock(d, reportId, blockId, (b) => removeField(b, field, classify))
+}
+
+export interface ObjectInfo {
+  name: string
+  kind: FieldKind
+}
+
+/**
+ * Gives a new block sensible data from a query's objects: the first
+ * dimension for rows or category and the first measure for values (a cross
+ * table also takes the second dimension for columns, a form takes several).
+ */
+export function autoAssign(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  queryId: string,
+  objects: readonly ObjectInfo[],
+): DocumentDefinition {
+  const block = findBlock(d, reportId, blockId)
+  if (!block) return d
+  const classify: Classify = (_q, f) => objects.find((o) => o.name === f)?.kind
+  const dims = objects.filter((o) => o.kind === 'dimension').map((o) => o.name)
+  const measures = objects.filter((o) => o.kind === 'measure').map((o) => o.name)
+  let pick: (string | undefined)[]
+  if (block.type === 'cell') pick = [measures[0]]
+  else if (block.type === 'table' && block.kind === 'form') {
+    pick = [...dims.slice(0, 4), ...measures.slice(0, 4)]
+  } else if (block.type === 'table' && block.kind === 'cross') {
+    const named = [
+      [dims[0], 'rows'],
+      [dims[1], 'columns'],
+      [measures[0], 'values'],
+    ] as const
+    return named.reduce<DocumentDefinition>(
+      (acc, [f, slot]) =>
+        f ? assignField(acc, reportId, blockId, queryId, f, { slot, classify }) : acc,
+      d,
+    )
+  } else if (block.kind === 'scatter') pick = [dims[0], measures[0], measures[1]]
+  else pick = [dims[0], measures[0]]
+  return pick.reduce<DocumentDefinition>(
+    (acc, f) => (f ? assignField(acc, reportId, blockId, queryId, f, { classify }) : acc),
+    d,
+  )
 }
