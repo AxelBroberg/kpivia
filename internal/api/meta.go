@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AxelBroberg/kpivia"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -136,4 +137,9 @@ func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequest
 		Goroutines: runtime.NumGoroutine(), HeapBytes: heap,
 		Settings: settings,
 	}, nil
+}
+
+// GetThirdPartyNotices implements gen.StrictServerInterface.
+func (s *Server) GetThirdPartyNotices(context.Context, gen.GetThirdPartyNoticesRequestObject) (gen.GetThirdPartyNoticesResponseObject, error) {
+	return gen.GetThirdPartyNotices200TextResponse(kpivia.ThirdPartyNotices), nil
 }

@@ -66,6 +66,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/notices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Third-party licence notices
+     * @description The licence texts of the open-source software that this build of
+     *     Kpivia includes, as Markdown text.
+     */
+    get: operations['getThirdPartyNotices']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/update': {
     parameters: {
       query?: never
@@ -8480,6 +8501,28 @@ export interface operations {
           'application/json': components['schemas']['VersionInfo']
         }
       }
+      default: components['responses']['Problem']
+    }
+  }
+  getThirdPartyNotices: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The notices. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/plain': string
+        }
+      }
+      401: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

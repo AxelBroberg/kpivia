@@ -29,5 +29,7 @@ deploy/compose/secrets/
 deploy
 docs
 *.md
+# Embedded in the binary (notices.go).
+!THIRD_PARTY_NOTICES.md
 Dockerfile
 .dockerignore

@@ -47,6 +47,8 @@ export const sv: Resources = {
     alertBanner_one: '1 bakgrundsproblem under de senaste 7 dagarna.',
     alertBanner_other: '{{count}} bakgrundsproblem under de senaste 7 dagarna.',
     alertView: 'Visa detaljer',
+    notices: 'Licenser för öppen källkod',
+    source: 'Källkod',
     diagnostics: 'Diagnostikpaket',
     diagnosticsBody:
       'En JSON-fil med bygge, hälsa, körtidsvärden och icke-hemliga inställningar att bifoga i ett supportärende. Den innehåller inga värdnamn, inloggningsuppgifter eller användardata.',

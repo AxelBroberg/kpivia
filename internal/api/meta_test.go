@@ -56,3 +56,14 @@ func TestSendTestEmail(t *testing.T) {
 		t.Fatalf("smtp failure: %d", got)
 	}
 }
+
+func TestThirdPartyNotices(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	mux := http.NewServeMux()
+	api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: fakeChecker{signedIn: true}}))
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/notices", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Third-party notices") || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
+		t.Fatalf("got %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+}
