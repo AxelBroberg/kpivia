@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { isNumericType } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
 import { formatCell } from '@/grid/format'
+import type { GridPivotInfo } from '@/grid/contract'
 import { at } from '@/grid/util'
 
 const ROW_HEIGHT = 32
@@ -15,6 +16,8 @@ const ROW_HEIGHT = 32
 interface GridTableProps {
   result: QueryResult
   height?: number
+  /** Server pivot description: adds a header band with the column keys. */
+  pivot?: GridPivotInfo
   /** Renders the column menu trigger content for a column. */
   columnMenu: (columnIndex: number, trigger: React.ReactNode) => React.ReactNode
 }
@@ -24,7 +27,7 @@ interface GridTableProps {
  * between cells, Shift+arrows extends a rectangular selection, Ctrl/Cmd+C
  * copies it as tab-separated text (pastes straight into a spreadsheet).
  */
-export function GridTable({ result, height = 460, columnMenu }: GridTableProps) {
+export function GridTable({ result, height = 460, pivot, columnMenu }: GridTableProps) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState({ r: 0, c: 0 })
@@ -32,6 +35,22 @@ export function GridTable({ result, height = 460, columnMenu }: GridTableProps) 
   const [copied, setCopied] = useState<number | null>(null)
   const rows = result.rowCount
   const cols = result.columns.length
+
+  // Pivot header band: the column key over the first column of each run, the value name below.
+  const lead = pivot?.rowColumns.length ?? 0
+  const cellAt = (c: number) => pivot?.cells[c - lead]
+  const keyLabel = (c: number) => {
+    const cell = cellAt(c)
+    if (!cell) return ''
+    return cell.total ? t('grid.pivotTotal') : cell.key.map((k) => String(k ?? '')).join(' / ')
+  }
+  const bands =
+    pivot && pivot.cells.length > 0
+      ? result.columns.map((_, c) =>
+          c > lead && keyLabel(c) === keyLabel(c - 1) ? '' : keyLabel(c),
+        )
+      : null
+  const shortName = (c: number) => (bands ? cellAt(c)?.value : undefined)
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns functions that must not be memoised
   const virtualizer = useVirtualizer({
@@ -135,6 +154,19 @@ export function GridTable({ result, height = 460, columnMenu }: GridTableProps) 
             role="rowgroup"
             className="sticky top-0 z-10 table-header-group bg-muted shadow-[inset_0_-1px_0_var(--border)]"
           >
+            {bands && (
+              <div role="row" className="table-row">
+                {bands.map((label, c) => (
+                  <div
+                    key={at(result.columns, c).name}
+                    role="columnheader"
+                    className="table-cell px-2 pt-1 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground"
+                  >
+                    {label}
+                  </div>
+                ))}
+              </div>
+            )}
             <div role="row" className="table-row">
               {result.columns.map((col, c) => {
                 const numeric = isNumericType(col.type)
@@ -155,7 +187,7 @@ export function GridTable({ result, height = 460, columnMenu }: GridTableProps) 
                         className="h-7 gap-1 px-2 font-medium"
                         aria-label={t('grid.columnMenu', { name: col.name })}
                       >
-                        {col.name}
+                        {shortName(c) ?? col.name}
                         <ChevronDown aria-hidden="true" className="size-3.5 opacity-60" />
                       </Button>,
                     )}
