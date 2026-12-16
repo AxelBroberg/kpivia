@@ -31,8 +31,7 @@ func (g *Graph) propagate(servedStale []string) {
 		}
 		// The data source's own schema staleness does not spread: it says
 		// when the catalogue synced, not that queries return old data.
-		spread := !(g.nodes[root].Kind == KindDataSource)
-		if !spread {
+		if g.nodes[root].Kind == KindDataSource {
 			continue
 		}
 		for id := range g.walk(root, g.out, Unlimited, true) {
