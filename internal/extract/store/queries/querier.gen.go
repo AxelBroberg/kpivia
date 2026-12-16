@@ -27,6 +27,8 @@ type Querier interface {
 	MarkDestroyed(ctx context.Context, arg MarkDestroyedParams) error
 	PromoteGeneration(ctx context.Context, arg PromoteGenerationParams) (ExtractGeneration, error)
 	RetirePromoted(ctx context.Context, arg RetirePromotedParams) ([]ExtractGeneration, error)
+	// Makes every retired generation of an extract destroyable right away.
+	RetireRetiredNow(ctx context.Context, arg RetireRetiredNowParams) ([]ExtractGeneration, error)
 	UsageByExtract(ctx context.Context, extractID uuid.UUID) (int64, error)
 	UsageTotal(ctx context.Context) (int64, error)
 }

@@ -2267,6 +2267,53 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/erase': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Propagate an erasure at the source to extracts
+     * @description Call after personal data was erased at the source (GDPR). Every
+     *     affected extract stops serving at once (queries run on the source),
+     *     a full refresh is queued, and when it has replaced the data the old
+     *     generations are destroyed without a grace period. Extracts of
+     *     semantic models are always included. Needs manage access to the data
+     *     source.
+     */
+    post: operations['eraseExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/purge': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Destroy an extract's stored data
+     * @description Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+     */
+    post: operations['purgeExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts/{extractId}/cancel': {
     parameters: {
       query?: never
@@ -5057,6 +5104,17 @@ export interface components {
     }
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
+    }
+    ExtractEraseRequest: {
+      /** Format: uuid */
+      dataSourceId: string
+      /** @description Limits the erasure to one source table together with `table`; optional. */
+      schema?: string
+      /** @description Source table the data was erased from. Empty means every extract of the data source. */
+      table?: string
+    }
+    ExtractEraseResult: {
+      extractIds: string[]
     }
     ExtractSettings: {
       /** @description Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB. */
@@ -9407,6 +9465,64 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  eraseExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractEraseRequest']
+      }
+    }
+    responses: {
+      /** @description The extracts that were queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractEraseResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  purgeExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The paused extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,6 +14,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
+	semstore "github.com/AxelBroberg/kpivia/internal/semantic/store"
 )
 
 // newExtracts wires extract definitions and, when KPIVIA_EXTRACTS_DIR is
@@ -61,7 +63,11 @@ func (a *App) newExtracts() error {
 				m, err := sem.Get(ctx, id)
 				return m.Model, err
 			},
+			Protected: func(ctx context.Context, src extract.SourceRef) ([]string, error) {
+				return deniedColumns(ctx, sem, src)
+			},
 			Config: extract.RefreshConfig{
+				MaxAge:  c.MaxAge,
 				Timeout: c.RefreshTimeout, MaxConcurrentPerSource: c.MaxConcurrentPerSource,
 				RowsPerSecond: c.MaxRowsPerSecond, MaxShrinkPercent: c.MaxShrinkPercent,
 			},
@@ -78,4 +84,39 @@ func (a *App) extractRouter() *route.Router {
 		return nil
 	}
 	return &route.Router{Lookup: a.ExtractDefs, Opener: a.Extracts, Logger: a.Logger}
+}
+
+// deniedColumns returns the source columns that column policies deny to
+// everyone for what an extract reads, so they are never extracted.
+func deniedColumns(ctx context.Context, sem *semstore.Store, src extract.SourceRef) ([]string, error) {
+	pol, err := sem.Policies(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if pol.Set == nil || len(pol.Set.Columns) == 0 {
+		return nil, nil
+	}
+	var models []*semantic.Model
+	if src.Kind == extract.SourceModel && src.ModelID != nil {
+		m, err := sem.Get(ctx, *src.ModelID)
+		if err != nil {
+			return nil, err
+		}
+		models = append(models, m.Model)
+	} else {
+		proj, err := sem.Project(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range proj.Models {
+			if m.Table != nil && m.SQL == "" && strings.EqualFold(m.Table.Name, src.Table) && strings.EqualFold(m.Table.Schema, src.Schema) {
+				models = append(models, m)
+			}
+		}
+	}
+	var out []string
+	for _, m := range models {
+		out = append(out, semantic.DeniedForEveryone(pol.Set, m)...)
+	}
+	return out, nil
 }

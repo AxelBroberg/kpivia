@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -86,10 +87,13 @@ type Generation struct {
 	RowCount   int64
 	CreatedAt  time.Time
 	PromotedAt time.Time
+	// Columns are the source columns the generation holds; empty when not
+	// recorded.
+	Columns []string
 }
 
 func fromRow(r queries.ExtractGeneration) Generation {
-	g := Generation{ID: r.ID, ExtractID: r.ExtractID, State: r.State, Encryption: r.Encryption, SizeBytes: r.SizeBytes, RowCount: r.RowCount, CreatedAt: r.CreatedAt}
+	g := Generation{ID: r.ID, ExtractID: r.ExtractID, State: r.State, Encryption: r.Encryption, SizeBytes: r.SizeBytes, RowCount: r.RowCount, CreatedAt: r.CreatedAt, Columns: r.StoredColumns}
 	if r.PromotedAt.Valid {
 		g.PromotedAt = r.PromotedAt.Time
 	}
@@ -200,6 +204,7 @@ type Staging struct {
 	file string
 	key  []byte
 	done func()
+	cols []string
 }
 
 // Begin reserves estimateBytes of quota for a new generation of extractID and
@@ -272,6 +277,17 @@ func (m *Manager) Begin(ctx context.Context, extractID uuid.UUID, estimateBytes 
 // first for an exact value; the write-ahead log is included).
 func (s *Staging) Size() (int64, error) { return s.m.fileSize(s.file) }
 
+// SetColumns records the source columns the generation holds. Call it before
+// Promote.
+func (s *Staging) SetColumns(cols []string) { s.cols = slices.Clone(cols) }
+
+func (s *Staging) columns() []string {
+	if s.cols == nil {
+		return []string{}
+	}
+	return s.cols
+}
+
 // Promote closes the staging instance, records the file size and row count,
 // verifies the quota against the actual size and atomically makes the
 // generation the serving one. The previously promoted generation is retired
@@ -318,7 +334,7 @@ func (s *Staging) Promote(ctx context.Context, rowCount int64) (Generation, erro
 		if total-cur.SizeBytes+size > s.m.cfg.QuotaBytes {
 			return fmt.Errorf("%w: extract needs %d bytes", ErrQuota, size)
 		}
-		row, err := q.PromoteGeneration(ctx, queries.PromoteGenerationParams{ID: cur.ID, Now: now, SizeBytes: size, RowCount: rowCount})
+		row, err := q.PromoteGeneration(ctx, queries.PromoteGenerationParams{ID: cur.ID, Now: now, SizeBytes: size, RowCount: rowCount, StoredColumns: s.columns()})
 		if err != nil {
 			return err
 		}
@@ -472,6 +488,27 @@ func (m *Manager) Purge(ctx context.Context, extractID uuid.UUID) error {
 		errs = append(errs, m.destroy(ctx, r))
 	}
 	return errors.Join(errs...)
+}
+
+// DestroyRetired destroys the retired generations of an extract now, without
+// waiting for the grace period. Use it once a newer generation serves, when
+// the old data must go (erasure). Queries still reading a retired generation
+// fail.
+func (m *Manager) DestroyRetired(ctx context.Context, extractID uuid.UUID) (int, error) {
+	rows, err := m.q.RetireRetiredNow(ctx, queries.RetireRetiredNowParams{ExtractID: extractID, Now: m.now()})
+	if err != nil {
+		return 0, err
+	}
+	var errs []error
+	n := 0
+	for _, r := range rows {
+		if err := m.destroy(ctx, r); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		n++
+	}
+	return n, errors.Join(errs...)
 }
 
 // Sweep destroys retired generations whose grace period has passed, abandons

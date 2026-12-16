@@ -474,3 +474,32 @@ func attributeValues(vals []string, typ DataType) ([]any, error) {
 	}
 	return out, nil
 }
+
+// DeniedForEveryone returns the source columns of model m that a column
+// policy denies to every principal: a deny policy without groups and without
+// exempt groups. An extract never stores them (ADR-0010). Columns are
+// returned in the case the model uses, without duplicates.
+func DeniedForEveryone(ps *PolicySet, m *Model) []string {
+	if ps == nil || m == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, cp := range ps.Columns {
+		if cp.Action != ColumnDeny || len(cp.Groups) > 0 || len(cp.ExemptGroups) > 0 {
+			continue
+		}
+		for _, d := range m.Dimensions {
+			if !cp.covers(m, d) {
+				continue
+			}
+			for _, col := range sourceColumns(d.SourceColumn(), d.Expr) {
+				if !seen[strings.ToLower(col)] {
+					seen[strings.ToLower(col)] = true
+					out = append(out, col)
+				}
+			}
+		}
+	}
+	return out
+}

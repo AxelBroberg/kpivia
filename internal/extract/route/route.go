@@ -119,7 +119,7 @@ func (r *Router) plan(ctx context.Context, in Input) (*Decision, string) {
 			return nil, "extract is older than its maximum staleness"
 		}
 	}
-	if why := unsupported(model, c); why != "" {
+	if why := unsupported(model); why != "" {
 		return nil, why
 	}
 	proj := rewrite(in.Project, model)
@@ -129,6 +129,13 @@ func (r *Router) plan(ctx context.Context, in Input) (*Decision, string) {
 	}
 	if strings.Contains(comp.SQL, unroutable) {
 		return nil, "query needs another model"
+	}
+	// A column the extract does not hold must not appear in the statement.
+	lower := strings.ToLower(comp.SQL)
+	for _, col := range missingColumns(model, c) {
+		if strings.Contains(lower, quote(strings.ToLower(col))) {
+			return nil, "the extract lacks column " + col
+		}
 	}
 	rt := &query.Route{
 		ExtractID: c.ExtractID, GenerationID: c.GenerationID, Generation: c.Generation,
@@ -197,7 +204,7 @@ func pick(cands []extract.Candidate, m *semantic.Model) *extract.Candidate {
 }
 
 // unsupported explains why a model cannot be compiled against an extract.
-func unsupported(m *semantic.Model, c *extract.Candidate) string {
+func unsupported(m *semantic.Model) string {
 	for _, d := range m.Dimensions {
 		if d.Expr != "" {
 			return "dimension " + d.Name + " uses a raw SQL expression"
@@ -215,37 +222,40 @@ func unsupported(m *semantic.Model, c *extract.Candidate) string {
 			}
 		}
 	}
+	return ""
+}
+
+// missingColumns lists the columns the model reads that the extract does not
+// hold (for example columns denied to everyone are never extracted).
+func missingColumns(m *semantic.Model, c *extract.Candidate) []string {
 	if len(c.Columns) == 0 {
-		return ""
+		return nil
 	}
 	have := map[string]bool{}
 	for _, col := range c.Columns {
 		have[strings.ToLower(col)] = true
 	}
-	need := func(col string) bool { return col == "" || have[strings.ToLower(col)] }
-	for _, d := range m.Dimensions {
-		if !need(d.SourceColumn()) {
-			return "the extract lacks column " + d.SourceColumn()
+	var out []string
+	add := func(col string) {
+		if col != "" && !have[strings.ToLower(col)] {
+			out = append(out, col)
 		}
 	}
+	for _, d := range m.Dimensions {
+		add(d.SourceColumn())
+	}
 	for _, x := range m.Measures {
-		if !need(x.Column) {
-			return "the extract lacks column " + x.Column
-		}
+		add(x.Column)
 	}
 	for _, j := range m.Joins {
 		for _, k := range j.On {
-			if !need(k.From) {
-				return "the extract lacks column " + k.From
-			}
+			add(k.From)
 		}
 	}
 	for _, col := range m.PrimaryKey {
-		if !need(col) {
-			return "the extract lacks column " + col
-		}
+		add(col)
 	}
-	return ""
+	return out
 }
 
 // rewrite returns a copy of p in which model reads the extract and every

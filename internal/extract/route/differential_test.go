@@ -238,6 +238,7 @@ type harness struct {
 	proj   *semantic.Project
 	pol    *semantic.PolicySet
 	svc    *extract.Service
+	st     *store.Manager
 }
 
 type opener struct{ s *datasource.Source }
@@ -246,8 +247,12 @@ func (o opener) Open(context.Context, uuid.UUID) (*datasource.Source, func(), er
 	return o.s, func() {}, nil
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	t.Helper()
+	h := &harness{proj: project(), pol: policies()}
+	for _, o := range opts {
+		o(h)
+	}
 	db := pgtest.New(t)
 	ctx := t.Context()
 	if _, err := db.Pool.Exec(ctx, fixtureSQL); err != nil {
@@ -286,6 +291,9 @@ func newHarness(t *testing.T) *harness {
 	}
 	ref := extract.NewRefresher(extract.RefresherDeps{
 		DB: db.Pool, Audit: audit.Nop{}, Sources: opener{live}, Generations: st,
+		Protected: func(context.Context, extract.SourceRef) ([]string, error) {
+			return semantic.DeniedForEveryone(h.pol, h.proj.Models[0]), nil
+		},
 		Config: extract.RefreshConfig{Timeout: time.Minute, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50},
 	})
 	if err := ref.Run(ctx, x.ID); err != nil {
@@ -294,9 +302,8 @@ func newHarness(t *testing.T) *harness {
 	if _, err := svc.SetMode(ctx, extract.ScopeDataSource, ds, extract.ModeExtract); err != nil {
 		t.Fatal(err)
 	}
-	return &harness{
-		live: live, router: &route.Router{Lookup: svc, Opener: st}, proj: project(), pol: policies(), svc: svc,
-	}
+	h.live, h.router, h.svc, h.st = live, &route.Router{Lookup: svc, Opener: st}, svc, st
+	return h
 }
 
 // result is a query result in the API's lossless encoding.
@@ -474,4 +481,14 @@ func number(v any) (*big.Rat, bool) {
 		return new(big.Rat).SetString(x)
 	}
 	return nil, false
+}
+
+// generation returns the generation serving the harness's extract.
+func (h *harness) generation(t *testing.T) uuid.UUID {
+	t.Helper()
+	rt, err := h.svc.Routing(t.Context(), h.dsID(t.Context()), "warehouse")
+	if err != nil || len(rt.Candidates) != 1 {
+		t.Fatalf("routing: %v %v", rt, err)
+	}
+	return rt.Candidates[0].GenerationID
 }

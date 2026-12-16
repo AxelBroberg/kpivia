@@ -111,3 +111,48 @@ func TestHarnessDetectsDifferences(t *testing.T) {
 		t.Fatal("a different count was accepted")
 	}
 }
+
+// A column denied to everyone is never extracted. Administrators bypass
+// policies on the live source, so a query that reads that column must run
+// there; every other query still comes from the extract with the same rows.
+func TestColumnsDeniedToEveryoneRunLiveAndTheRestStaysInTheExtract(t *testing.T) {
+	pgtest.Skip(t)
+	h := newHarness(t, func(h *harness) {
+		h.pol.Columns = append(h.pol.Columns, &semantic.ColumnPolicy{
+			Name: "deny-secret-for-all", Model: "sales", Dimensions: []string{"secret"}, Action: semantic.ColumnDeny,
+		})
+	})
+	ctx := t.Context()
+	secret := semantic.Query{Dimensions: []semantic.QueryDim{{Field: "sales.secret"}}, Limit: 5}
+	if h.plan(t, secret) != nil {
+		t.Fatal("a query on a column the extract does not hold must run live")
+	}
+	if got := h.runLive(ctx, &secret, principals["admin"]); got.err != "" || len(got.rows) != 5 {
+		t.Fatalf("administrators can still read it on the source: %+v", got)
+	}
+	rd, err := h.st.Open(ctx, h.generation(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rd.Close()
+	if _, err := rd.DB.QueryContext(ctx, `SELECT "secret" FROM extract.main.data`); err == nil {
+		t.Fatal("the extract holds the denied column")
+	}
+	for _, c := range corpus() {
+		if c.name == "denied column" {
+			continue
+		}
+		q := c.q
+		for _, who := range []string{"admin", "eu"} {
+			want := h.runLive(ctx, &q, principals[who])
+			got, routed := h.runExtract(ctx, &q, principals[who])
+			if !routed {
+				if !strings.HasPrefix(want.err, "compile:") {
+					t.Fatalf("%s/%s was not routed (live: %q)", who, c.name, want.err)
+				}
+				continue // the compiler rejects it for this user on both paths
+			}
+			compare(t, want, got)
+		}
+	}
+}

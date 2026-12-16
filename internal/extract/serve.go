@@ -2,10 +2,13 @@ package extract
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/AxelBroberg/kpivia/internal/extract/queries"
 )
@@ -79,7 +82,7 @@ func (s *Service) Routing(ctx context.Context, dataSourceID uuid.UUID, dataSourc
 			ExtractID: r.ID, GenerationID: r.GenerationID, Generation: r.GenerationSeq,
 			RefreshedAt: r.RefreshedAt, MaxStaleness: time.Duration(r.MaxStalenessSeconds) * time.Second,
 			Kind: r.SourceKind, SourceSchema: r.SourceSchema, SourceTable: r.SourceTable, ModelID: r.ModelID,
-			Columns: r.Columns, Filtered: strings.TrimSpace(r.Filter) != "",
+			Columns: columnsOf(r), Filtered: strings.TrimSpace(r.Filter) != "",
 		}
 		if r.ModelName != nil {
 			c.ModelName = *r.ModelName
@@ -89,7 +92,95 @@ func (s *Service) Routing(ctx context.Context, dataSourceID uuid.UUID, dataSourc
 	return out, nil
 }
 
+// columnsOf returns what the generation holds: the columns it recorded, else
+// the definition's selection (empty: all).
+func columnsOf(r queries.ListServableRow) []string {
+	if len(r.StoredColumns) > 0 {
+		return r.StoredColumns
+	}
+	return r.Columns
+}
+
 // TouchUsed records that an extract served a query (for idle retention).
 func (s *Service) TouchUsed(ctx context.Context, id uuid.UUID) error {
 	return s.q.TouchUsed(ctx, id)
+}
+
+// EraseScope names data that was erased at the source.
+type EraseScope struct {
+	DataSourceID uuid.UUID
+	// Schema and Table narrow the erasure to one source table; both empty
+	// means every extract of the data source. Extracts of semantic models
+	// are always included, since a model may read any table.
+	Schema string
+	Table  string
+}
+
+// Erase propagates an erasure at the source (GDPR, issue #57) to the
+// extracts: each affected extract stops serving at once, a full refresh is
+// queued, and when it has replaced the data the previous generations are
+// destroyed without a grace period (keys first). Until then queries for the
+// extract run on the source. It returns the extracts affected.
+func (s *Service) Erase(ctx context.Context, sc EraseScope) ([]uuid.UUID, error) {
+	if err := s.requireManage(ctx, sc.DataSourceID); err != nil {
+		return nil, err
+	}
+	if !s.deps.Enabled {
+		return nil, nil // no extract storage, so no copies
+	}
+	var ids []uuid.UUID
+	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		var err error
+		ids, err = q.RequestErase(ctx, queries.RequestEraseParams{
+			Now: s.deps.Now(), DataSourceID: sc.DataSourceID, SourceTable: sc.Table, SourceSchema: sc.Schema,
+		})
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if s.jobs != nil {
+				if _, err := s.jobs.InsertTx(ctx, tx, RefreshArgs{ExtractID: id}, nil); err != nil {
+					return err
+				}
+			}
+			if err := s.record(ctx, tx, "extract.erase.request", id, map[string]any{"schema": sc.Schema, "table": sc.Table}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, mapDB(err)
+	}
+	return ids, nil
+}
+
+// PurgeData destroys all stored data of an extract now and pauses it; the
+// definition stays. Resume it to build a fresh copy.
+func (s *Service) PurgeData(ctx context.Context, id uuid.UUID) (Extract, error) {
+	cur, err := s.q.GetDefinition(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Extract{}, ErrNotFound
+	}
+	if err != nil {
+		return Extract{}, err
+	}
+	if err := s.requireManage(ctx, cur.DataSourceID); err != nil {
+		return Extract{}, err
+	}
+	if s.deps.Purger != nil {
+		if err := s.deps.Purger.Purge(ctx, id); err != nil {
+			return Extract{}, fmt.Errorf("destroy extract generations: %w", err)
+		}
+	}
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		if err := q.DisableDefinition(ctx, queries.DisableDefinitionParams{ID: id, LastError: "data purged by an administrator"}); err != nil {
+			return err
+		}
+		return s.record(ctx, tx, "extract.purge", id, nil)
+	})
+	if err != nil {
+		return Extract{}, mapDB(err)
+	}
+	return s.Get(ctx, id)
 }

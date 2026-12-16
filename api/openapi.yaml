@@ -3936,6 +3936,72 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/erase:
+    post:
+      operationId: eraseExtractData
+      summary: Propagate an erasure at the source to extracts
+      description: |
+        Call after personal data was erased at the source (GDPR). Every
+        affected extract stops serving at once (queries run on the source),
+        a full refresh is queued, and when it has replaced the data the old
+        generations are destroyed without a grace period. Extracts of
+        semantic models are always included. Needs manage access to the data
+        source.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractEraseRequest"
+      responses:
+        "202":
+          description: The extracts that were queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractEraseResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/purge:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: purgeExtractData
+      summary: Destroy an extract's stored data
+      description: Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "200":
+          description: The paused extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts/{extractId}/cancel:
     parameters:
       - $ref: "#/components/parameters/ExtractId"
@@ -9086,6 +9152,30 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ExtractEraseRequest:
+      type: object
+      properties:
+        dataSourceId:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          maxLength: 200
+          description: Limits the erasure to one source table together with `table`; optional.
+        table:
+          type: string
+          maxLength: 200
+          description: Source table the data was erased from. Empty means every extract of the data source.
+      required: [dataSourceId]
+    ExtractEraseResult:
+      type: object
+      properties:
+        extractIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [extractIds]
     ExtractSettings:
       type: object
       properties:

@@ -6,6 +6,7 @@ package queries
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -15,9 +16,14 @@ type Querier interface {
 	// Enabled extracts whose schedule is due and that are not already queued or
 	// running, plus manual requests (status queued without a job yet).
 	ClaimDueExtracts(ctx context.Context, arg ClaimDueExtractsParams) ([]ExtractDefinition, error)
+	// Clears the erasure marker when the refresh that just finished began after
+	// it was set. Returns the extract id when cleared.
+	ClearEraseIfFresh(ctx context.Context, arg ClearEraseIfFreshParams) (uuid.UUID, error)
 	DataSourceExists(ctx context.Context, id uuid.UUID) (bool, error)
 	DataSourceIDByName(ctx context.Context, lower string) (uuid.UUID, error)
 	DeleteDefinition(ctx context.Context, id uuid.UUID) (int64, error)
+	DisableDefinition(ctx context.Context, arg DisableDefinitionParams) error
+	ErasePending(ctx context.Context, id uuid.UUID) (bool, error)
 	FinishRefreshCancelled(ctx context.Context, id uuid.UUID) error
 	FinishRefreshFailed(ctx context.Context, arg FinishRefreshFailedParams) (ExtractDefinition, error)
 	FinishRefreshOK(ctx context.Context, arg FinishRefreshOKParams) (ExtractDefinition, error)
@@ -28,7 +34,11 @@ type Querier interface {
 	InsertDefinitionVersion(ctx context.Context, arg InsertDefinitionVersionParams) error
 	ListDefinitionVersions(ctx context.Context, extractID uuid.UUID) ([]ExtractDefinitionVersion, error)
 	ListDefinitions(ctx context.Context, dataSourceID *uuid.UUID) ([]ExtractDefinition, error)
+	// Extracts whose serving generation is older than the absolute retention.
+	ListExpiredServing(ctx context.Context, cutoff time.Time) ([]uuid.UUID, error)
 	ListGenerationSummaries(ctx context.Context, extractID uuid.UUID) ([]ListGenerationSummariesRow, error)
+	// Extracts whose serving generation was not used for their idle retention.
+	ListIdleServing(ctx context.Context, now time.Time) ([]ListIdleServingRow, error)
 	// Modes that apply to a data source: its own and its models'.
 	ListModeScopes(ctx context.Context, arg ListModeScopesParams) ([]ListModeScopesRow, error)
 	// Enabled extracts of a data source that have a promoted generation, with
@@ -41,6 +51,9 @@ type Querier interface {
 	// Refreshes whose worker died (no progress update for a long time).
 	RecoverStuckRefreshes(ctx context.Context, arg RecoverStuckRefreshesParams) ([]uuid.UUID, error)
 	RequestCancel(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
+	// Marks the extracts of a data source (or of one table) as holding data that
+	// was erased at the source, and queues a refresh of each.
+	RequestErase(ctx context.Context, arg RequestEraseParams) ([]uuid.UUID, error)
 	RequestRefresh(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
 	RequeueRefresh(ctx context.Context, id uuid.UUID) error
 	RescheduleExtract(ctx context.Context, arg RescheduleExtractParams) error
