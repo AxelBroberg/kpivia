@@ -17,6 +17,9 @@ export const config = {
     business: { eurPerMonth: 450, includedUsers: 10, eurPerExtraUser: 10 },
     enterprise: { eurPerYearFrom: 15000 },
   },
+  // Cloudflare Web Analytics site token (public by design, it appears in the page source).
+  // Cookieless; empty disables the beacon.
+  cloudflareAnalyticsToken: 'f43ff8016e074349b45f5da7a20738cb',
   // Operator details for legal pages: undecided, shown as TODO.
   company: { name: 'TODO: legal entity', orgNumber: 'TODO', address: 'TODO', email: 'TODO' },
 };
