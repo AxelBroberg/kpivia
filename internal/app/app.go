@@ -37,6 +37,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
+	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
@@ -373,10 +374,25 @@ func (a *App) auditActor(ctx context.Context) audit.Actor {
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
+	var mailer mail.Sender
+	if c := a.Config.SMTP; c.Enabled() {
+		m, err := mail.NewSMTP(mail.Config{
+			Host: c.Host, Port: c.Port, Username: c.Username, Password: c.Password,
+			From: c.From, TLS: mail.TLSMode(c.TLS),
+		})
+		if err != nil {
+			return nil, err
+		}
+		mailer = m
+	}
 	deps := api.Deps{
 		DefaultLanguage:       a.Config.DefaultLanguage,
 		DocsURL:               a.Config.DocsURL,
 		Updates:               a.updates,
+		Mailer:                mailer,
+		Jobs:                  a.Jobs,
+		Roles:                 a.Config.Roles.String(),
+		UpdateCheck:           a.Config.UpdateCheck,
 		Logger:                a.Logger,
 		Readiness:             a.Readiness,
 		Auth:                  a.Auth,

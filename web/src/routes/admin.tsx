@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
+  Activity,
   ArrowRight,
   KeyRound,
   LogIn,
@@ -28,6 +29,7 @@ interface Area {
     | '/admin/sso'
     | '/admin/saml'
     | '/admin/scim'
+    | '/admin/status'
   icon: LucideIcon
   title:
     | 'users.title'
@@ -38,6 +40,7 @@ interface Area {
     | 'sso.admin.title'
     | 'saml.admin.title'
     | 'scim.title'
+    | 'status.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
@@ -47,6 +50,7 @@ interface Area {
     | 'adminHome.sso'
     | 'adminHome.saml'
     | 'adminHome.scim'
+    | 'adminHome.status'
 }
 
 const areas: Area[] = [
@@ -63,6 +67,7 @@ const areas: Area[] = [
   { to: '/admin/sso', icon: LogIn, title: 'sso.admin.title', body: 'adminHome.sso' },
   { to: '/admin/saml', icon: LogIn, title: 'saml.admin.title', body: 'adminHome.saml' },
   { to: '/admin/scim', icon: RefreshCw, title: 'scim.title', body: 'adminHome.scim' },
+  { to: '/admin/status', icon: Activity, title: 'status.title', body: 'adminHome.status' },
 ]
 
 function AdminPage() {

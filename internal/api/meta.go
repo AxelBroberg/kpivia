@@ -2,9 +2,15 @@ package api
 
 import (
 	"context"
+	"net/http"
+	"net/mail"
+	"strings"
+	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
 )
 
 // GetVersion returns build information about the running server.
@@ -35,4 +41,48 @@ func (s *Server) GetUpdateStatus(context.Context, gen.GetUpdateStatusRequestObje
 		out.CheckedAt = &st.CheckedAt
 	}
 	return out, nil
+}
+
+// GetSystemStatus implements gen.StrictServerInterface.
+func (s *Server) GetSystemStatus(ctx context.Context, _ gen.GetSystemStatusRequestObject) (gen.GetSystemStatusResponseObject, error) {
+	bi := buildinfo.Get()
+	rep := s.deps.Readiness.Run(ctx)
+	checks := make([]gen.CheckResult, 0, len(rep.Checks))
+	for _, c := range rep.Checks {
+		checks = append(checks, gen.CheckResult{Name: c.Name, Status: gen.CheckStatus(c.Status)})
+	}
+	return gen.GetSystemStatus200JSONResponse{
+		Version:            gen.VersionInfo{Version: bi.Version, Commit: bi.Commit, BuildTime: bi.BuildTime},
+		GoVersion:          bi.GoVersion,
+		Roles:              s.deps.Roles,
+		Database:           s.deps.AuditDB != nil,
+		JobsRunning:        s.deps.Jobs != nil && s.deps.Jobs.Running(),
+		MailConfigured:     s.deps.Mailer != nil,
+		UpdateCheckEnabled: s.deps.UpdateCheck,
+		Checks:             checks,
+		Time:               time.Now().UTC(),
+	}, nil
+}
+
+var errNoMail = clientError(http.StatusServiceUnavailable, "Email is not configured: set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM.")
+
+// SendTestEmail implements gen.StrictServerInterface.
+func (s *Server) SendTestEmail(ctx context.Context, req gen.SendTestEmailRequestObject) (gen.SendTestEmailResponseObject, error) {
+	if s.deps.Mailer == nil {
+		return nil, errNoMail
+	}
+	to := strings.TrimSpace(string(req.Body.To))
+	addr, err := mail.ParseAddress(to)
+	if err != nil || addr.Name != "" || addr.Address != to {
+		return nil, clientError(http.StatusBadRequest, "Enter a plain email address.")
+	}
+	err = s.deps.Mailer.Send(ctx, kmail.Message{
+		To: to, Subject: "Kpivia test email",
+		Text: "This is a test message from your Kpivia server. If you can read it, outgoing email works.",
+	})
+	if err != nil {
+		logging.FromContext(ctx).Warn("test email failed", "error", err)
+		return nil, clientError(http.StatusBadGateway, "The SMTP server did not accept the message. Check the server log.")
+	}
+	return gen.SendTestEmail204Response{}, nil
 }

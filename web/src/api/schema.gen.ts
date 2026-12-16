@@ -87,6 +87,49 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show the state of this Kpivia instance
+     * @description Build, role, readiness checks, whether mail and the job worker are
+     *     configured. Reflects the server process that answers.
+     */
+    get: operations['getSystemStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/mail/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a test email
+     * @description Sends a short test message through the configured SMTP server to
+     *     `to`, so that an administrator can verify the mail settings. Returns
+     *     503 when SMTP is not configured and 502 when the server refuses.
+     */
+    post: operations['sendTestEmail']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/setup': {
     parameters: {
       query?: never
@@ -5567,6 +5610,21 @@ export interface components {
       /** @description Why the last check failed; empty when it succeeded. */
       error: string
     }
+    SystemStatus: {
+      version: components['schemas']['VersionInfo']
+      goVersion: string
+      /** @description Roles of the answering process, such as "web,worker". */
+      roles: string
+      /** @description True when a metadata database is configured. */
+      database: boolean
+      /** @description True when this process runs the background job client. */
+      jobsRunning: boolean
+      mailConfigured: boolean
+      updateCheckEnabled: boolean
+      checks: components['schemas']['CheckResult'][]
+      /** Format: date-time */
+      time: string
+    }
     /**
      * @description Columnar query result, the input of every visualisation. Values are
      *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
@@ -8016,6 +8074,56 @@ export interface operations {
           'application/json': components['schemas']['UpdateStatus']
         }
       }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSystemStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The system status. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SystemStatus']
+        }
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  sendTestEmail: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: email */
+          to: string
+        }
+      }
+    }
+    responses: {
+      /** @description The message was accepted by the SMTP server. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
       403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
