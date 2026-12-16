@@ -15,3 +15,10 @@
 - No secrets in code, tests or logs. Use the crypto service for stored secrets.
 - New dependencies need a reason in the PR description (licence, maintenance, security).
 - Accessibility: UI changes must pass axe checks and keyboard navigation.
+
+## Translations
+
+- Catalogues are TypeScript files in `web/src/i18n/locales/`. `en.ts` is the source of truth for keys; every other locale must provide exactly the same keys. Plurals use i18next suffixes (`_one`, `_other`, plus `_few`, `_many` etc. where the language needs them, per `Intl.PluralRules`). Placeholders (`{{name}}`) must match English.
+- To add a language: create `locales/<code>.ts` exporting `Resources`, register it in `locales/registry.ts` (code, native name, loader). Non-English locales are lazy-loaded chunks and do not count towards the initial JS budget.
+- `pnpm test` runs `src/i18n/catalogue.test.ts`, which fails on missing or unused keys, empty strings, placeholder mismatches and wrong plural forms. New features must add their strings to `en.ts` and to every registered locale in the same PR.
+- Machine-translation drafts are acceptable to unblock a feature if the PR says so; a native speaker should review before a release. Keep terminology consistent within a locale and keep product and technical terms (SQL, API) untranslated.

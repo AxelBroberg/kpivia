@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { changeLanguage, isLanguage, LANGUAGES } from '@/i18n'
+import { changeLanguage, isLanguage, LANGUAGES, NATIVE_NAMES } from '@/i18n'
 
 /** Language menu. Each option is labelled in its own language (and lang-tagged). */
 export function LanguageSwitcher() {
@@ -41,7 +41,7 @@ export function LanguageSwitcher() {
         >
           {LANGUAGES.map((language) => (
             <DropdownMenuRadioItem key={language} value={language} lang={language}>
-              {t(`language.${language}`)}
+              {NATIVE_NAMES[language]}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -485,6 +485,210 @@ func (e DeliveryChannelInputKind) Valid() bool {
 	}
 }
 
+// Defines values for ExtractSourceKind.
+const (
+	ExtractSourceKindModel ExtractSourceKind = "model"
+	ExtractSourceKindTable ExtractSourceKind = "table"
+)
+
+// Valid indicates whether the value is a known member of the ExtractSourceKind enum.
+func (e ExtractSourceKind) Valid() bool {
+	switch e {
+	case ExtractSourceKindModel:
+		return true
+	case ExtractSourceKindTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractStatus.
+const (
+	ExtractStatusFailed     ExtractStatus = "failed"
+	ExtractStatusIdle       ExtractStatus = "idle"
+	ExtractStatusQueued     ExtractStatus = "queued"
+	ExtractStatusRefreshing ExtractStatus = "refreshing"
+)
+
+// Valid indicates whether the value is a known member of the ExtractStatus enum.
+func (e ExtractStatus) Valid() bool {
+	switch e {
+	case ExtractStatusFailed:
+		return true
+	case ExtractStatusIdle:
+		return true
+	case ExtractStatusQueued:
+		return true
+	case ExtractStatusRefreshing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractStrategy.
+const (
+	ExtractStrategyAppend ExtractStrategy = "append"
+	ExtractStrategyFull   ExtractStrategy = "full"
+	ExtractStrategyUpsert ExtractStrategy = "upsert"
+)
+
+// Valid indicates whether the value is a known member of the ExtractStrategy enum.
+func (e ExtractStrategy) Valid() bool {
+	switch e {
+	case ExtractStrategyAppend:
+		return true
+	case ExtractStrategyFull:
+		return true
+	case ExtractStrategyUpsert:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractGenerationState.
+const (
+	Promoted ExtractGenerationState = "promoted"
+	Retired  ExtractGenerationState = "retired"
+	Staging  ExtractGenerationState = "staging"
+)
+
+// Valid indicates whether the value is a known member of the ExtractGenerationState enum.
+func (e ExtractGenerationState) Valid() bool {
+	switch e {
+	case Promoted:
+		return true
+	case Retired:
+		return true
+	case Staging:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractInputSourceKind.
+const (
+	ExtractInputSourceKindModel ExtractInputSourceKind = "model"
+	ExtractInputSourceKindTable ExtractInputSourceKind = "table"
+)
+
+// Valid indicates whether the value is a known member of the ExtractInputSourceKind enum.
+func (e ExtractInputSourceKind) Valid() bool {
+	switch e {
+	case ExtractInputSourceKindModel:
+		return true
+	case ExtractInputSourceKindTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractInputStrategy.
+const (
+	ExtractInputStrategyAppend ExtractInputStrategy = "append"
+	ExtractInputStrategyFull   ExtractInputStrategy = "full"
+	ExtractInputStrategyUpsert ExtractInputStrategy = "upsert"
+)
+
+// Valid indicates whether the value is a known member of the ExtractInputStrategy enum.
+func (e ExtractInputStrategy) Valid() bool {
+	switch e {
+	case ExtractInputStrategyAppend:
+		return true
+	case ExtractInputStrategyFull:
+		return true
+	case ExtractInputStrategyUpsert:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractModeMode.
+const (
+	ExtractModeModeAuto    ExtractModeMode = "auto"
+	ExtractModeModeExtract ExtractModeMode = "extract"
+	ExtractModeModeLive    ExtractModeMode = "live"
+)
+
+// Valid indicates whether the value is a known member of the ExtractModeMode enum.
+func (e ExtractModeMode) Valid() bool {
+	switch e {
+	case ExtractModeModeAuto:
+		return true
+	case ExtractModeModeExtract:
+		return true
+	case ExtractModeModeLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractModeScopeKind.
+const (
+	ExtractModeScopeKindDataSource ExtractModeScopeKind = "data_source"
+	ExtractModeScopeKindModel      ExtractModeScopeKind = "model"
+)
+
+// Valid indicates whether the value is a known member of the ExtractModeScopeKind enum.
+func (e ExtractModeScopeKind) Valid() bool {
+	switch e {
+	case ExtractModeScopeKindDataSource:
+		return true
+	case ExtractModeScopeKindModel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractModeInputMode.
+const (
+	ExtractModeInputModeAuto    ExtractModeInputMode = "auto"
+	ExtractModeInputModeExtract ExtractModeInputMode = "extract"
+	ExtractModeInputModeLive    ExtractModeInputMode = "live"
+)
+
+// Valid indicates whether the value is a known member of the ExtractModeInputMode enum.
+func (e ExtractModeInputMode) Valid() bool {
+	switch e {
+	case ExtractModeInputModeAuto:
+		return true
+	case ExtractModeInputModeExtract:
+		return true
+	case ExtractModeInputModeLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExtractSettingsEncryption.
+const (
+	Mbedtls  ExtractSettingsEncryption = "mbedtls"
+	Required ExtractSettingsEncryption = "required"
+	Volume   ExtractSettingsEncryption = "volume"
+)
+
+// Valid indicates whether the value is a known member of the ExtractSettingsEncryption enum.
+func (e ExtractSettingsEncryption) Valid() bool {
+	switch e {
+	case Mbedtls:
+		return true
+	case Required:
+		return true
+	case Volume:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GridBucketStepDatePartsPart.
 const (
 	GridBucketStepDatePartsPartDayOfMonth    GridBucketStepDatePartsPart = "dayOfMonth"
@@ -1759,19 +1963,19 @@ func (e TLSMode) Valid() bool {
 
 // Defines values for UploadFormMode.
 const (
-	Append  UploadFormMode = "append"
-	Create  UploadFormMode = "create"
-	Replace UploadFormMode = "replace"
+	UploadFormModeAppend  UploadFormMode = "append"
+	UploadFormModeCreate  UploadFormMode = "create"
+	UploadFormModeReplace UploadFormMode = "replace"
 )
 
 // Valid indicates whether the value is a known member of the UploadFormMode enum.
 func (e UploadFormMode) Valid() bool {
 	switch e {
-	case Append:
+	case UploadFormModeAppend:
 		return true
-	case Create:
+	case UploadFormModeCreate:
 		return true
-	case Replace:
+	case UploadFormModeReplace:
 		return true
 	default:
 		return false
@@ -2683,6 +2887,181 @@ type DisplayName = string
 
 // Email defines model for Email.
 type Email = openapi_types.Email
+
+// Extract defines model for Extract.
+type Extract struct {
+	// Columns Empty means all columns except those denied for everyone.
+	Columns   *[]string `json:"columns,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Cron Five-field cron expression evaluated in `timezone`.
+	Cron         string             `json:"cron"`
+	DataSourceId openapi_types.UUID `json:"dataSourceId"`
+	Enabled      *bool              `json:"enabled,omitempty"`
+
+	// Filter Optional source SQL predicate for partial extracts of tables. It runs read-only at refresh and can only be set by managers of the data source.
+	Filter *string            `json:"filter,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// IdleRetentionDays Delete the extract after this many days without use (0 keeps it).
+	IdleRetentionDays *int `json:"idleRetentionDays,omitempty"`
+
+	// LastError A short, sanitised reason of the last failure.
+	LastError     string     `json:"lastError"`
+	LastRefreshAt *time.Time `json:"lastRefreshAt,omitempty"`
+	LastUsedAt    *time.Time `json:"lastUsedAt,omitempty"`
+	MaxBytes      *int64     `json:"maxBytes,omitempty"`
+
+	// MaxRows Refuse to build an extract with more rows (0 for no limit).
+	MaxRows *int64 `json:"maxRows,omitempty"`
+
+	// MaxStalenessSeconds Queries use the extract only while it is at most this old.
+	MaxStalenessSeconds int                 `json:"maxStalenessSeconds"`
+	ModelId             *openapi_types.UUID `json:"modelId,omitempty"`
+	Name                string              `json:"name"`
+	NextRefreshAt       *time.Time          `json:"nextRefreshAt,omitempty"`
+	RefreshRequestedAt  *time.Time          `json:"refreshRequestedAt,omitempty"`
+	Serving             *ExtractServing     `json:"serving,omitempty"`
+	SourceKind          ExtractSourceKind   `json:"sourceKind"`
+	SourceSchema        *string             `json:"sourceSchema,omitempty"`
+	SourceTable         *string             `json:"sourceTable,omitempty"`
+	Status              ExtractStatus       `json:"status"`
+
+	// StoredBytes Disk used by all live generations.
+	StoredBytes int64            `json:"storedBytes"`
+	Strategy    *ExtractStrategy `json:"strategy,omitempty"`
+
+	// StrategyConfig Settings of incremental strategies.
+	StrategyConfig *ExtractStrategyConfig `json:"strategyConfig,omitempty"`
+	Timezone       string                 `json:"timezone"`
+	UpdatedAt      time.Time              `json:"updatedAt"`
+	Version        int                    `json:"version"`
+	WindowEnd      *string                `json:"windowEnd,omitempty"`
+
+	// WindowStart Optional maintenance window start, local HH:MM; refreshes only start inside the window.
+	WindowStart *string `json:"windowStart,omitempty"`
+}
+
+// ExtractSourceKind defines model for Extract.SourceKind.
+type ExtractSourceKind string
+
+// ExtractStatus defines model for Extract.Status.
+type ExtractStatus string
+
+// ExtractStrategy defines model for Extract.Strategy.
+type ExtractStrategy string
+
+// ExtractGeneration defines model for ExtractGeneration.
+type ExtractGeneration struct {
+	CreatedAt  time.Time              `json:"createdAt"`
+	Id         openapi_types.UUID     `json:"id"`
+	PromotedAt *time.Time             `json:"promotedAt,omitempty"`
+	RetiredAt  *time.Time             `json:"retiredAt,omitempty"`
+	RowCount   int64                  `json:"rowCount"`
+	SizeBytes  int64                  `json:"sizeBytes"`
+	State      ExtractGenerationState `json:"state"`
+}
+
+// ExtractGenerationState defines model for ExtractGeneration.State.
+type ExtractGenerationState string
+
+// ExtractInput defines model for ExtractInput.
+type ExtractInput struct {
+	// Columns Empty means all columns except those denied for everyone.
+	Columns *[]string `json:"columns,omitempty"`
+
+	// Cron Five-field cron expression evaluated in `timezone`.
+	Cron string `json:"cron"`
+
+	// DataSourceId Ignored for model extracts, which use the model's own data source.
+	DataSourceId *openapi_types.UUID `json:"dataSourceId,omitempty"`
+	Enabled      *bool               `json:"enabled,omitempty"`
+
+	// Filter Optional source SQL predicate for partial extracts of tables. It runs read-only at refresh and can only be set by managers of the data source.
+	Filter *string `json:"filter,omitempty"`
+
+	// IdleRetentionDays Delete the extract after this many days without use (0 keeps it).
+	IdleRetentionDays *int   `json:"idleRetentionDays,omitempty"`
+	MaxBytes          *int64 `json:"maxBytes,omitempty"`
+
+	// MaxRows Refuse to build an extract with more rows (0 for no limit).
+	MaxRows *int64 `json:"maxRows,omitempty"`
+
+	// MaxStalenessSeconds Queries use the extract only while it is at most this old.
+	MaxStalenessSeconds int                    `json:"maxStalenessSeconds"`
+	ModelId             *openapi_types.UUID    `json:"modelId,omitempty"`
+	Name                string                 `json:"name"`
+	SourceKind          ExtractInputSourceKind `json:"sourceKind"`
+	SourceSchema        *string                `json:"sourceSchema,omitempty"`
+	SourceTable         *string                `json:"sourceTable,omitempty"`
+	Strategy            *ExtractInputStrategy  `json:"strategy,omitempty"`
+
+	// StrategyConfig Settings of incremental strategies.
+	StrategyConfig *ExtractStrategyConfig `json:"strategyConfig,omitempty"`
+	Timezone       string                 `json:"timezone"`
+
+	// Version The version being edited; required when updating.
+	Version   *int    `json:"version,omitempty"`
+	WindowEnd *string `json:"windowEnd,omitempty"`
+
+	// WindowStart Optional maintenance window start, local HH:MM; refreshes only start inside the window.
+	WindowStart *string `json:"windowStart,omitempty"`
+}
+
+// ExtractInputSourceKind defines model for ExtractInput.SourceKind.
+type ExtractInputSourceKind string
+
+// ExtractInputStrategy defines model for ExtractInput.Strategy.
+type ExtractInputStrategy string
+
+// ExtractMode defines model for ExtractMode.
+type ExtractMode struct {
+	Mode      ExtractModeMode      `json:"mode"`
+	ScopeId   openapi_types.UUID   `json:"scopeId"`
+	ScopeKind ExtractModeScopeKind `json:"scopeKind"`
+}
+
+// ExtractModeMode defines model for ExtractMode.Mode.
+type ExtractModeMode string
+
+// ExtractModeScopeKind defines model for ExtractMode.ScopeKind.
+type ExtractModeScopeKind string
+
+// ExtractModeInput defines model for ExtractModeInput.
+type ExtractModeInput struct {
+	Mode ExtractModeInputMode `json:"mode"`
+}
+
+// ExtractModeInputMode defines model for ExtractModeInput.Mode.
+type ExtractModeInputMode string
+
+// ExtractServing defines model for ExtractServing.
+type ExtractServing struct {
+	GenerationId openapi_types.UUID `json:"generationId"`
+	RefreshedAt  time.Time          `json:"refreshedAt"`
+	RowCount     int64              `json:"rowCount"`
+	SizeBytes    int64              `json:"sizeBytes"`
+}
+
+// ExtractSettings defines model for ExtractSettings.
+type ExtractSettings struct {
+	// Enabled Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB.
+	Enabled    bool                      `json:"enabled"`
+	Encryption ExtractSettingsEncryption `json:"encryption"`
+	QuotaBytes int64                     `json:"quotaBytes"`
+	UsedBytes  int64                     `json:"usedBytes"`
+}
+
+// ExtractSettingsEncryption defines model for ExtractSettings.Encryption.
+type ExtractSettingsEncryption string
+
+// ExtractStrategyConfig Settings of incremental strategies.
+type ExtractStrategyConfig struct {
+	FullRefreshEverySeconds *int      `json:"fullRefreshEverySeconds,omitempty"`
+	KeyColumns              *[]string `json:"keyColumns,omitempty"`
+	LookbackSeconds         *int      `json:"lookbackSeconds,omitempty"`
+	WatermarkColumn         *string   `json:"watermarkColumn,omitempty"`
+}
 
 // GridBucketStep Creates a group column from another column, by thresholds, ranges,
 // conditions, values, dates or rank. The new column is an ordinary
@@ -4431,6 +4810,9 @@ type DashboardId = openapi_types.UUID
 // DataSourceId defines model for DataSourceId.
 type DataSourceId = openapi_types.UUID
 
+// ExtractId defines model for ExtractId.
+type ExtractId = openapi_types.UUID
+
 // GroupId defines model for GroupId.
 type GroupId = openapi_types.UUID
 
@@ -4524,6 +4906,11 @@ type DiffDashboardVersionsParams struct {
 // PreviewUploadMultipartBody defines body for PreviewUpload for multipart/form-data ContentType.
 type PreviewUploadMultipartBody struct {
 	File openapi_types.File `json:"file"`
+}
+
+// ListExtractsParams defines parameters for ListExtracts.
+type ListExtractsParams struct {
+	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
 }
 
 // RunQueryParams defines parameters for RunQuery.
@@ -4671,6 +5058,15 @@ type CreateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 
 // UpdateDeliveryChannelJSONRequestBody defines body for UpdateDeliveryChannel for application/json ContentType.
 type UpdateDeliveryChannelJSONRequestBody = DeliveryChannelInput
+
+// SetExtractModeJSONRequestBody defines body for SetExtractMode for application/json ContentType.
+type SetExtractModeJSONRequestBody = ExtractModeInput
+
+// CreateExtractJSONRequestBody defines body for CreateExtract for application/json ContentType.
+type CreateExtractJSONRequestBody = ExtractInput
+
+// UpdateExtractJSONRequestBody defines body for UpdateExtract for application/json ContentType.
+type UpdateExtractJSONRequestBody = ExtractInput
 
 // CheckGridFormulaJSONRequestBody defines body for CheckGridFormula for application/json ContentType.
 type CheckGridFormulaJSONRequestBody = GridFormulaCheckRequest
@@ -5318,6 +5714,42 @@ type ServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// GetExtractMode Get the extract mode of a data source or model
+	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
+	GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID)
+	// SetExtractMode Set the extract mode of a data source or model
+	// (PUT /api/v1/extract-modes/{scopeKind}/{scopeId})
+	SetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID)
+	// ListExtracts List extracts
+	// (GET /api/v1/extracts)
+	ListExtracts(w http.ResponseWriter, r *http.Request, params ListExtractsParams)
+	// CreateExtract Create an extract
+	// (POST /api/v1/extracts)
+	CreateExtract(w http.ResponseWriter, r *http.Request)
+	// GetExtractSettings Extract capabilities
+	// (GET /api/v1/extracts/settings)
+	GetExtractSettings(w http.ResponseWriter, r *http.Request)
+	// DeleteExtract Delete an extract
+	// (DELETE /api/v1/extracts/{extractId})
+	DeleteExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// GetExtract Get an extract
+	// (GET /api/v1/extracts/{extractId})
+	GetExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// UpdateExtract Replace an extract's definition
+	// (PUT /api/v1/extracts/{extractId})
+	UpdateExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// ListExtractGenerations List an extract's generations
+	// (GET /api/v1/extracts/{extractId}/generations)
+	ListExtractGenerations(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// PauseExtract Pause scheduled refreshes
+	// (POST /api/v1/extracts/{extractId}/pause)
+	PauseExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// RefreshExtract Refresh an extract now
+	// (POST /api/v1/extracts/{extractId}/refresh)
+	RefreshExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// ResumeExtract Resume scheduled refreshes
+	// (POST /api/v1/extracts/{extractId}/resume)
+	ResumeExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
 	// CheckGridFormula Check a formula as the user types
 	// (POST /api/v1/grid/formulas/check)
 	CheckGridFormula(w http.ResponseWriter, r *http.Request)
@@ -7406,6 +7838,319 @@ func (siw *ServerInterfaceWrapper) UpdateDeliveryChannel(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateDeliveryChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExtractMode operation middleware
+func (siw *ServerInterfaceWrapper) GetExtractMode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scopeKind" -------------
+	var scopeKind string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scopeKind", r.PathValue("scopeKind"), &scopeKind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scopeKind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "scopeId" -------------
+	var scopeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scopeId", r.PathValue("scopeId"), &scopeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scopeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExtractMode(w, r, scopeKind, scopeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetExtractMode operation middleware
+func (siw *ServerInterfaceWrapper) SetExtractMode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scopeKind" -------------
+	var scopeKind string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scopeKind", r.PathValue("scopeKind"), &scopeKind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scopeKind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "scopeId" -------------
+	var scopeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scopeId", r.PathValue("scopeId"), &scopeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scopeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetExtractMode(w, r, scopeKind, scopeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExtracts operation middleware
+func (siw *ServerInterfaceWrapper) ListExtracts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListExtractsParams
+
+	// ------------- Optional query parameter "dataSourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "dataSourceId", r.URL.Query(), &params.DataSourceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "dataSourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dataSourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExtracts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateExtract operation middleware
+func (siw *ServerInterfaceWrapper) CreateExtract(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateExtract(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExtractSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExtractSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteExtract operation middleware
+func (siw *ServerInterfaceWrapper) DeleteExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExtract operation middleware
+func (siw *ServerInterfaceWrapper) GetExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateExtract operation middleware
+func (siw *ServerInterfaceWrapper) UpdateExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExtractGenerations operation middleware
+func (siw *ServerInterfaceWrapper) ListExtractGenerations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExtractGenerations(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PauseExtract operation middleware
+func (siw *ServerInterfaceWrapper) PauseExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PauseExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshExtract operation middleware
+func (siw *ServerInterfaceWrapper) RefreshExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResumeExtract operation middleware
+func (siw *ServerInterfaceWrapper) ResumeExtract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResumeExtract(w, r, extractId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9598,6 +10343,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts", wrapper.ListExtracts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts", wrapper.CreateExtract)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.DeleteExtract)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.GetExtract)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.UpdateExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/refresh", wrapper.RefreshExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/pause", wrapper.PauseExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/resume", wrapper.ResumeExtract)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}/generations", wrapper.ListExtractGenerations)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extract-modes/{scopeKind}/{scopeId}", wrapper.GetExtractMode)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/extract-modes/{scopeKind}/{scopeId}", wrapper.SetExtractMode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/schedule/settings", wrapper.GetScheduleSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.ListSubscriptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.CreateSubscription)
@@ -16542,6 +17299,1507 @@ type UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractModeRequestObject struct {
+	ScopeKind string             `json:"scopeKind"`
+	ScopeId   openapi_types.UUID `json:"scopeId"`
+}
+
+type GetExtractModeResponseObject interface {
+	VisitGetExtractModeResponse(w http.ResponseWriter) error
+}
+
+type GetExtractMode200JSONResponse ExtractMode
+
+func (response GetExtractMode200JSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetExtractMode400ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractMode401ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractMode403ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractMode404ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractMode409ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractMode422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractMode422ApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractModedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetExtractModedefaultApplicationProblemPlusJSONResponse) VisitGetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractModeRequestObject struct {
+	ScopeKind string             `json:"scopeKind"`
+	ScopeId   openapi_types.UUID `json:"scopeId"`
+	Body      *SetExtractModeJSONRequestBody
+}
+
+type SetExtractModeResponseObject interface {
+	VisitSetExtractModeResponse(w http.ResponseWriter) error
+}
+
+type SetExtractMode200JSONResponse ExtractMode
+
+func (response SetExtractMode200JSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetExtractMode400ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetExtractMode401ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetExtractMode403ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetExtractMode404ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode409ApplicationProblemPlusJSONResponse Problem
+
+func (response SetExtractMode409ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractMode422ApplicationProblemPlusJSONResponse Problem
+
+func (response SetExtractMode422ApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetExtractModedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetExtractModedefaultApplicationProblemPlusJSONResponse) VisitSetExtractModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractsRequestObject struct {
+	Params ListExtractsParams
+}
+
+type ListExtractsResponseObject interface {
+	VisitListExtractsResponse(w http.ResponseWriter) error
+}
+
+type ListExtracts200JSONResponse struct {
+	Items []Extract `json:"items"`
+}
+
+func (response ListExtracts200JSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListExtracts400ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtracts401ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtracts403ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtracts404ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtracts409ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtracts422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtracts422ApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListExtractsdefaultApplicationProblemPlusJSONResponse) VisitListExtractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtractRequestObject struct {
+	Body *CreateExtractJSONRequestBody
+}
+
+type CreateExtractResponseObject interface {
+	VisitCreateExtractResponse(w http.ResponseWriter) error
+}
+
+type CreateExtract201JSONResponse Extract
+
+func (response CreateExtract201JSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateExtract400ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateExtract401ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateExtract403ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateExtract404ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateExtract409ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateExtract422ApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateExtractdefaultApplicationProblemPlusJSONResponse) VisitCreateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettingsRequestObject struct {
+}
+
+type GetExtractSettingsResponseObject interface {
+	VisitGetExtractSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetExtractSettings200JSONResponse ExtractSettings
+
+func (response GetExtractSettings200JSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetExtractSettings400ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractSettings401ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractSettings403ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractSettings404ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractSettings409ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtractSettings422ApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetExtractSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetExtractSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type DeleteExtractResponseObject interface {
+	VisitDeleteExtractResponse(w http.ResponseWriter) error
+}
+
+type DeleteExtract204Response struct {
+}
+
+func (response DeleteExtract204Response) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteExtract400ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteExtract401ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteExtract403ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteExtract404ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteExtract409ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteExtract422ApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteExtractdefaultApplicationProblemPlusJSONResponse) VisitDeleteExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type GetExtractResponseObject interface {
+	VisitGetExtractResponse(w http.ResponseWriter) error
+}
+
+type GetExtract200JSONResponse Extract
+
+func (response GetExtract200JSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetExtract400ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtract401ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtract403ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtract404ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtract409ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetExtract422ApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetExtractdefaultApplicationProblemPlusJSONResponse) VisitGetExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+	Body      *UpdateExtractJSONRequestBody
+}
+
+type UpdateExtractResponseObject interface {
+	VisitUpdateExtractResponse(w http.ResponseWriter) error
+}
+
+type UpdateExtract200JSONResponse Extract
+
+func (response UpdateExtract200JSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateExtract400ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateExtract401ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateExtract403ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateExtract404ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateExtract409ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateExtract422ApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateExtractdefaultApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerationsRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type ListExtractGenerationsResponseObject interface {
+	VisitListExtractGenerationsResponse(w http.ResponseWriter) error
+}
+
+type ListExtractGenerations200JSONResponse struct {
+	Items []ExtractGeneration `json:"items"`
+}
+
+func (response ListExtractGenerations200JSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListExtractGenerations400ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtractGenerations401ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtractGenerations403ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtractGenerations404ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtractGenerations409ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerations422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExtractGenerations422ApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExtractGenerationsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListExtractGenerationsdefaultApplicationProblemPlusJSONResponse) VisitListExtractGenerationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type PauseExtractResponseObject interface {
+	VisitPauseExtractResponse(w http.ResponseWriter) error
+}
+
+type PauseExtract200JSONResponse Extract
+
+func (response PauseExtract200JSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PauseExtract400ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response PauseExtract401ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response PauseExtract403ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response PauseExtract404ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response PauseExtract409ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response PauseExtract422ApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PauseExtractdefaultApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type RefreshExtractResponseObject interface {
+	VisitRefreshExtractResponse(w http.ResponseWriter) error
+}
+
+type RefreshExtract202JSONResponse Extract
+
+func (response RefreshExtract202JSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RefreshExtract400ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response RefreshExtract401ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response RefreshExtract403ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response RefreshExtract404ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response RefreshExtract409ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response RefreshExtract422ApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RefreshExtractdefaultApplicationProblemPlusJSONResponse) VisitRefreshExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtractRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type ResumeExtractResponseObject interface {
+	VisitResumeExtractResponse(w http.ResponseWriter) error
+}
+
+type ResumeExtract200JSONResponse Extract
+
+func (response ResumeExtract200JSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ResumeExtract400ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract401ApplicationProblemPlusJSONResponse Problem
+
+func (response ResumeExtract401ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract403ApplicationProblemPlusJSONResponse Problem
+
+func (response ResumeExtract403ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract404ApplicationProblemPlusJSONResponse Problem
+
+func (response ResumeExtract404ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract409ApplicationProblemPlusJSONResponse Problem
+
+func (response ResumeExtract409ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtract422ApplicationProblemPlusJSONResponse Problem
+
+func (response ResumeExtract422ApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeExtractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ResumeExtractdefaultApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -24361,6 +26619,42 @@ type StrictServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(ctx context.Context, request UpdateDeliveryChannelRequestObject) (UpdateDeliveryChannelResponseObject, error)
+	// GetExtractMode Get the extract mode of a data source or model
+	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
+	GetExtractMode(ctx context.Context, request GetExtractModeRequestObject) (GetExtractModeResponseObject, error)
+	// SetExtractMode Set the extract mode of a data source or model
+	// (PUT /api/v1/extract-modes/{scopeKind}/{scopeId})
+	SetExtractMode(ctx context.Context, request SetExtractModeRequestObject) (SetExtractModeResponseObject, error)
+	// ListExtracts List extracts
+	// (GET /api/v1/extracts)
+	ListExtracts(ctx context.Context, request ListExtractsRequestObject) (ListExtractsResponseObject, error)
+	// CreateExtract Create an extract
+	// (POST /api/v1/extracts)
+	CreateExtract(ctx context.Context, request CreateExtractRequestObject) (CreateExtractResponseObject, error)
+	// GetExtractSettings Extract capabilities
+	// (GET /api/v1/extracts/settings)
+	GetExtractSettings(ctx context.Context, request GetExtractSettingsRequestObject) (GetExtractSettingsResponseObject, error)
+	// DeleteExtract Delete an extract
+	// (DELETE /api/v1/extracts/{extractId})
+	DeleteExtract(ctx context.Context, request DeleteExtractRequestObject) (DeleteExtractResponseObject, error)
+	// GetExtract Get an extract
+	// (GET /api/v1/extracts/{extractId})
+	GetExtract(ctx context.Context, request GetExtractRequestObject) (GetExtractResponseObject, error)
+	// UpdateExtract Replace an extract's definition
+	// (PUT /api/v1/extracts/{extractId})
+	UpdateExtract(ctx context.Context, request UpdateExtractRequestObject) (UpdateExtractResponseObject, error)
+	// ListExtractGenerations List an extract's generations
+	// (GET /api/v1/extracts/{extractId}/generations)
+	ListExtractGenerations(ctx context.Context, request ListExtractGenerationsRequestObject) (ListExtractGenerationsResponseObject, error)
+	// PauseExtract Pause scheduled refreshes
+	// (POST /api/v1/extracts/{extractId}/pause)
+	PauseExtract(ctx context.Context, request PauseExtractRequestObject) (PauseExtractResponseObject, error)
+	// RefreshExtract Refresh an extract now
+	// (POST /api/v1/extracts/{extractId}/refresh)
+	RefreshExtract(ctx context.Context, request RefreshExtractRequestObject) (RefreshExtractResponseObject, error)
+	// ResumeExtract Resume scheduled refreshes
+	// (POST /api/v1/extracts/{extractId}/resume)
+	ResumeExtract(ctx context.Context, request ResumeExtractRequestObject) (ResumeExtractResponseObject, error)
 	// CheckGridFormula Check a formula as the user types
 	// (POST /api/v1/grid/formulas/check)
 	CheckGridFormula(ctx context.Context, request CheckGridFormulaRequestObject) (CheckGridFormulaResponseObject, error)
@@ -26905,6 +29199,337 @@ func (sh *strictHandler) UpdateDeliveryChannel(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateDeliveryChannelResponseObject); ok {
 		if err := validResponse.VisitUpdateDeliveryChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExtractMode operation middleware
+func (sh *strictHandler) GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID) {
+	var request GetExtractModeRequestObject
+
+	request.ScopeKind = scopeKind
+	request.ScopeId = scopeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExtractMode(ctx, request.(GetExtractModeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExtractMode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExtractModeResponseObject); ok {
+		if err := validResponse.VisitGetExtractModeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetExtractMode operation middleware
+func (sh *strictHandler) SetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID) {
+	var request SetExtractModeRequestObject
+
+	request.ScopeKind = scopeKind
+	request.ScopeId = scopeId
+
+	var body SetExtractModeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetExtractMode(ctx, request.(SetExtractModeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetExtractMode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetExtractModeResponseObject); ok {
+		if err := validResponse.VisitSetExtractModeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExtracts operation middleware
+func (sh *strictHandler) ListExtracts(w http.ResponseWriter, r *http.Request, params ListExtractsParams) {
+	var request ListExtractsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListExtracts(ctx, request.(ListExtractsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExtracts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExtractsResponseObject); ok {
+		if err := validResponse.VisitListExtractsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateExtract operation middleware
+func (sh *strictHandler) CreateExtract(w http.ResponseWriter, r *http.Request) {
+	var request CreateExtractRequestObject
+
+	var body CreateExtractJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateExtract(ctx, request.(CreateExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateExtractResponseObject); ok {
+		if err := validResponse.VisitCreateExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExtractSettings operation middleware
+func (sh *strictHandler) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetExtractSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExtractSettings(ctx, request.(GetExtractSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExtractSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExtractSettingsResponseObject); ok {
+		if err := validResponse.VisitGetExtractSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteExtract operation middleware
+func (sh *strictHandler) DeleteExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request DeleteExtractRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteExtract(ctx, request.(DeleteExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteExtractResponseObject); ok {
+		if err := validResponse.VisitDeleteExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExtract operation middleware
+func (sh *strictHandler) GetExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request GetExtractRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExtract(ctx, request.(GetExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExtractResponseObject); ok {
+		if err := validResponse.VisitGetExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateExtract operation middleware
+func (sh *strictHandler) UpdateExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request UpdateExtractRequestObject
+
+	request.ExtractId = extractId
+
+	var body UpdateExtractJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateExtract(ctx, request.(UpdateExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateExtractResponseObject); ok {
+		if err := validResponse.VisitUpdateExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExtractGenerations operation middleware
+func (sh *strictHandler) ListExtractGenerations(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request ListExtractGenerationsRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListExtractGenerations(ctx, request.(ListExtractGenerationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExtractGenerations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExtractGenerationsResponseObject); ok {
+		if err := validResponse.VisitListExtractGenerationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PauseExtract operation middleware
+func (sh *strictHandler) PauseExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request PauseExtractRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PauseExtract(ctx, request.(PauseExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PauseExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PauseExtractResponseObject); ok {
+		if err := validResponse.VisitPauseExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshExtract operation middleware
+func (sh *strictHandler) RefreshExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request RefreshExtractRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshExtract(ctx, request.(RefreshExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshExtractResponseObject); ok {
+		if err := validResponse.VisitRefreshExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResumeExtract operation middleware
+func (sh *strictHandler) ResumeExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request ResumeExtractRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResumeExtract(ctx, request.(ResumeExtractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResumeExtract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResumeExtractResponseObject); ok {
+		if err := validResponse.VisitResumeExtractResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

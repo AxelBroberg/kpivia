@@ -13,7 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { changeLanguage, LANGUAGES } from '@/i18n'
+import { changeLanguage, LANGUAGES, NATIVE_NAMES } from '@/i18n'
 import { useTheme } from '@/lib/theme'
 
 import { navItems } from './nav-items'
@@ -127,13 +127,13 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
           {LANGUAGES.map((language) => (
             <CommandItem
               key={language}
-              value={`language ${t(`language.${language}`)}`}
+              value={`language ${NATIVE_NAMES[language]}`}
               onSelect={() => {
                 run(() => changeLanguage(language))
               }}
             >
               <Languages aria-hidden="true" />
-              {t('command.languageTo', { language: t(`language.${language}`) })}
+              {t('command.languageTo', { language: NATIVE_NAMES[language] })}
             </CommandItem>
           ))}
         </CommandGroup>

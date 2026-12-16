@@ -21,6 +21,8 @@ servers:
 tags:
   - name: content
     description: Collections and content items.
+  - name: extracts
+    description: Extracts, scheduled DuckDB copies of source data for fast queries.
   - name: schedules
     description: Scheduled report subscriptions and delivery channels.
   - name: questions
@@ -3329,6 +3331,393 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/settings:
+    get:
+      operationId: getExtractSettings
+      summary: Extract capabilities
+      description: Whether this server has extract storage configured and which encryption it uses.
+      tags: [extracts]
+      x-kpivia-permission: extracts.read
+      responses:
+        "200":
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractSettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts:
+    get:
+      operationId: listExtracts
+      summary: List extracts
+      description: Extracts on data sources you can view, optionally of one data source.
+      tags: [extracts]
+      x-kpivia-permission: extracts.read
+      parameters:
+        - name: dataSourceId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Extracts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Extract"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createExtract
+      summary: Create an extract
+      description: Copies a table or semantic model of a data source into DuckDB on a schedule. Needs `extracts.manage` and manage rights on the data source.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractInput"
+      responses:
+        "201":
+          description: The extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    get:
+      operationId: getExtract
+      summary: Get an extract
+      description: Definition, size, freshness and status.
+      tags: [extracts]
+      x-kpivia-permission: extracts.read
+      responses:
+        "200":
+          description: The extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateExtract
+      summary: Replace an extract's definition
+      description: Needs the `version` that was edited; a stale version returns 409. Every change is versioned and audited.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractInput"
+      responses:
+        "200":
+          description: The extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteExtract
+      summary: Delete an extract
+      description: Destroys its generations (keys first) and removes the definition.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/refresh:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: refreshExtract
+      summary: Refresh an extract now
+      description: Queues an immediate refresh. 409 when one is already queued or running.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/pause:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: pauseExtract
+      summary: Pause scheduled refreshes
+      description: The serving generation keeps being used until it is too old for its maximum staleness.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "200":
+          description: The extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/resume:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: resumeExtract
+      summary: Resume scheduled refreshes
+      description: Schedules the next refresh.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "200":
+          description: The extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/generations:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    get:
+      operationId: listExtractGenerations
+      summary: List an extract's generations
+      description: Live generations (building, serving, and retired ones in their grace period) with size and row count.
+      tags: [extracts]
+      x-kpivia-permission: extracts.read
+      responses:
+        "200":
+          description: Generations.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExtractGeneration"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extract-modes/{scopeKind}/{scopeId}:
+    parameters:
+      - name: scopeKind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [data_source, model]
+      - name: scopeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getExtractMode
+      summary: Get the extract mode of a data source or model
+      description: "`live` when none was set."
+      tags: [extracts]
+      x-kpivia-permission: extracts.read
+      responses:
+        "200":
+          description: The mode.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractMode"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setExtractMode
+      summary: Set the extract mode of a data source or model
+      description: "`live` always queries the source, `extract` only uses fresh extracts, `auto` uses an extract when it is fresh enough and covers the query, else queries live."
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractModeInput"
+      responses:
+        "200":
+          description: The mode.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractMode"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/schedule/settings:
     get:
       operationId: getScheduleSettings
@@ -4529,6 +4918,13 @@ components:
         format: uuid
     RefreshJobId:
       name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExtractId:
+      name: extractId
       in: path
       required: true
       schema:
@@ -7789,6 +8185,203 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ExtractSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB.
+        encryption:
+          type: string
+          enum: [required, mbedtls, volume]
+        quotaBytes:
+          type: integer
+          format: int64
+        usedBytes:
+          type: integer
+          format: int64
+      required: [enabled, encryption, quotaBytes, usedBytes]
+    ExtractStrategyConfig:
+      type: object
+      description: Settings of incremental strategies.
+      properties:
+        watermarkColumn:
+          type: string
+        keyColumns:
+          type: array
+          items:
+            type: string
+        lookbackSeconds:
+          type: integer
+        fullRefreshEverySeconds:
+          type: integer
+    ExtractInput:
+      type: object
+      properties:
+        name:
+          type: string
+        dataSourceId:
+          type: string
+          format: uuid
+          description: Ignored for model extracts, which use the model's own data source.
+        sourceKind:
+          type: string
+          enum: [table, model]
+        sourceSchema:
+          type: string
+        sourceTable:
+          type: string
+        modelId:
+          type: string
+          format: uuid
+        columns:
+          type: array
+          items:
+            type: string
+          description: Empty means all columns except those denied for everyone.
+        filter:
+          type: string
+          description: Optional source SQL predicate for partial extracts of tables. It runs read-only at refresh and can only be set by managers of the data source.
+        strategy:
+          type: string
+          enum: [full, append, upsert]
+        strategyConfig:
+          $ref: "#/components/schemas/ExtractStrategyConfig"
+        cron:
+          type: string
+          description: Five-field cron expression evaluated in `timezone`.
+        timezone:
+          type: string
+        windowStart:
+          type: string
+          description: Optional maintenance window start, local HH:MM; refreshes only start inside the window.
+        windowEnd:
+          type: string
+        maxStalenessSeconds:
+          type: integer
+          description: Queries use the extract only while it is at most this old.
+        maxRows:
+          type: integer
+          format: int64
+          description: Refuse to build an extract with more rows (0 for no limit).
+        maxBytes:
+          type: integer
+          format: int64
+        idleRetentionDays:
+          type: integer
+          description: Delete the extract after this many days without use (0 keeps it).
+        enabled:
+          type: boolean
+          default: true
+        version:
+          type: integer
+          description: The version being edited; required when updating.
+      required: [name, sourceKind, cron, timezone, maxStalenessSeconds]
+    ExtractServing:
+      type: object
+      properties:
+        generationId:
+          type: string
+          format: uuid
+        sizeBytes:
+          type: integer
+          format: int64
+        rowCount:
+          type: integer
+          format: int64
+        refreshedAt:
+          type: string
+          format: date-time
+      required: [generationId, sizeBytes, rowCount, refreshedAt]
+    Extract:
+      allOf:
+        - $ref: "#/components/schemas/ExtractInput"
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            dataSourceId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+            status:
+              type: string
+              enum: [idle, queued, refreshing, failed]
+            lastError:
+              type: string
+              description: A short, sanitised reason of the last failure.
+            storedBytes:
+              type: integer
+              format: int64
+              description: Disk used by all live generations.
+            serving:
+              $ref: "#/components/schemas/ExtractServing"
+            lastRefreshAt:
+              type: string
+              format: date-time
+            nextRefreshAt:
+              type: string
+              format: date-time
+            refreshRequestedAt:
+              type: string
+              format: date-time
+            lastUsedAt:
+              type: string
+              format: date-time
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+          required: [id, dataSourceId, version, status, lastError, storedBytes, createdAt, updatedAt]
+    ExtractGeneration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [staging, promoted, retired]
+        sizeBytes:
+          type: integer
+          format: int64
+        rowCount:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        promotedAt:
+          type: string
+          format: date-time
+        retiredAt:
+          type: string
+          format: date-time
+      required: [id, state, sizeBytes, rowCount, createdAt]
+    ExtractModeInput:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [live, extract, auto]
+      required: [mode]
+    ExtractMode:
+      type: object
+      properties:
+        scopeKind:
+          type: string
+          enum: [data_source, model]
+        scopeId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [live, extract, auto]
+      required: [scopeKind, scopeId, mode]
     ScheduleSettings:
       type: object
       properties:
