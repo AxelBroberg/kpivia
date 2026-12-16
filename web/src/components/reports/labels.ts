@@ -22,6 +22,8 @@ export function elementLabel(el: ReportElement): string {
       return `= ${el.expr ?? ''}`
     case 'summary':
       return `${el.fn ?? 'sum'}(${el.field ?? ''})`
+    case 'subreport':
+      return el.linkParam ? `⧉ ${el.linkParam}=[${el.linkField ?? ''}]` : '⧉'
     default:
       return ''
   }

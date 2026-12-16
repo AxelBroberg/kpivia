@@ -2076,6 +2076,7 @@ export const en = {
       summary: 'Total',
       line: 'Line',
       box: 'Box',
+      subreport: 'Subreport',
     },
     fn: { sum: 'Sum', count: 'Count', avg: 'Average', min: 'Minimum', max: 'Maximum' },
     scope: { group: 'Group', report: 'Whole report' },
@@ -2090,6 +2091,13 @@ export const en = {
     },
     paramType: { string: 'Text', number: 'Number', date: 'Date', boolean: 'Yes or no' },
     props: {
+      subreport: 'Subreport',
+      subreportNone: 'No report chosen',
+      linkParam: 'Pass a value to parameter',
+      linkNone: 'Do not link',
+      linkField: 'Field to pass',
+      subreportHint:
+        'The subreport is laid out below its row, with the data you may see. It does not contain subreports itself.',
       text: 'Text',
       field: 'Field',
       expr: 'Formula',
