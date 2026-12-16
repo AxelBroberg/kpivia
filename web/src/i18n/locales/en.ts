@@ -1725,3 +1725,12 @@ export const en = {
 type Translations<T> = { [K in keyof T]: T[K] extends string ? string : Translations<T[K]> }
 
 export type Resources = Translations<typeof en>
+
+/**
+ * Machine-translated locales (de, fr, nl) may lag behind English: a missing key
+ * falls back to English at runtime, so new features never wait on three
+ * translations. The catalogue test lists what is missing; unused keys and
+ * placeholder or plural errors still fail.
+ */
+export type PartialResources = DeepPartial<Resources>
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> }
