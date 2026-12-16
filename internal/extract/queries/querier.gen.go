@@ -8,12 +8,19 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	// Enabled extracts whose schedule is due and that are not already queued or
+	// running, plus manual requests (status queued without a job yet).
+	ClaimDueExtracts(ctx context.Context, arg ClaimDueExtractsParams) ([]ExtractDefinition, error)
 	DataSourceExists(ctx context.Context, id uuid.UUID) (bool, error)
 	DataSourceIDByName(ctx context.Context, lower string) (uuid.UUID, error)
 	DeleteDefinition(ctx context.Context, id uuid.UUID) (int64, error)
+	FinishRefreshCancelled(ctx context.Context, id uuid.UUID) error
+	FinishRefreshFailed(ctx context.Context, arg FinishRefreshFailedParams) (ExtractDefinition, error)
+	FinishRefreshOK(ctx context.Context, arg FinishRefreshOKParams) (ExtractDefinition, error)
 	GetDefinition(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
 	GetDefinitionForUpdate(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
 	GetMode(ctx context.Context, arg GetModeParams) (ExtractMode, error)
@@ -22,12 +29,22 @@ type Querier interface {
 	ListDefinitionVersions(ctx context.Context, extractID uuid.UUID) ([]ExtractDefinitionVersion, error)
 	ListDefinitions(ctx context.Context, dataSourceID *uuid.UUID) ([]ExtractDefinition, error)
 	ListGenerationSummaries(ctx context.Context, extractID uuid.UUID) ([]ListGenerationSummariesRow, error)
+	// Queued refreshes whose job seems lost (never started within the time).
+	ListStaleQueued(ctx context.Context, refreshRequestedAt pgtype.Timestamptz) ([]ExtractDefinition, error)
 	ModelDataSource(ctx context.Context, id uuid.UUID) (string, error)
+	QueueExtract(ctx context.Context, arg QueueExtractParams) error
+	// Refreshes whose worker died (no progress update for a long time).
+	RecoverStuckRefreshes(ctx context.Context, arg RecoverStuckRefreshesParams) ([]uuid.UUID, error)
+	RequestCancel(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
 	RequestRefresh(ctx context.Context, id uuid.UUID) (ExtractDefinition, error)
+	RequeueRefresh(ctx context.Context, id uuid.UUID) error
+	RescheduleExtract(ctx context.Context, arg RescheduleExtractParams) error
 	ServingSummaries(ctx context.Context) ([]ServingSummariesRow, error)
 	SetEnabled(ctx context.Context, arg SetEnabledParams) (ExtractDefinition, error)
+	StartRefresh(ctx context.Context, arg StartRefreshParams) (ExtractDefinition, error)
 	StoredBytes(ctx context.Context) ([]StoredBytesRow, error)
 	UpdateDefinition(ctx context.Context, arg UpdateDefinitionParams) (ExtractDefinition, error)
+	UpdateProgress(ctx context.Context, arg UpdateProgressParams) (bool, error)
 	UpsertMode(ctx context.Context, arg UpsertModeParams) (ExtractMode, error)
 }
 

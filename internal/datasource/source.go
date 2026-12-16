@@ -159,13 +159,18 @@ func (s *Source) Query(ctx context.Context, q Query) (ResultStream, error) {
 	if err != nil {
 		return nil, err
 	}
-	if q.MaxRows <= 0 || q.MaxRows > s.limits.MaxRows {
+	timeout := s.limits.StatementTimeout
+	if q.Bulk {
+		if q.Timeout > 0 {
+			timeout = q.Timeout
+		}
+	} else if q.MaxRows <= 0 || q.MaxRows > s.limits.MaxRows {
 		q.MaxRows = s.limits.MaxRows
 	}
 	if q.BatchSize <= 0 {
 		q.BatchSize = DefaultBatchSize
 	}
-	qctx, cancel := context.WithTimeout(ctx, s.limits.StatementTimeout)
+	qctx, cancel := context.WithTimeout(ctx, timeout)
 	rs, err := s.conn.Query(qctx, q)
 	if err != nil {
 		err = mapTimeout(qctx, err)

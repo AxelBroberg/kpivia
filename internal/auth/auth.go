@@ -92,6 +92,9 @@ type Principal struct {
 	// MFA policy requires to enrol a second factor but who have not yet
 	// done so. Such sessions may only use the enrolment operations.
 	MFAEnrolmentRequired bool
+	// MFAVerified is set for sessions that proved a second factor: the
+	// identity provider's amr claim or a local factor after an OIDC sign-in.
+	MFAVerified bool
 }
 
 type principalKey struct{}
@@ -161,4 +164,10 @@ var (
 	ErrInvalidMFAPolicy = errors.New("auth: unknown MFA policy")
 	// ErrMFAEnrolmentRequired: the session may only enrol a second factor.
 	ErrMFAEnrolmentRequired = errors.New("auth: multi-factor authentication must be set up first")
+	// ErrSSOEnforced: password sign-in is refused because the instance
+	// enforces single sign-on and the email is not on the break-glass list.
+	ErrSSOEnforced = errors.New("auth: single sign-on is required")
+	// ErrInvalidSSOSettings: the SSO settings are invalid (for example an
+	// invalid break-glass email address).
+	ErrInvalidSSOSettings = errors.New("auth: invalid single sign-on settings")
 )

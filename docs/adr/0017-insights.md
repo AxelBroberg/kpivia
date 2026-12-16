@@ -1,4 +1,4 @@
-# ADR-0016: Insights: driver analysis, anomaly detection and metric digests
+# ADR-0017: Insights: driver analysis, anomaly detection and metric digests
 
 - Status: Accepted
 - Date: 2026-12-16

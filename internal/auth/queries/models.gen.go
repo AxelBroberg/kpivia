@@ -51,6 +51,7 @@ type Session struct {
 	Ip              *netip.Addr
 	UserAgent       *string
 	CreatedAt       time.Time
+	MfaVerified     bool
 }
 
 // People and service accounts that can authenticate to Kpivia.

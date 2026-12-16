@@ -1,6 +1,6 @@
 # Why did this metric move: driver analysis
 
-`POST /api/v1/semantic/drivers` explains the change of a metric between two periods (ADR-0016).
+`POST /api/v1/semantic/drivers` explains the change of a metric between two periods (ADR-0017).
 
 ```json
 {

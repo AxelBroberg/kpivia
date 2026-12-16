@@ -195,6 +195,12 @@ paths:
                   - $ref: "#/components/schemas/MfaRequired"
         "401":
           $ref: "#/components/responses/Problem"
+        "403":
+          description: Single sign-on is enforced and this address may not use a password (problem code `sso_enforced`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "429":
           $ref: "#/components/responses/Problem"
         default:
@@ -745,6 +751,339 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/providers:
+    get:
+      operationId: listSsoLoginProviders
+      summary: List the identity providers people can sign in with
+      description: |
+        Public, for the sign-in page: id and name of every enabled provider, and
+        whether single sign-on is enforced (password sign-in then works only for
+        the break-glass accounts). Empty when SSO is not configured on the server
+        (it needs `KPIVIA_PUBLIC_URL` and encryption keys).
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The providers, sorted by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoLoginProviders"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/{providerId}/start:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: startSsoLogin
+      summary: Start a single sign-on
+      description: |
+        Redirects the browser to the identity provider (authorisation code flow
+        with PKCE, state and nonce). Sets a short-lived HttpOnly cookie that ties
+        the sign-in to this browser. `redirect` is a same-origin path to return to
+        afterwards; anything else is replaced by `/`. If the provider is unknown,
+        disabled or unreachable, the browser is sent to `/login?ssoError=sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: redirect
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "302":
+          description: Redirect to the identity provider (or back to the sign-in page on failure).
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The HttpOnly single sign-on state cookie.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/sso/callback:
+    get:
+      operationId: completeSsoLogin
+      summary: Finish a single sign-on
+      description: |
+        The redirect URI registered at the identity provider. Verifies state, code
+        and ID token and signs the person in (session cookie), then redirects to the
+        path chosen at the start. When a second factor is still required the
+        redirect goes to `/login#mfa=...` (a URL fragment, never sent to a server).
+        Every failure redirects to `/login?ssoError=<code>` with a generic code.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        "302":
+          description: Redirect to the application or the sign-in page.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie on success; the state cookie is always cleared.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso:
+    get:
+      operationId: getSsoSettings
+      summary: Read the single sign-on policy
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The policy and what the server supports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSsoSettings
+      summary: Change the single sign-on policy
+      description: |
+        `enforce` refuses password and passkey sign-in for everyone except the
+        `breakGlassEmails` (local accounts that keep working when the identity
+        provider is down; every use is audited as `auth.sso.break_glass`). Enforcing
+        needs at least one enabled provider (else 422 `sso_unavailable`). Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoSettingsInput"
+      responses:
+        "200":
+          description: The policy now in effect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers:
+    get:
+      operationId: listSsoProviders
+      summary: List identity providers
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: All providers, enabled or not, sorted by name. Client secrets are never returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SsoProvider"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSsoProvider
+      summary: Add an identity provider
+      description: The client secret is encrypted before it is stored and never returned (`secretSet`). Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoProviderInput"
+      responses:
+        "201":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/test:
+    post:
+      operationId: testSsoIssuer
+      summary: Test discovery for an issuer URL
+      description: |
+        Fetches the issuer's discovery document and reports whether it is usable.
+        Nothing is stored. The result never contains anything from the provider's
+        response beyond whether S256 PKCE is advertised.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoTestRequest"
+      responses:
+        "200":
+          description: The test result (also when discovery failed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoTestResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: getSsoProvider
+      summary: Get an identity provider
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSsoProvider
+      summary: Change an identity provider
+      description: Replaces every setting. Omit `clientSecret` to keep the stored one. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoProviderInput"
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSsoProvider
+      summary: Delete an identity provider
+      description: Removes the provider and its links to people. Their accounts and roles stay. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/sso/providers/{providerId}/test:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    post:
+      operationId: testSsoProvider
+      summary: Test a saved identity provider
+      description: Performs discovery against the saved issuer. Nothing is changed and no secret is involved or returned.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The test result (also when discovery failed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoTestResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -3597,6 +3936,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: cancelExtractRefresh
+      summary: Cancel a running refresh
+      description: The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "202":
+          description: Cancellation requested.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts/{extractId}/pause:
     parameters:
       - $ref: "#/components/parameters/ExtractId"
@@ -5004,6 +5373,13 @@ paths:
           $ref: "#/components/responses/Problem"
 components:
   parameters:
+    SsoProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     AlertId:
       name: alertId
       in: path
@@ -6373,7 +6749,38 @@ components:
           type: string
           format: date-time
           description: When a cached result was produced at the data source.
+        freshness:
+          $ref: "#/components/schemas/ResultFreshness"
       required: [columns, data, rowCount, truncated]
+    ResultFreshness:
+      type: object
+      description: |
+        Where the rows came from and how old they are. Present only when the
+        query was answered from an extract (ADR-0010); absent means the live
+        source answered.
+      properties:
+        mode:
+          type: string
+          enum: [extract, live]
+          description: "`extract` when a promoted extract served the query."
+        extractId:
+          type: string
+          format: uuid
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the extract generation was loaded from the source.
+        generation:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Sequence number of the generation that answered.
+        maxStalenessSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The staleness the data source accepts; 0 means no limit.
+      required: [mode]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
       type: [string, number, boolean, "null"]
@@ -6667,6 +7074,186 @@ components:
         required:
           $ref: "#/components/schemas/MfaPolicy"
       required: [required]
+    SsoLoginProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required: [id, name]
+    SsoLoginProviders:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoLoginProvider"
+        enforced:
+          type: boolean
+          description: Password sign-in is refused except for break-glass accounts.
+      required: [items, enforced]
+    SsoSettings:
+      type: object
+      properties:
+        enforce:
+          type: boolean
+        breakGlassEmails:
+          type: array
+          items:
+            type: string
+        callbackUrl:
+          type: string
+          description: The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        available:
+          type: boolean
+          description: SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled.
+      required: [enforce, breakGlassEmails, available]
+    SsoSettingsInput:
+      type: object
+      properties:
+        enforce:
+          type: boolean
+        breakGlassEmails:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+      required: [enforce, breakGlassEmails]
+    SsoGroupRole:
+      type: object
+      properties:
+        group:
+          type: string
+          maxLength: 256
+          description: A value of the provider's groups claim, matched exactly.
+        role:
+          type: string
+          description: Role key.
+      required: [group, role]
+    SsoProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        issuerUrl:
+          type: string
+        clientId:
+          type: string
+        secretSet:
+          type: boolean
+          description: A client secret is stored. The secret itself is never returned.
+        scopes:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+          description: Role of newly provisioned users; absent for none.
+        emailClaim:
+          type: string
+        nameClaim:
+          type: string
+        groupsClaim:
+          type: string
+        groupRoleMappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        requireEmailVerified:
+          type: boolean
+        callbackUrl:
+          type: string
+          description: Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, issuerUrl, clientId, secretSet, scopes, enabled, jitProvisioning, emailClaim, nameClaim, groupsClaim, groupRoleMappings, requireEmailVerified, createdAt, updatedAt]
+    SsoProviderInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        issuerUrl:
+          type: string
+          maxLength: 2048
+          description: https URL of the issuer (http only for localhost). Discovery happens at `<issuer>/.well-known/openid-configuration`.
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientSecret:
+          type: string
+          maxLength: 4096
+          description: Write-only. Omit to keep the stored secret (or to register a public client).
+        scopes:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+          description: Defaults to openid, email and profile; `openid` is always requested.
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+          description: Create an account at the first sign-in of somebody who has none.
+        defaultRole:
+          type: string
+          description: Role given to newly provisioned users (never Admin).
+        emailClaim:
+          type: string
+          default: email
+        nameClaim:
+          type: string
+          default: name
+        groupsClaim:
+          type: string
+          default: groups
+          description: Claim holding the person's groups; a dotted path reaches nested claims such as `realm_access.roles`.
+        groupRoleMappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        requireEmailVerified:
+          type: boolean
+          default: true
+          description: Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+      required: [name, issuerUrl, clientId, enabled, jitProvisioning]
+    SsoTestRequest:
+      type: object
+      properties:
+        issuerUrl:
+          type: string
+          maxLength: 2048
+      required: [issuerUrl]
+    SsoTestResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        code:
+          type: string
+          enum: [ok, invalid_url, unreachable, invalid_response]
+        message:
+          type: string
+        pkce:
+          type: boolean
+          description: The provider advertises S256 PKCE (or does not say). Only when ok.
+      required: [ok, code, message]
     TotpEnrolment:
       type: object
       properties:
@@ -8597,13 +9184,25 @@ components:
             lastUsedAt:
               type: string
               format: date-time
+            progressRows:
+              type: integer
+              format: int64
+              description: Rows loaded so far by a running refresh.
+            consecutiveFailures:
+              type: integer
+              description: Refreshes that failed in a row; refreshes are retried with a growing delay.
+            refreshStartedAt:
+              type: string
+              format: date-time
+            cancelRequested:
+              type: boolean
             createdAt:
               type: string
               format: date-time
             updatedAt:
               type: string
               format: date-time
-          required: [id, dataSourceId, version, status, lastError, storedBytes, createdAt, updatedAt]
+          required: [id, dataSourceId, version, status, lastError, storedBytes, progressRows, consecutiveFailures, cancelRequested, createdAt, updatedAt]
     ExtractGeneration:
       type: object
       properties:

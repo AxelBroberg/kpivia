@@ -547,6 +547,195 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/sso/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the identity providers people can sign in with
+     * @description Public, for the sign-in page: id and name of every enabled provider, and
+     *     whether single sign-on is enforced (password sign-in then works only for
+     *     the break-glass accounts). Empty when SSO is not configured on the server
+     *     (it needs `KPIVIA_PUBLIC_URL` and encryption keys).
+     */
+    get: operations['listSsoLoginProviders']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sso/{providerId}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /**
+     * Start a single sign-on
+     * @description Redirects the browser to the identity provider (authorisation code flow
+     *     with PKCE, state and nonce). Sets a short-lived HttpOnly cookie that ties
+     *     the sign-in to this browser. `redirect` is a same-origin path to return to
+     *     afterwards; anything else is replaced by `/`. If the provider is unknown,
+     *     disabled or unreachable, the browser is sent to `/login?ssoError=sso_unavailable`.
+     */
+    get: operations['startSsoLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sso/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Finish a single sign-on
+     * @description The redirect URI registered at the identity provider. Verifies state, code
+     *     and ID token and signs the person in (session cookie), then redirects to the
+     *     path chosen at the start. When a second factor is still required the
+     *     redirect goes to `/login#mfa=...` (a URL fragment, never sent to a server).
+     *     Every failure redirects to `/login?ssoError=<code>` with a generic code.
+     */
+    get: operations['completeSsoLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read the single sign-on policy */
+    get: operations['getSsoSettings']
+    /**
+     * Change the single sign-on policy
+     * @description `enforce` refuses password and passkey sign-in for everyone except the
+     *     `breakGlassEmails` (local accounts that keep working when the identity
+     *     provider is down; every use is audited as `auth.sso.break_glass`). Enforcing
+     *     needs at least one enabled provider (else 422 `sso_unavailable`). Audited.
+     */
+    put: operations['updateSsoSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List identity providers */
+    get: operations['listSsoProviders']
+    put?: never
+    /**
+     * Add an identity provider
+     * @description The client secret is encrypted before it is stored and never returned (`secretSet`). Audited.
+     */
+    post: operations['createSsoProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test discovery for an issuer URL
+     * @description Fetches the issuer's discovery document and reports whether it is usable.
+     *     Nothing is stored. The result never contains anything from the provider's
+     *     response beyond whether S256 PKCE is advertised.
+     */
+    post: operations['testSsoIssuer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/{providerId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /** Get an identity provider */
+    get: operations['getSsoProvider']
+    /**
+     * Change an identity provider
+     * @description Replaces every setting. Omit `clientSecret` to keep the stored one. Audited.
+     */
+    put: operations['updateSsoProvider']
+    post?: never
+    /**
+     * Delete an identity provider
+     * @description Removes the provider and its links to people. Their accounts and roles stay. Audited.
+     */
+    delete: operations['deleteSsoProvider']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/sso/providers/{providerId}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Test a saved identity provider
+     * @description Performs discovery against the saved issuer. Nothing is changed and no secret is involved or returned.
+     */
+    post: operations['testSsoProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/password-reset': {
     parameters: {
       query?: never
@@ -2078,6 +2267,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/{extractId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel a running refresh
+     * @description The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+     */
+    post: operations['cancelExtractRefresh']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts/{extractId}/pause': {
     parameters: {
       query?: never
@@ -3533,6 +3744,36 @@ export interface components {
        * @description When a cached result was produced at the data source.
        */
       cachedAt?: string
+      freshness?: components['schemas']['ResultFreshness']
+    }
+    /**
+     * @description Where the rows came from and how old they are. Present only when the
+     *     query was answered from an extract (ADR-0010); absent means the live
+     *     source answered.
+     */
+    ResultFreshness: {
+      /**
+       * @description `extract` when a promoted extract served the query.
+       * @enum {string}
+       */
+      mode: 'extract' | 'live'
+      /** Format: uuid */
+      extractId?: string
+      /**
+       * Format: date-time
+       * @description When the extract generation was loaded from the source.
+       */
+      refreshedAt?: string
+      /**
+       * Format: int64
+       * @description Sequence number of the generation that answered.
+       */
+      generation?: number
+      /**
+       * Format: int64
+       * @description The staleness the data source accepts; 0 means no limit.
+       */
+      maxStalenessSeconds?: number
     }
     /** @description One value; see QueryResult for the encoding per column type. */
     ResultCell: string | number | boolean | null
@@ -3714,6 +3955,100 @@ export interface components {
     MfaPolicy: 'off' | 'all' | 'privileged'
     MfaSettings: {
       required: components['schemas']['MfaPolicy']
+    }
+    SsoLoginProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+    }
+    SsoLoginProviders: {
+      items: components['schemas']['SsoLoginProvider'][]
+      /** @description Password sign-in is refused except for break-glass accounts. */
+      enforced: boolean
+    }
+    SsoSettings: {
+      enforce: boolean
+      breakGlassEmails: string[]
+      /** @description The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      callbackUrl?: string
+      /** @description SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled. */
+      available: boolean
+    }
+    SsoSettingsInput: {
+      enforce: boolean
+      breakGlassEmails: string[]
+    }
+    SsoGroupRole: {
+      /** @description A value of the provider's groups claim, matched exactly. */
+      group: string
+      /** @description Role key. */
+      role: string
+    }
+    SsoProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+      issuerUrl: string
+      clientId: string
+      /** @description A client secret is stored. The secret itself is never returned. */
+      secretSet: boolean
+      scopes: string[]
+      enabled: boolean
+      jitProvisioning: boolean
+      /** @description Role of newly provisioned users; absent for none. */
+      defaultRole?: string
+      emailClaim: string
+      nameClaim: string
+      groupsClaim: string
+      groupRoleMappings: components['schemas']['SsoGroupRole'][]
+      requireEmailVerified: boolean
+      /** @description Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      callbackUrl?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SsoProviderInput: {
+      name: string
+      /** @description https URL of the issuer (http only for localhost). Discovery happens at `<issuer>/.well-known/openid-configuration`. */
+      issuerUrl: string
+      clientId: string
+      /** @description Write-only. Omit to keep the stored secret (or to register a public client). */
+      clientSecret?: string
+      /** @description Defaults to openid, email and profile; `openid` is always requested. */
+      scopes?: string[]
+      enabled: boolean
+      /** @description Create an account at the first sign-in of somebody who has none. */
+      jitProvisioning: boolean
+      /** @description Role given to newly provisioned users (never Admin). */
+      defaultRole?: string
+      /** @default email */
+      emailClaim: string
+      /** @default name */
+      nameClaim: string
+      /**
+       * @description Claim holding the person's groups; a dotted path reaches nested claims such as `realm_access.roles`.
+       * @default groups
+       */
+      groupsClaim: string
+      groupRoleMappings?: components['schemas']['SsoGroupRole'][]
+      /**
+       * @description Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+       * @default true
+       */
+      requireEmailVerified: boolean
+    }
+    SsoTestRequest: {
+      issuerUrl: string
+    }
+    SsoTestResult: {
+      ok: boolean
+      /** @enum {string} */
+      code: 'ok' | 'invalid_url' | 'unreachable' | 'invalid_response'
+      message: string
+      /** @description The provider advertises S256 PKCE (or does not say). Only when ok. */
+      pkce?: boolean
     }
     TotpEnrolment: {
       /** @description Base32 secret for manual entry. */
@@ -4781,6 +5116,16 @@ export interface components {
       refreshRequestedAt?: string
       /** Format: date-time */
       lastUsedAt?: string
+      /**
+       * Format: int64
+       * @description Rows loaded so far by a running refresh.
+       */
+      progressRows: number
+      /** @description Refreshes that failed in a row; refreshes are retried with a growing delay. */
+      consecutiveFailures: number
+      /** Format: date-time */
+      refreshStartedAt?: string
+      cancelRequested: boolean
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -5119,6 +5464,7 @@ export interface components {
     }
   }
   parameters: {
+    SsoProviderId: string
     AlertId: string
     RefreshJobId: string
     ExtractId: string
@@ -5289,6 +5635,15 @@ export interface operations {
         }
       }
       401: components['responses']['Problem']
+      /** @description Single sign-on is enforced and this address may not use a password (problem code `sso_enforced`). */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
       429: components['responses']['Problem']
       default: components['responses']['Problem']
     }
@@ -5869,6 +6224,321 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSsoLoginProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The providers, sorted by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoLoginProviders']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  startSsoLogin: {
+    parameters: {
+      query?: {
+        redirect?: string
+      }
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the identity provider (or back to the sign-in page on failure). */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The HttpOnly single sign-on state cookie. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  completeSsoLogin: {
+    parameters: {
+      query?: {
+        code?: string
+        state?: string
+        error?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the application or the sign-in page. */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The session cookie on success; the state cookie is always cleared. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSsoSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The policy and what the server supports. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSsoSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoSettingsInput']
+      }
+    }
+    responses: {
+      /** @description The policy now in effect. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoSettings']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSsoProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All providers, enabled or not, sorted by name. Client secrets are never returned. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SsoProvider'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testSsoIssuer: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoTestRequest']
+      }
+    }
+    responses: {
+      /** @description The test result (also when discovery failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoTestResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SsoProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  testSsoProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The test result (also when discovery failed). */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SsoTestResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -8663,6 +9333,35 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  cancelExtractRefresh: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cancellation requested. */
       202: {
         headers: {
           [name: string]: unknown
