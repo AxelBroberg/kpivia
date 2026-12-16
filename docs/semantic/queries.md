@@ -39,6 +39,7 @@ The query builder, dashboards, API and alerts ask for data as a **semantic query
 | PostgreSQL (and Neon, Supabase, Timescale) | `postgres` | |
 | Amazon Redshift | `redshift` | Intervals use `DATEADD`; no aggregate `FILTER`; strings cast to `varchar(max)`. |
 | Snowflake | `snowflake` | Bind parameters are `?`. Needs `TIMEZONE=UTC` and `WEEK_START=1` (the connector sets both). Intervals use `DATEADD`; no aggregate `FILTER`. |
+| Amazon Athena (engine v3) | `trino` | Athena uses the Trino dialect; see Trino. |
 | Google BigQuery | `bigquery` | Bind parameters are positional `?`. Timestamps without a zone are `DATETIME`, with a zone `TIMESTAMP`. No `median`; no aggregate `FILTER`. |
 | Databricks SQL | `databricks` | Bind parameters are named (`:p1`, `:p2`). Warehouse session time zone must be UTC. Exact `median`. |
 | Trino, Starburst | `trino` | Bind parameters are `?` (sent as a prepared statement). `OFFSET` precedes `LIMIT`. No `median`. |

@@ -1,4 +1,4 @@
-# ADR-0013: Multi-factor authentication
+# ADR-0015: Multi-factor authentication
 
 - Status: Accepted
 - Date: 2026-12-16

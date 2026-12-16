@@ -91,6 +91,11 @@ jobs:
           # CI has network access: the extract tests install httpfs once and
           # exercise the default `required` encryption mode (and wrong keys).
           KPIVIA_TEST_HTTPFS: "1"
+          # The runner VM is ephemeral, so leftover containers die with it. Ryuk
+          # (the reaper sidecar) races with the Docker daemon
+          # on shared runners ("unexpected container status removing"), so it
+          # is disabled here; local runs keep it.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: |
           if make -n test-integration >/dev/null 2>&1; then
             make test-integration
