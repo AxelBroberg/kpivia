@@ -48,7 +48,7 @@ give attackers a second place to guess.
   user the policy covers gets `MFAEnrolmentRequired`, computed on every
   request, so policy changes apply at once. `internal/api` allows such a
   session only the enrolment operations and answers `403
-  mfa_enrolment_required` for the rest. Enrolling upgrades the session
+mfa_enrolment_required` for the rest. Enrolling upgrades the session
   (`auth_method` `mfa`) in place.
 - **Re-authentication window.** Removing a factor and regenerating recovery
   codes need the password confirmed within ten minutes

@@ -39,8 +39,11 @@ type Model struct {
 	// Owner is an optional contact (user or team) responsible for the model.
 	Owner string `json:"owner,omitempty" yaml:"owner,omitempty"`
 	// Certified marks a model reviewed by its owner.
-	Certified bool     `json:"certified,omitempty" yaml:"certified,omitempty"`
-	Tags      []string `json:"tags,omitempty" yaml:"tags,omitempty"`
+	Certified bool `json:"certified,omitempty" yaml:"certified,omitempty"`
+	// Deprecated marks a model that should no longer be used. Everything
+	// built on it is flagged in lineage and search.
+	Deprecated bool     `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
+	Tags       []string `json:"tags,omitempty" yaml:"tags,omitempty"`
 }
 
 // TableRef names a table in a data source.
@@ -78,6 +81,8 @@ type Dimension struct {
 	TimeGrains []TimeGrain `json:"time_grains,omitempty" yaml:"time_grains,omitempty"`
 	Format     string      `json:"format,omitempty" yaml:"format,omitempty"`
 	Hidden     bool        `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+	// Deprecated flags the field as one to stop using; dependants are flagged.
+	Deprecated bool `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
 	// PII tags personal data so that column policies can mask it.
 	PII PIIKind `json:"pii,omitempty" yaml:"pii,omitempty"`
 }
@@ -97,6 +102,8 @@ type Measure struct {
 	Filters []*Filter `json:"filters,omitempty" yaml:"filters,omitempty"`
 	Format  string    `json:"format,omitempty" yaml:"format,omitempty"`
 	Hidden  bool      `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+	// Deprecated flags the field as one to stop using; dependants are flagged.
+	Deprecated bool `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
 }
 
 // Metric is a calculation over measures (#31): a ratio, an arithmetic
@@ -132,6 +139,8 @@ type Metric struct {
 
 	Format string `json:"format,omitempty" yaml:"format,omitempty"`
 	Hidden bool   `json:"hidden,omitempty" yaml:"hidden,omitempty"`
+	// Deprecated flags the field as one to stop using; dependants are flagged.
+	Deprecated bool `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
 }
 
 // MetricType is the kind of metric.

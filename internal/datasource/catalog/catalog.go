@@ -334,6 +334,20 @@ func foreignKeysJSON(fks []datasource.ForeignKey) []fkJSON {
 	return out
 }
 
+// SyncState returns the latest schema sync of a source without loading its
+// tables, or nil when it never ran.
+func (s *Service) SyncState(ctx context.Context, id uuid.UUID) (*SyncStatus, error) {
+	sync, err := queries.New(s.deps.DB).GetSync(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil //nolint:nilnil // no sync yet is not an error
+	}
+	if err != nil {
+		return nil, err
+	}
+	st := syncStatus(sync)
+	return &st, nil
+}
+
 // Get returns the source's catalogue.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (Catalog, error) {
 	q := queries.New(s.deps.DB)

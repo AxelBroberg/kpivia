@@ -7,9 +7,16 @@ The query builder, dashboards, API and alerts ask for data as a **semantic query
 ```json
 {
   "measures": ["orders.revenue", "customers.customer_count"],
-  "dimensions": [{ "field": "customers.country" }, { "field": "orders.ordered_at", "grain": "month" }],
+  "dimensions": [
+    { "field": "customers.country" },
+    { "field": "orders.ordered_at", "grain": "month" }
+  ],
   "filters": [
-    { "field": "orders.status", "op": "in", "values": ["completed", "shipped"] },
+    {
+      "field": "orders.status",
+      "op": "in",
+      "values": ["completed", "shipped"]
+    },
     { "field": "orders.revenue", "op": "gt", "values": [1000] }
   ],
   "segments": ["customers.nordic"],
@@ -34,20 +41,20 @@ The query builder, dashboards, API and alerts ask for data as a **semantic query
 
 ## Dialects
 
-| Dialect | Name | Notes |
-|---|---|---|
-| PostgreSQL (and Neon, Supabase, Timescale) | `postgres` | |
-| Amazon Redshift | `redshift` | Intervals use `DATEADD`; no aggregate `FILTER`; strings cast to `varchar(max)`. |
-| Snowflake | `snowflake` | Bind parameters are `?`. Needs `TIMEZONE=UTC` and `WEEK_START=1` (the connector sets both). Intervals use `DATEADD`; no aggregate `FILTER`. |
-| Amazon Athena (engine v3) | `trino` | Athena uses the Trino dialect; see Trino. |
-| Google BigQuery | `bigquery` | Bind parameters are positional `?`. Timestamps without a zone are `DATETIME`, with a zone `TIMESTAMP`. No `median`; no aggregate `FILTER`. |
-| Databricks SQL | `databricks` | Bind parameters are named (`:p1`, `:p2`). Warehouse session time zone must be UTC. Exact `median`. |
-| Trino, Starburst | `trino` | Bind parameters are `?` (sent as a prepared statement). `OFFSET` precedes `LIMIT`. No `median`. |
-| Oracle Database 19c+ | `oracle` | Bind parameters are `:1`, `:2`. Unquoted names are upper case; empty string is NULL. `FETCH NEXT`/`OFFSET ... ROWS` paging; no aggregate `FILTER`. Casts to `BOOLEAN` need 23ai, to `JSON` 21c. |
-| MySQL 8.0+, MariaDB 10.6+ | `mysql` | Time zones need the server's tz tables (`mysql_tzinfo_to_sql`); connections should use `time_zone='+00:00'`. No `median`. |
-| SQL Server 2022+, Azure SQL | `mssql` | `DATETRUNC` needs 2022 (compatibility level 160). IANA zones are mapped to Windows zones (CLDR). No `median`. |
-| SQLite 3.46+ | `sqlite` | Dates are ISO text. Time grains only in UTC. No `median`. |
-| ClickHouse 24.3+ | `clickhouse` | Connections need `join_use_nulls=1` and `cast_string_to_date_time_mode=best_effort`. |
-| DuckDB 1.1+ | `duckdb` | Time zones use the bundled ICU extension. |
+| Dialect                                    | Name         | Notes                                                                                                                                                                                           |
+| ------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL (and Neon, Supabase, Timescale) | `postgres`   |                                                                                                                                                                                                 |
+| Amazon Redshift                            | `redshift`   | Intervals use `DATEADD`; no aggregate `FILTER`; strings cast to `varchar(max)`.                                                                                                                 |
+| Snowflake                                  | `snowflake`  | Bind parameters are `?`. Needs `TIMEZONE=UTC` and `WEEK_START=1` (the connector sets both). Intervals use `DATEADD`; no aggregate `FILTER`.                                                     |
+| Amazon Athena (engine v3)                  | `trino`      | Athena uses the Trino dialect; see Trino.                                                                                                                                                       |
+| Google BigQuery                            | `bigquery`   | Bind parameters are positional `?`. Timestamps without a zone are `DATETIME`, with a zone `TIMESTAMP`. No `median`; no aggregate `FILTER`.                                                      |
+| Databricks SQL                             | `databricks` | Bind parameters are named (`:p1`, `:p2`). Warehouse session time zone must be UTC. Exact `median`.                                                                                              |
+| Trino, Starburst                           | `trino`      | Bind parameters are `?` (sent as a prepared statement). `OFFSET` precedes `LIMIT`. No `median`.                                                                                                 |
+| Oracle Database 19c+                       | `oracle`     | Bind parameters are `:1`, `:2`. Unquoted names are upper case; empty string is NULL. `FETCH NEXT`/`OFFSET ... ROWS` paging; no aggregate `FILTER`. Casts to `BOOLEAN` need 23ai, to `JSON` 21c. |
+| MySQL 8.0+, MariaDB 10.6+                  | `mysql`      | Time zones need the server's tz tables (`mysql_tzinfo_to_sql`); connections should use `time_zone='+00:00'`. No `median`.                                                                       |
+| SQL Server 2022+, Azure SQL                | `mssql`      | `DATETRUNC` needs 2022 (compatibility level 160). IANA zones are mapped to Windows zones (CLDR). No `median`.                                                                                   |
+| SQLite 3.46+                               | `sqlite`     | Dates are ISO text. Time grains only in UTC. No `median`.                                                                                                                                       |
+| ClickHouse 24.3+                           | `clickhouse` | Connections need `join_use_nulls=1` and `cast_string_to_date_time_mode=best_effort`.                                                                                                            |
+| DuckDB 1.1+                                | `duckdb`     | Time zones use the bundled ICU extension.                                                                                                                                                       |
 
 `dialect.ByName` resolves a connector's dialect name. A new dialect implements `semantic.Dialect` (and optionally `TimeZoneNamer`, `LikeEscaper`, `NullSafeEqualer`), passes `dialecttest.Static` and `dialecttest.Live`, and gets golden files with `go test ./internal/semantic -run Golden -update`.

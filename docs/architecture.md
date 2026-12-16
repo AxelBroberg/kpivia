@@ -4,13 +4,13 @@ This document describes the target architecture of Kpivia. Decisions with lastin
 
 ## 1. Goals
 
-| Goal | What it means in practice |
-|---|---|
-| **Capable** | Feature parity with modern BI tools: many connectors, a governed semantic layer, visual query builder, SQL IDE, rich charts, interactive dashboards, sharing, embedding, scheduling, alerts, API. |
-| **Fast** | p95 < 150 ms for metadata API calls; dashboards render first tile < 1 s on a warm cache; queries are cancellable and streamed. |
-| **Easy** | Business users can answer questions without SQL. One-command install. Sensible defaults everywhere. |
-| **Secure & compliant** | Secure by default, auditable, least privilege, encryption everywhere; maps cleanly to ISO/IEC 27001:2022 Annex A, NIS2 Art. 21, GDPR and the EU Cyber Resilience Act. |
-| **Self-hosted, lean to operate** | A single stateless binary plus PostgreSQL. No phone-home, no mandatory cloud services. Scales horizontally when needed. |
+| Goal                             | What it means in practice                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Capable**                      | Feature parity with modern BI tools: many connectors, a governed semantic layer, visual query builder, SQL IDE, rich charts, interactive dashboards, sharing, embedding, scheduling, alerts, API. |
+| **Fast**                         | p95 < 150 ms for metadata API calls; dashboards render first tile < 1 s on a warm cache; queries are cancellable and streamed.                                                                    |
+| **Easy**                         | Business users can answer questions without SQL. One-command install. Sensible defaults everywhere.                                                                                               |
+| **Secure & compliant**           | Secure by default, auditable, least privilege, encryption everywhere; maps cleanly to ISO/IEC 27001:2022 Annex A, NIS2 Art. 21, GDPR and the EU Cyber Resilience Act.                             |
+| **Self-hosted, lean to operate** | A single stateless binary plus PostgreSQL. No phone-home, no mandatory cloud services. Scales horizontally when needed.                                                                           |
 
 Non-goals (for now): being an ETL/ELT tool, a data warehouse, or a notebook environment.
 
@@ -37,12 +37,12 @@ Non-goals (for now): being an ETL/ELT tool, a data warehouse, or a notebook envi
 
 ### Deployment units
 
-| Unit | Required | Purpose |
-|---|---|---|
-| `kpivia` server | yes | One Go binary: API, embedded SPA, workers. Run 1..N replicas; roles selectable (`--role=web,worker`). |
-| PostgreSQL ≥ 16 (18 recommended) | yes | Metadata, job queue (River), sessions, audit log. |
-| `kpivia-renderer` | optional | Headless Chromium sidecar for PDF/PNG exports and scheduled report images. Network-isolated. |
-| Object storage (S3-compatible) or volume | optional | Large exports, Parquet result cache, uploaded files. Defaults to a local volume. |
+| Unit                                     | Required | Purpose                                                                                               |
+| ---------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `kpivia` server                          | yes      | One Go binary: API, embedded SPA, workers. Run 1..N replicas; roles selectable (`--role=web,worker`). |
+| PostgreSQL ≥ 16 (18 recommended)         | yes      | Metadata, job queue (River), sessions, audit log.                                                     |
+| `kpivia-renderer`                        | optional | Headless Chromium sidecar for PDF/PNG exports and scheduled report images. Network-isolated.          |
+| Object storage (S3-compatible) or volume | optional | Large exports, Parquet result cache, uploaded files. Defaults to a local volume.                      |
 
 No Redis, Kafka or Elasticsearch is required. Postgres handles queueing (River), full-text search (`tsvector` + `pg_trgm`), sessions and pub/sub (`LISTEN/NOTIFY`). This keeps the attack surface and operational burden small, which matters for NIS2 asset management and for small self-hosting teams.
 
@@ -177,13 +177,13 @@ Single-organisation by default. Optional **workspaces** provide hard separation 
 
 ## 7. Performance targets
 
-| Area | Target |
-|---|---|
-| API (metadata) | p95 < 150 ms at 200 req/s per replica |
-| Dashboard load (warm cache, 12 tiles) | first tile < 1 s, all tiles < 2 s |
-| Query builder → SQL compile | < 20 ms |
-| SPA initial load | < 250 KB gzip critical JS, route-level code splitting, LCP < 1.5 s |
-| Result rendering | 100k-row tables virtualised at 60 fps; charts downsample above 50k points |
+| Area                                  | Target                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| API (metadata)                        | p95 < 150 ms at 200 req/s per replica                                     |
+| Dashboard load (warm cache, 12 tiles) | first tile < 1 s, all tiles < 2 s                                         |
+| Query builder → SQL compile           | < 20 ms                                                                   |
+| SPA initial load                      | < 250 KB gzip critical JS, route-level code splitting, LCP < 1.5 s        |
+| Result rendering                      | 100k-row tables virtualised at 60 fps; charts downsample above 50k points |
 
 Performance budgets are enforced in CI (bundle size check, Go benchmarks, k6 smoke tests).
 

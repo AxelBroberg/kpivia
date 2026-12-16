@@ -32,3 +32,19 @@ addresses.
 is certified (`certified: true`) and the save has breaking changes. Remove the
 certification in the same save, or in an earlier one, to change it. Off by
 default.
+
+## Trust signals
+
+Lineage and search show badges for **certified**, **deprecated** and **stale**
+objects, and flag questions, dashboards, alerts and subscriptions built on
+deprecated or stale objects.
+
+- Mark a model `deprecated: true` (or one of its dimensions, measures or
+  metrics) to flag everything that depends on it. Deprecating is not a
+  breaking change, so it does not warn or notify owners.
+- An extract is stale when its refresh keeps failing, it never loaded, or its
+  data is older than its maximum staleness. If queries are answered from it
+  (the mode of its model or data source is `extract` or `auto`), content built
+  on its source is flagged stale as well.
+- A data source whose schema catalogue has not synced for 72 hours is flagged
+  on its own node.

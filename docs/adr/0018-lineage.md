@@ -33,6 +33,16 @@ Epic #164 shows where data comes from and what breaks if something changes. The 
 
 Owner display names appear in preview and impact results for objects the caller can see; they are directory data the caller can already reach through content pages.
 
+## Quality signals (#163)
+
+**Signals live on nodes.** Each node can carry certification, deprecation, staleness, when it changed or loaded, and the model's contact. Models can be marked `deprecated` (also dimensions, measures and metrics); a model's certification applies to its fields. Deprecation is not a breaking change in the diff.
+
+**Staleness comes from extracts and the schema catalogue.** An extract is stale when its refresh fails, nothing has loaded, or the data is older than its maximum staleness. A stale extract that answers queries (its model or data source is in `extract` or `auto` mode) makes its source stale, and the flag spreads downstream. A data source whose catalogue has not synced for 72 hours is flagged on its own node only: an old catalogue says nothing about the age of query results, so it does not spread.
+
+**Flags flow to dependants.** Everything downstream of a deprecated or stale node lists its nearest such sources (node IDs, at most 20), so questions, dashboards, alerts and subscriptions built on them say so.
+
+**Search shows counts, not names.** `GET /search?signals=true` adds, to questions and dashboards, how many deprecated and stale objects each is built on. It uses the instance-wide graph so that someone who cannot see a deprecated model still learns that their question depends on one; only counts are returned, never the objects. In lineage views the lists contain only nodes in the caller's own graph. The instance-wide graph is rebuilt on each request; if search typeahead makes that costly, add a short-lived cache.
+
 ## Consequences
 
 - Reading lineage is not audited: it exposes no data, only structure the caller can already see.

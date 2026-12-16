@@ -280,3 +280,70 @@ func TestDiffModelAndPreview(t *testing.T) {
 		t.Error("identical models have no changes")
 	}
 }
+
+func TestQualitySignals(t *testing.T) {
+	in := fixture(t)
+	in.Models[0].Model.Certified = true
+	in.Models[0].Model.Owner = "finance@example.com"
+	in.Models[0].Model.Measures[0].Deprecated = true // revenue
+	g := Build(in)
+
+	q := func(id string) *Quality {
+		n, ok := g.Node(id)
+		if !ok {
+			t.Fatalf("no node %s", id)
+		}
+		return n.Quality
+	}
+	if m := q("model:m1"); !m.Certified || m.Contact != "finance@example.com" {
+		t.Errorf("model quality = %+v", m)
+	}
+	if f := q("measure:m1.revenue"); !f.Certified || !f.Deprecated {
+		t.Errorf("field quality = %+v", f)
+	}
+	// Everything built on the deprecated measure says so; the measure itself does not.
+	for _, id := range []string{"metric:m1.aov", "question:q1", "dashboard:d1", "alert:a1", "subscription:s1"} {
+		got := q(id)
+		if got == nil || len(got.DeprecatedUpstream) == 0 || got.DeprecatedUpstream[0] != "measure:m1.revenue" {
+			t.Errorf("%s upstream flags = %+v", id, got)
+		}
+	}
+	if len(q("measure:m1.revenue").DeprecatedUpstream) != 0 {
+		t.Error("an object is not downstream of itself")
+	}
+	// Unrelated content is unflagged.
+	if f, _ := g.FlagsOf("question:q3"); f.DeprecatedUpstream != 0 {
+		t.Errorf("q3 flags = %+v", f)
+	}
+}
+
+func TestStaleExtractFlagsDependantsOnlyWhenServing(t *testing.T) {
+	for _, serving := range []bool{true, false} {
+		in := fixture(t)
+		in.Extracts[0].Stale, in.Extracts[0].Serving = StaleOverdue, serving
+		g := Build(in)
+		f, _ := g.FlagsOf("question:q1")
+		if serving && f.StaleUpstream == 0 {
+			t.Error("a stale extract that serves queries must flag content on its table")
+		}
+		if !serving && f.StaleUpstream != 0 {
+			t.Error("an extract that serves nothing must not flag content")
+		}
+		own, _ := g.FlagsOf("extract:e1")
+		if !own.Stale {
+			t.Error("the stale extract itself is stale")
+		}
+	}
+}
+
+func TestSchemaStalenessDoesNotSpread(t *testing.T) {
+	in := fixture(t)
+	in.DataSources[0].SchemaStale = true
+	g := Build(in)
+	if f, _ := g.FlagsOf("datasource:ds1"); !f.Stale {
+		t.Error("data source should be stale")
+	}
+	if f, _ := g.FlagsOf("question:q1"); f.StaleUpstream != 0 {
+		t.Error("old catalogue must not flag questions")
+	}
+}

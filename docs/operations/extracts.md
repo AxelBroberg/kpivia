@@ -8,10 +8,10 @@ Extracts need the cgo build with DuckDB. Builds without it report `extracts requ
 
 An extract definition names a source table (`schema.table`, optional column list and a read-only filter predicate) or a semantic model, a refresh strategy (`full`, `append` by watermark column, or `upsert` by key columns with a lookback window), a schedule (five-field cron in an IANA time zone, at least 5 minutes apart, optional maintenance window), a maximum staleness, optional row and byte limits and an idle retention period. Definitions are managed in **Extracts** in the sidebar or through `/api/v1/extracts`.
 
-| Permission | Built-in roles | Allows |
-| --- | --- | --- |
-| `extracts.read` | Analyst, Editor, Admin | see extracts (and their freshness) of data sources you can view |
-| `extracts.manage` | Admin | create, change, pause, refresh and delete extracts of data sources you **manage** |
+| Permission        | Built-in roles         | Allows                                                                            |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `extracts.read`   | Analyst, Editor, Admin | see extracts (and their freshness) of data sources you can view                   |
+| `extracts.manage` | Admin                  | create, change, pause, refresh and delete extracts of data sources you **manage** |
 
 Both the permission and the matching access to the data source are required. Extracts of data sources you cannot view are invisible (404). Every change creates a new definition version (`extract_definition_versions`) and an audit event (`extract.create`, `.update`, `.pause`, `.resume`, `.refresh.request`, `.delete`, `.mode.set`). A table extract's filter is raw source SQL that runs read-only at refresh, which is why only managers of the data source can set it.
 
@@ -34,7 +34,7 @@ The new generation is built on disk from the serving one plus the delta, so the 
 
 Failures are recorded on the extract (status `failed`, a short safe reason, the number of consecutive failures; the details are in the server log) and retried with a growing delay (5 minutes, doubling, at most 6 hours). A refresh whose worker died is marked failed after 10 minutes and retried.
 
-**Source protection.** Refreshes use the source's own connection pool and concurrency limit, so they queue behind and compete fairly with live queries. At most `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` (default 1) refreshes read one data source at a time across all processes; others wait and retry. `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` throttles reading. The source's *live* row limit and statement timeout do not apply to the bulk read, but `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` does. A maintenance window (daily, local `HH:MM` to `HH:MM`, may wrap midnight) delays scheduled refreshes until it opens; a manual refresh ignores it. Refresh times are spread by a small per-extract jitter.
+**Source protection.** Refreshes use the source's own connection pool and concurrency limit, so they queue behind and compete fairly with live queries. At most `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` (default 1) refreshes read one data source at a time across all processes; others wait and retry. `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` throttles reading. The source's _live_ row limit and statement timeout do not apply to the bulk read, but `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` does. A maintenance window (daily, local `HH:MM` to `HH:MM`, may wrap midnight) delays scheduled refreshes until it opens; a manual refresh ignores it. Refresh times are spread by a small per-extract jitter.
 
 **Cancellation and progress.** `POST /api/v1/extracts/{id}/cancel` (or the Cancel button) stops a running refresh within a few seconds. `progressRows` on the extract shows rows loaded so far while it runs.
 
@@ -107,13 +107,13 @@ With one replica a ReadWriteOnce claim is enough. If you run `web` and `worker` 
 
 With `KPIVIA_METRICS_ADDR` set, `/metrics` exposes (names as Prometheus shows them; labels never carry extract names, ids or data):
 
-| Metric | Labels | Meaning |
-| --- | --- | --- |
-| `kpivia_extract_refresh_total` | `outcome` = `success`, `failed`, `cancelled` | Finished refreshes. Alert on a rising `failed` rate. |
-| `kpivia_extract_refresh_duration_seconds` | `outcome` | Refresh duration histogram. |
-| `kpivia_extract_refresh_rows_total` | | Rows loaded by successful refreshes. |
-| `kpivia_extract_refresh_bytes_total` | | Bytes written by successful refreshes. |
-| `kpivia_extract_route_total` | `served_from` = `extract`, `live` | Semantic queries considered for an extract and where they were answered. The share of `extract` is the hit rate. |
+| Metric                                    | Labels                                       | Meaning                                                                                                          |
+| ----------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `kpivia_extract_refresh_total`            | `outcome` = `success`, `failed`, `cancelled` | Finished refreshes. Alert on a rising `failed` rate.                                                             |
+| `kpivia_extract_refresh_duration_seconds` | `outcome`                                    | Refresh duration histogram.                                                                                      |
+| `kpivia_extract_refresh_rows_total`       |                                              | Rows loaded by successful refreshes.                                                                             |
+| `kpivia_extract_refresh_bytes_total`      |                                              | Bytes written by successful refreshes.                                                                           |
+| `kpivia_extract_route_total`              | `served_from` = `extract`, `live`            | Semantic queries considered for an extract and where they were answered. The share of `extract` is the hit rate. |
 
 Per extract status, the last error and the next refresh are on the Extracts page and in `GET /api/v1/extracts`; the audit log has every refresh, promote, retire and erasure.
 
@@ -134,22 +134,22 @@ Per extract status, the last error and the next refresh are on the Extracts page
 
 ## Settings
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `KPIVIA_EXTRACTS_DIR` | unset | Absolute path of the generation files. Unset disables extracts. |
-| `KPIVIA_EXTRACTS_QUOTA_MB` | `10240` | Size limit of all live generations together, staging reservations included. |
-| `KPIVIA_EXTRACTS_MAX_EXTRACT_MB` | `2048` | Size limit of one extract's generations together (serving, building and in grace). |
-| `KPIVIA_EXTRACTS_MEMORY_LIMIT_MB` | `1024` | DuckDB memory limit per build or read instance. Spills go to `<dir>/tmp`. |
-| `KPIVIA_EXTRACTS_THREADS` | `4` | DuckDB threads per instance. |
-| `KPIVIA_EXTRACTS_MIN_FREE_MB` | `1024` | Free disk space that must remain after a reservation. |
-| `KPIVIA_EXTRACTS_GRACE` | `10m` | How long a retired generation stays readable. |
-| `KPIVIA_EXTRACTS_MAX_AGE` | `2160h` | Retires a generation older than this even while it is used, so stale personal data does not serve forever when refreshes keep failing (0 disables). |
-| `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` | `2h` | Bounds one refresh (also replaces the source's statement timeout for the bulk read). |
-| `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` | `1` | Refreshes reading one data source at the same time, across all processes. |
-| `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` | `0` | Throttle for reading from a source. `0` is unlimited. |
-| `KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT` | `50` | Fail a refresh whose rows dropped by more than this against the serving generation. `100` disables the check. |
-| `KPIVIA_EXTRACTS_ENCRYPTION` | `required` | `required`, `mbedtls` or `volume`; see below. |
-| `KPIVIA_EXTRACTS_EXTENSION_DIR` | unset (image: `/usr/local/lib/kpivia/duckdb-extensions`) | Directory of bundled DuckDB extensions. Nothing is downloaded at runtime. |
+| Variable                                    | Default                                                  | Meaning                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_EXTRACTS_DIR`                       | unset                                                    | Absolute path of the generation files. Unset disables extracts.                                                                                     |
+| `KPIVIA_EXTRACTS_QUOTA_MB`                  | `10240`                                                  | Size limit of all live generations together, staging reservations included.                                                                         |
+| `KPIVIA_EXTRACTS_MAX_EXTRACT_MB`            | `2048`                                                   | Size limit of one extract's generations together (serving, building and in grace).                                                                  |
+| `KPIVIA_EXTRACTS_MEMORY_LIMIT_MB`           | `1024`                                                   | DuckDB memory limit per build or read instance. Spills go to `<dir>/tmp`.                                                                           |
+| `KPIVIA_EXTRACTS_THREADS`                   | `4`                                                      | DuckDB threads per instance.                                                                                                                        |
+| `KPIVIA_EXTRACTS_MIN_FREE_MB`               | `1024`                                                   | Free disk space that must remain after a reservation.                                                                                               |
+| `KPIVIA_EXTRACTS_GRACE`                     | `10m`                                                    | How long a retired generation stays readable.                                                                                                       |
+| `KPIVIA_EXTRACTS_MAX_AGE`                   | `2160h`                                                  | Retires a generation older than this even while it is used, so stale personal data does not serve forever when refreshes keep failing (0 disables). |
+| `KPIVIA_EXTRACTS_REFRESH_TIMEOUT`           | `2h`                                                     | Bounds one refresh (also replaces the source's statement timeout for the bulk read).                                                                |
+| `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` | `1`                                                      | Refreshes reading one data source at the same time, across all processes.                                                                           |
+| `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND`       | `0`                                                      | Throttle for reading from a source. `0` is unlimited.                                                                                               |
+| `KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT`        | `50`                                                     | Fail a refresh whose rows dropped by more than this against the serving generation. `100` disables the check.                                       |
+| `KPIVIA_EXTRACTS_ENCRYPTION`                | `required`                                               | `required`, `mbedtls` or `volume`; see below.                                                                                                       |
+| `KPIVIA_EXTRACTS_EXTENSION_DIR`             | unset (image: `/usr/local/lib/kpivia/duckdb-extensions`) | Directory of bundled DuckDB extensions. Nothing is downloaded at runtime.                                                                           |
 
 A refresh is refused before it starts when its estimated size does not fit a quota or the free-disk guard. DuckDB instances are locked down after attaching the generation: no external file or network access, no configuration or extension changes.
 

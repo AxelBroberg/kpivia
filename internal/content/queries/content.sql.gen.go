@@ -401,7 +401,7 @@ func (q *Queries) ListCollections(ctx context.Context) ([]Collection, error) {
 }
 
 const listItemDefinitions = `-- name: ListItemDefinitions :many
-SELECT id, kind, collection_id, name, definition, created_by
+SELECT id, kind, collection_id, name, definition, created_by, updated_at
 FROM content_items
 WHERE kind = ANY($1::text[])
 ORDER BY id
@@ -414,6 +414,7 @@ type ListItemDefinitionsRow struct {
 	Name         string
 	Definition   json.RawMessage
 	CreatedBy    string
+	UpdatedAt    time.Time
 }
 
 // Items of the given kinds with their definitions, for lineage. Callers
@@ -434,6 +435,7 @@ func (q *Queries) ListItemDefinitions(ctx context.Context, kinds []string) ([]Li
 			&i.Name,
 			&i.Definition,
 			&i.CreatedBy,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

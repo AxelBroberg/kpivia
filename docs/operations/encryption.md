@@ -16,9 +16,9 @@ KEKs never touch the database. They come from the operator's keyring (below). Va
 
 `kpivia serve` refuses to start without a keyring. Set exactly one of:
 
-| Variable | Value |
-|---|---|
-| `KPIVIA_ENCRYPTION_KEYS` | Entries `id:base64key`, separated by commas. |
+| Variable                      | Value                                                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_ENCRYPTION_KEYS`      | Entries `id:base64key`, separated by commas.                                                                                                         |
 | `KPIVIA_ENCRYPTION_KEYS_FILE` | Path to a file with one `id:base64key` per line; blank lines and lines starting with `#` are ignored. Prefer this with Docker or Kubernetes secrets. |
 
 The **first** entry is the active key used to encrypt new values; further entries are only used to decrypt. Key IDs are 1 to 64 characters from `A-Z a-z 0-9 . _ -`. Keys are 32 random bytes in base64.

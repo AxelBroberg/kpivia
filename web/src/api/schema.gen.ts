@@ -3917,6 +3917,14 @@ export interface components {
       collectionName: string
       /** Format: date-time */
       updatedAt: string
+      signals?: components['schemas']['ContentSignals']
+    }
+    /** @description Trust signals of a question or dashboard, from lineage. */
+    ContentSignals: {
+      /** @description Deprecated models, fields or other objects it is built on. */
+      deprecatedUpstream: number
+      /** @description Objects it is built on that serve stale data. */
+      staleUpstream: number
     }
     Collection: {
       /** Format: uuid */
@@ -5244,6 +5252,8 @@ export interface components {
       time_grains?: components['schemas']['SemanticTimeGrain'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
       pii?: components['schemas']['SemanticPIIKind']
     }
     SemanticMeasure: {
@@ -5256,6 +5266,8 @@ export interface components {
       filters?: components['schemas']['SemanticFilter'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     /** @description See docs/semantic/models.md for which fields each type uses. */
     SemanticMetric: {
@@ -5276,6 +5288,8 @@ export interface components {
       comparison?: 'previous' | 'difference' | 'ratio'
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     SemanticJoin: {
       model: components['schemas']['SemanticName']
@@ -5319,6 +5333,8 @@ export interface components {
       segments?: components['schemas']['SemanticSegment'][]
       owner?: string
       certified?: boolean
+      /** @description Flags the model as one to stop using; content built on it is flagged in lineage and search. */
+      deprecated?: boolean
       tags?: string[]
     }
     SemanticModel: {
@@ -5687,6 +5703,29 @@ export interface components {
       detail?: string
       /** @description Display name of the owner, in impact and preview results. */
       owner?: string
+      quality?: components['schemas']['LineageQuality']
+    }
+    /** @description What to trust about an object. */
+    LineageQuality: {
+      certified?: boolean
+      deprecated?: boolean
+      stale?: boolean
+      /** @enum {string} */
+      staleReason?:
+        'failing' | 'overdue' | 'never_loaded' | 'schema_sync' | 'served_by_stale_extract'
+      /** Format: date-time */
+      changedAt?: string
+      /**
+       * Format: date-time
+       * @description When the data was last loaded (extracts) or the schema last synced (data sources).
+       */
+      refreshedAt?: string
+      /** @description The owner named in a model definition. */
+      contact?: string
+      /** @description Node IDs of deprecated objects this is built on. */
+      deprecatedUpstream?: string[]
+      /** @description Node IDs of stale objects this is built on. */
+      staleUpstream?: string[]
     }
     /** @description from feeds to: a change to the source can affect the target. */
     LineageEdge: {
@@ -10309,6 +10348,8 @@ export interface operations {
         /** @description Limit results to these types. */
         types?: ('collection' | 'question')[]
         limit?: number
+        /** @description Add trust signals to questions and dashboards: how many deprecated or stale objects each is built on. Counts only; the objects are not named. */
+        signals?: boolean
       }
       header?: never
       path?: never

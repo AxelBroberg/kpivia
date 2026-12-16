@@ -4,12 +4,12 @@ Kpivia implements the server side of SCIM 2.0 ([RFC 7643](https://www.rfc-editor
 
 ## What it does
 
-| The identity provider... | Kpivia... |
-|---|---|
-| creates a user | creates an active person without a password and without any role. The email address is the `userName` |
+| The identity provider...                                                                                                        | Kpivia...                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| creates a user                                                                                                                  | creates an active person without a password and without any role. The email address is the `userName`                                                                       |
 | sets `active` to false (Entra sends `"False"` for people removed from the app or disabled in the directory) or deletes the user | disables the person at once: sessions end, API tokens are revoked, the person cannot sign in. Nothing is deleted, the audit trail stays, and the person can be re-activated |
-| changes name, email or `externalId` | updates the person |
-| creates, renames or deletes a group, adds or removes members | does the same to a Kpivia group, effective immediately. The group has no role until an administrator gives it one in **Admin, Roles** |
+| changes name, email or `externalId`                                                                                             | updates the person                                                                                                                                                          |
+| creates, renames or deletes a group, adds or removes members                                                                    | does the same to a Kpivia group, effective immediately. The group has no role until an administrator gives it one in **Admin, Roles**                                       |
 
 What it does not do:
 
@@ -31,24 +31,26 @@ The token works for `/scim/v2` only. Browser sessions and API tokens do not work
 
 ## Set up in Microsoft Entra ID
 
-1. In the Entra admin centre open **Enterprise applications, New application, Create your own application**, choose *Integrate any other application you don't find in the gallery (Non-gallery)* and name it (for example "Kpivia"). You can reuse the application that you use for single sign-on.
+1. In the Entra admin centre open **Enterprise applications, New application, Create your own application**, choose _Integrate any other application you don't find in the gallery (Non-gallery)_ and name it (for example "Kpivia"). You can reuse the application that you use for single sign-on.
 2. Under **Provisioning, Get started** set **Provisioning Mode** to **Automatic**.
 3. Under **Admin Credentials** enter
    - **Tenant URL**: the SCIM base URL, for example `https://bi.example.com/scim/v2`
    - **Secret Token**: the token from Kpivia
 
    and click **Test Connection**. Kpivia answers `GET /Users?filter=userName eq "..."`, which proves the URL and the token.
+
 4. Under **Mappings, Provision Microsoft Entra ID Users** keep these attributes and delete the rest (Kpivia ignores what it does not know, but fewer mappings are faster):
 
-   | Entra ID attribute | Kpivia (SCIM) attribute | Matching |
-   |---|---|---|
-   | `userPrincipalName` (or `mail`) | `userName` | **Matching precedence 1** |
-   | `Switch([IsSoftDeleted], , "False", "True", "True", "False")` | `active` | |
-   | `displayName` | `displayName` | |
-   | `givenName`, `surname` | `name.givenName`, `name.familyName` | only used when there is no display name |
-   | `objectId` | `externalId` | |
+   | Entra ID attribute                                            | Kpivia (SCIM) attribute             | Matching                                |
+   | ------------------------------------------------------------- | ----------------------------------- | --------------------------------------- |
+   | `userPrincipalName` (or `mail`)                               | `userName`                          | **Matching precedence 1**               |
+   | `Switch([IsSoftDeleted], , "False", "True", "True", "False")` | `active`                            |                                         |
+   | `displayName`                                                 | `displayName`                       |                                         |
+   | `givenName`, `surname`                                        | `name.givenName`, `name.familyName` | only used when there is no display name |
+   | `objectId`                                                    | `externalId`                        |                                         |
 
    `userName` must be the person's email address, the same address that the identity provider puts in the `email` claim, because that is how a sign-in finds the person. If your users' `userPrincipalName` differs from their `mail`, map `mail` to `userName`. Kpivia stores `userName` lower-cased.
+
 5. Under **Mappings, Provision Microsoft Entra ID Groups** keep `displayName` to `displayName` (**Matching precedence 1**), `members` to `members` and `objectId` to `externalId`. If you do not want groups, set **Enabled** to No.
 6. Under **Settings** choose **Scope: Sync only assigned users and groups**, then assign the users and groups that should have access to the application (**Users and groups**). Groups are provisioned with their members. Turn **Provisioning Status** on and save. Use **Provision on demand** to try one user straight away; the automatic cycle runs about every 40 minutes.
 7. In Kpivia, give the provisioned groups roles in **Admin, Roles** (assign the role to the group). People are in the group the moment Entra adds them.
@@ -63,11 +65,11 @@ Entra's optional `?aadOptscim062020` flag on the tenant URL is not needed; Kpivi
 
 Everything is under `/scim/v2`, with `Content-Type: application/scim+json` (`application/json` is accepted) and `Authorization: Bearer <token>`. Attribute names are case-insensitive.
 
-| Operation | Endpoint |
-|---|---|
-| Discovery | `GET /ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` |
-| Users | `GET /Users`, `POST /Users`, `GET`, `PUT`, `PATCH`, `DELETE /Users/{id}` |
-| Groups | `GET /Groups`, `POST /Groups`, `GET`, `PUT`, `PATCH`, `DELETE /Groups/{id}` |
+| Operation | Endpoint                                                                    |
+| --------- | --------------------------------------------------------------------------- |
+| Discovery | `GET /ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`                  |
+| Users     | `GET /Users`, `POST /Users`, `GET`, `PUT`, `PATCH`, `DELETE /Users/{id}`    |
+| Groups    | `GET /Groups`, `POST /Groups`, `GET`, `PUT`, `PATCH`, `DELETE /Groups/{id}` |
 
 - Filters: `eq`, `ne`, `co`, `sw`, `ew`, `gt`, `ge`, `lt`, `le`, `pr`, `and`, `or`, `not` and value paths such as `emails[type eq "work"]`. Filtering on `userName`, `externalId` and `id` (users) or `displayName`, `externalId` and `id` (groups) uses the database; any other filter is evaluated over at most 5,000 resources. `userName` and `displayName` compare case-insensitively.
 - Paging: `startIndex` (from 1) and `count` (default 100, at most 200; 0 returns only `totalResults`).
@@ -84,16 +86,16 @@ curl -sS -H "Authorization: Bearer $SCIM_TOKEN" \
 
 ## Troubleshooting
 
-| Symptom | Cause |
-|---|---|
-| Entra: "Test Connection" fails with 401 | The token is wrong, was rotated or revoked. Generate a new one and paste it again |
-| 403 `SCIM provisioning is disabled` | Tick **Enable SCIM provisioning** |
-| A provisioned person gets "email not verified" or "no account" when signing in | SCIM is not bound to the sign-in provider (step 3 above), SCIM is disabled, or `userName` differs from the `email` claim |
-| A provisioned person signs in and can do nothing | They have no role. Give their group a role, or set a default role on the single sign-on provider (granted when the sign-in links to the SCIM person) |
-| 409 `uniqueness` on a group | A group with that name exists in Kpivia, made by hand. Rename one of them |
-| 403 on adding members | The group holds administrative permissions. Enable the setting, or give the group a different role |
-| 403 on deactivating a person | They are the last active administrator, or an administrator that SCIM did not provision |
-| Sign-in is refused after a person is re-added | They were deactivated. Entra re-sends `active: true` at its next cycle; or reactivate them in **Admin, Users** |
+| Symptom                                                                        | Cause                                                                                                                                                |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entra: "Test Connection" fails with 401                                        | The token is wrong, was rotated or revoked. Generate a new one and paste it again                                                                    |
+| 403 `SCIM provisioning is disabled`                                            | Tick **Enable SCIM provisioning**                                                                                                                    |
+| A provisioned person gets "email not verified" or "no account" when signing in | SCIM is not bound to the sign-in provider (step 3 above), SCIM is disabled, or `userName` differs from the `email` claim                             |
+| A provisioned person signs in and can do nothing                               | They have no role. Give their group a role, or set a default role on the single sign-on provider (granted when the sign-in links to the SCIM person) |
+| 409 `uniqueness` on a group                                                    | A group with that name exists in Kpivia, made by hand. Rename one of them                                                                            |
+| 403 on adding members                                                          | The group holds administrative permissions. Enable the setting, or give the group a different role                                                   |
+| 403 on deactivating a person                                                   | They are the last active administrator, or an administrator that SCIM did not provision                                                              |
+| Sign-in is refused after a person is re-added                                  | They were deactivated. Entra re-sends `active: true` at its next cycle; or reactivate them in **Admin, Users**                                       |
 
 ## Security notes
 

@@ -22,12 +22,12 @@ daylight saving time is followed). Runs must be at least five minutes apart.
 Every recipient gets what they could open themselves. For each recipient the
 run evaluates the question with that recipient as the subject:
 
-| Recipient | Evaluated as | Without access |
-|---|---|---|
-| A Kpivia user | that user | skipped (`no_access`), nothing is sent |
-| An email address of an active account | that account | skipped (`no_access`) |
-| An email address without an account, or a Slack/Teams/webhook channel | nobody | a notice with a link, no data and no file |
-| The same, with *send as owner* | the subscription owner | skipped if the owner lost access |
+| Recipient                                                             | Evaluated as           | Without access                            |
+| --------------------------------------------------------------------- | ---------------------- | ----------------------------------------- |
+| A Kpivia user                                                         | that user              | skipped (`no_access`), nothing is sent    |
+| An email address of an active account                                 | that account           | skipped (`no_access`)                     |
+| An email address without an account, or a Slack/Teams/webhook channel | nobody                 | a notice with a link, no data and no file |
+| The same, with _send as owner_                                        | the subscription owner | skipped if the owner lost access          |
 
 A recipient needs `content.read`, view access on the question and on its data
 source, and `export.download` when a file is attached. Disabled users are
@@ -43,10 +43,10 @@ owner sees.
 
 ## Permissions
 
-| Permission | Built-in roles | Allows |
-|---|---|---|
-| `schedules.manage` | Analyst, Editor, Admin | create and manage your own subscriptions |
-| `schedules.admin` | Admin | see and change everyone's subscriptions, manage delivery channels, enable send-as-owner |
+| Permission         | Built-in roles         | Allows                                                                                  |
+| ------------------ | ---------------------- | --------------------------------------------------------------------------------------- |
+| `schedules.manage` | Analyst, Editor, Admin | create and manage your own subscriptions                                                |
+| `schedules.admin`  | Admin                  | see and change everyone's subscriptions, manage delivery channels, enable send-as-owner |
 
 ## Attachments
 
@@ -100,7 +100,7 @@ NULL, so each alert is a small state machine per recipient: `ok`, `firing` or
 Because the condition is data, it is evaluated once per recipient, as that
 recipient, and the state is kept per recipient. Someone who cannot see the
 question is never notified, and a recipient without an account is only
-evaluated when *send as owner* is enabled (see above); there is no link-only
+evaluated when _send as owner_ is enabled (see above); there is no link-only
 notice for alerts. The owner sees their own state, and for other recipients
 only that a notice was sent or failed, since their state may reflect data the
 owner cannot see.
@@ -181,9 +181,8 @@ and column policies.
 
 Following a metric (ADR-0017) sends a regular digest of a measure or metric from the semantic layer instead of a saved question: the value for the last complete day, week (Monday to Sunday) or month, the change against the period before, a trend of the last twelve periods and the top three drivers of the change. Choose the metric and its date dimension, the frequency (daily, weekly on Mondays, monthly on the 1st), the hour and the time zone in **Schedules, Followed metrics**, or use `POST /api/v1/follows`. Without recipients it is a personal digest for you; `schedules.manage` is needed, as for reports. `KPIVIA_PUBLIC_URL` must be set.
 
-**Digests never exceed the recipient's access.** The digest is built once per recipient, as that recipient, with their row and column policies: they must hold `query.builder` and a view grant on the data source, and a column or value a policy hides is not in their numbers or in their drivers. A dimension the recipient may not read is left out of the drivers. A recipient without an account (an external address or a Slack, Teams or webhook channel) only gets a notice without numbers, unless *send as owner* is enabled for the follow under the same rules as reports.
+**Digests never exceed the recipient's access.** The digest is built once per recipient, as that recipient, with their row and column policies: they must hold `query.builder` and a view grant on the data source, and a column or value a policy hides is not in their numbers or in their drivers. A dimension the recipient may not read is left out of the drivers. A recipient without an account (an external address or a Slack, Teams or webhook channel) only gets a notice without numbers, unless _send as owner_ is enabled for the follow under the same rules as reports.
 
 **Unsubscribe and frequency controls are in every message.** The link in the message opens a page that needs no sign-in, where the recipient can unsubscribe, subscribe again, or choose a lower frequency than the follow's (weekly or monthly for a daily follow). The link carries a random per-recipient token that can do nothing else. Editing a follow keeps these choices; channel recipients are managed by the follow's owner.
 
 Audit events: `follow.create`, `follow.update`, `follow.delete`, `follow.send` (manual, and per recipient with the status and a reason code, never data) and `follow.preferences` (a recipient's own change). Follows and recipients are deleted with their owner's or recipient's account.
-

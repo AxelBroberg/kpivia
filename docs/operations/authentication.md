@@ -90,11 +90,11 @@ Sensitive changes (removing an authenticator app or passkey, new recovery codes)
 
 Administrators with `settings.manage` choose the policy under Admin → Security settings (`GET`/`PUT /api/v1/settings/mfa`, setting `mfa.required`):
 
-| Value | Who must use a second factor |
-|---|---|
-| `off` (default) | Nobody; users may opt in. |
-| `privileged` | Users who hold a role (directly or through a group) with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
-| `all` | Every person (service accounts have no password and are not affected). |
+| Value           | Who must use a second factor                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `off` (default) | Nobody; users may opt in.                                                                                                      |
+| `privileged`    | Users who hold a role (directly or through a group) with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
+| `all`           | Every person (service accounts have no password and are not affected).                                                         |
 
 Users who must enrol but have not get a **restricted session**: they can sign in, but every API operation except the enrolment ones (their session, security status, authenticator app and passkey setup, password confirmation) answers `403` with code `mfa_enrolment_required`, and the web UI sends them to `/account/security`. As soon as they finish enrolling, the same session is released. Users who signed in with a passkey, or with the second step, are never restricted. A policy change applies to existing sessions within a few seconds, and is audited (`auth.settings.update`, with the old and new value).
 
@@ -149,12 +149,12 @@ Requirements on the server:
 Provider notes (the issuer URL is the address whose
 `/.well-known/openid-configuration` lists the endpoints):
 
-| Provider | Issuer URL | Groups |
-|---|---|---|
-| Keycloak | `https://<host>/realms/<realm>` | Add a "Group Membership" mapper to the client (claim `groups`, full path off), or use claim `realm_access.roles` for realm roles |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | Enable group claims in the app's token configuration (ID tokens). The claim holds group object IDs; map those. Large tenants overflow into a link instead of a list, so assign groups to the app or use app roles (claim `roles`) |
-| Okta | `https://<org>.okta.com` (or a custom authorisation server such as `/oauth2/default`) | Add a groups claim to the ID token (for example matching `.*`) and set the claim name `groups` |
-| Google Workspace | `https://accounts.google.com` | Google sends no groups; use default role and manual role assignment, or put people in roles by hand |
+| Provider           | Issuer URL                                                                            | Groups                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keycloak           | `https://<host>/realms/<realm>`                                                       | Add a "Group Membership" mapper to the client (claim `groups`, full path off), or use claim `realm_access.roles` for realm roles                                                                                                  |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0`                                  | Enable group claims in the app's token configuration (ID tokens). The claim holds group object IDs; map those. Large tenants overflow into a link instead of a list, so assign groups to the app or use app roles (claim `roles`) |
+| Okta               | `https://<org>.okta.com` (or a custom authorisation server such as `/oauth2/default`) | Add a groups claim to the ID token (for example matching `.*`) and set the claim name `groups`                                                                                                                                    |
+| Google Workspace   | `https://accounts.google.com`                                                         | Google sends no groups; use default role and manual role assignment, or put people in roles by hand                                                                                                                               |
 
 ### How people are matched
 
@@ -165,7 +165,7 @@ Provider notes (the issuer URL is the address whose
   unverified address is never linked, and the sign-in fails with "email not
   verified". Providers that do not send `email_verified` cannot link existing
   accounts; a new account can still be created when the provider setting
-  *Require a verified email address* is off.
+  _Require a verified email address_ is off.
 - Invited users who have not accepted yet are activated by a verified match.
 - Disabled users cannot sign in.
 - Just-in-time provisioning is off by default, per provider. It creates an
@@ -218,16 +218,16 @@ turn it off in the database:
 The browser only sees a generic message; the audit log has the reason (event
 `auth.sso.login`, outcome `failure`, `details.reason`):
 
-| Message / reason | Usual cause |
-|---|---|
-| `sso_unavailable` | Provider disabled or deleted, discovery failed, or `KPIVIA_PUBLIC_URL` or encryption keys missing. Use **Test connection** |
-| `invalid_state` | Login expired (ten minutes), started in another browser, cookies blocked, or the callback was opened twice |
-| `exchange_failed` | Wrong client secret, redirect URI not registered exactly, provider unreachable from Kpivia |
-| `token_invalid` | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
-| `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it |
-| `no_account` | Provisioning is off and nobody matches the verified email |
-| `account_disabled` | The Kpivia user is disabled |
-| `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
+| Message / reason               | Usual cause                                                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sso_unavailable`              | Provider disabled or deleted, discovery failed, or `KPIVIA_PUBLIC_URL` or encryption keys missing. Use **Test connection**                                                                  |
+| `invalid_state`                | Login expired (ten minutes), started in another browser, cookies blocked, or the callback was opened twice                                                                                  |
+| `exchange_failed`              | Wrong client secret, redirect URI not registered exactly, provider unreachable from Kpivia                                                                                                  |
+| `token_invalid`                | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
+| `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it                                                                                                                    |
+| `no_account`                   | Provisioning is off and nobody matches the verified email                                                                                                                                   |
+| `account_disabled`             | The Kpivia user is disabled                                                                                                                                                                 |
+| `idp_error`                    | The provider refused (user denied, policy). Its details are not shown to the user                                                                                                           |
 
 Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
 private network, no extra setting is needed: only link-local addresses are
@@ -244,13 +244,13 @@ roles), `auth.sso.break_glass`, `auth.sso.provider.create|update|delete`,
 
 ## Email (SMTP)
 
-| Variable | Default | Description |
-|---|---|---|
-| `KPIVIA_SMTP_HOST` | (unset) | SMTP server; unset disables email. |
-| `KPIVIA_SMTP_PORT` | 587 | |
-| `KPIVIA_SMTP_TLS` | `starttls` | `starttls` (required, connection fails without it), `tls` (implicit TLS, usually port 465) or `none` (only for a relay on localhost). |
-| `KPIVIA_SMTP_USERNAME` / `KPIVIA_SMTP_PASSWORD` | (unset) | Credentials; `KPIVIA_SMTP_PASSWORD_FILE` reads the password from a file. |
-| `KPIVIA_SMTP_FROM` | (unset) | Sender, for example `Kpivia <bi@example.com>`. Required with `KPIVIA_SMTP_HOST`. |
+| Variable                                        | Default    | Description                                                                                                                           |
+| ----------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_SMTP_HOST`                              | (unset)    | SMTP server; unset disables email.                                                                                                    |
+| `KPIVIA_SMTP_PORT`                              | 587        |                                                                                                                                       |
+| `KPIVIA_SMTP_TLS`                               | `starttls` | `starttls` (required, connection fails without it), `tls` (implicit TLS, usually port 465) or `none` (only for a relay on localhost). |
+| `KPIVIA_SMTP_USERNAME` / `KPIVIA_SMTP_PASSWORD` | (unset)    | Credentials; `KPIVIA_SMTP_PASSWORD_FILE` reads the password from a file.                                                              |
+| `KPIVIA_SMTP_FROM`                              | (unset)    | Sender, for example `Kpivia <bi@example.com>`. Required with `KPIVIA_SMTP_HOST`.                                                      |
 
 ## Audit events
 

@@ -6,13 +6,13 @@ ADR-0013 for how formulas run.
 
 ## Syntax
 
-| | |
-|---|---|
-| Columns | `revenue`, or `[Net revenue]` when the name has spaces or symbols |
+|                         |                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| Columns                 | `revenue`, or `[Net revenue]` when the name has spaces or symbols                                    |
 | Numbers, text, booleans | `12`, `0.5`, `1e3`, `"won"` (double a quote to include one: `"say ""hi"""`), `TRUE`, `FALSE`, `NULL` |
-| Operators | `+ - * / ^`, `&` (join text), `= <> < <= > >=`, `AND OR NOT`, `%` suffix (`5%` is `0.05`) |
-| Functions | `NAME(arg, arg, ...)`, case-insensitive |
-| Comments | none; use the step label |
+| Operators               | `+ - * / ^`, `&` (join text), `= <> < <= > >=`, `AND OR NOT`, `%` suffix (`5%` is `0.05`)            |
+| Functions               | `NAME(arg, arg, ...)`, case-insensitive                                                              |
+| Comments                | none; use the step label                                                                             |
 
 Division by zero gives NULL, not an error. Comparing with NULL is NULL
 (treated as false by filters); use `ISBLANK(x)`.
