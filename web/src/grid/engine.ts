@@ -646,6 +646,8 @@ export const ORDERED_QUICK: readonly QuickCalc[] = [
   'diff_prev',
   'pct_change',
   'moving_avg',
+  'ytd',
+  'yoy',
 ]
 
 const clauses = ({ by, order }: QuickOptions) =>
@@ -661,6 +663,14 @@ const QUICK: Record<QuickCalc, (c: string, o: QuickOptions) => string> = {
   },
   rank: (c, o) => `RANK([${c}]${clauses({ by: o.by })})`,
   moving_avg: (c, o) => `MOVING_AVG([${c}], 3${clauses(o)})`,
+  // Year to date: the running total restarts each year of the ordering column.
+  ytd: (c, o) =>
+    `RUNNING_SUM([${c}] ORDER BY [${o.order ?? ''}] BY YEAR([${o.order ?? ''}])${o.by ? `, [${o.by}]` : ''})`,
+  // Change from the same period last year, for monthly rows (12 rows back).
+  yoy: (c, o) => {
+    const lag = `LAG([${c}], 12${clauses(o)})`
+    return `([${c}] - ${lag}) / ${lag}`
+  },
 }
 
 /** The formula behind a quick calculation, in the contract syntax. */
