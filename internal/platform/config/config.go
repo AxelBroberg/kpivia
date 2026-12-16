@@ -40,7 +40,7 @@
 //	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
 //	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
 //	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
-//	KPIVIA_DOCS_URL                   https://axelbroberg.github.io/kpivia/user-guide/  base URL of the user guide that in-app help links point to (pages are <url>/<page>, Swedish under <url>/sv/); "off" hides the help links. Only a link: the server and browser fetch nothing from it
+//	KPIVIA_DOCS_URL                   https://kpivia.com/docs/user-guide/  base URL of the user guide that in-app help links point to (pages are <url>/<page>, Swedish under <url>/sv/); "off" hides the help links. Only a link: the server and browser fetch nothing from it
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
@@ -517,7 +517,7 @@ const (
 
 // DefaultDocsURL is the published user guide; self-hosted or offline
 // installations point KPIVIA_DOCS_URL at their own copy.
-const DefaultDocsURL = "https://axelbroberg.github.io/kpivia/user-guide"
+const DefaultDocsURL = "https://kpivia.com/docs/user-guide"
 
 // Default returns the configuration used when no variables are set.
 func Default() Config {

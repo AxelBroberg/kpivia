@@ -35,8 +35,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Project pages are served below /<repository>/.
-  DOCS_BASE: /kpivia/
+  # Custom domain (kpivia.com): the sales website is the site root, the
+  # documentation lives below /docs/.
+  DOCS_BASE: /docs/
   REDOCLY_TELEMETRY: "off"
 
 jobs:
@@ -64,18 +65,22 @@ jobs:
       - name: Build
         working-directory: site
         run: pnpm build
-      - name: Build sales website under /site/
+      - name: Build sales website at the site root
         working-directory: www
         env:
-          WWW_BASE: /kpivia/site/
+          WWW_BASE: /
         run: node build.mjs --check
-      - name: Add sales website to the Pages artifact
-        run: cp -r www/dist site/.vitepress/dist/site
+      - name: Assemble the Pages artifact
+        run: |
+          mkdir pages-out
+          cp -r www/dist/. pages-out/
+          cp -r site/.vitepress/dist pages-out/docs
+          echo kpivia.com > pages-out/CNAME
       - name: Upload site
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: site/.vitepress/dist
+          path: pages-out
 
   deploy:
     name: Publish to GitHub Pages
