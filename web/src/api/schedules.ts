@@ -108,6 +108,7 @@ export function recipientInput(r: SubscriptionRecipient): SubscriptionRecipient 
 export function subscriptionToInput(s: Subscription): SubscriptionInput {
   return {
     name: s.name,
+    targetKind: s.targetKind,
     targetId: s.targetId,
     cron: s.cron,
     timezone: s.timezone,

@@ -263,6 +263,7 @@ function SubscriptionDialog({
       ? subscriptionToInput(subscription)
       : {
           name: '',
+          targetKind: 'question',
           targetId: '',
           cron: '0 8 * * *',
           timezone: browserTimeZone(),

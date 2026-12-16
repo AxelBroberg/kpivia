@@ -44,10 +44,14 @@ const (
 	FormatNone = "none"
 	FormatCSV  = "csv"
 	FormatXLSX = "xlsx"
+	FormatPDF  = "pdf"
 )
 
-// TargetQuestion is the only target kind so far; dashboards join later.
-const TargetQuestion = "question"
+// Target kinds of a subscription; dashboards join later.
+const (
+	TargetQuestion = "question"
+	TargetReport   = "report"
+)
 
 // UserRef identifies an account.
 type UserRef struct {
@@ -99,6 +103,9 @@ type Deps struct {
 	// AllowSendAsOwner is the instance switch for owner-evaluated delivery
 	// (KPIVIA_SCHEDULE_SEND_AS_OWNER); off by default.
 	AllowSendAsOwner bool
+	// Reports renders paginated reports for subscriptions that target one;
+	// nil leaves report targets unavailable.
+	Reports ReportRenderer
 	// EmailEnabled tells whether email recipients can be used.
 	EmailEnabled bool
 	// AllowedEmailDomains limits addresses without an account to these
@@ -167,7 +174,9 @@ type Recipient struct {
 
 // Input creates or replaces the settings of a subscription.
 type Input struct {
-	Name        string
+	Name string
+	// TargetKind is question (the default) or report. Ignored on update.
+	TargetKind  string
 	TargetID    uuid.UUID
 	Cron        string
 	Timezone    string
@@ -262,8 +271,21 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 	if len([]rune(in.Message)) > MaxMessageLen {
 		return nil, fmt.Errorf("%w: message is too long", ErrInvalid)
 	}
-	switch in.Format {
-	case FormatNone, FormatCSV, FormatXLSX:
+	if prev != nil {
+		in.TargetKind = prev.TargetKind
+	}
+	switch in.TargetKind {
+	case "":
+		in.TargetKind = TargetQuestion
+	case TargetQuestion, TargetReport:
+	default:
+		return nil, fmt.Errorf("%w: target kind must be question or report", ErrInvalid)
+	}
+	switch {
+	case in.TargetKind == TargetReport && (in.Format == FormatNone || in.Format == FormatPDF):
+	case in.TargetKind == TargetQuestion && (in.Format == FormatNone || in.Format == FormatCSV || in.Format == FormatXLSX):
+	case in.TargetKind == TargetReport:
+		return nil, fmt.Errorf("%w: a report is sent as pdf or not as a file", ErrInvalid)
 	default:
 		return nil, fmt.Errorf("%w: format must be none, csv or xlsx", ErrInvalid)
 	}
@@ -283,9 +305,16 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 	if len(in.Recipients) == 0 || len(in.Recipients) > MaxRecipients {
 		return nil, fmt.Errorf("%w: between 1 and %d recipients are required", ErrInvalid, MaxRecipients)
 	}
-	if _, err := s.deps.Content.GetItem(ctx, content.KindQuestion, in.TargetID); err != nil {
+	kind, label := content.KindQuestion, "question"
+	if in.TargetKind == TargetReport {
+		if s.deps.Reports == nil {
+			return nil, fmt.Errorf("%w: reports cannot be scheduled on this server", ErrInvalid)
+		}
+		kind, label = content.KindReport, "report"
+	}
+	if _, err := s.deps.Content.GetItem(ctx, kind, in.TargetID); err != nil {
 		if errors.Is(err, content.ErrNotFound) {
-			return nil, fmt.Errorf("%w: question not found", ErrInvalid)
+			return nil, fmt.Errorf("%w: %s not found", ErrInvalid, label)
 		}
 		return nil, err
 	}
@@ -402,7 +431,7 @@ func (s *Service) Create(ctx context.Context, in Input) (Subscription, error) {
 	err = pgx.BeginFunc(ctx, s.deps.DB, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		row, err := q.InsertSubscription(ctx, queries.InsertSubscriptionParams{
-			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: TargetQuestion, TargetID: in.TargetID,
+			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: in.TargetKind, TargetID: in.TargetID,
 			Cron: in.Cron, Timezone: in.Timezone, Format: in.Format, Message: in.Message,
 			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next),
 		})

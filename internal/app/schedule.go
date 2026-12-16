@@ -53,6 +53,10 @@ func (a *App) newSchedule() error {
 				AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
 			}),
 		},
+		Reports: api.NewReportRenderer(api.Deps{
+			DataSources: a.DataSources, Queries: a.Queries, Principal: a.principal,
+			AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
+		}),
 		Digests: api.NewDigestRunner(api.Deps{
 			DataSources: a.DataSources, Queries: a.Queries, Principal: a.principal,
 			AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
