@@ -477,6 +477,33 @@ export const sv: Resources = {
       none: 'Ingen',
     },
   },
+  format: {
+    title: 'Talformat',
+    preset: 'Förinställning',
+    decimals: 'Decimaler',
+    currency: 'Valuta',
+    prefix: 'Prefix',
+    suffix: 'Suffix',
+    pattern: 'Eget format',
+    patternHint:
+      'I Excel-stil, till exempel #,##0.00 eller 0.0,,"M". Lämna tomt för att använda förinställningen.',
+    patternInvalid: 'Formatet är inte giltigt. Förinställningen används i stället.',
+    preview: 'Förhandsvisning',
+    open: 'Formatera tal',
+    presets: {
+      auto: 'Automatiskt',
+      integer: 'Heltal',
+      decimals2: '2 decimaler',
+      percent0: 'Procent, inga decimaler',
+      percent1: 'Procent, 1 decimal',
+      compact: 'Kompakt (1,2 tn, 1,2 mn)',
+      sek0: 'SEK, inga decimaler',
+      eur0: 'EUR, inga decimaler',
+      usd2: 'USD, 2 decimaler',
+      duration: 'Varaktighet',
+      custom: 'Eget',
+    },
+  },
   builder: {
     title: 'Frågebyggare',
     description:
