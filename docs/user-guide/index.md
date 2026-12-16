@@ -10,7 +10,10 @@ This guide is for people who use Kpivia every day to look at numbers, answer que
 2. [Getting started](getting-started.md): connect a data source, ask your first question, save it.
 3. [Key concepts](concepts.md): data sources, models, questions, collections and dashboards in plain words.
 
-More chapters are added as features land: connecting data and uploading files, the query builder and the SQL editor, spreadsheet analysis, dashboards with sharing, subscriptions and alerts, and extracts and performance.
+4. [Connect and manage data sources](connecting-data.md) and [upload files](uploading-files.md).
+5. [Ask questions with the query builder](asking-questions.md) and [write SQL](sql-editor.md).
+
+More chapters are added as features land: spreadsheet analysis, dashboards with sharing, subscriptions and alerts, and extracts and performance.
 
 ## How the guide is written
 

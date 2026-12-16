@@ -49,7 +49,7 @@ createdb kpivia && createdb shop && psql shop -f scripts/user-guide/demo.sql
 make build
 export KPIVIA_DATABASE_URL='postgres://kpivia:kpivia@localhost:5432/kpivia?sslmode=disable' \
        KPIVIA_DATABASE_AUTO_MIGRATE=true KPIVIA_AUTH_COOKIE_SECURE=false \
-       KPIVIA_PUBLIC_URL=http://127.0.0.1:8080 \
+       KPIVIA_PUBLIC_URL=http://127.0.0.1:8080 KPIVIA_DATA_DIR=$(mktemp -d) \   # uploads need a data directory
        KPIVIA_ENCRYPTION_KEYS=dev-insecure:a3BpdmlhLWRldmVsb3BtZW50LWtleS1ub3QtcHJvZCE=   # public dev key
 bin/kpivia serve &
 
