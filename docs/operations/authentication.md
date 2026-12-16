@@ -267,7 +267,14 @@ Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
 private network, set `KPIVIA_SSO_EGRESS_ALLOW` (see above); only link-local
 and metadata addresses are refused regardless.
 
-### Audit events
+### Upgrade notes
+
+- **Identity providers on private addresses.** OIDC and SAML fetches now refuse loopback, private and carrier-grade-NAT addresses by default. List the ranges of an on-premises identity provider in `KPIVIA_SSO_EGRESS_ALLOW` (for example `10.20.0.0/16`); until then its provider reports `unreachable`. See [Network access to the identity provider](#network-access-to-the-identity-provider).
+- **SCIM token expiry.** SCIM tokens now expire (default 365 days, at most 730). Tokens created earlier expire 365 days after the upgrade; rotate them on the SCIM page and paste the new token into the identity provider before then. See [SCIM provisioning](scim.md).
+- **Administrators and SSO email linking.** An existing administrator account is linked by email only if the provider's "Allow linking administrator accounts by email" setting is on.
+- **MFA recovery.** If the only administrator loses their second factor, use `kpivia users reset-mfa --email <address>` on the server.
+
+## Audit events
 
 `auth.sso.login` (success and failure, with provider and reason),
 `auth.sso.link`, `auth.sso.provision`, `auth.sso.roles.sync` (added and removed
