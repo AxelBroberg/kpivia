@@ -116,3 +116,16 @@ describe('createFormatter', () => {
     expect(createAxisFormatter({ name: 'x', type: 'integer' }, 'en-US')(12_000)).toBe('12K')
   })
 })
+
+describe('format patterns', () => {
+  it('applies a user pattern over the style', () => {
+    expect(formatNumber(1234.5, { style: 'currency', pattern: '#,##0.0 "kr"' }, 'en-US')).toBe(
+      '1,234.5 kr',
+    )
+  })
+
+  it('inherits the model field format as a pattern', () => {
+    const col = { name: 'x', type: 'float' as const, semantic: { format: '0.0%' } }
+    expect(createFormatter(col, 'en-US')(0.256)).toBe('25.6%')
+  })
+})

@@ -4,6 +4,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import type { VizSettings, VizType } from '@/viz'
+import { withModelFormats } from '@/viz/model-format'
 
 import {
   type DashboardParameter,
@@ -17,7 +18,7 @@ import {
 } from '@/components/dashboard/filters'
 
 import { api, unwrap } from './client'
-import { runSemanticQuery, type SemanticQuery } from './semantic'
+import { modelsQueryOptions, runSemanticQuery, type SemanticQuery } from './semantic'
 import type { components } from './schema.gen'
 import type { QueryResult } from './sql'
 
@@ -124,7 +125,14 @@ export const questionRunOptions = (
           filters: [...(base.filters ?? []), ...extra],
           ...(parameters ? { parameters } : {}),
         }
-        result = await runSemanticQuery(query, signal)
+        const [run, models] = await Promise.all([
+          runSemanticQuery(query, signal),
+          client.query(modelsQueryOptions).catch(() => []),
+        ])
+        result = withModelFormats(
+          run,
+          models.map((m) => m.model),
+        )
       } else {
         throw new Error('unsupported-question')
       }

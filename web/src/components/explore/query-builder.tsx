@@ -40,6 +40,7 @@ import {
   toQuery,
 } from '@/lib/query-builder'
 import { createTranslator } from '@/viz/i18n'
+import { withModelFormats } from '@/viz/model-format'
 import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
 import { Visualization } from '@/viz/Visualization'
@@ -62,9 +63,12 @@ export function QueryBuilder() {
 
   const result = useQuery({
     queryKey: ['semantic', 'run', query],
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (!query) throw new Error('no query')
-      return runSemanticQuery(query, signal)
+      return withModelFormats(
+        await runSemanticQuery(query, signal),
+        (models.data ?? []).map((m) => m.model),
+      )
     },
     enabled: query !== undefined,
     retry: false,
