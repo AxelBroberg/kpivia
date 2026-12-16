@@ -176,3 +176,14 @@ and recipient, so the existing run limits apply. A series is cut to its last
 2000 points and each point looks at no more than eight earlier values. Like all
 alert conditions it is evaluated as each recipient, with that recipient's row
 and column policies.
+
+## Followed metrics and digests
+
+Following a metric (ADR-0017) sends a regular digest of a measure or metric from the semantic layer instead of a saved question: the value for the last complete day, week (Monday to Sunday) or month, the change against the period before, a trend of the last twelve periods and the top three drivers of the change. Choose the metric and its date dimension, the frequency (daily, weekly on Mondays, monthly on the 1st), the hour and the time zone in **Schedules, Followed metrics**, or use `POST /api/v1/follows`. Without recipients it is a personal digest for you; `schedules.manage` is needed, as for reports. `KPIVIA_PUBLIC_URL` must be set.
+
+**Digests never exceed the recipient's access.** The digest is built once per recipient, as that recipient, with their row and column policies: they must hold `query.builder` and a view grant on the data source, and a column or value a policy hides is not in their numbers or in their drivers. A dimension the recipient may not read is left out of the drivers. A recipient without an account (an external address or a Slack, Teams or webhook channel) only gets a notice without numbers, unless *send as owner* is enabled for the follow under the same rules as reports.
+
+**Unsubscribe and frequency controls are in every message.** The link in the message opens a page that needs no sign-in, where the recipient can unsubscribe, subscribe again, or choose a lower frequency than the follow's (weekly or monthly for a daily follow). The link carries a random per-recipient token that can do nothing else. Editing a follow keeps these choices; channel recipients are managed by the follow's owner.
+
+Audit events: `follow.create`, `follow.update`, `follow.delete`, `follow.send` (manual, and per recipient with the status and a reason code, never data) and `follow.preferences` (a recipient's own change). Follows and recipients are deleted with their owner's or recipient's account.
+

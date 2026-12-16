@@ -69,6 +69,7 @@ Kpivia is typically run by the customer, who is the **controller**; Kpivia itsel
 | Art. 15/20 access & portability | Admin export of all data held about a user (profile, content, audit entries) as JSON |
 | Art. 17 erasure | User deletion with content reassignment; audit entries are pseudonymised (not deleted) to preserve integrity, documented as legitimate interest / legal obligation |
 | Art. 25 privacy by design | Secure defaults listed in §1, PII detection during schema sync, column masking |
+| Art. 21 objection and Art. 7(3) withdrawal for digests | Every metric digest carries sign-in-free unsubscribe and frequency controls (ADR-0017); automatic insights never analyse dimensions flagged as personal data and are built per recipient with their own row and column policies |
 | Art. 30 records of processing | Template in `docs/compliance/ropa-template.md` and an admin page listing the personal data Kpivia stores |
 | Art. 32 security of processing | Everything in this document |
 | Art. 33/34 breach notification | Audit trail and alerts support detection and investigation; incident runbook template |
