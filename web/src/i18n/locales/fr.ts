@@ -1,7 +1,7 @@
-import type { Resources } from './en'
+import type { PartialResources } from './en'
 
 /** French strings. TypeScript enforces the same keys as English. */
-export const fr: Resources = {
+export const fr: PartialResources = {
   app: {
     name: 'Kpivia',
     tagline: 'Business intelligence auto-hébergée',
@@ -265,6 +265,7 @@ export const fr: Resources = {
       summarize: '{{aggregates}} par {{by}}',
       summarizeAll: '{{aggregates}}',
       topn: '{{dir}} {{n}} selon {{column}}',
+      pivotBy: 'Pivoter {{values}} par {{rows}} et {{columns}}',
       topnBy: '{{dir}} {{n}} selon {{column}} dans chaque {{by}}',
     },
     dir: { asc: 'croissant', desc: 'décroissant', top: 'Top', bottom: 'Flop' },

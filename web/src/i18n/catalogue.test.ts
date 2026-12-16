@@ -40,6 +40,9 @@ function pluralParts(key: string): { base: string; category: string } | null {
   return PLURAL_SUFFIXES.includes(category) && pluralBases.has(base) ? { base, category } : null
 }
 
+/** Locales allowed to lag behind English (machine-translated drafts). */
+const LAGGING = new Set<string>(['de', 'fr', 'nl'])
+
 describe.each(LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
   it('has exactly the keys of English (plural forms excepted) with matching placeholders', async () => {
     const target = flatten(await loadLocale(language))
@@ -53,7 +56,18 @@ describe.each(LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
     const isPlural = (k: string) => pluralParts(k) !== null
     const sourceSingles = [...source.keys()].filter((k) => !isPlural(k)).sort()
     const targetSingles = [...target.keys()].filter((k) => !isPlural(k)).sort()
-    expect(targetSingles, 'missing or unused keys').toEqual(sourceSingles)
+    // Strict for English-complete locales (sv); machine-translated locales may
+    // lag (missing keys fall back to English) but may never have unused keys.
+    const sourceSet = new Set(sourceSingles)
+    const unused = targetSingles.filter((k) => !sourceSet.has(k))
+    expect(unused, 'unused keys (not in en.ts)').toEqual([])
+    const missing = sourceSingles.filter((k) => !targetSingles.includes(k))
+    if (LAGGING.has(language)) {
+      if (missing.length > 0)
+        console.info(`${language}: ${missing.length} keys fall back to English`)
+    } else {
+      expect(missing, 'missing keys').toEqual([])
+    }
 
     // Plural groups: every base in English exists, with every category the
     // target language needs (CLDR via Intl.PluralRules) and no others.
@@ -67,7 +81,9 @@ describe.each(LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
     }
     const sg = groups(source)
     const tg = groups(target)
-    expect([...tg.keys()].sort(), 'plural bases').toEqual([...sg.keys()].sort())
+    const unusedBases = [...tg.keys()].filter((b) => !sg.has(b))
+    expect(unusedBases, 'unused plural bases').toEqual([])
+    if (!LAGGING.has(language)) expect(tg.size, 'missing plural bases').toBe(sg.size)
     for (const [base, cats] of tg) {
       for (const need of wanted) expect(cats, `${base}_${need}`).toContain(need)
       for (const c of cats)

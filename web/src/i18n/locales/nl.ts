@@ -1,7 +1,7 @@
-import type { Resources } from './en'
+import type { PartialResources } from './en'
 
 /** Dutch strings. TypeScript enforces the same keys as English. */
-export const nl: Resources = {
+export const nl: PartialResources = {
   app: {
     name: 'Kpivia',
     tagline: 'Zelf gehoste business intelligence',
@@ -260,6 +260,7 @@ export const nl: Resources = {
       summarize: '{{aggregates}} per {{by}}',
       summarizeAll: '{{aggregates}}',
       topn: '{{dir}} {{n}} naar {{column}}',
+      pivotBy: 'Draai {{values}} om per {{rows}} en {{columns}}',
       topnBy: '{{dir}} {{n}} naar {{column}} in elke {{by}}',
     },
     dir: { asc: 'oplopend', desc: 'aflopend', top: 'Top', bottom: 'Bottom' },

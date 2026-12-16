@@ -1,4 +1,4 @@
-import type { Resources } from './en'
+import type { PartialResources } from './en'
 
 /**
  * Locale registry. To add a language: create `locales/<code>.ts` exporting a
@@ -18,7 +18,7 @@ export const NATIVE_NAMES: Record<Language, string> = {
   nl: 'Nederlands',
 }
 
-const loaders: Record<Language, () => Promise<Resources>> = {
+const loaders: Record<Language, () => Promise<PartialResources>> = {
   en: async () => (await import('./en')).en,
   sv: async () => (await import('./sv')).sv,
   de: async () => (await import('./de')).de,
@@ -26,6 +26,6 @@ const loaders: Record<Language, () => Promise<Resources>> = {
   nl: async () => (await import('./nl')).nl,
 }
 
-export function loadLocale(language: Language): Promise<Resources> {
+export function loadLocale(language: Language): Promise<PartialResources> {
   return loaders[language]()
 }
