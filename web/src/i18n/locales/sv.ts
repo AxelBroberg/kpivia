@@ -34,6 +34,10 @@ export const sv: Resources = {
     updateCheck: 'Uppdateringskontroll på',
     yes: 'Ja',
     no: 'Nej',
+    diagnostics: 'Diagnostikpaket',
+    diagnosticsBody:
+      'En JSON-fil med bygge, hälsa, körtidsvärden och icke-hemliga inställningar att bifoga i ett supportärende. Den innehåller inga värdnamn, inloggningsuppgifter eller användardata.',
+    diagnosticsDownload: 'Ladda ner diagnostik',
     testMail: 'Skicka ett testmejl',
     testMailBody:
       'Kontrollera att utgående e-post fungerar med de konfigurerade SMTP-inställningarna.',

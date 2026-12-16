@@ -99,6 +99,7 @@ var Operations = map[string]Operation{
 	"GetDataPolicies":               {Method: "GET", Path: "/api/v1/semantic/policies", Permission: "policies.manage"},
 	"GetDataSource":                 {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}", Permission: "datasources.read"},
 	"GetDataSourceCatalog":          {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}/catalog", Permission: "datasources.read"},
+	"GetDiagnostics":                {Method: "GET", Path: "/api/v1/admin/diagnostics", Permission: "settings.manage"},
 	"GetDigestPreferences":          {Method: "POST", Path: "/api/v1/digests/preferences/lookup", Permission: "public"},
 	"GetEmbedConfig":                {Method: "GET", Path: "/api/v1/embed/config", Permission: "public"},
 	"GetExtract":                    {Method: "GET", Path: "/api/v1/extracts/{extractId}", Permission: "extracts.read"},

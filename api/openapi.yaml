@@ -172,6 +172,28 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/diagnostics:
+    get:
+      operationId: getDiagnostics
+      summary: Download a diagnostics bundle for support
+      description: |
+        A secret-free snapshot of this server process: build, readiness,
+        runtime figures and a fixed list of non-secret settings. It contains no
+        hostnames, credentials, user data or log lines, so it can be attached
+        to a support request.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The diagnostics bundle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Diagnostics"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/mail/test:
     post:
       operationId: sendTestEmail
@@ -10422,6 +10444,31 @@ components:
           type: string
           format: date-time
       required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time]
+    Diagnostics:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/SystemStatus"
+        os:
+          type: string
+        arch:
+          type: string
+        cpus:
+          type: integer
+        goroutines:
+          type: integer
+        heapBytes:
+          type: integer
+          format: int64
+        settings:
+          type: object
+          additionalProperties:
+            type: string
+          description: Selected non-secret settings; booleans and enums only, never hosts, URLs or credentials.
+      required: [generatedAt, status, os, arch, cpus, goroutines, heapBytes, settings]
     QueryResult:
       type: object
       description: |

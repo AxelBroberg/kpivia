@@ -108,6 +108,29 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/diagnostics': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download a diagnostics bundle for support
+     * @description A secret-free snapshot of this server process: build, readiness,
+     *     runtime figures and a fixed list of non-secret settings. It contains no
+     *     hostnames, credentials, user data or log lines, so it can be attached
+     *     to a support request.
+     */
+    get: operations['getDiagnostics']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/mail/test': {
     parameters: {
       query?: never
@@ -5669,6 +5692,21 @@ export interface components {
       /** Format: date-time */
       time: string
     }
+    Diagnostics: {
+      /** Format: date-time */
+      generatedAt: string
+      status: components['schemas']['SystemStatus']
+      os: string
+      arch: string
+      cpus: number
+      goroutines: number
+      /** Format: int64 */
+      heapBytes: number
+      /** @description Selected non-secret settings; booleans and enums only, never hosts, URLs or credentials. */
+      settings: {
+        [key: string]: string
+      }
+    }
     /**
      * @description Columnar query result, the input of every visualisation. Values are
      *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
@@ -8138,6 +8176,28 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['SystemStatus']
+        }
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDiagnostics: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The diagnostics bundle. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Diagnostics']
         }
       }
       403: components['responses']['Problem']
