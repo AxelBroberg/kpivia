@@ -34,6 +34,14 @@ func TestValidateDashboard(t *testing.T) {
 		"filter no label":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"","type":"text","op":"eq"}]}`, true},
 		"filter dup model":  {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"text","op":"eq","mappings":[{"modelId":"` + qid + `","field":"a.b"},{"modelId":"` + qid + `","field":"a.c"}]}]}`, true},
 		"filter bad model":  {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"filters":[{"id":"f","label":"R","type":"text","op":"eq","mappings":[{"modelId":"x","field":"a.b"}]}]}`, true},
+		"input form":        {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"input_form","inputTableId":"` + qid + `","x":0,"y":0,"w":4,"h":4}]}`, false},
+		"input table ro":    {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"input_table","inputTableId":"` + qid + `","readOnly":true,"x":0,"y":0,"w":6,"h":4}]}`, false},
+		"input no table":    {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[{"id":"a","tab":"t","type":"input_form","x":0,"y":0,"w":4,"h":4}]}`, true},
+		"param ok":          {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"Growth","key":"sales.growth","default":0.05,"min":0,"max":1,"step":0.01}]}`, false},
+		"param bad key":     {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"growth","default":0}]}`, true},
+		"param default out": {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":5,"min":0,"max":1}]}`, true},
+		"param bad step":    {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":0,"step":0}]}`, true},
+		"param duplicate":   {`{"schemaVersion":1,"tabs":[{"id":"t","name":"A"}],"cards":[],"parameters":[{"id":"p","label":"G","key":"a.b","default":0},{"id":"q","label":"H","key":"a.b","default":0}]}`, true},
 		"wrong field types": {`{"schemaVersion":1,"tabs":"x","cards":[]}`, true},
 	}
 	for name, c := range cases {

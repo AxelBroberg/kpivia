@@ -4361,12 +4361,31 @@ export interface components {
       tabs: components['schemas']['DashboardTab'][]
       cards: components['schemas']['DashboardCard'][]
       filters?: components['schemas']['DashboardFilter'][]
+      parameters?: components['schemas']['DashboardParameter'][]
     } & {
       [key: string]: unknown
     }
     DashboardTab: {
       id: string
       name: string
+    }
+    /**
+     * @description A what-if control. The viewer's value is not stored. `key` is
+     *     `model.name` of a parameter a semantic model declares; the value is sent
+     *     with every question whose model declares it.
+     */
+    DashboardParameter: {
+      id: string
+      label: string
+      key: string
+      /** Format: double */
+      default: number
+      /** Format: double */
+      min?: number
+      /** Format: double */
+      max?: number
+      /** Format: double */
+      step?: number
     }
     /**
      * @description A filter widget. The viewer's value is not stored. `mappings` give the
@@ -4407,10 +4426,17 @@ export interface components {
       /** @description The id of the tab the card is on. */
       tab: string
       /** @enum {string} */
-      type: 'question' | 'text'
+      type: 'question' | 'text' | 'input_form' | 'input_table'
       title?: string
       /** Format: uuid */
       questionId?: string
+      /**
+       * Format: uuid
+       * @description The input table of an `input_form` or `input_table` card. What a viewer may do is decided by their access to the table.
+       */
+      inputTableId?: string
+      /** @description Show an input card without editing, even to people who may edit the table. */
+      readOnly?: boolean
       markdown?: string
       x: number
       y: number

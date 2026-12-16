@@ -3,6 +3,7 @@ package content
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"unicode/utf8"
 )
@@ -23,6 +24,11 @@ const (
 const (
 	CardQuestion = "question"
 	CardText     = "text"
+	// CardInputForm adds rows to an input table; CardInputTable edits them
+	// (ADR-0021). What a viewer may do is decided by their grants on the
+	// table, never by the dashboard.
+	CardInputForm  = "input_form"
+	CardInputTable = "input_table"
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -32,6 +38,20 @@ type dashboardDefinition struct {
 	Tabs          []dashboardTab    `json:"tabs"`
 	Cards         []dashboardCard   `json:"cards"`
 	Filters       []dashboardFilter `json:"filters"`
+	Parameters    []dashboardParam  `json:"parameters"`
+}
+
+// dashboardParam is a what-if control. Its value is chosen by the viewer and
+// never stored; Key is "model.name" of a semantic model parameter, set on
+// every question whose model declares it (ADR-0022).
+type dashboardParam struct {
+	ID      string   `json:"id"`
+	Label   string   `json:"label"`
+	Key     string   `json:"key"`
+	Default float64  `json:"default"`
+	Min     *float64 `json:"min"`
+	Max     *float64 `json:"max"`
+	Step    *float64 `json:"step"`
 }
 
 // dashboardFilter is a filter widget. Its value is chosen by the viewer and is
@@ -63,10 +83,14 @@ type dashboardCard struct {
 	Title      string `json:"title"`
 	QuestionID string `json:"questionId"`
 	Markdown   string `json:"markdown"`
-	X          int    `json:"x"`
-	Y          int    `json:"y"`
-	W          int    `json:"w"`
-	H          int    `json:"h"`
+	// InputTableID names the input table of an input card. ReadOnly shows
+	// the card without editing even to people who may edit the table.
+	InputTableID string `json:"inputTableId"`
+	ReadOnly     bool   `json:"readOnly"`
+	X            int    `json:"x"`
+	Y            int    `json:"y"`
+	W            int    `json:"w"`
+	H            int    `json:"h"`
 }
 
 // ValidateDashboard checks the structure of a dashboard definition, as
@@ -105,6 +129,9 @@ func ValidateDashboard(definition json.RawMessage) error {
 	if err := validateFilters(d.Filters); err != nil {
 		return err
 	}
+	if err := validateParams(d.Parameters); err != nil {
+		return err
+	}
 	cards := make(map[string]bool, len(d.Cards))
 	for _, c := range d.Cards {
 		if err := validateCard(c, tabs); err != nil {
@@ -136,12 +163,16 @@ func validateCard(c dashboardCard, tabs map[string]bool) error {
 		if !uuidPattern.MatchString(c.QuestionID) {
 			return fmt.Errorf("%w: a question card needs a questionId", ErrInvalid)
 		}
+	case CardInputForm, CardInputTable:
+		if !uuidPattern.MatchString(c.InputTableID) {
+			return fmt.Errorf("%w: an input card needs an inputTableId", ErrInvalid)
+		}
 	case CardText:
 		if utf8.RuneCountInString(c.Markdown) > MaxCardMarkdownRunes {
 			return fmt.Errorf("%w: card text is longer than %d characters", ErrInvalid, MaxCardMarkdownRunes)
 		}
 	default:
-		return fmt.Errorf("%w: card type must be %q or %q", ErrInvalid, CardQuestion, CardText)
+		return fmt.Errorf("%w: card type must be %q, %q, %q or %q", ErrInvalid, CardQuestion, CardText, CardInputForm, CardInputTable)
 	}
 	return nil
 }
@@ -206,6 +237,48 @@ func validateFilters(filters []dashboardFilter) error {
 				return fmt.Errorf("%w: a filter maps a model twice", ErrInvalid)
 			}
 			models[m.ModelID] = true
+		}
+	}
+	return nil
+}
+
+// MaxDashboardParams bounds what-if controls on a dashboard.
+const MaxDashboardParams = 20
+
+var paramKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}\.[a-z][a-z0-9_]{0,62}$`)
+
+func validateParams(params []dashboardParam) error {
+	if len(params) > MaxDashboardParams {
+		return fmt.Errorf("%w: a dashboard has at most %d parameters", ErrInvalid, MaxDashboardParams)
+	}
+	ids := make(map[string]bool, len(params))
+	keys := make(map[string]bool, len(params))
+	for _, p := range params {
+		if err := checkDashboardID(p.ID, "parameter id"); err != nil {
+			return err
+		}
+		if ids[p.ID] || keys[p.Key] {
+			return fmt.Errorf("%w: duplicate parameter", ErrInvalid)
+		}
+		ids[p.ID], keys[p.Key] = true, true
+		if n := utf8.RuneCountInString(p.Label); n < 1 || n > maxDashboardNameLen {
+			return fmt.Errorf("%w: a parameter label needs 1 to %d characters", ErrInvalid, maxDashboardNameLen)
+		}
+		if !paramKeyPattern.MatchString(p.Key) {
+			return fmt.Errorf("%w: a parameter key is model.name of a model parameter", ErrInvalid)
+		}
+		for _, f := range []*float64{p.Min, p.Max, p.Step} {
+			if f != nil && (math.IsNaN(*f) || math.IsInf(*f, 0)) {
+				return fmt.Errorf("%w: parameter bounds must be finite numbers", ErrInvalid)
+			}
+		}
+		if math.IsNaN(p.Default) || math.IsInf(p.Default, 0) {
+			return fmt.Errorf("%w: a parameter default must be a finite number", ErrInvalid)
+		}
+		if (p.Min != nil && p.Max != nil && *p.Min > *p.Max) ||
+			(p.Min != nil && p.Default < *p.Min) || (p.Max != nil && p.Default > *p.Max) ||
+			(p.Step != nil && *p.Step <= 0) {
+			return fmt.Errorf("%w: parameter min, max, step and default do not fit together", ErrInvalid)
 		}
 	}
 	return nil

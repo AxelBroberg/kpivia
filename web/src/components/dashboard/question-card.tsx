@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 import { questionRunOptions } from '@/api/dashboards'
 import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
+import type { DashboardParameter, ParameterValues } from '@/components/dashboard/parameters'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visualization } from '@/viz'
@@ -15,6 +16,8 @@ export function QuestionCardBody({
   height,
   filters,
   values,
+  parameters = [],
+  parameterValues = {},
 }: {
   questionId: string
   /** The card's title; names a table for assistive technology. */
@@ -22,9 +25,11 @@ export function QuestionCardBody({
   height: number
   filters: readonly DashboardFilter[]
   values: FilterValues
+  parameters?: readonly DashboardParameter[]
+  parameterValues?: ParameterValues
 }) {
   const { t } = useTranslation()
-  const run = useQuery(questionRunOptions(questionId, filters, values))
+  const run = useQuery(questionRunOptions(questionId, filters, values, parameters, parameterValues))
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />

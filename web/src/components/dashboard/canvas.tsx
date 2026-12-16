@@ -9,6 +9,8 @@ import { Markdown } from '@/lib/markdown'
 
 import type { DashboardFilter, FilterValues } from './filters'
 import { type DashboardCard, type Placement, GRID_COLUMNS } from './model'
+import { InputFormCardBody, InputTableCardBody } from './input-cards'
+import type { DashboardParameter, ParameterValues } from './parameters'
 import { QuestionCardBody } from './question-card'
 
 const ROW_HEIGHT = 56
@@ -18,6 +20,8 @@ interface CanvasProps {
   cards: DashboardCard[]
   filters: readonly DashboardFilter[]
   values: FilterValues
+  parameters?: readonly DashboardParameter[]
+  parameterValues?: ParameterValues
   editable: boolean
   onLayout: (layout: readonly Placement[]) => void
   onDuplicate: (id: string) => void
@@ -30,6 +34,8 @@ export function DashboardCanvas({
   cards,
   filters,
   values,
+  parameters = [],
+  parameterValues = {},
   editable,
   onLayout,
   onDuplicate,
@@ -109,12 +115,22 @@ export function DashboardCanvas({
                 <div className="min-h-0 flex-1 overflow-auto p-3">
                   {card.type === 'text' ? (
                     <Markdown source={card.markdown ?? ''} />
+                  ) : card.type === 'input_form' ? (
+                    <InputFormCardBody tableId={card.inputTableId ?? ''} readOnly={card.readOnly} />
+                  ) : card.type === 'input_table' ? (
+                    <InputTableCardBody
+                      tableId={card.inputTableId ?? ''}
+                      readOnly={card.readOnly}
+                      label={card.title}
+                    />
                   ) : (
                     <QuestionCardBody
                       questionId={card.questionId ?? ''}
                       label={card.title}
                       filters={filters}
                       values={values}
+                      parameters={parameters}
+                      parameterValues={parameterValues}
                       height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
                     />
                   )}

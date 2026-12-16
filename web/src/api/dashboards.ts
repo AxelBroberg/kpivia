@@ -3,6 +3,11 @@ import { queryOptions } from '@tanstack/react-query'
 import type { VizSettings, VizType } from '@/viz'
 
 import {
+  type DashboardParameter,
+  type ParameterValues,
+  parametersFor,
+} from '@/components/dashboard/parameters'
+import {
   type DashboardFilter,
   type FilterValues,
   semanticFiltersFor,
@@ -85,12 +90,15 @@ export const questionRunOptions = (
   id: string,
   filters: readonly DashboardFilter[] = [],
   values: FilterValues = {},
+  params: readonly DashboardParameter[] = [],
+  paramValues: ParameterValues = {},
 ) =>
   queryOptions({
     queryKey: [
       'question-run',
       id,
       filters.map((f) => [f.id, f.op, f.mappings, values[f.id] ?? '']),
+      params.map((p) => [p.key, paramValues[p.id] ?? p.default]),
     ],
     queryFn: async ({ signal, client }): Promise<QuestionRun> => {
       const q = await client.query(questionOptions(id))
@@ -107,7 +115,12 @@ export const questionRunOptions = (
       } else if (def.kind === 'semantic' && def.modelId && def.query) {
         const base = def.query as SemanticQuery
         const extra = semanticFiltersFor(filters, values, def.modelId)
-        const query: SemanticQuery = { ...base, filters: [...(base.filters ?? []), ...extra] }
+        const parameters = parametersFor(params, paramValues, base)
+        const query: SemanticQuery = {
+          ...base,
+          filters: [...(base.filters ?? []), ...extra],
+          ...(parameters ? { parameters } : {}),
+        }
         result = await runSemanticQuery(query, signal)
       } else {
         throw new Error('unsupported-question')

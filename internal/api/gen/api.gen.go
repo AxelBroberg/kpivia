@@ -481,13 +481,19 @@ func (e DashboardKind) Valid() bool {
 
 // Defines values for DashboardCardType.
 const (
-	DashboardCardTypeQuestion DashboardCardType = "question"
-	DashboardCardTypeText     DashboardCardType = "text"
+	DashboardCardTypeInputForm  DashboardCardType = "input_form"
+	DashboardCardTypeInputTable DashboardCardType = "input_table"
+	DashboardCardTypeQuestion   DashboardCardType = "question"
+	DashboardCardTypeText       DashboardCardType = "text"
 )
 
 // Valid indicates whether the value is a known member of the DashboardCardType enum.
 func (e DashboardCardType) Valid() bool {
 	switch e {
+	case DashboardCardTypeInputForm:
+		return true
+	case DashboardCardTypeInputTable:
+		return true
 	case DashboardCardTypeQuestion:
 		return true
 	case DashboardCardTypeText:
@@ -3473,10 +3479,16 @@ type DashboardKind string
 
 // DashboardCard defines model for DashboardCard.
 type DashboardCard struct {
-	H          int                 `json:"h"`
-	Id         string              `json:"id"`
-	Markdown   *string             `json:"markdown,omitempty"`
-	QuestionId *openapi_types.UUID `json:"questionId,omitempty"`
+	H  int    `json:"h"`
+	Id string `json:"id"`
+
+	// InputTableId The input table of an `input_form` or `input_table` card. What a viewer may do is decided by their access to the table.
+	InputTableId *openapi_types.UUID `json:"inputTableId,omitempty"`
+	Markdown     *string             `json:"markdown,omitempty"`
+	QuestionId   *openapi_types.UUID `json:"questionId,omitempty"`
+
+	// ReadOnly Show an input card without editing, even to people who may edit the table.
+	ReadOnly *bool `json:"readOnly,omitempty"`
 
 	// Tab The id of the tab the card is on.
 	Tab   string            `json:"tab"`
@@ -3511,6 +3523,7 @@ type DashboardCreate struct {
 type DashboardDefinition struct {
 	Cards                []DashboardCard                  `json:"cards"`
 	Filters              *[]DashboardFilter               `json:"filters,omitempty"`
+	Parameters           *[]DashboardParameter            `json:"parameters,omitempty"`
 	SchemaVersion        DashboardDefinitionSchemaVersion `json:"schemaVersion"`
 	Tabs                 []DashboardTab                   `json:"tabs"`
 	AdditionalProperties map[string]any                   `json:"-"`
@@ -3544,6 +3557,19 @@ type DashboardFilterMapping struct {
 	// Field The field as `model.field`, as in a semantic query.
 	Field   string             `json:"field"`
 	ModelId openapi_types.UUID `json:"modelId"`
+}
+
+// DashboardParameter A what-if control. The viewer's value is not stored. `key` is
+// `model.name` of a parameter a semantic model declares; the value is sent
+// with every question whose model declares it.
+type DashboardParameter struct {
+	Default float64  `json:"default"`
+	Id      string   `json:"id"`
+	Key     string   `json:"key"`
+	Label   string   `json:"label"`
+	Max     *float64 `json:"max,omitempty"`
+	Min     *float64 `json:"min,omitempty"`
+	Step    *float64 `json:"step,omitempty"`
 }
 
 // DashboardTab defines model for DashboardTab.
@@ -7135,6 +7161,14 @@ func (a *DashboardDefinition) UnmarshalJSON(b []byte) error {
 		delete(object, "filters")
 	}
 
+	if raw, found := object["parameters"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Parameters)
+		if err != nil {
+			return fmt.Errorf("error reading 'parameters': %w", err)
+		}
+		delete(object, "parameters")
+	}
+
 	if raw, found := object["schemaVersion"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.SchemaVersion)
 		if err != nil {
@@ -7181,6 +7215,13 @@ func (a DashboardDefinition) MarshalJSON() ([]byte, error) {
 		object["filters"], err = runtime.JSONMarshal(a.Filters)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'filters': %w", err)
+		}
+	}
+
+	if a.Parameters != nil {
+		object["parameters"], err = runtime.JSONMarshal(a.Parameters)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'parameters': %w", err)
 		}
 	}
 
