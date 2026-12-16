@@ -72,6 +72,8 @@ type User struct {
 	UpdatedAt         time.Time
 	// admin: disabled in Kpivia, SCIM cannot re-enable; scim: disabled by the identity provider. NULL unless status is disabled.
 	DisabledBy *string
+	// BCP 47 language-region tag (for example sv-SE) that formats numbers and dates; empty follows the interface language.
+	FormatRegion string
 }
 
 // Registered passkeys (WebAuthn credentials).

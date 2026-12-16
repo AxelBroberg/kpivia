@@ -3,6 +3,8 @@
 
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
+import { setFormatRegion } from '@/lib/format-region'
+
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema.gen'
 
@@ -68,6 +70,8 @@ export const sessionQueryOptions = queryOptions({
     }
     const session = unwrap(result)
     setCsrfToken(session.csrfToken)
+    // The saved region follows the person across devices.
+    if (session.user.formatRegion !== undefined) setFormatRegion(session.user.formatRegion)
     return session
   },
   staleTime: 60 * 1000,
@@ -117,4 +121,9 @@ export function problemValue(error: unknown, key: string): unknown {
 /** Reads the single-use token from the URL fragment (#token=...). */
 export function tokenFromHash(hash: string): string {
   return new URLSearchParams(hash.replace(/^#/, '')).get('token') ?? ''
+}
+
+/** Saves the signed-in person's format region on the server. */
+export async function saveFormatRegion(formatRegion: string): Promise<User> {
+  return unwrap(await api.PUT('/api/v1/auth/preferences', { body: { formatRegion } }))
 }

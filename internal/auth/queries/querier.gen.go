@@ -73,6 +73,7 @@ type Querier interface {
 	SetAuthSetting(ctx context.Context, arg SetAuthSettingParams) error
 	SetChallengeSessionData(ctx context.Context, arg SetChallengeSessionDataParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	SetUserFormatRegion(ctx context.Context, arg SetUserFormatRegionParams) (User, error)
 	// disabled_by is 'admin' or 'scim' when disabling and NULL otherwise.
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error)
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error

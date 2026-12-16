@@ -67,10 +67,16 @@ export function baseOption(ctx: VizContext, description: string): Option {
 
 export function legendOption(ctx: VizContext, names: string[]): Option | undefined {
   if (names.length < 2 || ctx.settings.showLegend === false) return undefined
+  const pos = ctx.settings.legendPosition ?? 'top'
+  const place =
+    pos === 'bottom'
+      ? { bottom: 0, left: 0 }
+      : pos === 'right'
+        ? { top: 0, right: 0, orient: 'vertical' as const }
+        : { top: 0, left: 0 }
   return {
     type: 'scroll',
-    top: 0,
-    left: 0,
+    ...place,
     icon: 'roundRect',
     itemWidth: 10,
     itemHeight: 10,
@@ -81,12 +87,15 @@ export function legendOption(ctx: VizContext, names: string[]): Option | undefin
   }
 }
 
-export function gridOption(hasLegend: boolean): Option {
+export function gridOption(
+  hasLegend: boolean,
+  position: 'top' | 'bottom' | 'right' = 'top',
+): Option {
   return {
     left: 8,
-    right: 24,
-    top: hasLegend ? 40 : 16,
-    bottom: 8,
+    right: hasLegend && position === 'right' ? 140 : 24,
+    top: hasLegend && position === 'top' ? 40 : 16,
+    bottom: hasLegend && position === 'bottom' ? 40 : 8,
     outerBoundsMode: 'same',
     outerBoundsContain: 'axisLabel',
   }
@@ -98,11 +107,15 @@ export function valueAxis(ctx: VizContext, col: ResultColumn | undefined, percen
   const fmt = col
     ? createAxisFormatter(col, ctx.locale, ctx.settings.format?.[col.name])
     : (v: number) => String(v)
+  const st = ctx.settings.valueAxis
   return {
-    type: 'value',
+    type: st?.log ? 'log' : 'value',
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: p.grid, width: 1 } },
+    splitLine: { show: st?.grid !== false, lineStyle: { color: p.grid, width: 1 } },
+    ...(st?.title ? { name: st.title, nameTextStyle: { color: p.textSecondary } } : {}),
+    ...(st?.min !== undefined ? { min: st.min } : {}),
+    ...(st?.max !== undefined ? { max: st.max } : {}),
     axisLabel: {
       color: p.textSecondary,
       formatter: percent
@@ -115,9 +128,19 @@ export function valueAxis(ctx: VizContext, col: ResultColumn | undefined, percen
 
 export function categoryAxis(ctx: VizContext, labels: string[]): Option {
   const p = ctx.palette
+  const st = ctx.settings.categoryAxis
   return {
     type: 'category',
     data: labels,
+    ...(st?.title
+      ? {
+          name: st.title,
+          nameLocation: 'middle',
+          nameGap: 28,
+          nameTextStyle: { color: p.textSecondary },
+        }
+      : {}),
+    ...(st?.grid ? { splitLine: { show: true, lineStyle: { color: p.grid, width: 1 } } } : {}),
     axisLine: { lineStyle: { color: p.axis } },
     axisTick: { show: false },
     axisLabel: { color: p.textSecondary, hideOverlap: true },
@@ -138,6 +161,15 @@ export function timeAxis(ctx: VizContext, values: readonly Cell[]): Option {
       formatter: (v: number) => formatDate(v, granularity, ctx.locale),
     },
   }
+}
+
+/** The user's colour for a series (by any of its names), else the palette slot. */
+function pickColor(ctx: VizContext, names: readonly string[], slot: number): string {
+  for (const n of names) {
+    const c = ctx.settings.seriesColors?.[n]
+    if (c && /^#[0-9a-f]{3,8}$/i.test(c)) return c
+  }
+  return seriesColor(ctx.palette, slot)
 }
 
 export interface SeriesSpec {
@@ -222,7 +254,7 @@ export function cartesianData(ctx: VizContext): CartesianData {
         name: fmt ? fmt(k) : String(k),
         measure,
         values: sums[i] ?? [],
-        color: seriesColor(ctx.palette, i),
+        color: pickColor(ctx, [String(k), measure], i),
       })
     })
     if (folded) {
@@ -246,7 +278,7 @@ export function cartesianData(ctx: VizContext): CartesianData {
         name: columnLabel(getColumn(result, m)),
         measure: m,
         values,
-        color: seriesColor(ctx.palette, i),
+        color: pickColor(ctx, [m, columnLabel(getColumn(result, m))], i),
       })
     })
   }

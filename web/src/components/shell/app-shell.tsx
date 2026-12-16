@@ -13,6 +13,7 @@ import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
 import { UpdateNotice } from './update-notice'
+import { WhatsNewNotice } from './whats-new-notice'
 
 const loadCommandMenu = () => import('./command-menu')
 const CommandMenu = lazy(loadCommandMenu)
@@ -111,6 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <AdminAlertNotice />
             <UpdateNotice />
+            <WhatsNewNotice />
             <PageTip />
             {children}
           </div>
