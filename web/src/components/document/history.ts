@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Undo/redo over immutable values. All functions are pure. */
 export interface History<T> {
   present: T

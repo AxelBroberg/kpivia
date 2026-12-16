@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Document definition (ADR-0029, schemaVersion 1) and the pure, immutable
  * edits the editor makes to it. The shapes and limits mirror the Go
