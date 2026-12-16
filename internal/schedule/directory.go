@@ -27,8 +27,8 @@ func NewDBDirectory(db *pgxpool.Pool, as func(ctx context.Context, u UserRef) co
 	return &DBDirectory{q: queries.New(db), as: as}
 }
 
-func toRef(id uuid.UUID, email, name, status string) UserRef {
-	return UserRef{ID: id, Email: email, Name: name, Active: status == "active"}
+func toRef(id uuid.UUID, email, name, status, region string) UserRef {
+	return UserRef{ID: id, Email: email, Name: name, Active: status == "active", FormatRegion: region}
 }
 
 // User implements Directory.
@@ -40,7 +40,7 @@ func (d *DBDirectory) User(ctx context.Context, id uuid.UUID) (UserRef, error) {
 	if err != nil {
 		return UserRef{}, err
 	}
-	return toRef(r.ID, r.Email, r.DisplayName, r.Status), nil
+	return toRef(r.ID, r.Email, r.DisplayName, r.Status, r.FormatRegion), nil
 }
 
 // UserByEmail implements Directory.
@@ -52,7 +52,7 @@ func (d *DBDirectory) UserByEmail(ctx context.Context, email string) (UserRef, b
 	if err != nil {
 		return UserRef{}, false, err
 	}
-	return toRef(r.ID, r.Email, r.DisplayName, r.Status), true, nil
+	return toRef(r.ID, r.Email, r.DisplayName, r.Status, r.FormatRegion), true, nil
 }
 
 // As implements Directory.

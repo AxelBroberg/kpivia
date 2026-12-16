@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/AxelBroberg/kpivia/internal/platform/numfmt"
 	"github.com/AxelBroberg/kpivia/internal/report/expr"
 )
 
@@ -44,16 +45,26 @@ const (
 
 // Item is a positioned primitive on a page.
 type Item struct {
-	Kind        Kind    `json:"kind"`
-	X           float64 `json:"x"`
-	Y           float64 `json:"y"`
-	W           float64 `json:"w"`
-	H           float64 `json:"h"`
-	Text        string  `json:"text,omitempty"`
-	Align       string  `json:"align,omitempty"`
-	Bold        bool    `json:"bold,omitempty"`
-	Size        float64 `json:"size,omitempty"`
-	pageNumbers bool
+	Kind   Kind    `json:"kind"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	W      float64 `json:"w"`
+	H      float64 `json:"h"`
+	Text   string  `json:"text,omitempty"`
+	Align  string  `json:"align,omitempty"`
+	Bold   bool    `json:"bold,omitempty"`
+	Size   float64 `json:"size,omitempty"`
+	Italic bool    `json:"italic,omitempty"`
+	// Font is sans (default), serif or mono.
+	Font string `json:"font,omitempty"`
+	// Colour and Fill are "#rrggbb"; Border is a subset of "ltrb" and
+	// BorderColour is "#rrggbb" (default black).
+	Colour       string  `json:"colour,omitempty"`
+	Fill         string  `json:"fill,omitempty"`
+	Border       string  `json:"border,omitempty"`
+	BorderColour string  `json:"borderColour,omitempty"`
+	BorderWidth  float64 `json:"borderWidth,omitempty"`
+	pageNumbers  bool
 }
 
 // Page is one laid-out page. Width and Height include the margins.
@@ -65,26 +76,50 @@ type Page struct {
 }
 
 type element struct {
-	Type      string  `json:"type"`
-	X         float64 `json:"x"`
-	Y         float64 `json:"y"`
-	W         float64 `json:"w"`
-	H         float64 `json:"h"`
-	Text      string  `json:"text"`
-	Field     string  `json:"field"`
-	Fn        string  `json:"fn"`
-	Scope     string  `json:"scope"`
-	Decimals  *int    `json:"decimals"`
-	Align     string  `json:"align"`
-	Bold      bool    `json:"bold"`
-	Size      float64 `json:"size"`
-	Expr      string  `json:"expr"`
-	VisibleIf string  `json:"visibleIf"`
+	Type     string  `json:"type"`
+	X        float64 `json:"x"`
+	Y        float64 `json:"y"`
+	W        float64 `json:"w"`
+	H        float64 `json:"h"`
+	Text     string  `json:"text"`
+	Field    string  `json:"field"`
+	Fn       string  `json:"fn"`
+	Scope    string  `json:"scope"`
+	Decimals *int    `json:"decimals"`
+	// Format is an Excel-style number pattern such as "#,##0.00" or
+	// "0.0%"; it wins over Decimals and follows the viewer's region.
+	Format string  `json:"format"`
+	Align  string  `json:"align"`
+	Bold   bool    `json:"bold"`
+	Size   float64 `json:"size"`
+	Italic bool    `json:"italic"`
+	Font   string  `json:"font"`
+	Colour string  `json:"colour"`
+	Fill   string  `json:"fill"`
+	Border string  `json:"border"`
+	// BorderColour and BorderWidth (mm) style the border.
+	BorderColour string  `json:"borderColour"`
+	BorderWidth  float64 `json:"borderWidth"`
+	// Rules restyle the element when their condition holds; the first
+	// matching rule wins.
+	Rules     []styleRule `json:"rules"`
+	Expr      string      `json:"expr"`
+	VisibleIf string      `json:"visibleIf"`
 	// Subreport: the report to embed, the field of this row whose value is
 	// passed to the subreport's parameter LinkParam.
 	ReportID  string `json:"reportId"`
 	LinkField string `json:"linkField"`
 	LinkParam string `json:"linkParam"`
+}
+
+// styleRule is a conditional style: when the expression is true the
+// non-empty style fields replace the element's own.
+type styleRule struct {
+	If     string `json:"if"`
+	Colour string `json:"colour"`
+	Fill   string `json:"fill"`
+	Bold   *bool  `json:"bold"`
+	Italic *bool  `json:"italic"`
 }
 
 type band struct {
@@ -133,6 +168,7 @@ type engine struct {
 	def       definition
 	all       []Row // all rows, sorted by the group fields
 	params    map[string]any
+	region    string
 	exprs     map[string]*expr.Expr
 	pages     []*Page
 	cur       *Page
@@ -197,10 +233,18 @@ func With(def json.RawMessage, rows []Row, params map[string]any) ([]Page, error
 // WithSub is With plus a resolver for subreport elements. Subreports do not
 // nest: a subreport's own subreport elements are left out.
 func WithSub(def json.RawMessage, rows []Row, params map[string]any, sub SubreportFunc) ([]Page, error) {
+	return WithRegion(def, rows, params, sub, "")
+}
+
+// WithRegion is WithSub for a viewer with a format region (for example
+// "sv-SE"): number patterns use that region's separators. The empty region
+// is en-US.
+func WithRegion(def json.RawMessage, rows []Row, params map[string]any, sub SubreportFunc, region string) ([]Page, error) {
 	e, size, err := build(def, rows, params, sub)
 	if err != nil {
 		return nil, err
 	}
+	e.region = region
 	return e.run(size)
 }
 
@@ -425,7 +469,7 @@ func (e *engine) childBlocks(el element, s scope) []block {
 		e.err = err
 		return nil
 	}
-	c.block, c.left, c.width, c.top, c.bot = true, e.left, e.width, 0, 0
+	c.block, c.left, c.width, c.top, c.bot, c.region = true, e.left, e.width, 0, 0, e.region
 	c.newPage([2]float64{})
 	if b, ok := c.headers["reportHeader"]; ok {
 		c.place(b, c.reportScope(0), [2]float64{}, 0)
@@ -525,32 +569,41 @@ func (e *engine) draw(b band, s scope, y float64) {
 		if el.VisibleIf != "" && !e.visible(el.VisibleIf, s) {
 			continue
 		}
-		it := Item{X: e.left + el.X, Y: y + el.Y, W: el.W, H: el.H, Align: el.Align, Bold: el.Bold, Size: el.Size}
+		it := Item{X: e.left + el.X, Y: y + el.Y, W: el.W, H: el.H, Align: el.Align, Bold: el.Bold, Size: el.Size, Italic: el.Italic}
+		it.Font = fontOf(el.Font)
+		it.Colour, it.Fill = hexColour(el.Colour), hexColour(el.Fill)
+		it.Border, it.BorderColour, it.BorderWidth = borderOf(el)
 		switch el.Type {
 		case "text":
 			it.Kind, it.Text = KindText, el.Text
 			it.pageNumbers = strings.Contains(el.Text, "{page")
 		case "field":
-			it.Kind, it.Text = KindText, format(s.row[el.Field], el.Decimals)
+			it.Kind = KindText
+			it.Text, it.Colour = e.number(s.row[el.Field], el, it.Colour)
 		case "summary":
-			it.Kind, it.Text = KindText, e.summary(el, s)
+			it.Kind = KindText
+			it.Text, it.Colour = e.summary(el, s, it.Colour)
 		case "expression":
-			it.Kind, it.Text = KindText, e.expression(el, s)
+			it.Kind = KindText
+			it.Text, it.Colour = e.expression(el, s, it.Colour)
 			it.pageNumbers = strings.Contains(it.Text, "{page")
 		case "line":
 			it.Kind = KindLine
+			it.BorderColour = hexColour(el.BorderColour)
 		case "box":
 			it.Kind = KindBox
+			it.BorderColour = hexColour(el.BorderColour)
 		case "subreport":
 			continue
 		default:
 			continue
 		}
+		e.applyRules(el, s, &it)
 		e.cur.Items = append(e.cur.Items, it)
 	}
 }
 
-func (e *engine) summary(el element, s scope) string {
+func (e *engine) summary(el element, s scope, colour string) (string, string) {
 	rows := s.rows
 	if el.Scope == "report" {
 		rows = e.all
@@ -561,7 +614,8 @@ func (e *engine) summary(el element, s scope) string {
 		two := 2
 		d = &two
 	}
-	return format(v, d)
+	el.Decimals = d
+	return e.number(v, el, colour)
 }
 
 // aggregate is sum, count, min, max or avg of field over rows; unknown
@@ -642,15 +696,98 @@ func (e *engine) eval(src string, s scope) (any, error) {
 	return x.Eval(rowEnv{e, s})
 }
 
-func (e *engine) expression(el element, s scope) string {
+func (e *engine) expression(el element, s scope, colour string) (string, string) {
 	v, err := e.eval(el.Expr, s)
 	if err != nil {
-		return "#ERROR"
+		return "#ERROR", colour
 	}
 	if f, ok := v.(float64); ok {
-		return format(f, el.Decimals)
+		return e.number(f, el, colour)
 	}
-	return expr.Text(v)
+	return expr.Text(v), colour
+}
+
+// number formats v with the element's pattern or decimals. A colour named by
+// the pattern (for example [Red] on negatives) replaces colour.
+func (e *engine) number(v any, el element, colour string) (string, string) {
+	if el.Format != "" {
+		if f, ok := toFloat(v); ok {
+			if p, ok := numfmt.Compile(el.Format); ok {
+				r := p.Format(f, e.region)
+				if r.Colour != "" {
+					colour = r.Colour
+				}
+				return r.Text, colour
+			}
+		}
+	}
+	return format(v, el.Decimals), colour
+}
+
+// applyRules applies the first conditional style rule that holds.
+func (e *engine) applyRules(el element, s scope, it *Item) {
+	for _, r := range el.Rules {
+		if r.If == "" || !e.holds(r.If, s) {
+			continue
+		}
+		if c := hexColour(r.Colour); c != "" {
+			it.Colour = c
+		}
+		if c := hexColour(r.Fill); c != "" {
+			it.Fill = c
+		}
+		if r.Bold != nil {
+			it.Bold = *r.Bold
+		}
+		if r.Italic != nil {
+			it.Italic = *r.Italic
+		}
+		return
+	}
+}
+
+// holds is true only when src evaluates to a true value without error.
+func (e *engine) holds(src string, s scope) bool {
+	v, err := e.eval(src, s)
+	return err == nil && expr.Truthy(v)
+}
+
+func fontOf(f string) string {
+	switch f {
+	case "serif", "mono":
+		return f
+	}
+	return ""
+}
+
+// hexColour returns c when it is "#rrggbb", else "".
+func hexColour(c string) string {
+	if len(c) != 7 || c[0] != '#' {
+		return ""
+	}
+	for _, r := range c[1:] {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') && (r < 'A' || r > 'F') {
+			return ""
+		}
+	}
+	return strings.ToLower(c)
+}
+
+// borderOf keeps only the sides l, t, r, b and bounds the width.
+func borderOf(el element) (sides, colour string, width float64) {
+	for _, r := range "ltrb" {
+		if strings.ContainsRune(el.Border, r) {
+			sides += string(r)
+		}
+	}
+	if sides == "" {
+		return "", "", 0
+	}
+	width = el.BorderWidth
+	if !(width > 0) {
+		width = 0.2
+	}
+	return sides, hexColour(el.BorderColour), math.Min(width, 2)
 }
 
 // visible is false only when src evaluates to a false value without error.
