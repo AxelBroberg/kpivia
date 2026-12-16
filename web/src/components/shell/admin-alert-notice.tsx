@@ -4,6 +4,7 @@ import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { statusQueryOptions } from '@/api/status'
+import { Button } from '@/components/ui/button'
 
 /**
  * Tells administrators that background jobs or scheduled deliveries failed
@@ -17,15 +18,15 @@ export function AdminAlertNotice() {
   return (
     <section
       aria-label={t('status.alertRegion')}
-      className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/50 bg-destructive/5 p-4"
+      className="mb-6 flex items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/5 p-4"
     >
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-      <p className="text-sm">
-        {t('status.alertBanner', { count: alerts.reduce((n, a) => n + a.count, 0) })}{' '}
-        <Link to="/admin/status" className="underline underline-offset-4">
-          {t('status.alertView')}
-        </Link>
+      <p className="flex-1 pt-0.5 text-sm">
+        {t('status.alertBanner', { count: alerts.reduce((n, a) => n + a.count, 0) })}
       </p>
+      <Button asChild variant="outline" size="sm">
+        <Link to="/admin/status">{t('status.alertView')}</Link>
+      </Button>
     </section>
   )
 }

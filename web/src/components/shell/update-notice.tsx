@@ -70,14 +70,11 @@ export function UpdateNotice() {
             ) : null}
           </details>
           {data.releaseUrl ? (
-            <a
-              href={data.releaseUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="text-sm underline underline-offset-4"
-            >
-              {t('updates.releaseNotes')}
-            </a>
+            <Button asChild variant="outline" size="sm">
+              <a href={data.releaseUrl} target="_blank" rel="noreferrer noopener">
+                {t('updates.releaseNotes')}
+              </a>
+            </Button>
           ) : null}
         </div>
         {data.security ? null : (
