@@ -27,6 +27,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LineageRouteImport } from './routes/lineage'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelsRouteImport } from './routes/models'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SetupRouteImport } from './routes/setup'
@@ -49,6 +50,7 @@ import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
+import { Route as ReportsReportIdRouteImport } from './routes/reports_.$reportId'
 import { Route as EmbedDashboardsDashboardIdRouteImport } from './routes/embed.dashboards.$dashboardId'
 import { Route as EmbedQuestionsQuestionIdRouteImport } from './routes/embed.questions.$questionId'
 import { Route as EmbedTeamsConfigureRouteImport } from './routes/embed.teams.configure'
@@ -141,6 +143,11 @@ const LoginRoute = LoginRouteImport.update({
 const ModelsRoute = ModelsRouteImport.update({
   id: '/models',
   path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -253,6 +260,11 @@ const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   path: '/questions/$questionId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsReportIdRoute = ReportsReportIdRouteImport.update({
+  id: '/reports_/$reportId',
+  path: '/reports/$reportId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedDashboardsDashboardIdRoute =
   EmbedDashboardsDashboardIdRouteImport.update({
     id: '/dashboards/$dashboardId',
@@ -290,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
@@ -312,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
   '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
   '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
@@ -335,6 +349,7 @@ export interface FileRoutesByTo {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
@@ -357,6 +372,7 @@ export interface FileRoutesByTo {
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
   '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
   '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
@@ -381,6 +397,7 @@ export interface FileRoutesById {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
   '/setup': typeof SetupRoute
@@ -403,6 +420,7 @@ export interface FileRoutesById {
   '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/reports_/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
   '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
   '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
@@ -428,6 +446,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/reports'
     | '/reset-password'
     | '/schedules'
     | '/setup'
@@ -450,6 +469,7 @@ export interface FileRouteTypes {
     | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
+    | '/reports/$reportId'
     | '/embed/dashboards/$dashboardId'
     | '/embed/questions/$questionId'
     | '/embed/teams/configure'
@@ -473,6 +493,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/reports'
     | '/reset-password'
     | '/schedules'
     | '/setup'
@@ -495,6 +516,7 @@ export interface FileRouteTypes {
     | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
+    | '/reports/$reportId'
     | '/embed/dashboards/$dashboardId'
     | '/embed/questions/$questionId'
     | '/embed/teams/configure'
@@ -518,6 +540,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/reports'
     | '/reset-password'
     | '/schedules'
     | '/setup'
@@ -540,6 +563,7 @@ export interface FileRouteTypes {
     | '/explore_/sql'
     | '/models_/$modelId'
     | '/questions/$questionId'
+    | '/reports_/$reportId'
     | '/embed/dashboards/$dashboardId'
     | '/embed/questions/$questionId'
     | '/embed/teams/configure'
@@ -564,6 +588,7 @@ export interface RootRouteChildren {
   LineageRoute: typeof LineageRoute
   LoginRoute: typeof LoginRoute
   ModelsRoute: typeof ModelsRoute
+  ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchedulesRoute: typeof SchedulesRoute
   SetupRoute: typeof SetupRoute
@@ -585,6 +610,7 @@ export interface RootRouteChildren {
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
+  ReportsReportIdRoute: typeof ReportsReportIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -713,6 +739,13 @@ declare module '@tanstack/react-router' {
       path: '/models'
       fullPath: '/models'
       preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -869,6 +902,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsQuestionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports_/$reportId': {
+      id: '/reports_/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/reports/$reportId'
+      preLoaderRoute: typeof ReportsReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/dashboards/$dashboardId': {
       id: '/embed/dashboards/$dashboardId'
       path: '/dashboards/$dashboardId'
@@ -928,6 +968,7 @@ const rootRouteChildren: RootRouteChildren = {
   LineageRoute: LineageRoute,
   LoginRoute: LoginRoute,
   ModelsRoute: ModelsRoute,
+  ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchedulesRoute: SchedulesRoute,
   SetupRoute: SetupRoute,
@@ -949,6 +990,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
+  ReportsReportIdRoute: ReportsReportIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

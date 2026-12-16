@@ -6265,6 +6265,9 @@ type ReportDefinition struct {
 		Height float32                   `json:"height"`
 		Id     string                    `json:"id"`
 		Type   ReportDefinitionBandsType `json:"type"`
+
+		// VisibleIf An expression; the band is skipped when it is false.
+		VisibleIf *string `json:"visibleIf,omitempty"`
 	} `json:"bands"`
 	Datasets []struct {
 		Name string `json:"name"`

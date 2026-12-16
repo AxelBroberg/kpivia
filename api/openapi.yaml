@@ -9695,6 +9695,10 @@ components:
                 maximum: 1000
                 description: Height in millimetres.
               canGrow: {type: boolean}
+              visibleIf:
+                type: string
+                maxLength: 2000
+                description: An expression; the band is skipped when it is false.
               elements:
                 type: array
                 maxItems: 200
