@@ -6024,6 +6024,17 @@ export interface components {
       checks: components['schemas']['CheckResult'][]
       /** Format: date-time */
       time: string
+      /** @description Recent operational problems (last 7 days); empty when all is well. */
+      alerts: components['schemas']['OpsAlert'][]
+    }
+    OpsAlert: {
+      /** @enum {string} */
+      code: 'job_failed' | 'delivery_failed'
+      /** @description The job kind for job_failed; empty otherwise. */
+      subject: string
+      count: number
+      /** Format: date-time */
+      last: string
     }
     Diagnostics: {
       /** Format: date-time */

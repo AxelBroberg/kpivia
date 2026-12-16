@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, expectOk, unwrap } from '@/api/client'
+import { statusQueryOptions } from '@/api/status'
 import { QueryError } from '@/components/admin/common'
 import { FormError } from '@/components/auth/fields'
 import { PageHeader } from '@/components/shell/page'
@@ -18,13 +19,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 export const Route = createFileRoute('/admin_/status')({
   component: StatusPage,
 })
-
-const statusQueryOptions = {
-  queryKey: ['system-status'],
-  queryFn: async ({ signal }: { signal: AbortSignal }) =>
-    unwrap(await api.GET('/api/v1/admin/status', { signal })),
-  staleTime: 10_000,
-}
 
 function StatusPage() {
   const { t } = useTranslation()
@@ -60,6 +54,25 @@ function StatusPage() {
               </dl>
             </CardContent>
           </Card>
+          {status.data.alerts.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('status.problems')}</CardTitle>
+                <CardDescription>{t('status.problemsBody')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="grid gap-2 text-sm">
+                  {status.data.alerts.map((a) => (
+                    <li key={`${a.code}:${a.subject}`}>
+                      {a.code === 'job_failed'
+                        ? t('status.jobFailed', { kind: a.subject, count: a.count })
+                        : t('status.deliveryFailed', { count: a.count })}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>{t('status.health')}</CardTitle>

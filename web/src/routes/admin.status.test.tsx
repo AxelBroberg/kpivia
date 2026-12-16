@@ -15,6 +15,9 @@ const status = {
   mailConfigured: true,
   updateCheckEnabled: true,
   checks: [{ name: 'database', status: 'ok' }],
+  alerts: [
+    { code: 'job_failed', subject: 'extract.refresh', count: 2, last: '2026-12-16T11:00:00Z' },
+  ],
   time: '2026-12-16T12:00:00Z',
 }
 
@@ -39,6 +42,9 @@ describe('system status page', () => {
     })
     const { container } = await renderApp('/admin/status')
     expect(await screen.findByText('1.2.3')).toBeInTheDocument()
+    expect(
+      screen.getByText('Background job extract.refresh failed for good 2 times.'),
+    ).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
     const createUrl = vi.fn(() => 'blob:x')
     URL.createObjectURL = createUrl
