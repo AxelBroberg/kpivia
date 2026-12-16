@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AnalysisRouteImport } from './routes/analysis'
 import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as ExtractsRouteImport } from './routes/extracts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
@@ -54,6 +56,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnalysisRoute = AnalysisRouteImport.update({
+  id: '/analysis',
+  path: '/analysis',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChartsRoute = ChartsRouteImport.update({
   id: '/charts',
   path: '/charts',
@@ -77,6 +84,11 @@ const DataSourcesRoute = DataSourcesRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtractsRoute = ExtractsRouteImport.update({
+  id: '/extracts',
+  path: '/extracts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -189,11 +201,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/analysis': typeof AnalysisRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -220,11 +234,13 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/analysis': typeof AnalysisRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -252,11 +268,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/analysis': typeof AnalysisRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
   '/explore': typeof ExploreRoute
+  '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
@@ -285,11 +303,13 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/analysis'
     | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -316,11 +336,13 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/analysis'
     | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -347,11 +369,13 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/analysis'
     | '/charts'
     | '/collections'
     | '/dashboards'
     | '/data-sources'
     | '/explore'
+    | '/extracts'
     | '/forgot-password'
     | '/invite'
     | '/login'
@@ -379,11 +403,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
+  AnalysisRoute: typeof AnalysisRoute
   ChartsRoute: typeof ChartsRoute
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
   ExploreRoute: typeof ExploreRoute
+  ExtractsRoute: typeof ExtractsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
@@ -430,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/analysis': {
+      id: '/analysis'
+      path: '/analysis'
+      fullPath: '/analysis'
+      preLoaderRoute: typeof AnalysisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/charts': {
       id: '/charts'
       path: '/charts'
@@ -463,6 +496,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extracts': {
+      id: '/extracts'
+      path: '/extracts'
+      fullPath: '/extracts'
+      preLoaderRoute: typeof ExtractsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -619,11 +659,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
+  AnalysisRoute: AnalysisRoute,
   ChartsRoute: ChartsRoute,
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,
   ExploreRoute: ExploreRoute,
+  ExtractsRoute: ExtractsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,

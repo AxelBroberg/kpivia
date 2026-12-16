@@ -21,6 +21,7 @@ import {
 } from '@/api/datasources'
 import { FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { ExtractModeSelect } from '@/components/extracts/extract-mode'
 import { SourceForm } from '@/components/datasources/source-form'
 import { UploadsPanel } from '@/components/datasources/uploads-panel'
 import { EmptyState, PageHeader } from '@/components/shell/page'
@@ -140,6 +141,7 @@ function SourceDetail({ source }: { source: DataSource }) {
         </TabsContent>
         <TabsContent value="settings" className="mt-4">
           {kind ? <SettingsPanel source={source} kind={kind} /> : <Skeleton className="h-64" />}
+          <ExtractModeSelect dataSourceId={source.id} />
         </TabsContent>
       </Tabs>
       <DeleteDialog source={source} open={deleteOpen} onOpenChange={setDeleteOpen} />

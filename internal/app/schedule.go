@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/delivery"
@@ -45,7 +46,13 @@ func (a *App) newSchedule() error {
 	})
 	a.Schedule = schedule.New(schedule.Deps{
 		DB: a.DB, Checker: a.Authz, Subject: a.subject, Content: a.Content, Directory: dir,
-		Runner:       schedule.SQLRunner{Engine: a.Queries, Checker: a.Authz, Principal: a.principal},
+		Runner: schedule.Chain{
+			schedule.SQLRunner{Engine: a.Queries, Checker: a.Authz, Principal: a.principal},
+			api.NewSemanticRunner(api.Deps{
+				DataSources: a.DataSources, Queries: a.Queries, Principal: a.principal,
+				AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
+			}),
+		},
 		Delivery:     delivery.NewRouter(mailer, egress),
 		Materialiser: uploadsMaterialiser{a.Uploads},
 		Crypto:       a.Crypto, Audit: a.Audit, Logger: a.Logger, PublicURL: c.PublicURL,

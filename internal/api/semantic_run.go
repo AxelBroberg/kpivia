@@ -26,64 +26,10 @@ func (r semanticResult) VisitRunSemanticQueryResponse(w http.ResponseWriter) err
 // RunSemanticQuery compiles a semantic query for the dialect of its data
 // source with the caller's data policies, and runs it.
 func (s *Server) RunSemanticQuery(ctx context.Context, r gen.RunSemanticQueryRequestObject) (gen.RunSemanticQueryResponseObject, error) {
-	st, err := s.semanticStore()
+	req, err := s.semanticRequest(ctx, r.Body.Query)
 	if err != nil {
 		return nil, err
 	}
-	if s.deps.Queries == nil {
-		return nil, errNoQueries
-	}
-	if s.deps.DataSources == nil || s.deps.AuthzService == nil {
-		return nil, errNoSemantic
-	}
-	q, err := queryFromAPI(r.Body.Query)
-	if err != nil {
-		return nil, err
-	}
-	p, err := st.Project(ctx)
-	if err != nil {
-		return nil, err
-	}
-	name, err := queryDataSource(p, q)
-	if err != nil {
-		return nil, err
-	}
-	src, err := s.dataSourceByName(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.requireDataSource(ctx, authz.LevelView, src.ID); err != nil {
-		return nil, err
-	}
-	d, err := s.dialectOf(src.Kind)
-	if err != nil {
-		return nil, err
-	}
-
-	// Policies fail closed: without a signed-in user there is no principal.
-	user, ok := auth.CurrentUser(ctx)
-	if !ok {
-		return nil, authz.ErrDenied
-	}
-	pc, err := s.deps.AuthzService.PolicyContext(ctx, user.ID)
-	if err != nil {
-		return nil, err
-	}
-	pol, err := st.Policies(ctx)
-	if err != nil {
-		return nil, err
-	}
-	c, err := semantic.Compile(p, d, q, semantic.CompileOptions{
-		Policies: pol.Set,
-		Principal: &semantic.Principal{
-			UserID: user.ID.String(), Groups: pc.Groups, Attributes: pc.Attributes, Unrestricted: pc.Unrestricted,
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	req := query.Request{DataSourceID: src.ID, SQL: c.SQL, Args: c.Args}
 	switch deref(r.Body.Cache) {
 	case gen.RunSemanticQueryRequestCacheRefresh:
 		req.Cache = query.CacheRefresh
@@ -101,6 +47,70 @@ func (s *Server) RunSemanticQuery(ctx context.Context, r gen.RunSemanticQueryReq
 		return nil, queryError(err)
 	}
 	return semanticResult{jsonResult{x: x, ctx: ctx}}, nil
+}
+
+// semanticRequest compiles a semantic query for the dialect of its data
+// source with the data policies of the user in ctx, after checking that the
+// user may view the data source.
+func (s *Server) semanticRequest(ctx context.Context, in gen.SemanticQuery) (query.Request, error) {
+	st, err := s.semanticStore()
+	if err != nil {
+		return query.Request{}, err
+	}
+	if s.deps.Queries == nil {
+		return query.Request{}, errNoQueries
+	}
+	if s.deps.DataSources == nil || s.deps.AuthzService == nil {
+		return query.Request{}, errNoSemantic
+	}
+	q, err := queryFromAPI(in)
+	if err != nil {
+		return query.Request{}, err
+	}
+	p, err := st.Project(ctx)
+	if err != nil {
+		return query.Request{}, err
+	}
+	name, err := queryDataSource(p, q)
+	if err != nil {
+		return query.Request{}, err
+	}
+	src, err := s.dataSourceByName(ctx, name)
+	if err != nil {
+		return query.Request{}, err
+	}
+	if err := s.requireDataSource(ctx, authz.LevelView, src.ID); err != nil {
+		return query.Request{}, err
+	}
+	d, err := s.dialectOf(src.Kind)
+	if err != nil {
+		return query.Request{}, err
+	}
+
+	// Policies fail closed: without a signed-in user there is no principal.
+	user, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return query.Request{}, authz.ErrDenied
+	}
+	pc, err := s.deps.AuthzService.PolicyContext(ctx, user.ID)
+	if err != nil {
+		return query.Request{}, err
+	}
+	pol, err := st.Policies(ctx)
+	if err != nil {
+		return query.Request{}, err
+	}
+	c, err := semantic.Compile(p, d, q, semantic.CompileOptions{
+		Policies: pol.Set,
+		Principal: &semantic.Principal{
+			UserID: user.ID.String(), Groups: pc.Groups, Attributes: pc.Attributes, Unrestricted: pc.Unrestricted,
+		},
+	})
+	if err != nil {
+		return query.Request{}, err
+	}
+
+	return query.Request{DataSourceID: src.ID, SQL: c.SQL, Args: c.Args}, nil
 }
 
 // queryDataSource names the data source of the models a query reads. The

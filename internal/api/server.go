@@ -23,6 +23,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
+	"github.com/AxelBroberg/kpivia/internal/extract"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -36,7 +37,9 @@ import (
 type Deps struct {
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
-	Schedule  *schedule.Service
+	Schedule *schedule.Service
+	// Extracts manages extract definitions; nil without a database.
+	Extracts  *extract.Service
 	Logger    *slog.Logger
 	Readiness *health.Registry
 	// DataSources manages data sources; nil when the server runs without a
