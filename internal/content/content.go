@@ -88,7 +88,7 @@ func New(deps Deps) *Service {
 	if deps.Audit == nil {
 		deps.Audit = audit.Nop{}
 	}
-	v := map[string]Validator{KindQuestion: ValidateQuestion, KindDashboard: ValidateDashboard, KindAnalysis: ValidateAnalysis, KindReport: ValidateReport, KindApp: ValidateApp}
+	v := map[string]Validator{KindQuestion: ValidateQuestion, KindDashboard: ValidateDashboard, KindAnalysis: ValidateAnalysis, KindReport: ValidateReport, KindDocument: ValidateDocument, KindApp: ValidateApp}
 	for k, f := range deps.Validators {
 		v[k] = f
 	}

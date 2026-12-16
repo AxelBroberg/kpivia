@@ -235,6 +235,7 @@ const (
 	AnalysisKindAnalysis  AnalysisKind = "analysis"
 	AnalysisKindApp       AnalysisKind = "app"
 	AnalysisKindDashboard AnalysisKind = "dashboard"
+	AnalysisKindDocument  AnalysisKind = "document"
 	AnalysisKindQuestion  AnalysisKind = "question"
 	AnalysisKindReport    AnalysisKind = "report"
 )
@@ -247,6 +248,8 @@ func (e AnalysisKind) Valid() bool {
 	case AnalysisKindApp:
 		return true
 	case AnalysisKindDashboard:
+		return true
+	case AnalysisKindDocument:
 		return true
 	case AnalysisKindQuestion:
 		return true
@@ -496,6 +499,7 @@ const (
 	ContentItemKindAnalysis  ContentItemKind = "analysis"
 	ContentItemKindApp       ContentItemKind = "app"
 	ContentItemKindDashboard ContentItemKind = "dashboard"
+	ContentItemKindDocument  ContentItemKind = "document"
 	ContentItemKindQuestion  ContentItemKind = "question"
 	ContentItemKindReport    ContentItemKind = "report"
 )
@@ -508,6 +512,8 @@ func (e ContentItemKind) Valid() bool {
 	case ContentItemKindApp:
 		return true
 	case ContentItemKindDashboard:
+		return true
+	case ContentItemKindDocument:
 		return true
 	case ContentItemKindQuestion:
 		return true
@@ -523,6 +529,7 @@ const (
 	DashboardKindAnalysis  DashboardKind = "analysis"
 	DashboardKindApp       DashboardKind = "app"
 	DashboardKindDashboard DashboardKind = "dashboard"
+	DashboardKindDocument  DashboardKind = "document"
 	DashboardKindQuestion  DashboardKind = "question"
 	DashboardKindReport    DashboardKind = "report"
 )
@@ -535,6 +542,8 @@ func (e DashboardKind) Valid() bool {
 	case DashboardKindApp:
 		return true
 	case DashboardKindDashboard:
+		return true
+	case DashboardKindDocument:
 		return true
 	case DashboardKindQuestion:
 		return true
@@ -658,6 +667,7 @@ const (
 	DataAppKindAnalysis  DataAppKind = "analysis"
 	DataAppKindApp       DataAppKind = "app"
 	DataAppKindDashboard DataAppKind = "dashboard"
+	DataAppKindDocument  DataAppKind = "document"
 	DataAppKindQuestion  DataAppKind = "question"
 	DataAppKindReport    DataAppKind = "report"
 )
@@ -670,6 +680,8 @@ func (e DataAppKind) Valid() bool {
 	case DataAppKindApp:
 		return true
 	case DataAppKindDashboard:
+		return true
+	case DataAppKindDocument:
 		return true
 	case DataAppKindQuestion:
 		return true
@@ -863,6 +875,90 @@ func (e DirectoryEntryType) Valid() bool {
 	case DirectoryEntryTypeGroup:
 		return true
 	case DirectoryEntryTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentKind.
+const (
+	DocumentKindAnalysis  DocumentKind = "analysis"
+	DocumentKindApp       DocumentKind = "app"
+	DocumentKindDashboard DocumentKind = "dashboard"
+	DocumentKindDocument  DocumentKind = "document"
+	DocumentKindQuestion  DocumentKind = "question"
+	DocumentKindReport    DocumentKind = "report"
+)
+
+// Valid indicates whether the value is a known member of the DocumentKind enum.
+func (e DocumentKind) Valid() bool {
+	switch e {
+	case DocumentKindAnalysis:
+		return true
+	case DocumentKindApp:
+		return true
+	case DocumentKindDashboard:
+		return true
+	case DocumentKindDocument:
+		return true
+	case DocumentKindQuestion:
+		return true
+	case DocumentKindReport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionReportsBlocksType.
+const (
+	DocumentDefinitionReportsBlocksTypeCell  DocumentDefinitionReportsBlocksType = "cell"
+	DocumentDefinitionReportsBlocksTypeChart DocumentDefinitionReportsBlocksType = "chart"
+	DocumentDefinitionReportsBlocksTypeTable DocumentDefinitionReportsBlocksType = "table"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksType enum.
+func (e DocumentDefinitionReportsBlocksType) Valid() bool {
+	switch e {
+	case DocumentDefinitionReportsBlocksTypeCell:
+		return true
+	case DocumentDefinitionReportsBlocksTypeChart:
+		return true
+	case DocumentDefinitionReportsBlocksTypeTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionReportsLayout.
+const (
+	Canvas DocumentDefinitionReportsLayout = "canvas"
+	Print  DocumentDefinitionReportsLayout = "print"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsLayout enum.
+func (e DocumentDefinitionReportsLayout) Valid() bool {
+	switch e {
+	case Canvas:
+		return true
+	case Print:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionSchemaVersion.
+const (
+	DocumentDefinitionSchemaVersionN1 DocumentDefinitionSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionSchemaVersion enum.
+func (e DocumentDefinitionSchemaVersion) Valid() bool {
+	switch e {
+	case DocumentDefinitionSchemaVersionN1:
 		return true
 	default:
 		return false
@@ -1993,6 +2089,7 @@ const (
 	QuestionKindAnalysis  QuestionKind = "analysis"
 	QuestionKindApp       QuestionKind = "app"
 	QuestionKindDashboard QuestionKind = "dashboard"
+	QuestionKindDocument  QuestionKind = "document"
 	QuestionKindQuestion  QuestionKind = "question"
 	QuestionKindReport    QuestionKind = "report"
 )
@@ -2005,6 +2102,8 @@ func (e QuestionKind) Valid() bool {
 	case QuestionKindApp:
 		return true
 	case QuestionKindDashboard:
+		return true
+	case QuestionKindDocument:
 		return true
 	case QuestionKindQuestion:
 		return true
@@ -2119,6 +2218,7 @@ const (
 	ReportKindAnalysis  ReportKind = "analysis"
 	ReportKindApp       ReportKind = "app"
 	ReportKindDashboard ReportKind = "dashboard"
+	ReportKindDocument  ReportKind = "document"
 	ReportKindQuestion  ReportKind = "question"
 	ReportKindReport    ReportKind = "report"
 )
@@ -2131,6 +2231,8 @@ func (e ReportKind) Valid() bool {
 	case ReportKindApp:
 		return true
 	case ReportKindDashboard:
+		return true
+	case ReportKindDocument:
 		return true
 	case ReportKindQuestion:
 		return true
@@ -3208,6 +3310,7 @@ const (
 	ListContentParamsKindAnalysis  ListContentParamsKind = "analysis"
 	ListContentParamsKindApp       ListContentParamsKind = "app"
 	ListContentParamsKindDashboard ListContentParamsKind = "dashboard"
+	ListContentParamsKindDocument  ListContentParamsKind = "document"
 	ListContentParamsKindQuestion  ListContentParamsKind = "question"
 	ListContentParamsKindReport    ListContentParamsKind = "report"
 )
@@ -3220,6 +3323,8 @@ func (e ListContentParamsKind) Valid() bool {
 	case ListContentParamsKindApp:
 		return true
 	case ListContentParamsKindDashboard:
+		return true
+	case ListContentParamsKindDocument:
 		return true
 	case ListContentParamsKindQuestion:
 		return true
@@ -4559,6 +4664,173 @@ type DirectoryEntryType string
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
+
+// Document defines model for Document.
+type Document struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	CreatedBy    string              `json:"createdBy"`
+
+	// Definition A document design (ADR-0029); never data. Queries (semantic query or
+	// SQL), shared-dimension merge keys, input controls, variables and one or
+	// more reports (canvas or print layout). Running it applies the viewer's
+	// own data permissions, so sharing a document never shares data.
+	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+	// 50 controls, 256 KiB.
+	Definition  DocumentDefinition `json:"definition"`
+	Description string             `json:"description"`
+	Id          openapi_types.UUID `json:"id"`
+	Kind        DocumentKind       `json:"kind"`
+	Name        string             `json:"name"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+	UpdatedBy   string             `json:"updatedBy"`
+	Version     int                `json:"version"`
+}
+
+// DocumentKind defines model for Document.Kind.
+type DocumentKind string
+
+// DocumentCreate defines model for DocumentCreate.
+type DocumentCreate struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	Comment      *string             `json:"comment,omitempty"`
+
+	// Definition A document design (ADR-0029); never data. Queries (semantic query or
+	// SQL), shared-dimension merge keys, input controls, variables and one or
+	// more reports (canvas or print layout). Running it applies the viewer's
+	// own data permissions, so sharing a document never shares data.
+	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+	// 50 controls, 256 KiB.
+	Definition  DocumentDefinition `json:"definition"`
+	Description *string            `json:"description,omitempty"`
+	Name        string             `json:"name"`
+}
+
+// DocumentDefinition A document design (ADR-0029); never data. Queries (semantic query or
+// SQL), shared-dimension merge keys, input controls, variables and one or
+// more reports (canvas or print layout). Running it applies the viewer's
+// own data permissions, so sharing a document never shares data.
+// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+// 50 controls, 256 KiB.
+type DocumentDefinition struct {
+	Controls *[]struct {
+		Default  any                 `json:"default,omitempty"`
+		Id       string              `json:"id"`
+		Label    string              `json:"label"`
+		Mappings *[]DocumentFieldRef `json:"mappings,omitempty"`
+		Op       *string             `json:"op,omitempty"`
+		Type     string              `json:"type"`
+	} `json:"controls,omitempty"`
+
+	// MergeKeys Shared dimensions that merge queries at run time.
+	MergeKeys *[]struct {
+		Fields []DocumentFieldRef `json:"fields"`
+		Name   string             `json:"name"`
+	} `json:"mergeKeys,omitempty"`
+	Queries []struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+
+		// Query A semantic query or SQL object, compiled when the document runs.
+		Query         map[string]any `json:"query"`
+		RefreshOnOpen *bool          `json:"refreshOnOpen,omitempty"`
+	} `json:"queries"`
+	Reports []struct {
+		Blocks []struct {
+			Assignment *map[string]any `json:"assignment,omitempty"`
+
+			// Format Shared format model (viz FormatOptions).
+			Format  *map[string]any `json:"format,omitempty"`
+			Formula *string         `json:"formula,omitempty"`
+			H       float32         `json:"h"`
+			Id      string          `json:"id"`
+
+			// Kind table: vertical, horizontal, cross, form. chart: column, line, bar, area, combined, scatter, waterfall, pie. cell: blank, number, formula.
+			Kind    string                              `json:"kind"`
+			QueryId *string                             `json:"queryId,omitempty"`
+			Text    *string                             `json:"text,omitempty"`
+			Type    DocumentDefinitionReportsBlocksType `json:"type"`
+			W       float32                             `json:"w"`
+			X       float32                             `json:"x"`
+			Y       float32                             `json:"y"`
+			Z       *int                                `json:"z,omitempty"`
+		} `json:"blocks"`
+		Filters *[]map[string]any               `json:"filters,omitempty"`
+		Id      string                          `json:"id"`
+		Layout  DocumentDefinitionReportsLayout `json:"layout"`
+		Name    string                          `json:"name"`
+
+		// Print The paginated report definition of ADR-0028, embedded unchanged.
+		Print    *map[string]any `json:"print,omitempty"`
+		Sections *[]struct {
+			Break     *bool   `json:"break,omitempty"`
+			Dimension string  `json:"dimension"`
+			Id        string  `json:"id"`
+			Sort      *string `json:"sort,omitempty"`
+		} `json:"sections,omitempty"`
+	} `json:"reports"`
+	SchemaVersion DocumentDefinitionSchemaVersion `json:"schemaVersion"`
+	Variables     *[]struct {
+		Formula string `json:"formula"`
+		Id      string `json:"id"`
+		Name    string `json:"name"`
+	} `json:"variables,omitempty"`
+}
+
+// DocumentDefinitionReportsBlocksType defines model for DocumentDefinition.Reports.Blocks.Type.
+type DocumentDefinitionReportsBlocksType string
+
+// DocumentDefinitionReportsLayout defines model for DocumentDefinition.Reports.Layout.
+type DocumentDefinitionReportsLayout string
+
+// DocumentDefinitionSchemaVersion defines model for DocumentDefinition.SchemaVersion.
+type DocumentDefinitionSchemaVersion int
+
+// DocumentFieldRef defines model for DocumentFieldRef.
+type DocumentFieldRef struct {
+	Field   string `json:"field"`
+	QueryId string `json:"queryId"`
+}
+
+// DocumentUpdate defines model for DocumentUpdate.
+type DocumentUpdate struct {
+	// Comment Shown in the version history.
+	Comment *string `json:"comment,omitempty"`
+
+	// Definition A document design (ADR-0029); never data. Queries (semantic query or
+	// SQL), shared-dimension merge keys, input controls, variables and one or
+	// more reports (canvas or print layout). Running it applies the viewer's
+	// own data permissions, so sharing a document never shares data.
+	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+	// 50 controls, 256 KiB.
+	Definition  DocumentDefinition `json:"definition"`
+	Description *string            `json:"description,omitempty"`
+	Name        string             `json:"name"`
+
+	// Version The version this change is based on.
+	Version int `json:"version"`
+}
+
+// DocumentVersion defines model for DocumentVersion.
+type DocumentVersion struct {
+	Comment   string    `json:"comment"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Definition A document design (ADR-0029); never data. Queries (semantic query or
+	// SQL), shared-dimension merge keys, input controls, variables and one or
+	// more reports (canvas or print layout). Running it applies the viewer's
+	// own data permissions, so sharing a document never shares data.
+	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+	// 50 controls, 256 KiB.
+	Definition  DocumentDefinition `json:"definition"`
+	Description string             `json:"description"`
+	Name        string             `json:"name"`
+
+	// RestoredFrom The version this one restored, if any.
+	RestoredFrom *int `json:"restoredFrom"`
+	Version      int  `json:"version"`
+}
 
 // Driver defines model for Driver.
 type Driver struct {
@@ -7565,6 +7837,9 @@ type DashboardId = openapi_types.UUID
 // DataSourceId defines model for DataSourceId.
 type DataSourceId = openapi_types.UUID
 
+// DocumentId defines model for DocumentId.
+type DocumentId = openapi_types.UUID
+
 // ExtractId defines model for ExtractId.
 type ExtractId = openapi_types.UUID
 
@@ -7745,6 +8020,12 @@ type SearchDirectoryParams struct {
 
 // SearchDirectoryParamsType defines parameters for SearchDirectory.
 type SearchDirectoryParamsType string
+
+// DiffDocumentVersionsParams defines parameters for DiffDocumentVersions.
+type DiffDocumentVersionsParams struct {
+	From int `form:"from" json:"from"`
+	To   int `form:"to" json:"to"`
+}
 
 // ListExtractsParams defines parameters for ListExtracts.
 type ListExtractsParams struct {
@@ -8040,6 +8321,21 @@ type SetDigestPreferencesJSONRequestBody = DigestPreferenceChange
 
 // GetDigestPreferencesJSONRequestBody defines body for GetDigestPreferences for application/json ContentType.
 type GetDigestPreferencesJSONRequestBody GetDigestPreferencesJSONBody
+
+// CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
+type CreateDocumentJSONRequestBody = DocumentCreate
+
+// UpdateDocumentJSONRequestBody defines body for UpdateDocument for application/json ContentType.
+type UpdateDocumentJSONRequestBody = DocumentUpdate
+
+// SetDocumentAccessJSONRequestBody defines body for SetDocumentAccess for application/json ContentType.
+type SetDocumentAccessJSONRequestBody = ResourceGrant
+
+// MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
+type MoveDocumentJSONRequestBody = ContentMove
+
+// RestoreDocumentVersionJSONRequestBody defines body for RestoreDocumentVersion for application/json ContentType.
+type RestoreDocumentVersionJSONRequestBody = VersionRestore
 
 // CreateMicrosoftEmbedSessionJSONRequestBody defines body for CreateMicrosoftEmbedSession for application/json ContentType.
 type CreateMicrosoftEmbedSessionJSONRequestBody = MicrosoftEmbedSessionRequest
@@ -8942,6 +9238,39 @@ type ServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
+	// CreateDocument Save a document
+	// (POST /api/v1/documents)
+	CreateDocument(w http.ResponseWriter, r *http.Request)
+	// DeleteDocument Delete a document and its history
+	// (DELETE /api/v1/documents/{documentId})
+	DeleteDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// GetDocument Get a document
+	// (GET /api/v1/documents/{documentId})
+	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// UpdateDocument Save a new version of a document
+	// (PUT /api/v1/documents/{documentId})
+	UpdateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentAccess List who may use a document
+	// (GET /api/v1/documents/{documentId}/access)
+	ListDocumentAccess(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// SetDocumentAccess Grant or revoke access to a document
+	// (PUT /api/v1/documents/{documentId}/access)
+	SetDocumentAccess(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// DiffDocumentVersions Compare two versions of a document
+	// (GET /api/v1/documents/{documentId}/diff)
+	DiffDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DiffDocumentVersionsParams)
+	// MoveDocument Move a document to another collection
+	// (POST /api/v1/documents/{documentId}/move)
+	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentVersions List the version history of a document
+	// (GET /api/v1/documents/{documentId}/versions)
+	ListDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// GetDocumentVersion Get one version of a document
+	// (GET /api/v1/documents/{documentId}/versions/{version})
+	GetDocumentVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version VersionNumber)
+	// RestoreDocumentVersion Restore an earlier version
+	// (POST /api/v1/documents/{documentId}/versions/{version}/restore)
+	RestoreDocumentVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version VersionNumber)
 	// GetEmbedConfig Embedding settings for embedded pages
 	// (GET /api/v1/embed/config)
 	GetEmbedConfig(w http.ResponseWriter, r *http.Request)
@@ -12507,6 +12836,327 @@ func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchDirectory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocument operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocument(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocument(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocument operation middleware
+func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDocument operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentAccess(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDocumentAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetDocumentAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDocumentAccess(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiffDocumentVersions operation middleware
+func (siw *ServerInterfaceWrapper) DiffDocumentVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiffDocumentVersionsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiffDocumentVersions(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveDocument operation middleware
+func (siw *ServerInterfaceWrapper) MoveDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentVersions(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentVersion(w, r, documentId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDocumentVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDocumentVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDocumentVersion(w, r, documentId, version)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16769,6 +17419,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/diff", wrapper.DiffReportVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/access", wrapper.ListReportAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/reports/{reportId}/access", wrapper.SetReportAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents", wrapper.CreateDocument)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.DeleteDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions/{version}", wrapper.GetDocumentVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions/{version}/restore", wrapper.RestoreDocumentVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/diff", wrapper.DiffDocumentVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/access", wrapper.ListDocumentAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}/access", wrapper.SetDocumentAccess)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps", wrapper.CreateDataApp)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/data-apps/{appId}", wrapper.DeleteDataApp)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}", wrapper.GetDataApp)
@@ -27732,6 +28393,1114 @@ type SearchDirectorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchDirectorydefaultApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentRequestObject struct {
+	Body *CreateDocumentJSONRequestBody
+}
+
+type CreateDocumentResponseObject interface {
+	VisitCreateDocumentResponse(w http.ResponseWriter) error
+}
+
+type CreateDocument201JSONResponse Document
+
+func (response CreateDocument201JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocument400ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDocument401ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDocument403ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDocument404ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDocument422ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateDocumentdefaultApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type DeleteDocumentResponseObject interface {
+	VisitDeleteDocumentResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocument204Response struct {
+}
+
+func (response DeleteDocument204Response) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocument401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDocument403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDocument404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteDocumentdefaultApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type GetDocumentResponseObject interface {
+	VisitGetDocumentResponse(w http.ResponseWriter) error
+}
+
+type GetDocument200JSONResponse Document
+
+func (response GetDocument200JSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocument400ApplicationProblemPlusJSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocument401ApplicationProblemPlusJSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocument403ApplicationProblemPlusJSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocument404ApplicationProblemPlusJSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDocumentdefaultApplicationProblemPlusJSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *UpdateDocumentJSONRequestBody
+}
+
+type UpdateDocumentResponseObject interface {
+	VisitUpdateDocumentResponse(w http.ResponseWriter) error
+}
+
+type UpdateDocument200JSONResponse Document
+
+func (response UpdateDocument200JSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocument400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDocument401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDocument403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDocument404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDocument409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocument422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDocument422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateDocumentdefaultApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccessRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListDocumentAccessResponseObject interface {
+	VisitListDocumentAccessResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentAccess200JSONResponse ResourceGrantList
+
+func (response ListDocumentAccess200JSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAccess400ApplicationProblemPlusJSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentAccess401ApplicationProblemPlusJSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentAccess403ApplicationProblemPlusJSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentAccess404ApplicationProblemPlusJSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDocumentAccessdefaultApplicationProblemPlusJSONResponse) VisitListDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDocumentAccessRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *SetDocumentAccessJSONRequestBody
+}
+
+type SetDocumentAccessResponseObject interface {
+	VisitSetDocumentAccessResponse(w http.ResponseWriter) error
+}
+
+type SetDocumentAccess204Response struct {
+}
+
+func (response SetDocumentAccess204Response) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetDocumentAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDocumentAccess400ApplicationProblemPlusJSONResponse) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDocumentAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDocumentAccess401ApplicationProblemPlusJSONResponse) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDocumentAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDocumentAccess403ApplicationProblemPlusJSONResponse) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDocumentAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDocumentAccess404ApplicationProblemPlusJSONResponse) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDocumentAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDocumentAccessdefaultApplicationProblemPlusJSONResponse) VisitSetDocumentAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersionsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     DiffDocumentVersionsParams
+}
+
+type DiffDocumentVersionsResponseObject interface {
+	VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error
+}
+
+type DiffDocumentVersions200JSONResponse struct {
+	Items []VersionChange `json:"items"`
+}
+
+func (response DiffDocumentVersions200JSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiffDocumentVersions400ApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDocumentVersions401ApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDocumentVersions403ApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffDocumentVersions404ApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffDocumentVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DiffDocumentVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *MoveDocumentJSONRequestBody
+}
+
+type MoveDocumentResponseObject interface {
+	VisitMoveDocumentResponse(w http.ResponseWriter) error
+}
+
+type MoveDocument200JSONResponse Document
+
+func (response MoveDocument200JSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveDocument400ApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDocument401ApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDocument403ApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveDocument404ApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveDocumentdefaultApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersionsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListDocumentVersionsResponseObject interface {
+	VisitListDocumentVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentVersions200JSONResponse struct {
+	Items []VersionSummary `json:"items"`
+}
+
+func (response ListDocumentVersions200JSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentVersions400ApplicationProblemPlusJSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentVersions401ApplicationProblemPlusJSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentVersions403ApplicationProblemPlusJSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentVersions404ApplicationProblemPlusJSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDocumentVersionsdefaultApplicationProblemPlusJSONResponse) VisitListDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersionRequestObject struct {
+	DocumentId DocumentId    `json:"documentId"`
+	Version    VersionNumber `json:"version"`
+}
+
+type GetDocumentVersionResponseObject interface {
+	VisitGetDocumentVersionResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentVersion200JSONResponse DocumentVersion
+
+func (response GetDocumentVersion200JSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentVersion400ApplicationProblemPlusJSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocumentVersion401ApplicationProblemPlusJSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocumentVersion403ApplicationProblemPlusJSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDocumentVersion404ApplicationProblemPlusJSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDocumentVersiondefaultApplicationProblemPlusJSONResponse) VisitGetDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersionRequestObject struct {
+	DocumentId DocumentId    `json:"documentId"`
+	Version    VersionNumber `json:"version"`
+	Body       *RestoreDocumentVersionJSONRequestBody
+}
+
+type RestoreDocumentVersionResponseObject interface {
+	VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreDocumentVersion200JSONResponse Document
+
+func (response RestoreDocumentVersion200JSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVersion400ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDocumentVersion401ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDocumentVersion403ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDocumentVersion404ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreDocumentVersion409ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreDocumentVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreDocumentVersionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -43753,6 +45522,39 @@ type StrictServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
+	// CreateDocument Save a document
+	// (POST /api/v1/documents)
+	CreateDocument(ctx context.Context, request CreateDocumentRequestObject) (CreateDocumentResponseObject, error)
+	// DeleteDocument Delete a document and its history
+	// (DELETE /api/v1/documents/{documentId})
+	DeleteDocument(ctx context.Context, request DeleteDocumentRequestObject) (DeleteDocumentResponseObject, error)
+	// GetDocument Get a document
+	// (GET /api/v1/documents/{documentId})
+	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
+	// UpdateDocument Save a new version of a document
+	// (PUT /api/v1/documents/{documentId})
+	UpdateDocument(ctx context.Context, request UpdateDocumentRequestObject) (UpdateDocumentResponseObject, error)
+	// ListDocumentAccess List who may use a document
+	// (GET /api/v1/documents/{documentId}/access)
+	ListDocumentAccess(ctx context.Context, request ListDocumentAccessRequestObject) (ListDocumentAccessResponseObject, error)
+	// SetDocumentAccess Grant or revoke access to a document
+	// (PUT /api/v1/documents/{documentId}/access)
+	SetDocumentAccess(ctx context.Context, request SetDocumentAccessRequestObject) (SetDocumentAccessResponseObject, error)
+	// DiffDocumentVersions Compare two versions of a document
+	// (GET /api/v1/documents/{documentId}/diff)
+	DiffDocumentVersions(ctx context.Context, request DiffDocumentVersionsRequestObject) (DiffDocumentVersionsResponseObject, error)
+	// MoveDocument Move a document to another collection
+	// (POST /api/v1/documents/{documentId}/move)
+	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
+	// ListDocumentVersions List the version history of a document
+	// (GET /api/v1/documents/{documentId}/versions)
+	ListDocumentVersions(ctx context.Context, request ListDocumentVersionsRequestObject) (ListDocumentVersionsResponseObject, error)
+	// GetDocumentVersion Get one version of a document
+	// (GET /api/v1/documents/{documentId}/versions/{version})
+	GetDocumentVersion(ctx context.Context, request GetDocumentVersionRequestObject) (GetDocumentVersionResponseObject, error)
+	// RestoreDocumentVersion Restore an earlier version
+	// (POST /api/v1/documents/{documentId}/versions/{version}/restore)
+	RestoreDocumentVersion(ctx context.Context, request RestoreDocumentVersionRequestObject) (RestoreDocumentVersionResponseObject, error)
 	// GetEmbedConfig Embedding settings for embedded pages
 	// (GET /api/v1/embed/config)
 	GetEmbedConfig(ctx context.Context, request GetEmbedConfigRequestObject) (GetEmbedConfigResponseObject, error)
@@ -47756,6 +49558,328 @@ func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchDirectoryResponseObject); ok {
 		if err := validResponse.VisitSearchDirectoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocument operation middleware
+func (sh *strictHandler) CreateDocument(w http.ResponseWriter, r *http.Request) {
+	var request CreateDocumentRequestObject
+
+	var body CreateDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDocument(ctx, request.(CreateDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocument operation middleware
+func (sh *strictHandler) DeleteDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request DeleteDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDocument(ctx, request.(DeleteDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocument operation middleware
+func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request GetDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDocument(ctx, request.(GetDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentResponseObject); ok {
+		if err := validResponse.VisitGetDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDocument operation middleware
+func (sh *strictHandler) UpdateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request UpdateDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body UpdateDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDocument(ctx, request.(UpdateDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDocumentResponseObject); ok {
+		if err := validResponse.VisitUpdateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentAccess operation middleware
+func (sh *strictHandler) ListDocumentAccess(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListDocumentAccessRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentAccess(ctx, request.(ListDocumentAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentAccessResponseObject); ok {
+		if err := validResponse.VisitListDocumentAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetDocumentAccess operation middleware
+func (sh *strictHandler) SetDocumentAccess(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request SetDocumentAccessRequestObject
+
+	request.DocumentId = documentId
+
+	var body SetDocumentAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDocumentAccess(ctx, request.(SetDocumentAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDocumentAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDocumentAccessResponseObject); ok {
+		if err := validResponse.VisitSetDocumentAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiffDocumentVersions operation middleware
+func (sh *strictHandler) DiffDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DiffDocumentVersionsParams) {
+	var request DiffDocumentVersionsRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiffDocumentVersions(ctx, request.(DiffDocumentVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiffDocumentVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiffDocumentVersionsResponseObject); ok {
+		if err := validResponse.VisitDiffDocumentVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveDocument operation middleware
+func (sh *strictHandler) MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request MoveDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body MoveDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveDocument(ctx, request.(MoveDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveDocumentResponseObject); ok {
+		if err := validResponse.VisitMoveDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentVersions operation middleware
+func (sh *strictHandler) ListDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListDocumentVersionsRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentVersions(ctx, request.(ListDocumentVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentVersionsResponseObject); ok {
+		if err := validResponse.VisitListDocumentVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentVersion operation middleware
+func (sh *strictHandler) GetDocumentVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version VersionNumber) {
+	var request GetDocumentVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDocumentVersion(ctx, request.(GetDocumentVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentVersionResponseObject); ok {
+		if err := validResponse.VisitGetDocumentVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDocumentVersion operation middleware
+func (sh *strictHandler) RestoreDocumentVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version VersionNumber) {
+	var request RestoreDocumentVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Version = version
+
+	var body RestoreDocumentVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreDocumentVersion(ctx, request.(RestoreDocumentVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDocumentVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDocumentVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreDocumentVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
