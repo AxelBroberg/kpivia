@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import i18n from 'i18next'
+
+import type { documentsEn } from './locales/documents.en'
+import type { DeepPartial, Translations } from './locales/en'
+import type { gridEn } from './locales/grid.en'
+import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from './locales/registry'
+
+/**
+ * Lazy catalogue sections. Strings that only one feature's routes need live in
+ * their own modules (`locales/<section>.<lang>.ts`) instead of the English
+ * catalogue, which is bundled into the entry chunk. A route awaits
+ * `ensureSections('<name>')` in its loader; the keys keep their usual
+ * `<section>.*` paths in the default namespace. Languages without a module for
+ * a section fall back to English. The catalogue test checks every section
+ * against English like the main catalogue.
+ */
+export interface SectionSources {
+  documents: typeof documentsEn
+  grid: typeof gridEn
+}
+export type SectionName = keyof SectionSources
+/** A complete translation of a section (English-complete locales). */
+export type SectionResources<K extends SectionName> = Translations<SectionSources[K]>
+/** A translation that may lag behind English (machine-translated locales). */
+export type PartialSectionResources<K extends SectionName> = DeepPartial<SectionResources<K>>
+
+type Loader = () => Promise<object>
+
+const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> = {
+  documents: {
+    en: async () => (await import('./locales/documents.en')).documentsEn,
+    sv: async () => (await import('./locales/documents.sv')).documentsSv,
+  },
+  grid: {
+    en: async () => (await import('./locales/grid.en')).gridEn,
+    sv: async () => (await import('./locales/grid.sv')).gridSv,
+    de: async () => (await import('./locales/grid.de')).gridDe,
+    fr: async () => (await import('./locales/grid.fr')).gridFr,
+    nl: async () => (await import('./locales/grid.nl')).gridNl,
+  },
+}
+
+export const SECTION_NAMES = Object.keys(loaders) as SectionName[]
+
+/** The section's translation for a catalogue language, if it has one. */
+export async function loadSection(
+  name: SectionName,
+  language: Language,
+): Promise<object | undefined> {
+  return loaders[name][catalogueOf(language)]?.()
+}
+
+const required = new Set<SectionName>()
+
+async function register(name: SectionName, catalogue: CatalogueLanguage) {
+  const strings = await loaders[name][catalogue]?.()
+  if (strings) i18n.addResourceBundle(catalogue, 'translation', { [name]: strings }, true, true)
+}
+
+/** Registers the sections already required for a language (used when it is loaded). */
+export async function registerRequiredSections(catalogue: CatalogueLanguage) {
+  await Promise.all([...required].map((name) => register(name, catalogue)))
+}
+
+/** Loads sections for English and the active language; await it in route loaders. */
+export async function ensureSections(...names: SectionName[]): Promise<void> {
+  for (const name of names) required.add(name)
+  const active = (LANGUAGES as readonly string[]).includes(i18n.language)
+    ? catalogueOf(i18n.language as Language)
+    : 'en'
+  const targets = new Set<CatalogueLanguage>(['en', active])
+  await Promise.all(names.flatMap((name) => [...targets].map((c) => register(name, c))))
+}

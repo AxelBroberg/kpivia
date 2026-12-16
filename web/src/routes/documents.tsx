@@ -23,9 +23,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 import { formText } from '@/lib/form'
 
 export const Route = createFileRoute('/documents')({
+  loader: () => ensureSections('documents'),
   component: DocumentsPage,
 })
 
