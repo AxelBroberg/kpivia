@@ -21,7 +21,6 @@
 // size-limited, never logged and never stored beyond what mapping needs.
 // Tokens, authorisation codes and client secrets never reach logs or audit
 // events.
-package sso
 //
 // SAML (saml*.go) shares identity linking, just-in-time provisioning, group
 // to role synchronisation, the MFA interaction and the audit events with
@@ -32,3 +31,4 @@ package sso
 // only: a signature by those certificates, issuer, audience, destination,
 // recipient, validity, InResponseTo equal to the stored request ID, and an
 // assertion ID that has not been seen before.
+package sso
