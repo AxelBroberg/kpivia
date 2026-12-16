@@ -425,6 +425,75 @@ func (e DashboardDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for DashboardFilterOp.
+const (
+	DashboardFilterOpBetween    DashboardFilterOp = "between"
+	DashboardFilterOpContains   DashboardFilterOp = "contains"
+	DashboardFilterOpEq         DashboardFilterOp = "eq"
+	DashboardFilterOpGt         DashboardFilterOp = "gt"
+	DashboardFilterOpGte        DashboardFilterOp = "gte"
+	DashboardFilterOpIn         DashboardFilterOp = "in"
+	DashboardFilterOpLt         DashboardFilterOp = "lt"
+	DashboardFilterOpLte        DashboardFilterOp = "lte"
+	DashboardFilterOpNeq        DashboardFilterOp = "neq"
+	DashboardFilterOpNotIn      DashboardFilterOp = "not_in"
+	DashboardFilterOpStartsWith DashboardFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the DashboardFilterOp enum.
+func (e DashboardFilterOp) Valid() bool {
+	switch e {
+	case DashboardFilterOpBetween:
+		return true
+	case DashboardFilterOpContains:
+		return true
+	case DashboardFilterOpEq:
+		return true
+	case DashboardFilterOpGt:
+		return true
+	case DashboardFilterOpGte:
+		return true
+	case DashboardFilterOpIn:
+		return true
+	case DashboardFilterOpLt:
+		return true
+	case DashboardFilterOpLte:
+		return true
+	case DashboardFilterOpNeq:
+		return true
+	case DashboardFilterOpNotIn:
+		return true
+	case DashboardFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardFilterType.
+const (
+	DashboardFilterTypeBoolean DashboardFilterType = "boolean"
+	DashboardFilterTypeDate    DashboardFilterType = "date"
+	DashboardFilterTypeNumber  DashboardFilterType = "number"
+	DashboardFilterTypeText    DashboardFilterType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DashboardFilterType enum.
+func (e DashboardFilterType) Valid() bool {
+	switch e {
+	case DashboardFilterTypeBoolean:
+		return true
+	case DashboardFilterTypeDate:
+		return true
+	case DashboardFilterTypeNumber:
+		return true
+	case DashboardFilterTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataPolicyDefinitionColumnPoliciesAction.
 const (
 	Deny DataPolicyDefinitionColumnPoliciesAction = "deny"
@@ -2696,6 +2765,7 @@ type DashboardCreate struct {
 // rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
 type DashboardDefinition struct {
 	Cards                []DashboardCard                  `json:"cards"`
+	Filters              *[]DashboardFilter               `json:"filters,omitempty"`
 	SchemaVersion        DashboardDefinitionSchemaVersion `json:"schemaVersion"`
 	Tabs                 []DashboardTab                   `json:"tabs"`
 	AdditionalProperties map[string]any                   `json:"-"`
@@ -2703,6 +2773,33 @@ type DashboardDefinition struct {
 
 // DashboardDefinitionSchemaVersion defines model for DashboardDefinition.SchemaVersion.
 type DashboardDefinitionSchemaVersion int
+
+// DashboardFilter A filter widget. The viewer's value is not stored. `mappings` give the
+// field to filter in each semantic model, so one widget can filter
+// questions built on different models; questions on a model without a
+// mapping are not filtered.
+type DashboardFilter struct {
+	// Default Value used until the viewer picks one.
+	Default  any                      `json:"default,omitempty"`
+	Id       string                   `json:"id"`
+	Label    string                   `json:"label"`
+	Mappings []DashboardFilterMapping `json:"mappings"`
+	Op       DashboardFilterOp        `json:"op"`
+	Type     DashboardFilterType      `json:"type"`
+}
+
+// DashboardFilterOp defines model for DashboardFilter.Op.
+type DashboardFilterOp string
+
+// DashboardFilterType defines model for DashboardFilter.Type.
+type DashboardFilterType string
+
+// DashboardFilterMapping defines model for DashboardFilterMapping.
+type DashboardFilterMapping struct {
+	// Field The field as `model.field`, as in a semantic query.
+	Field   string             `json:"field"`
+	ModelId openapi_types.UUID `json:"modelId"`
+}
 
 // DashboardTab defines model for DashboardTab.
 type DashboardTab struct {
@@ -5590,6 +5687,14 @@ func (a *DashboardDefinition) UnmarshalJSON(b []byte) error {
 		delete(object, "cards")
 	}
 
+	if raw, found := object["filters"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Filters)
+		if err != nil {
+			return fmt.Errorf("error reading 'filters': %w", err)
+		}
+		delete(object, "filters")
+	}
+
 	if raw, found := object["schemaVersion"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.SchemaVersion)
 		if err != nil {
@@ -5629,6 +5734,13 @@ func (a DashboardDefinition) MarshalJSON() ([]byte, error) {
 		object["cards"], err = runtime.JSONMarshal(a.Cards)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'cards': %w", err)
+		}
+	}
+
+	if a.Filters != nil {
+		object["filters"], err = runtime.JSONMarshal(a.Filters)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'filters': %w", err)
 		}
 	}
 

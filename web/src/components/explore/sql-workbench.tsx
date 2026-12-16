@@ -42,6 +42,8 @@ import { type ParamType, type ParamValue, applyParams, findParams } from '@/lib/
 import { BUILT_IN_SNIPPETS, type Snippet, loadSnippets, saveSnippets } from '@/lib/sql-snippets'
 import { Visualization } from '@/viz/Visualization'
 
+import { FreshnessBadge } from './freshness-badge'
+
 // CodeMirror is large: it loads only when the SQL editor opens.
 const SqlEditor = lazy(() => import('./sql-editor'))
 
@@ -338,6 +340,7 @@ function ResultPane({ run }: { run: RunState }) {
       <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {t('sql.summary', { count: result.rowCount, ms: result.durationMs ?? 0 })}
         {result.cached && <Badge variant="secondary">{t('sql.cached')}</Badge>}
+        <FreshnessBadge freshness={result.freshness} />
         {result.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
       </p>
       <div className="rounded-lg border bg-card p-3">
