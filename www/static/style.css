@@ -97,7 +97,7 @@ h1,h2,h3{font-weight:600;margin:0}
 .cmp th,.cmp td{padding:.8rem;text-align:center;border-bottom:1px solid var(--rule);font-weight:400}
 .cmp th[scope=row],.cmp thead th:first-child{text-align:left;padding-left:0;font-weight:600}.cmp thead th{font-weight:600}
 .cmp .us{background:var(--ink);color:var(--paper)}.cmp tbody tr:last-child .us{border-bottom-color:var(--ink)}
-.m.n{color:var(--muted)}
+.m.n,.m.l,.m.u{color:var(--muted)}.cmp td{font-size:.92rem}
 
 /* Page headers and rows */
 .ph{padding:4.5rem 0 2rem}.ph-h{font-size:clamp(2.8rem,9vw,8rem);line-height:.92;letter-spacing:-.06em;margin:0 0 1.5rem;max-width:12ch}
