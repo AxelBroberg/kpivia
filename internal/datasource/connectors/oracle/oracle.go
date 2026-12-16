@@ -174,30 +174,48 @@ func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.Result
 		return nil, err
 	}
 	// go-ora cannot start a read-only transaction through database/sql, so
-	// open a normal one and make it read only before the query.
-	tx, err := c.db.BeginTx(ctx, nil)
+	// open a normal one and make it read only before the query. The
+	// transaction must not end when ctx is cancelled: database/sql would roll
+	// it back on its own goroutine while go-ora is still breaking the
+	// statement, which go-ora does not synchronise. go-ora's own context
+	// handling interrupts the statement at the server.
+	sc, err := c.db.Conn(ctx)
 	if err != nil {
 		return nil, err
 	}
+	tx, err := sc.BeginTx(context.WithoutCancel(ctx), nil)
+	if err != nil {
+		return nil, errors.Join(err, sc.Close())
+	}
 	if _, err := tx.ExecContext(ctx, "SET TRANSACTION READ ONLY"); err != nil {
-		_ = tx.Rollback()
-		return nil, err
+		return nil, errors.Join(err, c.release(ctx, sc, tx))
 	}
 	rs, err := sqlexec.Query(ctx, tx, q, sqlexec.Options{
 		MapType: mapType,
-		OnClose: func() error {
-			err := tx.Rollback()
-			if errors.Is(err, sql.ErrTxDone) {
-				err = nil
-			}
-			return err
-		},
+		OnClose: func() error { return c.release(ctx, sc, tx) },
 	})
 	if err != nil {
-		_ = tx.Rollback()
-		return nil, err
+		return nil, errors.Join(err, c.release(ctx, sc, tx))
 	}
 	return rs, nil
+}
+
+// release ends the transaction and returns the connection. After a
+// cancellation the statement was interrupted, so the connection is closed
+// instead of being reused; the server rolls back.
+func (c *conn) release(ctx context.Context, sc *sql.Conn, tx *sql.Tx) error {
+	if ctx.Err() != nil {
+		_ = sc.Raw(func(any) error { return driver.ErrBadConn })
+	}
+	err := tx.Rollback()
+	if errors.Is(err, sql.ErrTxDone) || ctx.Err() != nil {
+		err = nil
+	}
+	cerr := sc.Close()
+	if errors.Is(cerr, sql.ErrConnDone) {
+		cerr = nil
+	}
+	return errors.Join(err, cerr)
 }
 
 func mapType(ct *sql.ColumnType) sqlexec.ColumnType {
