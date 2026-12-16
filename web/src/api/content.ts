@@ -78,3 +78,8 @@ export function formatChangeValue(value: unknown): string {
   if (value === undefined) return '—'
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
+
+/** Saves a question privately (no collection); the caller gets `manage`. */
+export async function createQuestion(name: string, definition: QuestionDefinition) {
+  return unwrap(await api.POST('/api/v1/questions', { body: { name, definition } }))
+}
