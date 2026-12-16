@@ -500,6 +500,7 @@ export const en = {
       grid: 'Gridlines',
       log: 'Logarithmic scale',
       values: 'Value labels',
+    },
     rules: {
       title: 'Conditional formatting',
       empty: 'No rules yet. Rules colour cells, shade columns or draw bars based on the values.',

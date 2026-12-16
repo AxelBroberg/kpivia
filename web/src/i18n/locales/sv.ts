@@ -513,6 +513,7 @@ export const sv: Resources = {
       grid: 'Stödlinjer',
       log: 'Logaritmisk skala',
       values: 'Värdeetiketter',
+    },
     rules: {
       title: 'Villkorsstyrd formatering',
       empty:
