@@ -7,6 +7,9 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
+import { BlockData } from './block-data'
+import { showsData } from './block-viz'
+import { FIELD_MIME, readDroppedField, type DroppedField } from './drag'
 import { blockLabel } from './labels'
 import {
   moveBlock,
@@ -28,6 +31,8 @@ interface CanvasProps {
   /** Called with the changed document while the gesture runs. */
   onChange: (d: DocumentDefinition) => void
   onGestureEnd: () => void
+  /** An object dragged from the data panel was dropped on a block. */
+  onDropField?: (blockId: string, field: DroppedField) => void
 }
 
 interface Drag {
@@ -54,6 +59,7 @@ export function DocumentCanvas({
   onGestureStart,
   onChange,
   onGestureEnd,
+  onDropField,
 }: CanvasProps) {
   const { t } = useTranslation()
   const width = Math.max(960, ...report.blocks.map((b) => b.x + b.w + 64))
@@ -92,6 +98,7 @@ export function DocumentCanvas({
             onGestureStart={onGestureStart}
             onChange={onChange}
             onGestureEnd={onGestureEnd}
+            onDropField={onDropField}
           />
         ))}
       </div>
@@ -115,10 +122,12 @@ function BlockView({
   onGestureStart,
   onChange,
   onGestureEnd,
+  onDropField,
 }: BlockViewProps) {
   useTranslation()
   const drag = useRef<Drag | null>(null)
   const label = blockLabel(block)
+  const withData = showsData(definition, block)
 
   const start = (kind: Drag['kind'], e: React.PointerEvent) => {
     e.stopPropagation()
@@ -169,11 +178,16 @@ function BlockView({
   }
 
   return (
+    // The role is a button or, with data inside, a group; both take focus and keys.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      role="button"
+      // A block with data holds a table or chart, so it cannot be a button (nested controls).
+      role={withData ? 'group' : 'button'}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       aria-label={`${label}: ${block.id}`}
-      aria-pressed={selected}
+      aria-pressed={withData ? undefined : selected}
+      aria-current={withData && selected ? 'true' : undefined}
       data-testid={`block-${block.id}`}
       data-block-id={block.id}
       onPointerDown={(e) => {
@@ -183,6 +197,19 @@ function BlockView({
       onPointerUp={end}
       onPointerCancel={end}
       onKeyDown={key}
+      onDragOver={(e) => {
+        if (readOnly || !onDropField || !e.dataTransfer.types.includes(FIELD_MIME)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+      }}
+      onDrop={(e) => {
+        if (readOnly || !onDropField) return
+        const field = readDroppedField(e.dataTransfer)
+        if (!field) return
+        e.preventDefault()
+        onSelect(block.id)
+        onDropField(block.id, field)
+      }}
       onFocus={() => {
         onSelect(block.id)
       }}
@@ -193,7 +220,11 @@ function BlockView({
       )}
       style={{ left: block.x, top: block.y, width: block.w, height: block.h, zIndex: block.z ?? 0 }}
     >
-      <BlockPlaceholder block={block} label={label} />
+      {withData ? (
+        <BlockData definition={definition} block={block} />
+      ) : (
+        <BlockPlaceholder block={block} label={label} />
+      )}
       {selected && !readOnly && (
         <span
           aria-hidden="true"

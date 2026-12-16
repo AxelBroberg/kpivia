@@ -10,6 +10,15 @@ export type PageSize = ReportDefinition['page']['size']
 
 export type ElementType = 'text' | 'field' | 'expression' | 'summary' | 'line' | 'box' | 'subreport'
 
+/** A conditional style of an element. */
+export interface StyleRule {
+  if: string
+  colour?: string
+  fill?: string
+  bold?: boolean
+  italic?: boolean
+}
+
 /** A positioned element; all lengths are millimetres from the band's top left. */
 export interface ReportElement {
   type: ElementType
@@ -26,6 +35,18 @@ export interface ReportElement {
   align?: 'left' | 'right' | 'center'
   bold?: boolean
   size?: number
+  /** Excel-style number pattern; empty or absent means decimals/automatic. */
+  format?: string
+  italic?: boolean
+  font?: 'sans' | 'serif' | 'mono'
+  /** `#rrggbb` text and background colours. */
+  colour?: string
+  fill?: string
+  /** Sides with a border: any of `l`, `t`, `r`, `b`. */
+  border?: string
+  borderColour?: string
+  /** Conditional styles; the first rule whose condition holds wins. */
+  rules?: StyleRule[]
   visibleIf?: string
   /** Subreport: the embedded report, the row field and the parameter it fills. */
   reportId?: string

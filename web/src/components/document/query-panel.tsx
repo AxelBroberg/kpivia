@@ -1,0 +1,341 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useQueryClient } from '@tanstack/react-query'
+import { Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import type { QueryResult as ApiResult } from '@/api/sql'
+import { QueryBuilder } from '@/components/explore/query-builder'
+import { SqlWorkbench } from '@/components/explore/sql-workbench'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import type { QueryResult } from '@/viz/types'
+
+import {
+  addQuery,
+  duplicateQuery,
+  emptySemantic,
+  emptySql,
+  findQuery,
+  MAX_QUERIES,
+  parseQuery,
+  removeQuery,
+  renameQuery,
+  semanticBody,
+  setQuery,
+  setRefreshOnOpen,
+  type DocQuery,
+  type DocumentDefinition,
+  type StoredQuery,
+} from './model'
+import { resultKey } from './use-results'
+
+/**
+ * Larger touch targets for the shared Explore components inside the panel
+ * (they stay compact on the Explore pages themselves).
+ */
+const TOUCH =
+  '[&_button]:min-h-11 [&_button]:min-w-11 [&_select]:min-h-11 [&_input:not([type=checkbox])]:min-h-11 [&_label:has(input[type=checkbox])]:min-h-11 [&_input[type=checkbox]]:size-5 [&_summary]:min-h-11 [&_summary]:py-2'
+
+interface QueryPanelProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  definition: DocumentDefinition
+  queryId: string | undefined
+  onSelect: (id: string | undefined) => void
+  /** A structural edit (add, delete, duplicate, switch mode): one undo step. */
+  onCommit: (d: DocumentDefinition) => void
+  /** Typing in a query: changes the present state without extra undo steps. */
+  onEdit: (fn: (d: DocumentDefinition) => DocumentDefinition) => void
+}
+
+/** The document's queries, edited with the Explore builder or SQL workbench. */
+export function QueryPanel({
+  open,
+  onOpenChange,
+  definition,
+  queryId,
+  onSelect,
+  onCommit,
+  onEdit,
+}: QueryPanelProps) {
+  const { t } = useTranslation()
+  const selected = queryId ? findQuery(definition, queryId) : undefined
+  const atMax = definition.queries.length >= MAX_QUERIES
+
+  // Fall back to the first query when the selected one is gone or nothing is selected.
+  useEffect(() => {
+    if (open && !selected && definition.queries[0]) onSelect(definition.queries[0].id)
+  }, [open, selected, definition.queries, onSelect])
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className={cn(
+          'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-none p-4 sm:max-w-none',
+          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[90dvh] min-[1100px]:w-[96vw] min-[1100px]:max-w-[84rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[84rem]',
+        )}
+      >
+        <DialogHeader className="flex-row items-center gap-3 text-left">
+          <div className="min-w-0 flex-1">
+            <DialogTitle>{t('documents.queries.title')}</DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('documents.editor.panels')}
+            </DialogDescription>
+          </div>
+          <Button
+            className="min-h-11"
+            onClick={() => {
+              onOpenChange(false)
+            }}
+          >
+            {t('documents.queries.done')}
+          </Button>
+        </DialogHeader>
+        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[15rem_minmax(0,1fr)]">
+          <nav
+            aria-label={t('documents.queries.title')}
+            className="flex min-h-0 flex-col gap-2 overflow-y-auto"
+          >
+            <ul className="grid gap-1">
+              {definition.queries.map((q) => (
+                <li key={q.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-current={q.id === selected?.id ? 'true' : undefined}
+                    onClick={() => {
+                      onSelect(q.id)
+                    }}
+                    className={cn(
+                      'flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-md border px-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      q.id === selected?.id
+                        ? 'border-primary bg-primary/10 font-medium text-primary'
+                        : 'hover:bg-accent',
+                    )}
+                  >
+                    {parseQuery(q.query)?.kind === 'sql' ? (
+                      <Code2 aria-hidden="true" className="size-4 shrink-0" />
+                    ) : (
+                      <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
+                    )}
+                    <span className="truncate">{q.name}</span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 shrink-0"
+                    disabled={atMax}
+                    aria-label={t('documents.queries.duplicate', { name: q.name })}
+                    onClick={() => {
+                      const r = duplicateQuery(definition, q.id)
+                      onCommit(r.definition)
+                      if (r.id) onSelect(r.id)
+                    }}
+                  >
+                    <Copy aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 shrink-0"
+                    aria-label={t('documents.queries.delete', { name: q.name })}
+                    onClick={() => {
+                      const next = removeQuery(definition, q.id)
+                      onCommit(next)
+                      if (q.id === selected?.id) onSelect(next.queries[0]?.id)
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full justify-start"
+              disabled={atMax}
+              onClick={() => {
+                const r = addQuery(definition)
+                onCommit(r.definition)
+                if (r.id) onSelect(r.id)
+              }}
+            >
+              <Plus aria-hidden="true" />
+              {t('documents.queries.add')}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t('documents.queries.count', { used: definition.queries.length, max: MAX_QUERIES })}
+            </p>
+          </nav>
+          <div className="min-h-0 min-w-0 overflow-y-auto">
+            {selected ? (
+              <QueryEditor
+                key={selected.id}
+                stored={selected}
+                onCommit={(next) => {
+                  onCommit(next)
+                }}
+                definition={definition}
+                onEdit={onEdit}
+              />
+            ) : (
+              <div className="rounded-lg border border-dashed p-6 text-sm">
+                <p className="font-medium">{t('documents.queries.empty')}</p>
+                <p className="mt-1 text-muted-foreground">{t('documents.queries.emptyBody')}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function QueryEditor({
+  stored,
+  definition,
+  onCommit,
+  onEdit,
+}: {
+  stored: StoredQuery
+  definition: DocumentDefinition
+  onCommit: (d: DocumentDefinition) => void
+  onEdit: (fn: (d: DocumentDefinition) => DocumentDefinition) => void
+}) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const query = parseQuery(stored.query) ?? emptySemantic()
+  const [name, setName] = useState(stored.name)
+  // The other mode keeps what was typed there, so switching back loses nothing.
+  const drafts = useRef(new Map<string, DocQuery>())
+
+  // Typing updates the present document, not the undo history.
+  const latest = useRef(onEdit)
+  useEffect(() => {
+    latest.current = onEdit
+  })
+  const edit = useCallback(
+    (next: DocQuery) => {
+      latest.current((d) => setQuery(d, stored.id, next))
+    },
+    [stored.id],
+  )
+
+  const storedSql = useRef('')
+  useEffect(() => {
+    storedSql.current = query.kind === 'sql' ? query.sql : ''
+  })
+
+  const switchTo = (kind: DocQuery['kind']) => {
+    if (kind === query.kind) return
+    drafts.current.set(query.kind, query)
+    const next = drafts.current.get(kind) ?? (kind === 'sql' ? emptySql() : emptySemantic())
+    onCommit(setQuery(definition, stored.id, next))
+  }
+
+  const onSqlChange = useCallback(
+    (v: { dataSourceId: string; sql: string }) => {
+      edit({ kind: 'sql', ...v })
+    },
+    [edit],
+  )
+  // A run in the panel also fills the cache the blocks read, so it is not run twice.
+  const onSqlResult = useCallback(
+    (result: ApiResult, sql: string, dataSourceId: string) => {
+      queryClient.setQueryData(resultKey({ kind: 'sql', dataSourceId, sql }), result as QueryResult)
+      if (sql === storedSql.current) edit({ kind: 'sql', dataSourceId, sql })
+    },
+    [edit, queryClient],
+  )
+
+  return (
+    <div className="grid content-start gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid min-w-48 flex-1 gap-1">
+          <label htmlFor="query-name" className="text-sm font-medium">
+            {t('documents.queries.name')}
+          </label>
+          <Input
+            id="query-name"
+            className="h-11"
+            value={name}
+            maxLength={200}
+            onChange={(e) => {
+              setName(e.target.value)
+            }}
+            onBlur={() => {
+              if (name.trim() && name.trim() !== stored.name) {
+                onCommit(renameQuery(definition, stored.id, name))
+              } else setName(stored.name)
+            }}
+          />
+        </div>
+        <div
+          role="group"
+          aria-label={t('documents.queries.title')}
+          className="flex rounded-md border p-0.5"
+        >
+          {(['semantic', 'sql'] as const).map((kind) => (
+            <Button
+              key={kind}
+              variant={query.kind === kind ? 'default' : 'ghost'}
+              className="min-h-11"
+              aria-pressed={query.kind === kind}
+              onClick={() => {
+                switchTo(kind)
+              }}
+            >
+              {kind === 'sql' ? (
+                <Code2 aria-hidden="true" />
+              ) : (
+                <SlidersHorizontal aria-hidden="true" />
+              )}
+              {t(kind === 'sql' ? 'documents.queries.modeSql' : 'documents.queries.modeBuilder')}
+            </Button>
+          ))}
+        </div>
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={Boolean(stored.refreshOnOpen)}
+            onChange={(e) => {
+              onCommit(setRefreshOnOpen(definition, stored.id, e.target.checked))
+            }}
+          />
+          {t('documents.queries.refreshOnOpen')}
+        </label>
+      </div>
+      <div className={TOUCH}>
+        {query.kind === 'sql' ? (
+          <SqlWorkbench
+            key={`${stored.id}:sql`}
+            initial={{ dataSourceId: query.dataSourceId, sql: query.sql }}
+            onChange={onSqlChange}
+            onResult={onSqlResult}
+          />
+        ) : (
+          <QueryBuilder
+            key={`${stored.id}:semantic`}
+            initial={semanticBody(query)}
+            hideSave
+            onQueryChange={(q) => {
+              edit({ kind: 'semantic', measures: [], dimensions: [], ...q })
+            }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
