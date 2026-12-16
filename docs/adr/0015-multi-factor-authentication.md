@@ -70,7 +70,8 @@ give attackers a second place to guess.
 - API tokens are not covered by the policy; they can only be created from a
   full session.
 - Losing every factor and every recovery code needs an administrator
-  (`users.manage`) or, for the last administrator, database access
-  (documented in `docs/operations/authentication.md`).
+  (`users.manage`) or, for the last administrator, the operator command
+  `kpivia users reset-mfa --email <address>` (audited as `auth.mfa.reset`;
+  documented in `docs/operations/authentication.md`).
 - Attestation is not used for trust decisions: Kpivia does not restrict
   which authenticator models may be registered.
