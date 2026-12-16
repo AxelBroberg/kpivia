@@ -41,6 +41,8 @@ const (
 	ExportDownload    Permission = "export.download"
 	SchedulesManage   Permission = "schedules.manage"
 	SchedulesAdmin    Permission = "schedules.admin"
+	ExtractsRead      Permission = "extracts.read"
+	ExtractsManage    Permission = "extracts.manage"
 )
 
 var descriptions = map[Permission]string{
@@ -63,6 +65,8 @@ var descriptions = map[Permission]string{
 	ExportDownload:    "Download query results and export dashboards.",
 	SchedulesManage:   "Create and manage your own report subscriptions and alerts.",
 	SchedulesAdmin:    "Manage everyone's subscriptions and alerts, delivery channels, and send-as-owner delivery.",
+	ExtractsRead:      "See extracts and how fresh they are (subject to access to the data source).",
+	ExtractsManage:    "Create, change, pause, refresh and delete extracts of data sources you manage.",
 }
 
 // All returns every permission (excluding Public and Authenticated) in a
@@ -92,7 +96,7 @@ const (
 // log and the user list but change nothing (separation of duties).
 var builtIn = func() map[string][]Permission {
 	viewer := []Permission{ContentRead}
-	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage)
+	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage, ExtractsRead)
 	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage, ContentShare)
 	return map[string][]Permission{
 		RoleViewer:  viewer,

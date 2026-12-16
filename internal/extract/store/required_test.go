@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/duckdb/duckdb-go/v2"
-	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
@@ -74,7 +73,7 @@ func TestRequiredModeEncryptsWithBundledHTTPFS(t *testing.T) {
 		c.Encryption = store.EncryptionRequired
 		c.ExtensionDir = ext
 	})
-	g := build(t, m, uuid.New(), 5)
+	g := build(t, m, newExtract(t, m), 5)
 	if g.Encryption != "native" {
 		t.Fatalf("mode: %s", g.Encryption)
 	}

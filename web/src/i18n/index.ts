@@ -2,15 +2,13 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import { en } from './locales/en'
-import { sv } from './locales/sv'
+import { LANGUAGES, loadLocale, type Language } from './locales/registry'
 
-export const LANGUAGES = ['en', 'sv'] as const
-export type Language = (typeof LANGUAGES)[number]
+export { LANGUAGES, NATIVE_NAMES } from './locales/registry'
+export type { Language } from './locales/registry'
 
 /** localStorage key; public/theme-init.js reads the same key before first paint. */
 export const LANGUAGE_STORAGE_KEY = 'kpivia-language'
-
-export const resources = { en: { translation: en }, sv: { translation: sv } } as const
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value)
@@ -32,6 +30,7 @@ export function detectLanguage(): Language {
 }
 
 export async function changeLanguage(language: Language) {
+  await ensureLoaded(language)
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   } catch {
@@ -40,19 +39,31 @@ export async function changeLanguage(language: Language) {
   await i18n.changeLanguage(language)
 }
 
+/** Fetches the locale chunk (once) and registers it with i18next. */
+async function ensureLoaded(language: Language) {
+  if (i18n.hasResourceBundle(language, 'translation')) return
+  i18n.addResourceBundle(language, 'translation', await loadLocale(language), true, true)
+}
+
 i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language
 })
 
-// Both locales are bundled (a few KB), so initialisation is synchronous and
-// the first render is already translated.
+// English is bundled (it is the fallback and the source of the keys); every
+// other locale is a separate chunk loaded on demand, so adding languages does
+// not grow the initial JS. `i18nReady` resolves once the detected language is
+// loaded; main.tsx waits for it so the first render is already translated.
+const initialLanguage = detectLanguage()
+
 void i18n.use(initReactI18next).init({
-  resources,
-  lng: detectLanguage(),
+  resources: { en: { translation: en } },
+  lng: 'en',
   fallbackLng: 'en',
   supportedLngs: LANGUAGES,
   initAsync: false,
   interpolation: { escapeValue: false }, // React escapes output.
 })
+
+export const i18nReady: Promise<void> = changeLanguage(initialLanguage).catch(() => undefined)
 
 export default i18n

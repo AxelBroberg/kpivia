@@ -1982,6 +1982,195 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Extract capabilities
+     * @description Whether this server has extract storage configured and which encryption it uses.
+     */
+    get: operations['getExtractSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List extracts
+     * @description Extracts on data sources you can view, optionally of one data source.
+     */
+    get: operations['listExtracts']
+    put?: never
+    /**
+     * Create an extract
+     * @description Copies a table or semantic model of a data source into DuckDB on a schedule. Needs `extracts.manage` and manage rights on the data source.
+     */
+    post: operations['createExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get an extract
+     * @description Definition, size, freshness and status.
+     */
+    get: operations['getExtract']
+    /**
+     * Replace an extract's definition
+     * @description Needs the `version` that was edited; a stale version returns 409. Every change is versioned and audited.
+     */
+    put: operations['updateExtract']
+    post?: never
+    /**
+     * Delete an extract
+     * @description Destroys its generations (keys first) and removes the definition.
+     */
+    delete: operations['deleteExtract']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/refresh': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Refresh an extract now
+     * @description Queues an immediate refresh. 409 when one is already queued or running.
+     */
+    post: operations['refreshExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/pause': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Pause scheduled refreshes
+     * @description The serving generation keeps being used until it is too old for its maximum staleness.
+     */
+    post: operations['pauseExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Resume scheduled refreshes
+     * @description Schedules the next refresh.
+     */
+    post: operations['resumeExtract']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/generations': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    /**
+     * List an extract's generations
+     * @description Live generations (building, serving, and retired ones in their grace period) with size and row count.
+     */
+    get: operations['listExtractGenerations']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extract-modes/{scopeKind}/{scopeId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    /**
+     * Get the extract mode of a data source or model
+     * @description `live` when none was set.
+     */
+    get: operations['getExtractMode']
+    /**
+     * Set the extract mode of a data source or model
+     * @description `live` always queries the source, `extract` only uses fresh extracts, `auto` uses an extract when it is fresh enough and covers the query, else queries live.
+     */
+    put: operations['setExtractMode']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/schedule/settings': {
     parameters: {
       query?: never
@@ -4372,6 +4561,132 @@ export interface components {
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
     }
+    ExtractSettings: {
+      /** @description Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB. */
+      enabled: boolean
+      /** @enum {string} */
+      encryption: 'required' | 'mbedtls' | 'volume'
+      /** Format: int64 */
+      quotaBytes: number
+      /** Format: int64 */
+      usedBytes: number
+    }
+    /** @description Settings of incremental strategies. */
+    ExtractStrategyConfig: {
+      watermarkColumn?: string
+      keyColumns?: string[]
+      lookbackSeconds?: number
+      fullRefreshEverySeconds?: number
+    }
+    ExtractInput: {
+      name: string
+      /**
+       * Format: uuid
+       * @description Ignored for model extracts, which use the model's own data source.
+       */
+      dataSourceId?: string
+      /** @enum {string} */
+      sourceKind: 'table' | 'model'
+      sourceSchema?: string
+      sourceTable?: string
+      /** Format: uuid */
+      modelId?: string
+      /** @description Empty means all columns except those denied for everyone. */
+      columns?: string[]
+      /** @description Optional source SQL predicate for partial extracts of tables. It runs read-only at refresh and can only be set by managers of the data source. */
+      filter?: string
+      /** @enum {string} */
+      strategy?: 'full' | 'append' | 'upsert'
+      strategyConfig?: components['schemas']['ExtractStrategyConfig']
+      /** @description Five-field cron expression evaluated in `timezone`. */
+      cron: string
+      timezone: string
+      /** @description Optional maintenance window start, local HH:MM; refreshes only start inside the window. */
+      windowStart?: string
+      windowEnd?: string
+      /** @description Queries use the extract only while it is at most this old. */
+      maxStalenessSeconds: number
+      /**
+       * Format: int64
+       * @description Refuse to build an extract with more rows (0 for no limit).
+       */
+      maxRows?: number
+      /** Format: int64 */
+      maxBytes?: number
+      /** @description Delete the extract after this many days without use (0 keeps it). */
+      idleRetentionDays?: number
+      /** @default true */
+      enabled: boolean
+      /** @description The version being edited; required when updating. */
+      version?: number
+    }
+    ExtractServing: {
+      /** Format: uuid */
+      generationId: string
+      /** Format: int64 */
+      sizeBytes: number
+      /** Format: int64 */
+      rowCount: number
+      /** Format: date-time */
+      refreshedAt: string
+    }
+    Extract: components['schemas']['ExtractInput'] & {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      dataSourceId: string
+      version: number
+      /** @enum {string} */
+      status: 'idle' | 'queued' | 'refreshing' | 'failed'
+      /** @description A short, sanitised reason of the last failure. */
+      lastError: string
+      /**
+       * Format: int64
+       * @description Disk used by all live generations.
+       */
+      storedBytes: number
+      serving?: components['schemas']['ExtractServing']
+      /** Format: date-time */
+      lastRefreshAt?: string
+      /** Format: date-time */
+      nextRefreshAt?: string
+      /** Format: date-time */
+      refreshRequestedAt?: string
+      /** Format: date-time */
+      lastUsedAt?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    ExtractGeneration: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      state: 'staging' | 'promoted' | 'retired'
+      /** Format: int64 */
+      sizeBytes: number
+      /** Format: int64 */
+      rowCount: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      promotedAt?: string
+      /** Format: date-time */
+      retiredAt?: string
+    }
+    ExtractModeInput: {
+      /** @enum {string} */
+      mode: 'live' | 'extract' | 'auto'
+    }
+    ExtractMode: {
+      /** @enum {string} */
+      scopeKind: 'data_source' | 'model'
+      /** Format: uuid */
+      scopeId: string
+      /** @enum {string} */
+      mode: 'live' | 'extract' | 'auto'
+    }
     ScheduleSettings: {
       emailEnabled: boolean
       /** @description Whether the server permits send-as-owner (needs `schedules.admin` to use). */
@@ -4679,6 +4994,7 @@ export interface components {
   parameters: {
     AlertId: string
     RefreshJobId: string
+    ExtractId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
@@ -8026,6 +8342,366 @@ export interface operations {
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtractSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractSettings']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listExtracts: {
+    parameters: {
+      query?: {
+        dataSourceId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Extracts. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Extract'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractInput']
+      }
+    }
+    responses: {
+      /** @description The extract. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractInput']
+      }
+    }
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  refreshExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  pauseExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  resumeExtract: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listExtractGenerations: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Generations. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['ExtractGeneration'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getExtractMode: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The mode. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractMode']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setExtractMode: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        scopeKind: 'data_source' | 'model'
+        scopeId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractModeInput']
+      }
+    }
+    responses: {
+      /** @description The mode. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractMode']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
