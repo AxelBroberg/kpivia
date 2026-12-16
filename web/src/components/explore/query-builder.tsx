@@ -39,6 +39,8 @@ import {
 import { createTranslator } from '@/viz/i18n'
 import { withModelFormats } from '@/viz/model-format'
 import { ColumnNames, FormatPanel } from '@/components/format/format-panel'
+import { RulesEditor } from '@/components/format/rules-editor'
+import type { ConditionalRule } from '@/viz/settings'
 import type { FormatOptions } from '@/viz/format'
 import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
@@ -57,6 +59,7 @@ export function QueryBuilder() {
   const [chartType, setChartType] = useState<VizType | ''>('')
   const [formats, setFormats] = useState<Record<string, FormatOptions>>({})
   const [labels, setLabels] = useState<Record<string, string>>({})
+  const [rules, setRules] = useState<ConditionalRule[]>([])
 
   const fields = useMemo(() => buildFields(models.data ?? []), [models.data])
   const byRef = useMemo(() => new Map(fields.map((f) => [f.ref, f])), [fields])
@@ -116,6 +119,8 @@ export function QueryBuilder() {
           onFormats={setFormats}
           labels={labels}
           onLabels={setLabels}
+          rules={rules}
+          onRules={setRules}
           onDrill={setState}
         />
       </section>
@@ -513,6 +518,8 @@ function ResultPane({
   onFormats,
   labels,
   onLabels,
+  rules,
+  onRules,
   onDrill,
 }: {
   query: ReturnType<typeof toQuery>
@@ -526,6 +533,8 @@ function ResultPane({
   onFormats: (f: Record<string, FormatOptions>) => void
   labels: Record<string, string>
   onLabels: (l: Record<string, string>) => void
+  rules: ConditionalRule[]
+  onRules: (r: ConditionalRule[]) => void
   onDrill: (next: BuilderState) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -591,6 +600,7 @@ function ResultPane({
             chartType={chartType}
             formats={formats}
             labels={labels}
+            rules={rules}
             byRef={byRef}
           />
         </div>
@@ -599,7 +609,7 @@ function ResultPane({
         <Visualization
           result={data}
           type={chartType || undefined}
-          settings={{ format: formats, labels }}
+          settings={{ format: formats, labels, conditional: rules }}
           height={380}
         />
       </div>
@@ -607,6 +617,9 @@ function ResultPane({
         <div className="grid gap-3 md:grid-cols-2" aria-label={t('format.title')} role="group">
           <div className="md:col-span-2">
             <ColumnNames columns={data.columns} labels={labels} onChange={onLabels} />
+          </div>
+          <div className="md:col-span-2">
+            <RulesEditor columns={data.columns} rules={rules} onChange={onRules} />
           </div>
           {data.columns.map((col, i) => (
             <FormatPanel
@@ -718,12 +731,14 @@ function SaveQuestion({
   chartType,
   formats,
   labels,
+  rules,
   byRef,
 }: {
   query: NonNullable<ReturnType<typeof toQuery>>
   chartType: VizType | ''
   formats: Record<string, FormatOptions>
   labels: Record<string, string>
+  rules: ConditionalRule[]
   byRef: ReadonlyMap<string, BuilderField>
 }) {
   const { t } = useTranslation()
@@ -741,8 +756,8 @@ function SaveQuestion({
         query,
         visualisation: {
           ...(chartType ? { type: chartType } : {}),
-          ...(Object.keys(formats).length || Object.keys(labels).length
-            ? { settings: { format: formats, labels } }
+          ...(Object.keys(formats).length || Object.keys(labels).length || rules.length
+            ? { settings: { format: formats, labels, conditional: rules } }
             : {}),
         },
       })

@@ -1,0 +1,36 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+import '@/i18n'
+
+import type { ConditionalRule } from '@/viz/settings'
+
+import { newRule } from '@/viz/new-rule'
+
+import { RulesEditor } from './rules-editor'
+
+const columns = [{ name: 'margin', type: 'float' as const }]
+
+describe('RulesEditor', () => {
+  it('adds a rule for the first column', () => {
+    const onChange = vi.fn<(r: ConditionalRule[]) => void>()
+    render(<RulesEditor columns={columns} rules={[]} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect(onChange).toHaveBeenCalledWith([newRule('threshold', 'margin')])
+  })
+
+  it('edits and removes a rule', () => {
+    const onChange = vi.fn<(r: ConditionalRule[]) => void>()
+    render(
+      <RulesEditor
+        columns={columns}
+        rules={[newRule('threshold', 'margin')]}
+        onChange={onChange}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: '5' } })
+    expect(onChange).toHaveBeenLastCalledWith([{ ...newRule('threshold', 'margin'), value: 5 }])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove rule' }))
+    expect(onChange).toHaveBeenLastCalledWith([])
+  })
+})
