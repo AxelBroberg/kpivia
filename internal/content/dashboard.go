@@ -43,7 +43,7 @@ type dashboardDefinition struct {
 
 // dashboardParam is a what-if control. Its value is chosen by the viewer and
 // never stored; Key is "model.name" of a semantic model parameter, set on
-// every question whose model declares it (ADR-0022).
+// every question whose model declares it (ADR-0023).
 type dashboardParam struct {
 	ID      string   `json:"id"`
 	Label   string   `json:"label"`
