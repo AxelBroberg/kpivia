@@ -554,6 +554,51 @@ func (e DashboardKind) Valid() bool {
 	}
 }
 
+// Defines values for DashboardCardTextStyleAlign.
+const (
+	DashboardCardTextStyleAlignCenter DashboardCardTextStyleAlign = "center"
+	DashboardCardTextStyleAlignLeft   DashboardCardTextStyleAlign = "left"
+	DashboardCardTextStyleAlignRight  DashboardCardTextStyleAlign = "right"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardTextStyleAlign enum.
+func (e DashboardCardTextStyleAlign) Valid() bool {
+	switch e {
+	case DashboardCardTextStyleAlignCenter:
+		return true
+	case DashboardCardTextStyleAlignLeft:
+		return true
+	case DashboardCardTextStyleAlignRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardCardTextStyleSize.
+const (
+	DashboardCardTextStyleSizeLarge  DashboardCardTextStyleSize = "large"
+	DashboardCardTextStyleSizeNormal DashboardCardTextStyleSize = "normal"
+	DashboardCardTextStyleSizeSmall  DashboardCardTextStyleSize = "small"
+	DashboardCardTextStyleSizeXlarge DashboardCardTextStyleSize = "xlarge"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardTextStyleSize enum.
+func (e DashboardCardTextStyleSize) Valid() bool {
+	switch e {
+	case DashboardCardTextStyleSizeLarge:
+		return true
+	case DashboardCardTextStyleSizeNormal:
+		return true
+	case DashboardCardTextStyleSizeSmall:
+		return true
+	case DashboardCardTextStyleSizeXlarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DashboardCardType.
 const (
 	DashboardCardTypeInputForm  DashboardCardType = "input_form"
@@ -713,6 +758,51 @@ func (e DataAppActionType) Valid() bool {
 	case DataAppActionTypeReject:
 		return true
 	case DataAppActionTypeSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataAppCardTextStyleAlign.
+const (
+	DataAppCardTextStyleAlignCenter DataAppCardTextStyleAlign = "center"
+	DataAppCardTextStyleAlignLeft   DataAppCardTextStyleAlign = "left"
+	DataAppCardTextStyleAlignRight  DataAppCardTextStyleAlign = "right"
+)
+
+// Valid indicates whether the value is a known member of the DataAppCardTextStyleAlign enum.
+func (e DataAppCardTextStyleAlign) Valid() bool {
+	switch e {
+	case DataAppCardTextStyleAlignCenter:
+		return true
+	case DataAppCardTextStyleAlignLeft:
+		return true
+	case DataAppCardTextStyleAlignRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataAppCardTextStyleSize.
+const (
+	DataAppCardTextStyleSizeLarge  DataAppCardTextStyleSize = "large"
+	DataAppCardTextStyleSizeNormal DataAppCardTextStyleSize = "normal"
+	DataAppCardTextStyleSizeSmall  DataAppCardTextStyleSize = "small"
+	DataAppCardTextStyleSizeXlarge DataAppCardTextStyleSize = "xlarge"
+)
+
+// Valid indicates whether the value is a known member of the DataAppCardTextStyleSize enum.
+func (e DataAppCardTextStyleSize) Valid() bool {
+	switch e {
+	case DataAppCardTextStyleSizeLarge:
+		return true
+	case DataAppCardTextStyleSizeNormal:
+		return true
+	case DataAppCardTextStyleSizeSmall:
+		return true
+	case DataAppCardTextStyleSizeXlarge:
 		return true
 	default:
 		return false
@@ -1474,25 +1564,25 @@ func (e GridPivotStepColumnSort) Valid() bool {
 
 // Defines values for GridPivotStepValuesShowAs.
 const (
-	DifferenceFromPrevious GridPivotStepValuesShowAs = "differenceFromPrevious"
-	Normal                 GridPivotStepValuesShowAs = "normal"
-	PercentOfColumn        GridPivotStepValuesShowAs = "percentOfColumn"
-	PercentOfRow           GridPivotStepValuesShowAs = "percentOfRow"
-	PercentOfTotal         GridPivotStepValuesShowAs = "percentOfTotal"
+	GridPivotStepValuesShowAsDifferenceFromPrevious GridPivotStepValuesShowAs = "differenceFromPrevious"
+	GridPivotStepValuesShowAsNormal                 GridPivotStepValuesShowAs = "normal"
+	GridPivotStepValuesShowAsPercentOfColumn        GridPivotStepValuesShowAs = "percentOfColumn"
+	GridPivotStepValuesShowAsPercentOfRow           GridPivotStepValuesShowAs = "percentOfRow"
+	GridPivotStepValuesShowAsPercentOfTotal         GridPivotStepValuesShowAs = "percentOfTotal"
 )
 
 // Valid indicates whether the value is a known member of the GridPivotStepValuesShowAs enum.
 func (e GridPivotStepValuesShowAs) Valid() bool {
 	switch e {
-	case DifferenceFromPrevious:
+	case GridPivotStepValuesShowAsDifferenceFromPrevious:
 		return true
-	case Normal:
+	case GridPivotStepValuesShowAsNormal:
 		return true
-	case PercentOfColumn:
+	case GridPivotStepValuesShowAsPercentOfColumn:
 		return true
-	case PercentOfRow:
+	case GridPivotStepValuesShowAsPercentOfRow:
 		return true
-	case PercentOfTotal:
+	case GridPivotStepValuesShowAsPercentOfTotal:
 		return true
 	default:
 		return false
@@ -2830,16 +2920,16 @@ func (e SemanticJoinRelationship) Valid() bool {
 
 // Defines values for SemanticJoinType.
 const (
-	Inner SemanticJoinType = "inner"
-	Left  SemanticJoinType = "left"
+	SemanticJoinTypeInner SemanticJoinType = "inner"
+	SemanticJoinTypeLeft  SemanticJoinType = "left"
 )
 
 // Valid indicates whether the value is a known member of the SemanticJoinType enum.
 func (e SemanticJoinType) Valid() bool {
 	switch e {
-	case Inner:
+	case SemanticJoinTypeInner:
 		return true
-	case Left:
+	case SemanticJoinTypeLeft:
 		return true
 	default:
 		return false
@@ -4069,13 +4159,27 @@ type DashboardCard struct {
 	ReadOnly *bool `json:"readOnly,omitempty"`
 
 	// Tab The id of the tab the card is on.
-	Tab   string            `json:"tab"`
+	Tab string `json:"tab"`
+
+	// TextStyle How a text card looks. Colours are `#rrggbb`.
+	TextStyle *struct {
+		Align      *DashboardCardTextStyleAlign `json:"align,omitempty"`
+		Background *string                      `json:"background,omitempty"`
+		Colour     *string                      `json:"colour,omitempty"`
+		Size       *DashboardCardTextStyleSize  `json:"size,omitempty"`
+	} `json:"textStyle,omitempty"`
 	Title *string           `json:"title,omitempty"`
 	Type  DashboardCardType `json:"type"`
 	W     int               `json:"w"`
 	X     int               `json:"x"`
 	Y     int               `json:"y"`
 }
+
+// DashboardCardTextStyleAlign defines model for DashboardCard.TextStyle.Align.
+type DashboardCardTextStyleAlign string
+
+// DashboardCardTextStyleSize defines model for DashboardCard.TextStyle.Size.
+type DashboardCardTextStyleSize string
 
 // DashboardCardType defines model for DashboardCard.Type.
 type DashboardCardType string
@@ -4257,7 +4361,15 @@ type DataAppCard struct {
 	ReadOnly *bool `json:"readOnly,omitempty"`
 
 	// Tab The id of the tab the card is on.
-	Tab   string          `json:"tab"`
+	Tab string `json:"tab"`
+
+	// TextStyle How a text card looks. Colours are `#rrggbb`.
+	TextStyle *struct {
+		Align      *DataAppCardTextStyleAlign `json:"align,omitempty"`
+		Background *string                    `json:"background,omitempty"`
+		Colour     *string                    `json:"colour,omitempty"`
+		Size       *DataAppCardTextStyleSize  `json:"size,omitempty"`
+	} `json:"textStyle,omitempty"`
 	Title *string         `json:"title,omitempty"`
 	Type  DataAppCardType `json:"type"`
 
@@ -4267,6 +4379,12 @@ type DataAppCard struct {
 	X         int           `json:"x"`
 	Y         int           `json:"y"`
 }
+
+// DataAppCardTextStyleAlign defines model for DataAppCard.TextStyle.Align.
+type DataAppCardTextStyleAlign string
+
+// DataAppCardTextStyleSize defines model for DataAppCard.TextStyle.Size.
+type DataAppCardTextStyleSize string
 
 // DataAppCardType defines model for DataAppCard.Type.
 type DataAppCardType string

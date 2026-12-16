@@ -5481,6 +5481,15 @@ export interface components {
       /** @description Show an input card without editing, even to people who may edit the table. */
       readOnly?: boolean
       markdown?: string
+      /** @description How a text card looks. Colours are `#rrggbb`. */
+      textStyle?: {
+        /** @enum {string} */
+        align?: 'left' | 'center' | 'right'
+        /** @enum {string} */
+        size?: 'small' | 'normal' | 'large' | 'xlarge'
+        colour?: string
+        background?: string
+      }
       x: number
       y: number
       w: number

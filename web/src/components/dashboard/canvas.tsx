@@ -31,6 +31,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Markdown } from '@/lib/markdown'
 
+import { textStyleCss } from './text-style-css'
+
 import type { DashboardFilter, FilterValues } from './filters'
 import {
   type ArrangeAction,
@@ -171,7 +173,9 @@ export function DashboardCanvas({
       <div className="min-h-0 flex-1 overflow-auto p-3">
         {custom?.(card) ??
           (card.type === 'text' ? (
-            <Markdown source={card.markdown ?? ''} />
+            <div className="-m-3 min-h-full p-3" style={textStyleCss(card.textStyle)}>
+              <Markdown source={card.markdown ?? ''} />
+            </div>
           ) : card.type === 'input_form' ? (
             <InputFormCardBody tableId={card.inputTableId ?? ''} readOnly={card.readOnly} />
           ) : card.type === 'input_table' ? (
