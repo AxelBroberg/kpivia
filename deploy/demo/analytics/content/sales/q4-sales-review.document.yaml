@@ -1,0 +1,77 @@
+version: 1
+kind: document
+id: 0198d000-0000-7000-8000-0000000000d1
+name: Q4 sales review
+description: 'Revenue by region, one page per region: totals up top, a table and a column chart sorted by revenue inside the region section. Meridian
+  Tech, fictional demo data.'
+definition:
+  schemaVersion: 1
+  queries:
+  - id: q1
+    name: Revenue by region and category
+    query:
+      kind: semantic
+      measures: [orders.revenue, orders.order_count]
+      dimensions:
+      - {field: orders.region}
+      - {field: orders.category}
+  reports:
+  - id: r1
+    name: Overview
+    layout: canvas
+    sections:
+    - {id: s1, dimension: orders.region, queryId: q1, break: true, sort: asc}
+    blocks:
+    - {id: b1, type: cell, kind: blank, text: Q4 sales review, x: 16, y: 16, w: 360, h: 48, z: 0}
+    - id: b2
+      type: cell
+      kind: number
+      queryId: q1
+      assignment:
+        values: [orders.revenue]
+      x: 392
+      y: 16
+      w: 200
+      h: 72
+      z: 1
+    - id: b3
+      type: cell
+      kind: number
+      queryId: q1
+      assignment:
+        values: [orders.order_count]
+      x: 608
+      y: 16
+      w: 200
+      h: 72
+      z: 2
+    - id: b4
+      type: table
+      kind: vertical
+      queryId: q1
+      sectionId: s1
+      assignment:
+        fields: [orders.category, orders.revenue, orders.order_count]
+      sorts:
+      - {field: orders.revenue, dir: desc}
+      x: 16
+      y: 8
+      w: 440
+      h: 240
+      z: 3
+    - id: b5
+      type: chart
+      kind: column
+      queryId: q1
+      sectionId: s1
+      assignment:
+        category: [orders.category]
+        values: [orders.revenue]
+      sorts:
+      - {field: orders.revenue, dir: desc}
+      ranking: {measure: orders.revenue, n: 5, order: top}
+      x: 480
+      y: 8
+      w: 420
+      h: 240
+      z: 4
