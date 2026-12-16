@@ -18,6 +18,7 @@ import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
+import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ExtractsRouteImport } from './routes/extracts'
@@ -46,6 +47,7 @@ import { Route as AppsAppIdRouteImport } from './routes/apps_.$appId'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
+import { Route as DocumentsDocumentIdRouteImport } from './routes/documents_.$documentId'
 import { Route as EmbedHomeRouteImport } from './routes/embed.home'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
@@ -99,6 +101,11 @@ const DashboardsRoute = DashboardsRouteImport.update({
 const DataSourcesRoute = DataSourcesRouteImport.update({
   id: '/data-sources',
   path: '/data-sources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentsRoute = DocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmbedRoute = EmbedRouteImport.update({
@@ -241,6 +248,11 @@ const DigestsPreferencesRoute = DigestsPreferencesRouteImport.update({
   path: '/digests/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentsDocumentIdRoute = DocumentsDocumentIdRouteImport.update({
+  id: '/documents_/$documentId',
+  path: '/documents/$documentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedHomeRoute = EmbedHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -299,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
@@ -327,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/documents/$documentId': typeof DocumentsDocumentIdRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -347,6 +361,7 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
@@ -375,6 +390,7 @@ export interface FileRoutesByTo {
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/documents/$documentId': typeof DocumentsDocumentIdRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -396,6 +412,7 @@ export interface FileRoutesById {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
@@ -424,6 +441,7 @@ export interface FileRoutesById {
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/documents_/$documentId': typeof DocumentsDocumentIdRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
@@ -446,6 +464,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/documents'
     | '/embed'
     | '/explore'
     | '/extracts'
@@ -474,6 +493,7 @@ export interface FileRouteTypes {
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
+    | '/documents/$documentId'
     | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
@@ -494,6 +514,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/documents'
     | '/embed'
     | '/explore'
     | '/extracts'
@@ -522,6 +543,7 @@ export interface FileRouteTypes {
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
+    | '/documents/$documentId'
     | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
@@ -542,6 +564,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/documents'
     | '/embed'
     | '/explore'
     | '/extracts'
@@ -570,6 +593,7 @@ export interface FileRouteTypes {
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
     | '/digests/preferences'
+    | '/documents_/$documentId'
     | '/embed/home'
     | '/explore_/builder'
     | '/explore_/sql'
@@ -591,6 +615,7 @@ export interface RootRouteChildren {
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
+  DocumentsRoute: typeof DocumentsRoute
   EmbedRoute: typeof EmbedRouteWithChildren
   ExploreRoute: typeof ExploreRoute
   ExtractsRoute: typeof ExtractsRoute
@@ -619,6 +644,7 @@ export interface RootRouteChildren {
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   DigestsPreferencesRoute: typeof DigestsPreferencesRoute
+  DocumentsDocumentIdRoute: typeof DocumentsDocumentIdRoute
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -689,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: '/data-sources'
       fullPath: '/data-sources'
       preLoaderRoute: typeof DataSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/documents': {
+      id: '/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof DocumentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/embed': {
@@ -887,6 +920,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DigestsPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documents_/$documentId': {
+      id: '/documents_/$documentId'
+      path: '/documents/$documentId'
+      fullPath: '/documents/$documentId'
+      preLoaderRoute: typeof DocumentsDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/home': {
       id: '/embed/home'
       path: '/home'
@@ -979,6 +1019,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,
+  DocumentsRoute: DocumentsRoute,
   EmbedRoute: EmbedRouteWithChildren,
   ExploreRoute: ExploreRoute,
   ExtractsRoute: ExtractsRoute,
@@ -1007,6 +1048,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   DigestsPreferencesRoute: DigestsPreferencesRoute,
+  DocumentsDocumentIdRoute: DocumentsDocumentIdRoute,
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
