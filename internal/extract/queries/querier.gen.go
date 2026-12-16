@@ -29,6 +29,11 @@ type Querier interface {
 	ListDefinitionVersions(ctx context.Context, extractID uuid.UUID) ([]ExtractDefinitionVersion, error)
 	ListDefinitions(ctx context.Context, dataSourceID *uuid.UUID) ([]ExtractDefinition, error)
 	ListGenerationSummaries(ctx context.Context, extractID uuid.UUID) ([]ListGenerationSummariesRow, error)
+	// Modes that apply to a data source: its own and its models'.
+	ListModeScopes(ctx context.Context, arg ListModeScopesParams) ([]ListModeScopesRow, error)
+	// Enabled extracts of a data source that have a promoted generation, with
+	// the model they were built from (if any). Used by query routing.
+	ListServable(ctx context.Context, dataSourceID uuid.UUID) ([]ListServableRow, error)
 	// Queued refreshes whose job seems lost (never started within the time).
 	ListStaleQueued(ctx context.Context, refreshRequestedAt pgtype.Timestamptz) ([]ExtractDefinition, error)
 	ModelDataSource(ctx context.Context, id uuid.UUID) (string, error)
@@ -43,6 +48,8 @@ type Querier interface {
 	SetEnabled(ctx context.Context, arg SetEnabledParams) (ExtractDefinition, error)
 	StartRefresh(ctx context.Context, arg StartRefreshParams) (ExtractDefinition, error)
 	StoredBytes(ctx context.Context) ([]StoredBytesRow, error)
+	// Records use for idle retention, at most once a minute per extract.
+	TouchUsed(ctx context.Context, id uuid.UUID) error
 	UpdateDefinition(ctx context.Context, arg UpdateDefinitionParams) (ExtractDefinition, error)
 	UpdateProgress(ctx context.Context, arg UpdateProgressParams) (bool, error)
 	UpsertMode(ctx context.Context, arg UpsertModeParams) (ExtractMode, error)

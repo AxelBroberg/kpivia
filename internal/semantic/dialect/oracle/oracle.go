@@ -50,7 +50,9 @@ func (d Dialect) QuoteIdent(name string) (string, error) {
 	if strings.ContainsRune(name, '"') {
 		return "", fmt.Errorf("%w: %q contains a double quote, which Oracle identifiers cannot", semantic.ErrInvalidIdentifier, name)
 	}
-	return `"` + name + `"`, nil
+	// A name with a double quote was rejected above; escaping keeps the
+	// quoting safe even if that check were ever relaxed.
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`, nil
 }
 
 // Placeholder implements semantic.Dialect.

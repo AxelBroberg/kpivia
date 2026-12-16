@@ -34,7 +34,7 @@ export function LanguageSwitcher() {
         <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
-          value={i18n.resolvedLanguage ?? 'en'}
+          value={i18n.language}
           onValueChange={(value) => {
             if (isLanguage(value)) void changeLanguage(value)
           }}

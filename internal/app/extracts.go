@@ -10,6 +10,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/extract"
+	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
@@ -68,4 +69,13 @@ func (a *App) newExtracts() error {
 		extract.RegisterJobs(a.jobRegistry, r)
 	}
 	return nil
+}
+
+// extractRouter returns the query router, or nil when extracts are not
+// available (then every query runs live).
+func (a *App) extractRouter() *route.Router {
+	if a.Extracts == nil || a.ExtractDefs == nil {
+		return nil
+	}
+	return &route.Router{Lookup: a.ExtractDefs, Opener: a.Extracts, Logger: a.Logger}
 }

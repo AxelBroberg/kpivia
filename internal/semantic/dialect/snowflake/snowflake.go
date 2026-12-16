@@ -6,6 +6,7 @@ package snowflake
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/postgres"
@@ -43,15 +44,7 @@ func (d Dialect) QuoteIdent(name string) (string, error) {
 	if err := semantic.CheckIdent(name, d.Capabilities().MaxIdentifierLength); err != nil {
 		return "", err
 	}
-	out := make([]byte, 0, len(name)+2)
-	out = append(out, '"')
-	for i := 0; i < len(name); i++ {
-		if name[i] == '"' {
-			out = append(out, '"')
-		}
-		out = append(out, name[i])
-	}
-	return string(append(out, '"')), nil
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`, nil
 }
 
 // Placeholder implements semantic.Dialect. The SQL API binds "?" markers

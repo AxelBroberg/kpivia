@@ -42,6 +42,8 @@ import { type ParamType, type ParamValue, applyParams, findParams } from '@/lib/
 import { BUILT_IN_SNIPPETS, type Snippet, loadSnippets, saveSnippets } from '@/lib/sql-snippets'
 import { Visualization } from '@/viz/Visualization'
 
+import { FreshnessBadge } from './freshness-badge'
+
 // CodeMirror is large: it loads only when the SQL editor opens.
 const SqlEditor = lazy(() => import('./sql-editor'))
 
@@ -338,6 +340,7 @@ function ResultPane({ run }: { run: RunState }) {
       <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {t('sql.summary', { count: result.rowCount, ms: result.durationMs ?? 0 })}
         {result.cached && <Badge variant="secondary">{t('sql.cached')}</Badge>}
+        <FreshnessBadge freshness={result.freshness} />
         {result.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
       </p>
       <div className="rounded-lg border bg-card p-3">
@@ -407,7 +410,7 @@ function HistoryPanel({
   dataSourceId: string
   onPick: (entry: QueryHistoryEntry) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const history = useQuery(queryHistoryQueryOptions(dataSourceId || undefined))
   if (history.isPending) return <Skeleton className="mt-2 h-40 w-full" />
   if (history.isError) {
@@ -435,7 +438,7 @@ function HistoryPanel({
             <span className="line-clamp-2 font-mono text-xs break-all">{entry.sql}</span>
             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               <Clock aria-hidden="true" className="size-3" />
-              {new Date(entry.startedAt).toLocaleString()} ·{' '}
+              {new Date(entry.startedAt).toLocaleString(i18n.language)} ·{' '}
               {t(`sql.history.status.${entry.status}`)}
             </span>
           </button>

@@ -1,0 +1,18 @@
+import { useTranslation } from 'react-i18next'
+
+import type { components } from '@/api/schema.gen'
+import { Badge } from '@/components/ui/badge'
+
+type Freshness = components['schemas']['ResultFreshness']
+
+/** "Extract, as of …" when a result came from an extract; nothing for live results. */
+export function FreshnessBadge({ freshness }: { freshness?: Freshness }) {
+  const { t, i18n } = useTranslation()
+  if (freshness?.mode !== 'extract') return null
+  const when = freshness.refreshedAt
+    ? new Date(freshness.refreshedAt).toLocaleString(i18n.language)
+    : undefined
+  return (
+    <Badge variant="info">{when ? t('sql.extractAsOf', { time: when }) : t('sql.extract')}</Badge>
+  )
+}

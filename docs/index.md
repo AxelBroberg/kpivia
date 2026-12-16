@@ -18,7 +18,7 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 
 ## Model and query
 
-- [Semantic models](semantic/models.md), [queries](semantic/queries.md) and [data policies](semantic/policies.md).
+- [Semantic models](semantic/models.md), [queries](semantic/queries.md), [data policies](semantic/policies.md) and [driver analysis](semantic/drivers.md).
 
 ## Security and compliance
 

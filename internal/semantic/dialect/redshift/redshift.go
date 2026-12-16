@@ -9,6 +9,7 @@ package redshift
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/postgres"
@@ -44,18 +45,7 @@ func (d Dialect) QuoteIdent(name string) (string, error) {
 	if err := semantic.CheckIdent(name, d.Capabilities().MaxIdentifierLength); err != nil {
 		return "", err
 	}
-	return `"` + replaceQuotes(name) + `"`, nil
-}
-
-func replaceQuotes(s string) string {
-	out := make([]byte, 0, len(s)+2)
-	for i := 0; i < len(s); i++ {
-		if s[i] == '"' {
-			out = append(out, '"')
-		}
-		out = append(out, s[i])
-	}
-	return string(out)
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`, nil
 }
 
 var dateaddUnits = map[semantic.TimeGrain]string{
