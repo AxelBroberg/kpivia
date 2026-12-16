@@ -3548,6 +3548,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: cancelExtractRefresh
+      summary: Cancel a running refresh
+      description: The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "202":
+          description: Cancellation requested.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts/{extractId}/pause:
     parameters:
       - $ref: "#/components/parameters/ExtractId"
@@ -8330,13 +8360,25 @@ components:
             lastUsedAt:
               type: string
               format: date-time
+            progressRows:
+              type: integer
+              format: int64
+              description: Rows loaded so far by a running refresh.
+            consecutiveFailures:
+              type: integer
+              description: Refreshes that failed in a row; refreshes are retried with a growing delay.
+            refreshStartedAt:
+              type: string
+              format: date-time
+            cancelRequested:
+              type: boolean
             createdAt:
               type: string
               format: date-time
             updatedAt:
               type: string
               format: date-time
-          required: [id, dataSourceId, version, status, lastError, storedBytes, createdAt, updatedAt]
+          required: [id, dataSourceId, version, status, lastError, storedBytes, progressRows, consecutiveFailures, cancelRequested, createdAt, updatedAt]
     ExtractGeneration:
       type: object
       properties:

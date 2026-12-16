@@ -17,6 +17,7 @@ var Operations = map[string]Operation{
 	"AcceptInvite":                  {Method: "POST", Path: "/api/v1/auth/invite/accept", Permission: "public"},
 	"AddGroupMember":                {Method: "PUT", Path: "/api/v1/groups/{groupId}/members/{userId}", Permission: "groups.manage"},
 	"AssignRole":                    {Method: "POST", Path: "/api/v1/roles/{roleKey}/assignments", Permission: "roles.manage"},
+	"CancelExtractRefresh":          {Method: "POST", Path: "/api/v1/extracts/{extractId}/cancel", Permission: "extracts.manage"},
 	"CancelQuery":                   {Method: "POST", Path: "/api/v1/queries/{queryId}/cancel", Permission: "query.sql"},
 	"ChangePassword":                {Method: "POST", Path: "/api/v1/auth/password", Permission: "authenticated"},
 	"CheckGridFormula":              {Method: "POST", Path: "/api/v1/grid/formulas/check", Permission: "query.builder"},

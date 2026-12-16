@@ -14,6 +14,77 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimDueExtracts = `-- name: ClaimDueExtracts :many
+SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions
+WHERE enabled AND status IN ('idle', 'failed')
+  AND next_refresh_at IS NOT NULL AND next_refresh_at <= $1::timestamptz
+ORDER BY next_refresh_at
+LIMIT $2::int
+FOR UPDATE SKIP LOCKED
+`
+
+type ClaimDueExtractsParams struct {
+	Now     time.Time
+	MaxRows int32
+}
+
+// Enabled extracts whose schedule is due and that are not already queued or
+// running, plus manual requests (status queued without a job yet).
+func (q *Queries) ClaimDueExtracts(ctx context.Context, arg ClaimDueExtractsParams) ([]ExtractDefinition, error) {
+	rows, err := q.db.Query(ctx, claimDueExtracts, arg.Now, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExtractDefinition{}
+	for rows.Next() {
+		var i ExtractDefinition
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.DataSourceID,
+			&i.SourceKind,
+			&i.SourceSchema,
+			&i.SourceTable,
+			&i.ModelID,
+			&i.Columns,
+			&i.Filter,
+			&i.Strategy,
+			&i.StrategyConfig,
+			&i.Cron,
+			&i.Timezone,
+			&i.WindowStart,
+			&i.WindowEnd,
+			&i.MaxStalenessSeconds,
+			&i.MaxRows,
+			&i.MaxBytes,
+			&i.IdleRetentionDays,
+			&i.Enabled,
+			&i.Version,
+			&i.Status,
+			&i.LastError,
+			&i.RefreshRequestedAt,
+			&i.LastRefreshAt,
+			&i.NextRefreshAt,
+			&i.LastUsedAt,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ConsecutiveFailures,
+			&i.RefreshStartedAt,
+			&i.ProgressRows,
+			&i.CancelRequested,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dataSourceExists = `-- name: DataSourceExists :one
 SELECT EXISTS (SELECT 1 FROM data_sources WHERE id = $1)
 `
@@ -48,8 +119,131 @@ func (q *Queries) DeleteDefinition(ctx context.Context, id uuid.UUID) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const finishRefreshCancelled = `-- name: FinishRefreshCancelled :exec
+UPDATE extract_definitions
+SET status = 'idle', last_error = 'The refresh was cancelled.', cancel_requested = false, updated_at = now()
+WHERE id = $1
+`
+
+func (q *Queries) FinishRefreshCancelled(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, finishRefreshCancelled, id)
+	return err
+}
+
+const finishRefreshFailed = `-- name: FinishRefreshFailed :one
+UPDATE extract_definitions
+SET status = 'failed', last_error = $2, consecutive_failures = consecutive_failures + 1,
+    next_refresh_at = $3::timestamptz, cancel_requested = false, updated_at = now()
+WHERE id = $1
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
+`
+
+type FinishRefreshFailedParams struct {
+	ID            uuid.UUID
+	LastError     string
+	NextRefreshAt pgtype.Timestamptz
+}
+
+func (q *Queries) FinishRefreshFailed(ctx context.Context, arg FinishRefreshFailedParams) (ExtractDefinition, error) {
+	row := q.db.QueryRow(ctx, finishRefreshFailed, arg.ID, arg.LastError, arg.NextRefreshAt)
+	var i ExtractDefinition
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.DataSourceID,
+		&i.SourceKind,
+		&i.SourceSchema,
+		&i.SourceTable,
+		&i.ModelID,
+		&i.Columns,
+		&i.Filter,
+		&i.Strategy,
+		&i.StrategyConfig,
+		&i.Cron,
+		&i.Timezone,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.MaxStalenessSeconds,
+		&i.MaxRows,
+		&i.MaxBytes,
+		&i.IdleRetentionDays,
+		&i.Enabled,
+		&i.Version,
+		&i.Status,
+		&i.LastError,
+		&i.RefreshRequestedAt,
+		&i.LastRefreshAt,
+		&i.NextRefreshAt,
+		&i.LastUsedAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
+	)
+	return i, err
+}
+
+const finishRefreshOK = `-- name: FinishRefreshOK :one
+UPDATE extract_definitions
+SET status = 'idle', last_error = '', consecutive_failures = 0, last_refresh_at = $2::timestamptz,
+    next_refresh_at = $3::timestamptz, cancel_requested = false, updated_at = now()
+WHERE id = $1
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
+`
+
+type FinishRefreshOKParams struct {
+	ID            uuid.UUID
+	Now           time.Time
+	NextRefreshAt pgtype.Timestamptz
+}
+
+func (q *Queries) FinishRefreshOK(ctx context.Context, arg FinishRefreshOKParams) (ExtractDefinition, error) {
+	row := q.db.QueryRow(ctx, finishRefreshOK, arg.ID, arg.Now, arg.NextRefreshAt)
+	var i ExtractDefinition
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.DataSourceID,
+		&i.SourceKind,
+		&i.SourceSchema,
+		&i.SourceTable,
+		&i.ModelID,
+		&i.Columns,
+		&i.Filter,
+		&i.Strategy,
+		&i.StrategyConfig,
+		&i.Cron,
+		&i.Timezone,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.MaxStalenessSeconds,
+		&i.MaxRows,
+		&i.MaxBytes,
+		&i.IdleRetentionDays,
+		&i.Enabled,
+		&i.Version,
+		&i.Status,
+		&i.LastError,
+		&i.RefreshRequestedAt,
+		&i.LastRefreshAt,
+		&i.NextRefreshAt,
+		&i.LastUsedAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
+	)
+	return i, err
+}
+
 const getDefinition = `-- name: GetDefinition :one
-SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at FROM extract_definitions WHERE id = $1
+SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions WHERE id = $1
 `
 
 func (q *Queries) GetDefinition(ctx context.Context, id uuid.UUID) (ExtractDefinition, error) {
@@ -86,12 +280,16 @@ func (q *Queries) GetDefinition(ctx context.Context, id uuid.UUID) (ExtractDefin
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
 }
 
 const getDefinitionForUpdate = `-- name: GetDefinitionForUpdate :one
-SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at FROM extract_definitions WHERE id = $1 FOR UPDATE
+SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetDefinitionForUpdate(ctx context.Context, id uuid.UUID) (ExtractDefinition, error) {
@@ -128,6 +326,10 @@ func (q *Queries) GetDefinitionForUpdate(ctx context.Context, id uuid.UUID) (Ext
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
 }
@@ -159,7 +361,7 @@ INSERT INTO extract_definitions (
     strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds,
     max_rows, max_bytes, idle_retention_days, enabled, next_refresh_at, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
-RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
 `
 
 type InsertDefinitionParams struct {
@@ -244,6 +446,10 @@ func (q *Queries) InsertDefinition(ctx context.Context, arg InsertDefinitionPara
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
 }
@@ -301,7 +507,7 @@ func (q *Queries) ListDefinitionVersions(ctx context.Context, extractID uuid.UUI
 }
 
 const listDefinitions = `-- name: ListDefinitions :many
-SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at FROM extract_definitions
+SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions
 WHERE ($1::uuid IS NULL OR data_source_id = $1::uuid)
 ORDER BY lower(name), id
 `
@@ -346,6 +552,10 @@ func (q *Queries) ListDefinitions(ctx context.Context, dataSourceID *uuid.UUID) 
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ConsecutiveFailures,
+			&i.RefreshStartedAt,
+			&i.ProgressRows,
+			&i.CancelRequested,
 		); err != nil {
 			return nil, err
 		}
@@ -403,6 +613,70 @@ func (q *Queries) ListGenerationSummaries(ctx context.Context, extractID uuid.UU
 	return items, nil
 }
 
+const listStaleQueued = `-- name: ListStaleQueued :many
+SELECT id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested FROM extract_definitions
+WHERE status = 'queued' AND refresh_requested_at < $1
+ORDER BY refresh_requested_at
+LIMIT 50
+FOR UPDATE SKIP LOCKED
+`
+
+// Queued refreshes whose job seems lost (never started within the time).
+func (q *Queries) ListStaleQueued(ctx context.Context, refreshRequestedAt pgtype.Timestamptz) ([]ExtractDefinition, error) {
+	rows, err := q.db.Query(ctx, listStaleQueued, refreshRequestedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExtractDefinition{}
+	for rows.Next() {
+		var i ExtractDefinition
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.DataSourceID,
+			&i.SourceKind,
+			&i.SourceSchema,
+			&i.SourceTable,
+			&i.ModelID,
+			&i.Columns,
+			&i.Filter,
+			&i.Strategy,
+			&i.StrategyConfig,
+			&i.Cron,
+			&i.Timezone,
+			&i.WindowStart,
+			&i.WindowEnd,
+			&i.MaxStalenessSeconds,
+			&i.MaxRows,
+			&i.MaxBytes,
+			&i.IdleRetentionDays,
+			&i.Enabled,
+			&i.Version,
+			&i.Status,
+			&i.LastError,
+			&i.RefreshRequestedAt,
+			&i.LastRefreshAt,
+			&i.NextRefreshAt,
+			&i.LastUsedAt,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ConsecutiveFailures,
+			&i.RefreshStartedAt,
+			&i.ProgressRows,
+			&i.CancelRequested,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const modelDataSource = `-- name: ModelDataSource :one
 SELECT data_source FROM semantic_models WHERE id = $1
 `
@@ -414,11 +688,108 @@ func (q *Queries) ModelDataSource(ctx context.Context, id uuid.UUID) (string, er
 	return data_source, err
 }
 
+const queueExtract = `-- name: QueueExtract :exec
+UPDATE extract_definitions SET status = 'queued', refresh_requested_at = $2::timestamptz, updated_at = now()
+WHERE id = $1
+`
+
+type QueueExtractParams struct {
+	ID  uuid.UUID
+	Now time.Time
+}
+
+func (q *Queries) QueueExtract(ctx context.Context, arg QueueExtractParams) error {
+	_, err := q.db.Exec(ctx, queueExtract, arg.ID, arg.Now)
+	return err
+}
+
+const recoverStuckRefreshes = `-- name: RecoverStuckRefreshes :many
+UPDATE extract_definitions
+SET status = 'failed', last_error = 'The refresh did not finish (the worker stopped); it will be retried.',
+    consecutive_failures = consecutive_failures + 1, next_refresh_at = $1::timestamptz, updated_at = now()
+WHERE status = 'refreshing' AND updated_at < $2::timestamptz
+RETURNING id
+`
+
+type RecoverStuckRefreshesParams struct {
+	RetryAt     time.Time
+	StaleBefore time.Time
+}
+
+// Refreshes whose worker died (no progress update for a long time).
+func (q *Queries) RecoverStuckRefreshes(ctx context.Context, arg RecoverStuckRefreshesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, recoverStuckRefreshes, arg.RetryAt, arg.StaleBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const requestCancel = `-- name: RequestCancel :one
+UPDATE extract_definitions SET cancel_requested = true, updated_at = now()
+WHERE id = $1 AND status = 'refreshing'
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
+`
+
+func (q *Queries) RequestCancel(ctx context.Context, id uuid.UUID) (ExtractDefinition, error) {
+	row := q.db.QueryRow(ctx, requestCancel, id)
+	var i ExtractDefinition
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.DataSourceID,
+		&i.SourceKind,
+		&i.SourceSchema,
+		&i.SourceTable,
+		&i.ModelID,
+		&i.Columns,
+		&i.Filter,
+		&i.Strategy,
+		&i.StrategyConfig,
+		&i.Cron,
+		&i.Timezone,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.MaxStalenessSeconds,
+		&i.MaxRows,
+		&i.MaxBytes,
+		&i.IdleRetentionDays,
+		&i.Enabled,
+		&i.Version,
+		&i.Status,
+		&i.LastError,
+		&i.RefreshRequestedAt,
+		&i.LastRefreshAt,
+		&i.NextRefreshAt,
+		&i.LastUsedAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
+	)
+	return i, err
+}
+
 const requestRefresh = `-- name: RequestRefresh :one
 UPDATE extract_definitions
 SET status = 'queued', refresh_requested_at = now(), updated_at = now()
 WHERE id = $1 AND status NOT IN ('queued', 'refreshing')
-RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
 `
 
 func (q *Queries) RequestRefresh(ctx context.Context, id uuid.UUID) (ExtractDefinition, error) {
@@ -455,8 +826,36 @@ func (q *Queries) RequestRefresh(ctx context.Context, id uuid.UUID) (ExtractDefi
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
+}
+
+const requeueRefresh = `-- name: RequeueRefresh :exec
+UPDATE extract_definitions SET status = 'queued', updated_at = now() WHERE id = $1 AND status = 'refreshing'
+`
+
+func (q *Queries) RequeueRefresh(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, requeueRefresh, id)
+	return err
+}
+
+const rescheduleExtract = `-- name: RescheduleExtract :exec
+UPDATE extract_definitions SET next_refresh_at = $2::timestamptz, updated_at = now()
+WHERE id = $1
+`
+
+type RescheduleExtractParams struct {
+	ID            uuid.UUID
+	NextRefreshAt pgtype.Timestamptz
+}
+
+func (q *Queries) RescheduleExtract(ctx context.Context, arg RescheduleExtractParams) error {
+	_, err := q.db.Exec(ctx, rescheduleExtract, arg.ID, arg.NextRefreshAt)
+	return err
 }
 
 const servingSummaries = `-- name: ServingSummaries :many
@@ -502,7 +901,7 @@ const setEnabled = `-- name: SetEnabled :one
 UPDATE extract_definitions
 SET enabled = $2, next_refresh_at = $3::timestamptz, version = version + 1, updated_at = now()
 WHERE id = $1
-RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
 `
 
 type SetEnabledParams struct {
@@ -545,6 +944,64 @@ func (q *Queries) SetEnabled(ctx context.Context, arg SetEnabledParams) (Extract
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
+	)
+	return i, err
+}
+
+const startRefresh = `-- name: StartRefresh :one
+UPDATE extract_definitions
+SET status = 'refreshing', refresh_started_at = $2::timestamptz, progress_rows = 0, cancel_requested = false, updated_at = now()
+WHERE id = $1 AND status IN ('queued', 'idle', 'failed')
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
+`
+
+type StartRefreshParams struct {
+	ID  uuid.UUID
+	Now time.Time
+}
+
+func (q *Queries) StartRefresh(ctx context.Context, arg StartRefreshParams) (ExtractDefinition, error) {
+	row := q.db.QueryRow(ctx, startRefresh, arg.ID, arg.Now)
+	var i ExtractDefinition
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.DataSourceID,
+		&i.SourceKind,
+		&i.SourceSchema,
+		&i.SourceTable,
+		&i.ModelID,
+		&i.Columns,
+		&i.Filter,
+		&i.Strategy,
+		&i.StrategyConfig,
+		&i.Cron,
+		&i.Timezone,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.MaxStalenessSeconds,
+		&i.MaxRows,
+		&i.MaxBytes,
+		&i.IdleRetentionDays,
+		&i.Enabled,
+		&i.Version,
+		&i.Status,
+		&i.LastError,
+		&i.RefreshRequestedAt,
+		&i.LastRefreshAt,
+		&i.NextRefreshAt,
+		&i.LastUsedAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
 }
@@ -586,7 +1043,7 @@ UPDATE extract_definitions SET
     max_staleness_seconds = $15, max_rows = $16, max_bytes = $17, idle_retention_days = $18, enabled = $19,
     next_refresh_at = $20::timestamptz, version = version + 1, updated_at = now()
 WHERE id = $1
-RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at
+RETURNING id, name, data_source_id, source_kind, source_schema, source_table, model_id, columns, filter, strategy, strategy_config, cron, timezone, window_start, window_end, max_staleness_seconds, max_rows, max_bytes, idle_retention_days, enabled, version, status, last_error, refresh_requested_at, last_refresh_at, next_refresh_at, last_used_at, created_by, created_at, updated_at, consecutive_failures, refresh_started_at, progress_rows, cancel_requested
 `
 
 type UpdateDefinitionParams struct {
@@ -667,8 +1124,29 @@ func (q *Queries) UpdateDefinition(ctx context.Context, arg UpdateDefinitionPara
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConsecutiveFailures,
+		&i.RefreshStartedAt,
+		&i.ProgressRows,
+		&i.CancelRequested,
 	)
 	return i, err
+}
+
+const updateProgress = `-- name: UpdateProgress :one
+UPDATE extract_definitions SET progress_rows = $2, updated_at = now() WHERE id = $1 AND status = 'refreshing'
+RETURNING cancel_requested
+`
+
+type UpdateProgressParams struct {
+	ID           uuid.UUID
+	ProgressRows int64
+}
+
+func (q *Queries) UpdateProgress(ctx context.Context, arg UpdateProgressParams) (bool, error) {
+	row := q.db.QueryRow(ctx, updateProgress, arg.ID, arg.ProgressRows)
+	var cancel_requested bool
+	err := row.Scan(&cancel_requested)
+	return cancel_requested, err
 }
 
 const upsertMode = `-- name: UpsertMode :one
