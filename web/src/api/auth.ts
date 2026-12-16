@@ -25,7 +25,15 @@ const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 export const UNAUTHENTICATED_EVENT = 'kpivia:unauthenticated'
 
 /** Endpoints whose 401 means "wrong credentials", not "session ended". */
-const AUTH_PATHS = ['/api/v1/auth/session', '/api/v1/auth/login', '/api/v1/auth/password']
+const AUTH_PATHS = [
+  '/api/v1/auth/session',
+  '/api/v1/auth/login',
+  '/api/v1/auth/password',
+  '/api/v1/auth/mfa/verify',
+  '/api/v1/auth/mfa/passkey/options',
+  '/api/v1/auth/passkey/login',
+  '/api/v1/auth/passkey/login/options',
+]
 
 api.use({
   onRequest({ request }) {

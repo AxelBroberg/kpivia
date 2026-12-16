@@ -1,6 +1,6 @@
 # Sign-in and sessions
 
-Kpivia has local accounts with passwords. Multi-factor authentication, single sign-on (OIDC) and API tokens build on the same sessions and are documented as they land.
+Kpivia has local accounts with passwords, optional multi-factor authentication (authenticator apps, passkeys and recovery codes), and API tokens. Single sign-on (OIDC) builds on the same sessions and is documented when it lands.
 
 ## First run
 
@@ -53,6 +53,70 @@ Scripts and integrations authenticate with API tokens sent as `Authorization: Be
 - A request with an invalid, expired or revoked token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"`; it never falls back to a session cookie. Bearer requests need no CSRF token.
 - Revoked and expired tokens are purged 90 days later.
 
+## Multi-factor authentication
+
+Users can add a second step to signing in. It is on their security page (Account → Security, `/account/security`).
+
+### Authenticator app (TOTP)
+
+- RFC 6238: HMAC-SHA-1, 6 digits, 30-second steps, one step of clock skew accepted either way. Any authenticator app works (Aegis, 2FAS, Google Authenticator, 1Password, ...).
+- Setting up shows a QR code (drawn in the browser; nothing is sent to a third party) and the key for manual entry. Nothing is active until the user enters a valid code, so a half-finished setup never locks anyone out.
+- Secrets are encrypted with the keys from `KPIVIA_ENCRYPTION_KEYS` (see [Encryption of stored secrets](encryption.md)); `kpivia keys rotate` re-wraps them. **Without encryption keys authenticator apps are unavailable** (passkeys still work), and users who already have one cannot sign in until keys are configured again: Kpivia never falls back to the password alone.
+- Each code works once: Kpivia remembers the last accepted time step per user and refuses that step and older ones, so a code that was observed cannot be replayed.
+
+### Passkeys (WebAuthn)
+
+- Users register any number of passkeys (platform authenticators such as Touch ID, Windows Hello and phone passkeys, and security keys), name them, rename them and remove them. Passkeys are discoverable credentials, so they can also be used to sign in **without a password** (the sign-in page shows "Sign in with a passkey"). That sign-in requires user verification (PIN, biometrics or screen lock), so it counts as two factors and is not asked for a second step. A passkey can also be the second step after the password.
+- Passkeys need `KPIVIA_PUBLIC_URL` set to the exact address people use (for example `https://bi.example.com`). The host becomes the WebAuthn relying party ID and the origin is the only one accepted. Changing the host later makes existing passkeys unusable. Browsers only allow WebAuthn on HTTPS or `localhost`.
+- Browser support: all current versions of Chrome, Edge, Safari and Firefox on desktop and mobile. Browsers without WebAuthn only see the authenticator app and recovery code options; the passkey buttons are hidden.
+- Only the credential's public key and signature counter are stored.
+
+### Recovery codes
+
+- When a user sets up their first second factor, Kpivia creates 10 recovery codes (80 bits each, shown as `XXXX-XXXX-XXXX-XXXX`) and shows them once, with copy and download buttons. Only their SHA-256 is stored.
+- A recovery code replaces the second step at sign-in and works once. Using one is audited (`auth.mfa.recovery_used`).
+- Users can generate a new set at any time (after confirming their password); that invalidates the old codes. Removing the last second factor deletes the codes.
+
+### Signing in with MFA
+
+1. The password is checked as usual. For a user with a second factor, Kpivia answers `200 {"mfaRequired": true, "methods": [...], "challengeToken": "..."}` and creates **no session**. The challenge is valid for 5 minutes and is stored in the database, so any replica can finish the sign-in.
+2. The second step (`POST /api/v1/auth/mfa/verify`) takes an authenticator code, a recovery code or a passkey assertion. Only then is the session created (`authMethod` `mfa`).
+
+Second-step failures behave like wrong passwords: one generic error for every cause (wrong or reused code, unknown or expired challenge, locked or disabled account), the same per-IP rate limit, and the same account lockout counter. Five failed attempts delete the challenge and, with the lockout threshold, lock the account. A correct password does not reset the counter; only a completed sign-in does, so the two steps cannot be guessed alternately. Codes are compared in constant time.
+
+Sensitive changes (removing an authenticator app or passkey, new recovery codes) need the password to have been confirmed in the last 10 minutes: the page asks for it when needed (`POST /api/v1/auth/reauthenticate`, answer `403 reauth_required` otherwise).
+
+### Policy: requiring MFA
+
+Administrators with `settings.manage` choose the policy under Admin → Security settings (`GET`/`PUT /api/v1/settings/mfa`, setting `mfa.required`):
+
+| Value | Who must use a second factor |
+|---|---|
+| `off` (default) | Nobody; users may opt in. |
+| `privileged` | Users who hold a role (directly or through a group) with `users.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
+| `all` | Every person (service accounts have no password and are not affected). |
+
+Users who must enrol but have not get a **restricted session**: they can sign in, but every API operation except the enrolment ones (their session, security status, authenticator app and passkey setup, password confirmation) answers `403` with code `mfa_enrolment_required`, and the web UI sends them to `/account/security`. As soon as they finish enrolling, the same session is released. Users who signed in with a passkey, or with the second step, are never restricted. A policy change applies to existing sessions within a few seconds, and is audited (`auth.settings.update`, with the old and new value).
+
+API tokens are not subject to the policy: they are created from a full browser session, are limited by their scopes and lifetime, and are meant for scripts. Treat token creation as a privileged action when you require MFA for administrators.
+
+### When someone loses their device
+
+1. **The user has recovery codes:** sign in with a recovery code, then remove the lost authenticator app or passkey and set up a new one (Account → Security).
+2. **Another administrator** (permission `users.manage`) opens Admin → Users → ⋯ → "Reset two-step verification". This removes the user's authenticator app, passkeys and recovery codes and signs them out everywhere. The user signs in with their password and sets up again, which the policy may force. The reset is audited (`auth.mfa.reset`). You cannot reset your own.
+3. **The only administrator lost everything:** with access to the database, remove the factors directly, then sign in with the password and set up a new factor. For example, with `psql`:
+
+   ```sql
+   BEGIN;
+   DELETE FROM user_recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
+   DELETE FROM user_passkeys       WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
+   DELETE FROM user_totp           WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
+   DELETE FROM sessions            WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
+   COMMIT;
+   ```
+
+   This is not audited by Kpivia itself; record it in your own change log. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
+
 ## Email (SMTP)
 
 | Variable | Default | Description |
@@ -65,4 +129,4 @@ Scripts and integrations authenticate with API tokens sent as `Authorization: Be
 
 ## Audit events
 
-Sign-in successes and failures (`auth.login`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords or tokens; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
+Sign-in successes and failures (`auth.login`), multi-factor events (`auth.mfa.enrol`, `auth.mfa.verify` with outcome success or failure and the method, `auth.mfa.recovery_used`, `auth.mfa.recovery_regenerate`, `auth.mfa.remove`, `auth.mfa.reset`, `auth.passkey.add`, `auth.passkey.remove`, `auth.reauth`) and the MFA policy (`auth.settings.update`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords, tokens, one-time codes, recovery codes, authenticator secrets or passkey material; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
