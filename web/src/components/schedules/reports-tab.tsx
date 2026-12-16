@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, expectOk, unwrap } from '@/api/client'
+import { reportsQueryOptions } from '@/api/reports'
 import {
   type Subscription,
   type SubscriptionInput,
@@ -55,6 +56,7 @@ import { useScheduleAccess } from './access'
 import { QueryError } from '@/components/admin/common'
 
 const FORMATS = ['none', 'csv', 'xlsx'] as const
+const REPORT_FORMATS = ['none', 'pdf', 'xlsx', 'csv'] as const
 
 export function ReportsTab() {
   const { t, i18n } = useTranslation()
@@ -330,13 +332,47 @@ function SubscriptionDialog({
               set({ name: e.target.value })
             }}
           />
-          <QuestionPicker
-            value={form.targetId}
-            fixed={!!subscription}
-            onChange={(targetId) => {
-              set({ targetId })
-            }}
-          />
+          {subscription ? (
+            <div className="grid gap-1">
+              <span className="text-sm font-medium">
+                {form.targetKind === 'report'
+                  ? t('schedules.form.report')
+                  : t('schedules.form.question')}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t('schedules.form.questionFixed')}
+              </span>
+            </div>
+          ) : (
+            <SelectField
+              label={t('schedules.form.targetKind')}
+              value={form.targetKind}
+              onChange={(e) => {
+                const targetKind = e.target.value as SubscriptionInput['targetKind']
+                set({ targetKind, targetId: '', format: 'none' })
+              }}
+            >
+              <option value="question">{t('schedules.form.kindQuestion')}</option>
+              <option value="report">{t('schedules.form.kindReport')}</option>
+            </SelectField>
+          )}
+          {form.targetKind === 'report' ? (
+            <ReportPicker
+              value={form.targetId}
+              fixed={!!subscription}
+              onChange={(targetId) => {
+                set({ targetId })
+              }}
+            />
+          ) : (
+            <QuestionPicker
+              value={form.targetId}
+              fixed={!!subscription}
+              onChange={(targetId) => {
+                set({ targetId })
+              }}
+            />
+          )}
           <ScheduleFields
             cron={form.cron}
             timezone={form.timezone}
@@ -351,7 +387,7 @@ function SubscriptionDialog({
               set({ format: e.target.value as SubscriptionInput['format'] })
             }}
           >
-            {FORMATS.map((f) => (
+            {(form.targetKind === 'report' ? REPORT_FORMATS : FORMATS).map((f) => (
               <option key={f} value={f}>
                 {t(`schedules.format.${f}`)}
               </option>
@@ -393,6 +429,40 @@ function SubscriptionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ReportPicker({
+  value,
+  onChange,
+  fixed,
+}: {
+  value: string
+  onChange: (id: string) => void
+  fixed: boolean
+}) {
+  const { t } = useTranslation()
+  const reports = useQuery(reportsQueryOptions)
+  const items = reports.data ?? []
+  if (fixed) {
+    return <p className="text-sm">{items.find((r) => r.id === value)?.name ?? value}</p>
+  }
+  return (
+    <SelectField
+      label={t('schedules.form.report')}
+      value={value}
+      required
+      onChange={(e) => {
+        onChange(e.target.value)
+      }}
+    >
+      <option value="">{t('schedules.form.reportPlaceholder')}</option>
+      {items.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.name}
+        </option>
+      ))}
+    </SelectField>
   )
 }
 

@@ -2783,6 +2783,56 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/reports/{reportId}/csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /**
+     * Run a report and download its rows as CSV
+     * @description Runs the report's first dataset as the caller (data policies apply)
+     *     and returns the rows as CSV, without the page layout. A result
+     *     over the row cap (100,000) is refused with 422. Needs `export.download`
+     *     and view access on the report.
+     */
+    get: operations['renderReportCsv']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/xlsx': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /**
+     * Run a report and download its rows as an Excel workbook
+     * @description Runs the report's first dataset as the caller (data policies apply)
+     *     and returns the rows as an Excel workbook, without the page layout. A result
+     *     over the row cap (100,000) is refused with 422. Needs `export.download`
+     *     and view access on the report.
+     */
+    get: operations['renderReportXlsx']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/reports/{reportId}/versions': {
     parameters: {
       query?: never
@@ -12702,6 +12752,68 @@ export interface operations {
         }
         content: {
           'application/pdf': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renderReportCsv: {
+    parameters: {
+      query?: {
+        /** @description A report parameter as `name=value`, repeated for several. */
+        param?: string[]
+      }
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/csv': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renderReportXlsx: {
+    parameters: {
+      query?: {
+        /** @description A report parameter as `name=value`, repeated for several. */
+        param?: string[]
+      }
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': string
         }
       }
       400: components['responses']['Problem']

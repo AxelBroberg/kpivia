@@ -59,9 +59,16 @@ Set `KPIVIA_UPDATE_CHECK=false` to turn it off (air-gapped or privacy-sensitive 
 # (the migrate job applies the new release's migrations before kpivia starts)
 docker compose pull && docker compose up -d --wait
 
-# Back up the database
-docker compose exec -T postgres pg_dump -U kpivia -Fc kpivia > kpivia-$(date +%F).dump
+# Back up the database into ./backups (run as yourself so the file is yours)
+docker compose run --rm --user "$(id -u):$(id -g)" backup
+
+# Restore (replaces the data in the dump; stop kpivia first)
+docker compose stop kpivia
+docker compose run --rm --user "$(id -u):$(id -g)" restore /backups/kpivia-<time>.dump
+docker compose run --rm migrate && docker compose up -d --wait
 ```
+
+The `backup` and `restore` services use the PostgreSQL client tools of the pinned PostgreSQL image, because the Kpivia image is distroless and ships none. Back up `secrets/encryption-keys` separately; a dump without it cannot decrypt stored secrets.
 
 Moving to a new PostgreSQL major version requires `pg_upgrade` or a dump and restore; the PostgreSQL image is pinned for that reason.
 

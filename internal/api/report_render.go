@@ -10,6 +10,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/report"
@@ -97,41 +99,50 @@ func (s *Server) PreviewReport(ctx context.Context, r gen.PreviewReportRequestOb
 	return gen.PreviewReport200JSONResponse(out), nil
 }
 
-// runReport runs the first dataset of a report definition as the caller in
-// ctx, capped at maxRows (truncated says rows were left out), and lays it out.
-func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supplied []string, maxRows int) ([]layout.Page, bool, error) {
+// reportData runs the first dataset of a report definition as the caller in
+// ctx, capped at maxRows. The table's Truncated says rows were left out.
+func (s *Server) reportData(ctx context.Context, definition json.RawMessage, supplied []string, maxRows int) (*schedule.Table, map[string]any, error) {
 	var def struct {
 		Datasets []struct {
 			Query json.RawMessage `json:"query"`
 		} `json:"datasets"`
 	}
 	if err := json.Unmarshal(definition, &def); err != nil || len(def.Datasets) == 0 {
-		return nil, false, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
+		return nil, nil, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
 	}
 	params, err := report.ResolveParams(definition, supplied)
 	if err != nil {
-		return nil, false, clientError(http.StatusBadRequest, err.Error())
+		return nil, nil, clientError(http.StatusBadRequest, err.Error())
 	}
 	bound, err := report.Bind(def.Datasets[0].Query, params)
 	if err != nil {
-		return nil, false, clientError(http.StatusUnprocessableEntity, err.Error())
+		return nil, nil, clientError(http.StatusUnprocessableEntity, err.Error())
 	}
 	var sq gen.SemanticQuery
 	if err := json.Unmarshal(bound, &sq); err != nil {
-		return nil, false, clientError(http.StatusUnprocessableEntity, "The dataset query is not a semantic query.")
+		return nil, nil, clientError(http.StatusUnprocessableEntity, "The dataset query is not a semantic query.")
 	}
 	req, err := s.semanticRequest(ctx, sq)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	req.MaxRows = int64(maxRows)
 	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), req)
 	if err != nil {
-		return nil, false, queryError(err)
+		return nil, nil, queryError(err)
 	}
 	tbl, err := schedule.CollectTable(ctx, x)
 	if err != nil {
-		return nil, false, queryError(err)
+		return nil, nil, queryError(err)
+	}
+	return tbl, params, nil
+}
+
+// runReport lays out a report's data as pages; truncated says rows were left out.
+func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supplied []string, maxRows int) ([]layout.Page, bool, error) {
+	tbl, params, err := s.reportData(ctx, definition, supplied, maxRows)
+	if err != nil {
+		return nil, false, err
 	}
 	pages, err := layout.With(definition, tableRows(tbl), params)
 	if err != nil {
@@ -141,6 +152,57 @@ func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supp
 		return nil, false, err
 	}
 	return pages, tbl.Truncated, nil
+}
+
+// reportTable returns the whole dataset of a stored report, refusing a
+// result over the row cap instead of exporting part of it.
+func (s *Server) reportTable(ctx context.Context, item content.Item, supplied []string) (*schedule.Table, error) {
+	tbl, _, err := s.reportData(ctx, item.Definition, supplied, maxReportRows)
+	if err != nil {
+		return nil, err
+	}
+	if tbl.Truncated {
+		return nil, clientError(http.StatusUnprocessableEntity, "The report has more than 100,000 rows; narrow the dataset.")
+	}
+	return tbl, nil
+}
+
+// RenderReportCsv implements gen.StrictServerInterface.
+func (s *Server) RenderReportCsv(ctx context.Context, r gen.RenderReportCsvRequestObject) (gen.RenderReportCsvResponseObject, error) {
+	data, err := s.exportReport(ctx, r.ReportId, r.Params.Param, (*schedule.Table).CSV)
+	if err != nil {
+		return nil, err
+	}
+	return gen.RenderReportCsv200TextcsvResponse{Body: bytes.NewReader(data), ContentLength: int64(len(data))}, nil
+}
+
+// RenderReportXlsx implements gen.StrictServerInterface.
+func (s *Server) RenderReportXlsx(ctx context.Context, r gen.RenderReportXlsxRequestObject) (gen.RenderReportXlsxResponseObject, error) {
+	data, err := s.exportReport(ctx, r.ReportId, r.Params.Param, (*schedule.Table).XLSX)
+	if err != nil {
+		return nil, err
+	}
+	return gen.RenderReportXlsx200ApplicationvndOpenxmlformatsOfficedocumentSpreadsheetmlSheetResponse{Body: bytes.NewReader(data), ContentLength: int64(len(data))}, nil
+}
+
+func (s *Server) exportReport(ctx context.Context, id uuid.UUID, param *[]string, enc func(*schedule.Table) ([]byte, error)) ([]byte, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	item, err := svc.GetItem(ctx, content.KindReport, id)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	var supplied []string
+	if param != nil {
+		supplied = *param
+	}
+	tbl, err := s.reportTable(ctx, item, supplied)
+	if err != nil {
+		return nil, err
+	}
+	return enc(tbl)
 }
 
 // renderReportItem runs a stored report as the caller in ctx and returns the
@@ -169,4 +231,10 @@ func NewReportRenderer(d Deps) ReportRenderer { return ReportRenderer{s: NewServ
 // declared defaults.
 func (r ReportRenderer) RenderPDF(ctx context.Context, item content.Item) ([]byte, error) {
 	return r.s.renderReportItem(ctx, item, nil)
+}
+
+// RenderTable implements schedule.ReportRenderer: the report's dataset, for
+// CSV and Excel attachments.
+func (r ReportRenderer) RenderTable(ctx context.Context, item content.Item) (*schedule.Table, error) {
+	return r.s.reportTable(ctx, item, nil)
 }

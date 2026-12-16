@@ -285,10 +285,10 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 		return nil, fmt.Errorf("%w: target kind must be question or report", ErrInvalid)
 	}
 	switch {
-	case in.TargetKind == TargetReport && (in.Format == FormatNone || in.Format == FormatPDF):
+	case in.TargetKind == TargetReport && (in.Format == FormatNone || in.Format == FormatPDF || in.Format == FormatCSV || in.Format == FormatXLSX):
 	case in.TargetKind == TargetQuestion && (in.Format == FormatNone || in.Format == FormatCSV || in.Format == FormatXLSX):
 	case in.TargetKind == TargetReport:
-		return nil, fmt.Errorf("%w: a report is sent as pdf or not as a file", ErrInvalid)
+		return nil, fmt.Errorf("%w: a report is sent as pdf, csv or xlsx, or not as a file", ErrInvalid)
 	default:
 		return nil, fmt.Errorf("%w: format must be none, csv or xlsx", ErrInvalid)
 	}

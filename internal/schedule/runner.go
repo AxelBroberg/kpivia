@@ -32,6 +32,8 @@ type Runner interface {
 // than the report would show them.
 type ReportRenderer interface {
 	RenderPDF(ctx context.Context, item content.Item) ([]byte, error)
+	// RenderTable returns the report's dataset for a CSV or Excel attachment.
+	RenderTable(ctx context.Context, item content.Item) (*Table, error)
 }
 
 // SQLRunner runs SQL questions through the query engine. The subject in ctx

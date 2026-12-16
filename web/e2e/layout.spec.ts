@@ -53,6 +53,27 @@ for (const screen of SCREENS) {
       expect(overflow).toBeLessThanOrEqual(0)
     })
 
+    test('never scrolls sideways while it loads', async ({ page }) => {
+      // A transient overflow (an animation from a default width) flashes
+      // scrollbars on tablets; sample every frame from the first paint.
+      await page.addInitScript(() => {
+        const w = window as unknown as { maxOverflow: number }
+        w.maxOverflow = 0
+        const tick = () => {
+          const de = document.documentElement
+          w.maxOverflow = Math.max(w.maxOverflow, de.scrollWidth - de.clientWidth)
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      await page.goto(screen.path)
+      await page.getByRole('main').waitFor()
+      await page.waitForTimeout(1000)
+      expect(
+        await page.evaluate(() => (window as unknown as { maxOverflow: number }).maxOverflow),
+      ).toBeLessThanOrEqual(0)
+    })
+
     test('controls are finger-sized', async ({ page }) => {
       expect(await smallTargets(page)).toEqual([])
     })

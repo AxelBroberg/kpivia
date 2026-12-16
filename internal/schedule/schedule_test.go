@@ -109,6 +109,13 @@ type fakeReports struct {
 	items []uuid.UUID
 }
 
+func (f *fakeReports) RenderTable(_ context.Context, it content.Item) (*schedule.Table, error) {
+	f.mu.Lock()
+	f.items = append(f.items, it.ID)
+	f.mu.Unlock()
+	return &schedule.Table{Columns: []query.Column{{Name: "n", Type: "integer"}}, Data: [][]any{{int64(1)}}, Rows: 1}, nil
+}
+
 func (f *fakeReports) RenderPDF(_ context.Context, it content.Item) ([]byte, error) {
 	f.mu.Lock()
 	f.items = append(f.items, it.ID)
@@ -585,9 +592,9 @@ func TestIntegrationScheduledReportPDF(t *testing.T) {
 
 	in := input(r, userR(aliceID), emailR(bobEmail))
 	in.TargetKind = schedule.TargetReport
-	// CSV is not a report format.
+	in.Format = "zip"
 	if _, err := e.svc.Create(alice, in); err == nil {
-		t.Fatal("csv format accepted for a report")
+		t.Fatal("unknown format accepted for a report")
 	}
 	in.Format = schedule.FormatPDF
 	sub, err := e.svc.Create(alice, in)
@@ -609,6 +616,23 @@ func TestIntegrationScheduledReportPDF(t *testing.T) {
 	}
 	if len(e.deliv.to(bobEmail)) != 0 {
 		t.Error("recipient without access received the report")
+	}
+	// The same report as an Excel attachment.
+	in.Format = schedule.FormatXLSX
+	in.Name = "Invoices xlsx"
+	xs, err := e.svc.Create(alice, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.execute(alice, t, xs.ID)
+	var xl bool
+	for _, m := range e.deliv.to(aliceEmail) {
+		for _, a := range m.msg.Attachments {
+			xl = xl || strings.HasSuffix(a.Name, ".xlsx")
+		}
+	}
+	if !xl {
+		t.Error("no .xlsx attachment delivered")
 	}
 	// A question cannot be sent as a PDF.
 	q := e.question(alice, t)
