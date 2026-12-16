@@ -58,3 +58,29 @@ cells, adds formulas and filters, and optionally prints the result.
   checked when run, as for reports.
 - Audit, search, version history and git sync follow the generic content
   path. Git sync of documents is added when the format is stable.
+
+## Explore parity
+
+Explore is retired only when every row below is "done". Status after the
+query panel (issue #368, `Refs #368`):
+
+| Explore capability | In the document editor | Status |
+| --- | --- | --- |
+| Visual query builder (metrics, group by, filters, sort, limit) | Query panel, same `QueryBuilder` component | done |
+| Drill into a value | Same component, inside the panel | done |
+| SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench` | done |
+| Result table with row limit, truncation, cached and error states | Same result pane (`Visualization`) | done |
+| Chart type switch, number formats | Same result pane in the panel; blocks pick the chart by block kind, formats via the format panel | done in panel; per-block formats next PR |
+| Freshness badge and extract refresh | Same result pane | done |
+| Run without placing a block | Run in the panel | done |
+| Save as question | Save the document (queries are stored in it) | done (by design) |
+| Export CSV | Not yet in the editor | next PR |
+| Open from a saved question | Conversion of a question into a one-query document | next PR |
+| Use a result in a chart or table | Data panel, tap or drag; vertical table, column, bar, line, area and pie blocks | done; other block kinds stay placeholders |
+| Page filters and prompts | Builder filters are stored in the query; document input controls | next PR |
+| SQL variables in blocks | Blocks run the stored statement; `{{variables}}` need a value from controls | next PR |
+
+Notes: a query set to refresh on open always asks the server again; other
+queries reuse a result up to five minutes old in the browser (the server cache
+still applies). Blocks run only with the viewer's own permissions through the
+existing endpoints.

@@ -30,11 +30,12 @@ import {
   ALL_GRAINS,
   type BuilderField,
   type BuilderState,
-  EMPTY_STATE,
   MAX_LIMIT,
   arity,
   buildFields,
   drillInto,
+  fromQuery,
+  type SemanticQuery,
   isTemporal,
   opsFor,
   toQuery,
@@ -57,11 +58,20 @@ import { FreshnessRefresh } from './freshness-refresh'
 
 type RunData = Awaited<ReturnType<typeof runSemanticQuery>>
 
+export interface QueryBuilderProps {
+  /** Start from this query (the document editor's stored query). */
+  initial?: SemanticQuery
+  /** Called with the query after every change; the Explore page does not need it. */
+  onQueryChange?: (query: SemanticQuery | undefined) => void
+  /** Hides "save as question" where the query is saved with a document instead. */
+  hideSave?: boolean
+}
+
 /** The visual query builder: pick metrics, groupings and filters; the chart follows. */
-export function QueryBuilder() {
+export function QueryBuilder({ initial, onQueryChange, hideSave }: QueryBuilderProps = {}) {
   const { t } = useTranslation()
   const models = useQuery(modelsQueryOptions)
-  const [state, setState] = useState<BuilderState>(EMPTY_STATE)
+  const [state, setStateRaw] = useState<BuilderState>(() => fromQuery(initial))
   const [chartType, setChartType] = useState<VizType | ''>('')
   const [formats, setFormats] = useState<Record<string, FormatOptions>>({})
   const [labels, setLabels] = useState<Record<string, string>>({})
@@ -86,8 +96,12 @@ export function QueryBuilder() {
     staleTime: 30_000,
   })
 
+  const setState = (next: BuilderState) => {
+    setStateRaw(next)
+    onQueryChange?.(toQuery(next, byRef))
+  }
   const update = (patch: Partial<BuilderState>) => {
-    setState((s) => ({ ...s, ...patch }))
+    setState({ ...state, ...patch })
   }
 
   if (models.isPending) return <Skeleton className="h-96 w-full" />
@@ -131,6 +145,7 @@ export function QueryBuilder() {
           style={style}
           onStyle={setStyle}
           onDrill={setState}
+          hideSave={hideSave}
         />
       </section>
     </div>
@@ -515,7 +530,8 @@ function SortAndLimit({
   )
 }
 
-function ResultPane({
+/** The result of a builder query: summary, freshness, chart switch, format, drill and save. */
+export function ResultPane({
   query,
   result,
   state,
@@ -532,7 +548,9 @@ function ResultPane({
   style,
   onStyle,
   onDrill,
+  hideSave,
 }: {
+  hideSave?: boolean
   query: ReturnType<typeof toQuery>
   result: { data?: RunData; error: unknown; isError: boolean; isPending: boolean }
   state: BuilderState
@@ -609,15 +627,17 @@ function ResultPane({
             <Hash aria-hidden="true" />
             {t('format.open')}
           </Button>
-          <SaveQuestion
-            query={query}
-            chartType={chartType}
-            formats={formats}
-            labels={labels}
-            rules={rules}
-            style={style}
-            byRef={byRef}
-          />
+          {!hideSave && (
+            <SaveQuestion
+              query={query}
+              chartType={chartType}
+              formats={formats}
+              labels={labels}
+              rules={rules}
+              style={style}
+              byRef={byRef}
+            />
+          )}
         </div>
       </div>
       <div className="rounded-lg border bg-card p-3">

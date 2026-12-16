@@ -7,7 +7,10 @@
  * validator in internal/content/document.go.
  */
 
+import type { SemanticQuery } from '@/lib/query-builder'
+
 export const MAX_REPORTS = 30
+export const MAX_QUERIES = 20
 export const MAX_BLOCKS = 300
 export const MAX_FORMULA = 2000
 export const MAX_NAME = 200
@@ -435,4 +438,182 @@ export function documentTree(d: DocumentDefinition, reportId: string): TreeNode 
     children: [],
   }))
   return { kind: 'report', id: report.id, label: report.name, children: [...sections, ...blocks] }
+}
+
+// Queries.
+
+/**
+ * A stored query: a semantic (builder) query or SQL on a data source. The
+ * definition keeps it as an opaque object (ADR-0029); this is its typed shape.
+ */
+export type DocQuery =
+  ({ kind: 'semantic' } & SemanticQuery) | { kind: 'sql'; dataSourceId: string; sql: string }
+
+export type StoredQuery = DocumentDefinition['queries'][number]
+
+/** A copy of `o` without the given keys. */
+function omit<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Omit<T, K> {
+  const drop = new Set<PropertyKey>(keys)
+  return Object.fromEntries(Object.entries(o).filter(([k]) => !drop.has(k))) as Omit<T, K>
+}
+
+export const emptySemantic = (): DocQuery => ({ kind: 'semantic', measures: [], dimensions: [] })
+export const emptySql = (dataSourceId = ''): DocQuery => ({ kind: 'sql', dataSourceId, sql: '' })
+
+/** Types an opaque stored query, or undefined when it is neither shape. */
+export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
+  if (raw.kind === 'sql') {
+    return {
+      kind: 'sql',
+      dataSourceId: typeof raw.dataSourceId === 'string' ? raw.dataSourceId : '',
+      sql: typeof raw.sql === 'string' ? raw.sql : '',
+    }
+  }
+  // Documents written before the discriminator existed hold a bare semantic query.
+  if (raw.kind === 'semantic' || raw.kind === undefined) return { ...raw, kind: 'semantic' }
+  return undefined
+}
+
+/** Whether a query has what it needs to run. */
+export function isRunnable(q: DocQuery): boolean {
+  if (q.kind === 'sql') return q.dataSourceId !== '' && q.sql.trim() !== ''
+  return (q.measures?.length ?? 0) > 0 || (q.dimensions?.length ?? 0) > 0
+}
+
+/** The query as the semantic API takes it (without the discriminator). */
+export function semanticBody(q: Extract<DocQuery, { kind: 'semantic' }>): SemanticQuery {
+  return omit(q, ['kind'])
+}
+
+export const findQuery = (d: DocumentDefinition, queryId: string) =>
+  d.queries.find((q) => q.id === queryId)
+
+function updateQuery(
+  d: DocumentDefinition,
+  queryId: string,
+  fn: (q: StoredQuery) => StoredQuery,
+): DocumentDefinition {
+  const q = findQuery(d, queryId)
+  if (!q) return d
+  const next = fn(q)
+  if (next === q) return d
+  return { ...d, queries: d.queries.map((x) => (x.id === queryId ? next : x)) }
+}
+
+export function addQuery(d: DocumentDefinition, name?: string, query?: DocQuery): Result {
+  if (d.queries.length >= MAX_QUERIES) return { definition: d }
+  const id = nextId(
+    'q',
+    d.queries.map((q) => q.id),
+  )
+  const label = (name ?? `Query ${String(d.queries.length + 1)}`).slice(0, MAX_NAME)
+  const stored: StoredQuery = { id, name: label, query: { ...(query ?? emptySemantic()) } }
+  return { definition: { ...d, queries: [...d.queries, stored] }, id }
+}
+
+export function renameQuery(d: DocumentDefinition, queryId: string, name: string) {
+  const trimmed = name.trim().slice(0, MAX_NAME)
+  if (!trimmed) return d
+  return updateQuery(d, queryId, (q) => (q.name === trimmed ? q : { ...q, name: trimmed }))
+}
+
+export function setQuery(d: DocumentDefinition, queryId: string, query: DocQuery) {
+  return updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } }))
+}
+
+export function setRefreshOnOpen(d: DocumentDefinition, queryId: string, on: boolean) {
+  return updateQuery(d, queryId, (q) =>
+    Boolean(q.refreshOnOpen) === on ? q : { ...q, refreshOnOpen: on },
+  )
+}
+
+export function duplicateQuery(d: DocumentDefinition, queryId: string): Result {
+  const q = findQuery(d, queryId)
+  if (!q || d.queries.length >= MAX_QUERIES) return { definition: d }
+  const id = nextId(
+    'q',
+    d.queries.map((x) => x.id),
+  )
+  const copy: StoredQuery = {
+    ...structuredClone(q),
+    id,
+    name: `${q.name} (copy)`.slice(0, MAX_NAME),
+  }
+  const at = d.queries.findIndex((x) => x.id === queryId)
+  const queries = [...d.queries.slice(0, at + 1), copy, ...d.queries.slice(at + 1)]
+  return { definition: { ...d, queries }, id }
+}
+
+/**
+ * Removes a query. Blocks, merge keys and controls that referred to it lose
+ * the reference, so the definition stays valid.
+ */
+export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDefinition {
+  if (!findQuery(d, queryId)) return d
+  return {
+    ...d,
+    queries: d.queries.filter((q) => q.id !== queryId),
+    mergeKeys: d.mergeKeys?.map((m) => ({
+      ...m,
+      fields: m.fields.filter((f) => f.queryId !== queryId),
+    })),
+    controls: d.controls?.map((c) => ({
+      ...c,
+      mappings: c.mappings?.filter((m) => m.queryId !== queryId),
+    })),
+    reports: d.reports.map((r) => ({
+      ...r,
+      blocks: r.blocks.map((b) => {
+        if (b.queryId !== queryId) return b
+        return omit(b, ['queryId', 'assignment'])
+      }),
+    })),
+  }
+}
+
+// Data assignment.
+
+/** The fields (result column names) assigned to a block. */
+export function assignedFields(b: Pick<DocumentBlock, 'assignment'>): string[] {
+  const f = b.assignment?.fields
+  return Array.isArray(f) ? f.filter((x): x is string => typeof x === 'string') : []
+}
+
+/** Whether a block shows data: tables and charts do, cells do not. */
+export const takesData = (b: Pick<DocumentBlock, 'type'>) => b.type !== 'cell'
+
+/**
+ * Adds an object of a query to a block's data assignment. A block takes data
+ * from one query: assigning from another query starts the assignment over.
+ */
+export function assignField(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  queryId: string,
+  field: string,
+): DocumentDefinition {
+  if (!findQuery(d, queryId)) return d
+  return updateBlock(d, reportId, blockId, (b) => {
+    if (!takesData(b)) return b
+    const same = b.queryId === queryId
+    const fields = same ? assignedFields(b) : []
+    if (fields.includes(field)) return b
+    return { ...b, queryId, assignment: { ...b.assignment, fields: [...fields, field] } }
+  })
+}
+
+export function unassignField(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  field: string,
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const fields = assignedFields(b)
+    if (!fields.includes(field)) return b
+    const rest = fields.filter((f) => f !== field)
+    if (rest.length > 0) return { ...b, assignment: { ...b.assignment, fields: rest } }
+    return omit(b, ['queryId', 'assignment'])
+  })
 }

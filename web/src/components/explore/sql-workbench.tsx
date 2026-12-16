@@ -59,18 +59,34 @@ type RunState =
   | { status: 'failed'; error: unknown }
 
 /** The SQL workbench: editor, variables, results and the schema, history and snippet panels. */
-export function SqlWorkbench() {
+export interface SqlWorkbenchProps {
+  /** Start from this statement and data source (the document editor's stored query). */
+  initial?: { dataSourceId: string; sql: string }
+  /** Called when the statement or data source changes. */
+  onChange?: (value: { dataSourceId: string; sql: string }) => void
+  /** Called with each finished run, so the caller can reuse the result. */
+  onResult?: (result: QueryResult, sql: string, dataSourceId: string) => void
+}
+
+export function SqlWorkbench({ initial, onChange, onResult }: SqlWorkbenchProps = {}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const sources = useQuery(dataSourcesQueryOptions)
-  const [chosenId, setChosenId] = useState('')
+  const [chosenId, setChosenId] = useState(initial?.dataSourceId ?? '')
   const dataSourceId = chosenId === '' ? (sources.data?.[0]?.id ?? '') : chosenId
   const kind = sources.data?.find((s) => s.id === dataSourceId)?.kind
 
   const catalog = useQuery({ ...catalogQueryOptions(dataSourceId), enabled: dataSourceId !== '' })
   const tables = useMemo<readonly CatalogTable[]>(() => catalog.data?.tables ?? [], [catalog.data])
 
-  const [sql, setSql] = useState('')
+  const [sql, setSqlRaw] = useState(initial?.sql ?? '')
+  const setSql = useCallback(
+    (next: string) => {
+      setSqlRaw(next)
+      onChange?.({ dataSourceId, sql: next })
+    },
+    [dataSourceId, onChange],
+  )
   const [selected, setSelected] = useState('')
   const [params, setParams] = useState<Record<string, ParamValue>>({})
   const [run, setRun] = useState<RunState>({ status: 'idle' })
@@ -103,6 +119,7 @@ export function SqlWorkbench() {
           signal: controller.signal,
         })
         setRun({ status: 'done', result, sql: applied.sql })
+        onResult?.(result, applied.sql, dataSourceId)
       } catch (error) {
         if (controller.signal.aborted) setRun({ status: 'cancelled' })
         else setRun({ status: 'failed', error })
@@ -111,7 +128,7 @@ export function SqlWorkbench() {
         void queryClient.invalidateQueries({ queryKey: queryHistoryKey })
       }
     },
-    [dataSourceId, queryClient, t],
+    [dataSourceId, queryClient, t, onResult],
   )
 
   const runNow = () => {
@@ -175,6 +192,7 @@ export function SqlWorkbench() {
             value={dataSourceId}
             onChange={(e) => {
               setChosenId(e.target.value)
+              onChange?.({ dataSourceId: e.target.value, sql })
             }}
           >
             {sources.data.map((s) => (
