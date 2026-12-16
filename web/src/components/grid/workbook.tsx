@@ -13,13 +13,7 @@ import { useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import type {
-  GridEngine,
-  GridQuery,
-  PivotView,
-  QuickCalc,
-  StepDraft,
-} from '@/grid/contract'
+import type { GridEngine, GridQuery, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { buildPivot } from '@/grid/engine'
 import { formulaStep, hideStep, quickStep } from '@/grid/steps'
 import type { Scope } from '@/grid/formula'
