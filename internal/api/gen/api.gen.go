@@ -3987,6 +3987,26 @@ type DriverPeriod struct {
 // Email defines model for Email.
 type Email = openapi_types.Email
 
+// EmbedConfig defines model for EmbedConfig.
+type EmbedConfig struct {
+	// HostOrigins Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`.
+	HostOrigins []string `json:"hostOrigins"`
+
+	// Microsoft The Microsoft 365 token exchange is set up (an audience is configured).
+	Microsoft bool `json:"microsoft"`
+}
+
+// EmbedSession defines model for EmbedSession.
+type EmbedSession struct {
+	// DisplayName Name of the Kpivia user the session acts as.
+	DisplayName string    `json:"displayName"`
+	ExpiresAt   time.Time `json:"expiresAt"`
+	Scopes      []string  `json:"scopes"`
+
+	// Token Bearer token for the `Authorization` header. Keep it in memory only.
+	Token string `json:"token"`
+}
+
 // Extract defines model for Extract.
 type Extract struct {
 	CancelRequested bool `json:"cancelRequested"`
@@ -4660,6 +4680,28 @@ type GridResult struct {
 // GridResultRowKindsKind defines model for GridResult.RowKinds.Kind.
 type GridResultRowKindsKind string
 
+// GridSaveDimensionRequest defines model for GridSaveDimensionRequest.
+type GridSaveDimensionRequest struct {
+	// Bucket Creates a group column from another column, by thresholds, ranges,
+	// conditions, values, dates or rank. The new column is an ordinary
+	// column that later `group`, `keepGroups` and formula steps use, and it
+	// can be promoted to a semantic-model dimension.
+	Bucket    GridBucketStep `json:"bucket"`
+	Dimension struct {
+		Description *string `json:"description,omitempty"`
+		Label       *string `json:"label,omitempty"`
+
+		// Name Name of the new dimension (lower-case letters, digits and underscores).
+		Name string `json:"name"`
+	} `json:"dimension"`
+
+	// Model Name of the semantic model to add the dimension to.
+	Model string `json:"model"`
+
+	// Version The model version the client last saw.
+	Version int `json:"version"`
+}
+
 // GridSelectStep Keeps, renames and reorders columns.
 type GridSelectStep struct {
 	Columns []struct {
@@ -5123,6 +5165,12 @@ type MfaVerifyRequest struct {
 
 // MfaVerifyRequestMethod defines model for MfaVerifyRequest.Method.
 type MfaVerifyRequestMethod string
+
+// MicrosoftEmbedSessionRequest defines model for MicrosoftEmbedSessionRequest.
+type MicrosoftEmbedSessionRequest struct {
+	// AccessToken A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope).
+	AccessToken string `json:"accessToken"`
+}
 
 // NewAPIToken defines model for NewAPIToken.
 type NewAPIToken struct {
@@ -5794,7 +5842,10 @@ type ScimSettings struct {
 
 	// Token The bearer token's metadata; null when none exists. The secret is never returned.
 	Token *struct {
-		CreatedAt  time.Time  `json:"createdAt"`
+		CreatedAt time.Time `json:"createdAt"`
+
+		// ExpiresAt When the token stops working. The admin UI warns when fewer than 14 days remain.
+		ExpiresAt  time.Time  `json:"expiresAt"`
 		LastUsedAt *time.Time `json:"lastUsedAt"`
 
 		// Prefix The first characters of the token, to recognise it.
@@ -5812,10 +5863,17 @@ type ScimSettingsInput struct {
 // ScimTokenCreated defines model for ScimTokenCreated.
 type ScimTokenCreated struct {
 	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 	Prefix    string    `json:"prefix"`
 
 	// Token The secret; shown once.
 	Token string `json:"token"`
+}
+
+// ScimTokenInput defines model for ScimTokenInput.
+type ScimTokenInput struct {
+	// ExpiresInDays How many days the token works.
+	ExpiresInDays *int `json:"expiresInDays,omitempty"`
 }
 
 // Scope defines model for Scope.
@@ -6976,6 +7034,9 @@ type SetDigestPreferencesJSONRequestBody = DigestPreferenceChange
 // GetDigestPreferencesJSONRequestBody defines body for GetDigestPreferences for application/json ContentType.
 type GetDigestPreferencesJSONRequestBody GetDigestPreferencesJSONBody
 
+// CreateMicrosoftEmbedSessionJSONRequestBody defines body for CreateMicrosoftEmbedSession for application/json ContentType.
+type CreateMicrosoftEmbedSessionJSONRequestBody = MicrosoftEmbedSessionRequest
+
 // SetExtractModeJSONRequestBody defines body for SetExtractMode for application/json ContentType.
 type SetExtractModeJSONRequestBody = ExtractModeInput
 
@@ -6996,6 +7057,9 @@ type UpdateFollowJSONRequestBody = FollowInput
 
 // CheckGridFormulaJSONRequestBody defines body for CheckGridFormula for application/json ContentType.
 type CheckGridFormulaJSONRequestBody = GridFormulaCheckRequest
+
+// SaveGridGroupAsDimensionJSONRequestBody defines body for SaveGridGroupAsDimension for application/json ContentType.
+type SaveGridGroupAsDimensionJSONRequestBody = GridSaveDimensionRequest
 
 // RunGridQueryJSONRequestBody defines body for RunGridQuery for application/json ContentType.
 type RunGridQueryJSONRequestBody = GridQuery
@@ -7101,6 +7165,9 @@ type UpdateSamlProviderJSONRequestBody = SamlProviderInput
 
 // UpdateScimSettingsJSONRequestBody defines body for UpdateScimSettings for application/json ContentType.
 type UpdateScimSettingsJSONRequestBody = ScimSettingsInput
+
+// CreateScimTokenJSONRequestBody defines body for CreateScimToken for application/json ContentType.
+type CreateScimTokenJSONRequestBody = ScimTokenInput
 
 // UpdateSsoSettingsJSONRequestBody defines body for UpdateSsoSettings for application/json ContentType.
 type UpdateSsoSettingsJSONRequestBody = SsoSettingsInput
@@ -7778,6 +7845,12 @@ type ServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
+	// GetEmbedConfig Embedding settings for embedded pages
+	// (GET /api/v1/embed/config)
+	GetEmbedConfig(w http.ResponseWriter, r *http.Request)
+	// CreateMicrosoftEmbedSession Exchange a Microsoft Entra ID token for an embed session
+	// (POST /api/v1/embed/microsoft/session)
+	CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID)
@@ -7847,6 +7920,9 @@ type ServerInterface interface {
 	// ListGridFunctions List the formula functions
 	// (GET /api/v1/grid/functions)
 	ListGridFunctions(w http.ResponseWriter, r *http.Request)
+	// SaveGridGroupAsDimension Save a group as a semantic-model dimension
+	// (POST /api/v1/grid/groups/dimension)
+	SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request)
 	// RunGridQuery Run a spreadsheet-style analysis
 	// (POST /api/v1/grid/query)
 	RunGridQuery(w http.ResponseWriter, r *http.Request)
@@ -10626,6 +10702,34 @@ func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetEmbedConfig operation middleware
+func (siw *ServerInterfaceWrapper) GetEmbedConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmbedConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMicrosoftEmbedSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMicrosoftEmbedSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetExtractMode operation middleware
 func (siw *ServerInterfaceWrapper) GetExtractMode(w http.ResponseWriter, r *http.Request) {
 
@@ -11175,6 +11279,20 @@ func (siw *ServerInterfaceWrapper) ListGridFunctions(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListGridFunctions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveGridGroupAsDimension operation middleware
+func (siw *ServerInterfaceWrapper) SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveGridGroupAsDimension(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14149,6 +14267,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.GetMfaSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.UpdateMfaSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/providers", wrapper.ListSsoLoginProviders)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/embed/config", wrapper.GetEmbedConfig)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/embed/microsoft/session", wrapper.CreateMicrosoftEmbedSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/{providerId}/start", wrapper.StartSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/callback", wrapper.CompleteSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/saml/metadata", wrapper.GetSamlMetadata)
@@ -14345,6 +14465,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/query", wrapper.RunGridQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/formulas/check", wrapper.CheckGridFormula)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/grid/functions", wrapper.ListGridFunctions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/groups/dimension", wrapper.SaveGridGroupAsDimension)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables", wrapper.ListInputTables)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/input-tables", wrapper.CreateInputTable)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/input-tables/{tableId}", wrapper.DeleteInputTable)
@@ -23010,6 +23131,127 @@ func (response SearchDirectorydefaultApplicationProblemPlusJSONResponse) VisitSe
 	return err
 }
 
+type GetEmbedConfigRequestObject struct {
+}
+
+type GetEmbedConfigResponseObject interface {
+	VisitGetEmbedConfigResponse(w http.ResponseWriter) error
+}
+
+type GetEmbedConfig200JSONResponse EmbedConfig
+
+func (response GetEmbedConfig200JSONResponse) VisitGetEmbedConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmbedConfigdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmbedConfigdefaultApplicationProblemPlusJSONResponse) VisitGetEmbedConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSessionRequestObject struct {
+	Body *CreateMicrosoftEmbedSessionJSONRequestBody
+}
+
+type CreateMicrosoftEmbedSessionResponseObject interface {
+	VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateMicrosoftEmbedSession200JSONResponse EmbedSession
+
+func (response CreateMicrosoftEmbedSession200JSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMicrosoftEmbedSession401ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMicrosoftEmbedSession422ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSession429ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMicrosoftEmbedSession429ApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMicrosoftEmbedSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateMicrosoftEmbedSessiondefaultApplicationProblemPlusJSONResponse) VisitCreateMicrosoftEmbedSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetExtractModeRequestObject struct {
 	ScopeKind string             `json:"scopeKind"`
 	ScopeId   openapi_types.UUID `json:"scopeId"`
@@ -25683,6 +25925,145 @@ type ListGridFunctionsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListGridFunctionsdefaultApplicationProblemPlusJSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimensionRequestObject struct {
+	Body *SaveGridGroupAsDimensionJSONRequestBody
+}
+
+type SaveGridGroupAsDimensionResponseObject interface {
+	VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error
+}
+
+type SaveGridGroupAsDimension200JSONResponse SemanticModel
+
+func (response SaveGridGroupAsDimension200JSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveGridGroupAsDimension400ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension401ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension401ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension403ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension403ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension404ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension404ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension409ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension409ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension422ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension422ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension501ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension501ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimensiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveGridGroupAsDimensiondefaultApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -33573,6 +33954,7 @@ func (response RevokeScimTokendefaultApplicationProblemPlusJSONResponse) VisitRe
 }
 
 type CreateScimTokenRequestObject struct {
+	Body *CreateScimTokenJSONRequestBody
 }
 
 type CreateScimTokenResponseObject interface {
@@ -33635,6 +34017,20 @@ func (response CreateScimToken403ApplicationProblemPlusJSONResponse) VisitCreate
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateScimToken422ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36789,6 +37185,12 @@ type StrictServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
+	// GetEmbedConfig Embedding settings for embedded pages
+	// (GET /api/v1/embed/config)
+	GetEmbedConfig(ctx context.Context, request GetEmbedConfigRequestObject) (GetEmbedConfigResponseObject, error)
+	// CreateMicrosoftEmbedSession Exchange a Microsoft Entra ID token for an embed session
+	// (POST /api/v1/embed/microsoft/session)
+	CreateMicrosoftEmbedSession(ctx context.Context, request CreateMicrosoftEmbedSessionRequestObject) (CreateMicrosoftEmbedSessionResponseObject, error)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(ctx context.Context, request GetExtractModeRequestObject) (GetExtractModeResponseObject, error)
@@ -36858,6 +37260,9 @@ type StrictServerInterface interface {
 	// ListGridFunctions List the formula functions
 	// (GET /api/v1/grid/functions)
 	ListGridFunctions(ctx context.Context, request ListGridFunctionsRequestObject) (ListGridFunctionsResponseObject, error)
+	// SaveGridGroupAsDimension Save a group as a semantic-model dimension
+	// (POST /api/v1/grid/groups/dimension)
+	SaveGridGroupAsDimension(ctx context.Context, request SaveGridGroupAsDimensionRequestObject) (SaveGridGroupAsDimensionResponseObject, error)
 	// RunGridQuery Run a spreadsheet-style analysis
 	// (POST /api/v1/grid/query)
 	RunGridQuery(ctx context.Context, request RunGridQueryRequestObject) (RunGridQueryResponseObject, error)
@@ -40084,6 +40489,61 @@ func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// GetEmbedConfig operation middleware
+func (sh *strictHandler) GetEmbedConfig(w http.ResponseWriter, r *http.Request) {
+	var request GetEmbedConfigRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmbedConfig(ctx, request.(GetEmbedConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmbedConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmbedConfigResponseObject); ok {
+		if err := validResponse.VisitGetEmbedConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMicrosoftEmbedSession operation middleware
+func (sh *strictHandler) CreateMicrosoftEmbedSession(w http.ResponseWriter, r *http.Request) {
+	var request CreateMicrosoftEmbedSessionRequestObject
+
+	var body CreateMicrosoftEmbedSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMicrosoftEmbedSession(ctx, request.(CreateMicrosoftEmbedSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMicrosoftEmbedSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMicrosoftEmbedSessionResponseObject); ok {
+		if err := validResponse.VisitCreateMicrosoftEmbedSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetExtractMode operation middleware
 func (sh *strictHandler) GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID) {
 	var request GetExtractModeRequestObject
@@ -40714,6 +41174,37 @@ func (sh *strictHandler) ListGridFunctions(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListGridFunctionsResponseObject); ok {
 		if err := validResponse.VisitListGridFunctionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveGridGroupAsDimension operation middleware
+func (sh *strictHandler) SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request) {
+	var request SaveGridGroupAsDimensionRequestObject
+
+	var body SaveGridGroupAsDimensionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveGridGroupAsDimension(ctx, request.(SaveGridGroupAsDimensionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveGridGroupAsDimension")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveGridGroupAsDimensionResponseObject); ok {
+		if err := validResponse.VisitSaveGridGroupAsDimensionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -43078,6 +43569,16 @@ func (sh *strictHandler) RevokeScimToken(w http.ResponseWriter, r *http.Request)
 // CreateScimToken operation middleware
 func (sh *strictHandler) CreateScimToken(w http.ResponseWriter, r *http.Request) {
 	var request CreateScimTokenRequestObject
+
+	var body CreateScimTokenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.CreateScimToken(ctx, request.(CreateScimTokenRequestObject))

@@ -75,7 +75,24 @@ type pending struct {
 }
 
 // New starts a provider that stops with the test.
-func New(t testing.TB) *Provider {
+func New(t testing.TB) *Provider { return newAt(t, "") }
+
+// NewEntra starts a provider whose issuer has the shape of a Microsoft Entra
+// ID v2.0 tenant issuer, <host>/<tenant>/v2.0, for tests of the embedding
+// token exchange.
+func NewEntra(t testing.TB, tenant string) *Provider { return newAt(t, "/"+tenant+"/v2.0") }
+
+// SignClaims returns a JWT with exactly these claims, signed with the
+// provider's key (or, with WrongSignature, with a key it does not publish).
+func (p *Provider) SignClaims(claims map[string]any, f Fault) string {
+	key := p.key
+	if f == WrongSignature {
+		key = p.other
+	}
+	return sign(key, claims)
+}
+
+func newAt(t testing.TB, prefix string) *Provider {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -87,12 +104,12 @@ func New(t testing.TB) *Provider {
 	}
 	p := &Provider{ClientID: "kpivia-test", Secret: rand.Text(), codes: map[string]pending{}, redirects: map[string]bool{}, key: key, other: other}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /.well-known/openid-configuration", p.discovery)
-	mux.HandleFunc("GET /jwks", p.jwks)
-	mux.HandleFunc("GET /authorize", p.authorize)
-	mux.HandleFunc("POST /token", p.token)
+	mux.HandleFunc("GET "+prefix+"/.well-known/openid-configuration", p.discovery)
+	mux.HandleFunc("GET "+prefix+"/jwks", p.jwks)
+	mux.HandleFunc("GET "+prefix+"/authorize", p.authorize)
+	mux.HandleFunc("POST "+prefix+"/token", p.token)
 	p.srv = httptest.NewServer(mux)
-	p.URL = p.srv.URL
+	p.URL = p.srv.URL + prefix
 	t.Cleanup(p.srv.Close)
 	return p
 }

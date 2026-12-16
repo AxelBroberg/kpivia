@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/sso/samltest"
 	"github.com/AxelBroberg/kpivia/internal/sso/ssotest"
 )
 
@@ -870,5 +872,50 @@ func TestIntegrationSSOEnrolledFactorChallenged(t *testing.T) {
 	e.idp.SetUser(ssotest.User{Subject: "ivy-sub", Email: "ivy@example.com", AMR: []string{"pwd", "mfa"}})
 	if loc := b.login(e.provider, "/"); loc != "/" {
 		t.Fatalf("asserted: %q", loc)
+	}
+}
+
+// TestIntegrationSSOEgressDefaultBlocksPrivateIdP shows that without
+// KPIVIA_SSO_EGRESS_ALLOW an identity provider on loopback (or any private
+// address) is not fetched, for OIDC discovery and SAML metadata alike, with
+// the same generic code as any other unreachable address.
+func TestIntegrationSSOEgressDefaultBlocksPrivateIdP(t *testing.T) {
+	_, srv := newAuthApp(t, func(c *config.Config) { c.SSO.EgressAllow = nil })
+	idp := ssotest.New(t)
+	admin := newClient(t, srv)
+	code, body := admin.do("POST", "/api/v1/auth/setup", map[string]any{"email": "ada@example.com", "displayName": "Ada", "password": ssoPW})
+	expect(t, "setup", code, 201, body)
+
+	code, body = admin.do("POST", "/api/v1/settings/sso/providers/test", map[string]any{"issuerUrl": idp.URL})
+	expect(t, "oidc discovery", code, 200, body)
+	if body["ok"] != false || body["code"] != "unreachable" {
+		t.Fatalf("loopback IdP was reachable by default: %v", body)
+	}
+	saml := samltest.New(t)
+	code, body = admin.do("POST", "/api/v1/settings/saml/metadata/import", map[string]any{"metadataUrl": saml.URL + "/metadata"})
+	expect(t, "saml metadata", code, 200, body)
+	if body["ok"] != false || body["code"] != "unreachable" {
+		t.Fatalf("metadata fetch: %v", body)
+	}
+}
+
+// TestIntegrationSSOEgressOptInAllowsPrivateIdP is the other half: with the
+// range allowed the same IdP is reached.
+func TestIntegrationSSOEgressOptInAllowsPrivateIdP(t *testing.T) {
+	_, srv := newAuthApp(t, func(c *config.Config) { c.SSO.EgressAllow = []string{"127.0.0.0/8"} })
+	idp := ssotest.New(t)
+	admin := newClient(t, srv)
+	code, body := admin.do("POST", "/api/v1/auth/setup", map[string]any{"email": "ada@example.com", "displayName": "Ada", "password": ssoPW})
+	expect(t, "setup", code, 201, body)
+	code, body = admin.do("POST", "/api/v1/settings/sso/providers/test", map[string]any{"issuerUrl": idp.URL})
+	expect(t, "oidc discovery", code, 200, body)
+	if body["ok"] != true {
+		t.Fatalf("allowed loopback IdP not reached: %v", body)
+	}
+	saml := samltest.New(t)
+	code, body = admin.do("POST", "/api/v1/settings/saml/metadata/import", map[string]any{"metadataUrl": saml.URL + "/metadata"})
+	expect(t, "saml metadata", code, 200, body)
+	if body["ok"] != true {
+		t.Fatalf("allowed loopback SAML metadata not fetched: %v", body)
 	}
 }

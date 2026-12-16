@@ -6,6 +6,7 @@
 //	kpivia migrate   apply, roll back or list database migrations
 //	kpivia audit     verify the integrity of the audit log
 //	kpivia keys      generate and rotate encryption keys
+//	kpivia users     operator recovery of user accounts (reset-mfa)
 //	kpivia validate  check semantic model YAML files
 //	kpivia import-dbt convert dbt semantic models and metrics
 //	kpivia models    push or pull models and policies as files (git sync)
@@ -42,6 +43,7 @@ Commands:
   migrate   Manage the database schema: migrate up|down|status.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
+  users     Recover accounts: users reset-mfa -email <address>.
   extracts  Check extract storage: extracts check.
   validate  Check semantic model YAML files: validate <file or directory>...
   models    Sync models and policies with a directory in git: models push|pull <dir>
@@ -71,6 +73,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
 		err = keys(rest, stdout, stderr)
+	case "users":
+		err = usersCmd(rest, stdout, stderr)
 	case "extracts":
 		err = extractsCmd(rest, stdout, stderr)
 	case "validate":

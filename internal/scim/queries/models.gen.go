@@ -24,4 +24,7 @@ type ScimSetting struct {
 	TokenLastUsedAt    *time.Time
 	TokenLastAuditedAt *time.Time
 	UpdatedAt          time.Time
+	// When the SCIM bearer token stops working; NULL while no token exists.
+	TokenExpiresAt       *time.Time
+	TokenExpiryAuditedAt *time.Time
 }

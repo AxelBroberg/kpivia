@@ -235,6 +235,8 @@ export const sv: Resources = {
       pct_change: 'Förändring mot föregående',
       rank: 'Rangordning',
       moving_avg: 'Glidande medelvärde (3)',
+      ytd: 'Hittills i år',
+      yoy: 'Förändring mot förra året (månadsrader)',
     },
     formula: {
       label: 'Formel',
@@ -350,6 +352,15 @@ export const sv: Resources = {
       method: 'Hur ska det delas',
       methodEdges: 'Vid egna tröskelvärden',
       methodWidth: 'Lika breda intervall',
+      methodConditions: 'Egna nivåer (IF-stil)',
+      tiersHint:
+        'Första träffen vinner, som IFS. Skriv varje villkor som en formel, till exempel [Revenue] >= 1000.',
+      tierWhen: 'När, nivå {{n}}',
+      tierLabel: 'Etikett, nivå {{n}}',
+      removeTier: 'Ta bort nivå {{n}}',
+      addTier: 'Lägg till nivå',
+      otherwise: 'Allt annat kallas',
+      tiersIncomplete: 'Varje nivå behöver ett villkor och en etikett.',
       methodQuantile: 'Lika stora grupper (kvantiler)',
       edges: 'Tröskelvärden',
       edgesHint: 'Skilj med kommatecken, till exempel 100, 500',
@@ -384,6 +395,12 @@ export const sv: Resources = {
       pivotRows: 'Rader',
       pivotColumns: 'Kolumner',
       pivotValue: 'Värde',
+      pivotFields: 'Fält',
+      pivotDropHint: 'Dra ett fält hit',
+      pivotAddTo: 'Lägg till i {{zone}}',
+      pivotRemove: 'Ta bort {{name}}',
+      pivotValues: 'Värden',
+      pivotAddValue: 'Lägg till värde',
       show: 'Visa som',
       showValue: 'Värden',
       showRow: 'Procent av rad',
@@ -1000,6 +1017,12 @@ export const sv: Resources = {
     tokenCreated: 'Skapad',
     tokenLastUsed: 'Senast använd',
     tokenNeverUsed: 'Aldrig',
+    tokenExpires: 'Går ut',
+    tokenExpired: 'Utgången. Byt token.',
+    tokenExpiresSoon: 'Går snart ut. Byt token innan dess.',
+    tokenDays: 'Giltig i (dagar)',
+    tokenDaysHint:
+      'Gäller när du skapar eller byter token: 1 till 730 dagar. När den har gått ut nekas identitetsleverantören tills du byter token.',
     generate: 'Skapa token',
     rotate: 'Byt token',
     revoke: 'Återkalla token',
@@ -2125,6 +2148,33 @@ export const sv: Resources = {
     error_range: 'Värdet ligger utanför det tillåtna intervallet.',
     error_length: 'Texten har fel längd.',
     error_pattern: 'Texten matchar inte det format som krävs.',
+  },
+  embed: {
+    connecting: 'Ansluter till Microsoft 365…',
+    errorTitle: 'Den här sidan kan inte visas här',
+    forbidden: 'Du har inte åtkomst till den här instrumentpanelen.',
+    error: {
+      'not-configured':
+        'Inbäddning i Microsoft 365 är inte konfigurerad på den här Kpivia-servern. Fråga en administratör.',
+      'host-not-allowed':
+        'Den här Kpivia-sidan får inte visas på den här webbplatsen. Be en administratör tillåta den.',
+      'no-host': 'Öppna den här sidan från Microsoft Teams eller en SharePoint-sida.',
+      'token-timeout': 'Microsoft 365 levererade ingen inloggning i tid. Läs in sidan igen.',
+      'token-rejected':
+        'Kpivia godkände inte din Microsoft-inloggning. Be en administratör kontrollera att ditt konto finns i Kpivia.',
+      unavailable: 'Kpivia är inte tillgängligt just nu. Försök igen om en stund.',
+    },
+    home: {
+      title: 'Instrumentpaneler',
+      empty: 'Inga instrumentpaneler ännu',
+      emptyBody: 'Instrumentpaneler som du kan öppna visas här.',
+    },
+    configure: {
+      title: 'Välj en instrumentpanel',
+      description:
+        'Fliken visar den här instrumentpanelen för alla i kanalen, var och en med sin egen åtkomst.',
+      saveFailed: 'Det gick inte att spara fliken.',
+    },
   },
   pages: {
     charts: {

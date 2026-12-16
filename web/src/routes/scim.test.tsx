@@ -41,7 +41,12 @@ const on: ScimSettings = {
   ...off,
   enabled: true,
   providerId,
-  token: { prefix: 'kps_Ab3dEf', createdAt: '2026-12-15T10:00:00Z', lastUsedAt: null },
+  token: {
+    prefix: 'kps_Ab3dEf',
+    createdAt: '2026-12-15T10:00:00Z',
+    expiresAt: '2099-12-15T10:00:00Z',
+    lastUsedAt: null,
+  },
 }
 
 function requests(fetchMock: ReturnType<typeof mockApi>, method: string) {
@@ -99,7 +104,12 @@ describe('SCIM provisioning administration', () => {
       handlers(off, {
         'POST /api/v1/settings/scim/token': () =>
           jsonResponse(
-            { token: secret, prefix: secret.slice(0, 10), createdAt: '2026-12-16T10:00:00Z' },
+            {
+              token: secret,
+              prefix: secret.slice(0, 10),
+              createdAt: '2026-12-16T10:00:00Z',
+              expiresAt: '2027-12-16T10:00:00Z',
+            },
             201,
           ),
       }),
@@ -132,6 +142,51 @@ describe('SCIM provisioning administration', () => {
     await waitFor(() => {
       expect(requests(fetchMock, 'DELETE')).toHaveLength(1)
     })
+  })
+
+  it('warns when the token expires soon and has no axe violations', async () => {
+    const soon = new Date(Date.now() + 5 * 86_400_000).toISOString()
+    mockApi(
+      handlers({
+        ...on,
+        token: {
+          prefix: 'kps_Ab3dEf',
+          createdAt: '2026-12-15T10:00:00Z',
+          expiresAt: soon,
+          lastUsedAt: null,
+        },
+      }),
+    )
+    const { baseElement } = await renderApp('/admin/scim')
+    expect(await screen.findByText(/Expires soon/)).toBeVisible()
+    expect(await axeViolations(baseElement)).toEqual([])
+  })
+
+  it('sends the chosen lifetime when generating a token', async () => {
+    const fetchMock = mockApi(
+      handlers(off, {
+        'POST /api/v1/settings/scim/token': () =>
+          jsonResponse(
+            {
+              token: 'kps_x',
+              prefix: 'kps_x',
+              createdAt: '2026-12-16T10:00:00Z',
+              expiresAt: '2027-01-15T10:00:00Z',
+            },
+            201,
+          ),
+      }),
+    )
+    await renderApp('/admin/scim')
+    const user = userEvent.setup()
+    const days = await screen.findByLabelText('Valid for (days)')
+    await user.clear(days)
+    await user.type(days, '30')
+    await user.click(screen.getByRole('button', { name: 'Generate token' }))
+    await waitFor(() => {
+      expect(requests(fetchMock, 'POST')).toHaveLength(1)
+    })
+    expect(await requests(fetchMock, 'POST')[0]?.clone().json()).toEqual({ expiresInDays: 30 })
   })
 
   it('tells people without permission what is missing', async () => {

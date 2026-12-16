@@ -77,7 +77,7 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	if upd.Active != nil {
 		switch {
 		case !*upd.Active && row.Status != string(StatusDisabled):
-			if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusDisabled)}); err != nil {
+			if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusDisabled), DisabledBy: ptr(DisabledByScim)}); err != nil {
 				return User{}, err
 			}
 			sessions, err := q.DeleteUserSessions(ctx, id)
@@ -94,6 +94,16 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			if err := s.record(ctx, tx, audit.Event{
 				Actor: currentActor(ctx), Action: "user.disable", Target: userTarget(id), Outcome: audit.Success,
 				Details: map[string]any{"via": "scim", "sessions_revoked": sessions, "tokens_revoked": tokens},
+			}); err != nil {
+				return User{}, err
+			}
+		case *upd.Active && row.Status == string(StatusDisabled) && row.DisabledBy != nil && *row.DisabledBy == DisabledByAdmin:
+			// A Kpivia administrator disabled this person: the identity
+			// provider may not undo it. The answer is not an error, so that
+			// the provider does not retry forever; it sees active=false.
+			if err := s.record(ctx, tx, audit.Event{
+				Actor: currentActor(ctx), Action: "scim.user.enable_refused", Target: userTarget(id), Outcome: audit.Denied,
+				Details: map[string]any{"reason": "disabled_by_admin"},
 			}); err != nil {
 				return User{}, err
 			}

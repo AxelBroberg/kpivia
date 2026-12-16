@@ -33,6 +33,8 @@ const AUTH_PATHS = [
   '/api/v1/auth/mfa/passkey/options',
   '/api/v1/auth/passkey/login',
   '/api/v1/auth/passkey/login/options',
+  // A 401 here means Kpivia refused the Microsoft token, not that a session ended.
+  '/api/v1/embed/microsoft/session',
 ]
 
 api.use({

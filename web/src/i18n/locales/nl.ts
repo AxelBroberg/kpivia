@@ -211,6 +211,8 @@ export const nl: PartialResources = {
       pct_change: 'Verandering ten opzichte van vorige',
       rank: 'Rangorde',
       moving_avg: 'Voortschrijdend gemiddelde (3)',
+      ytd: 'Jaar tot nu toe',
+      yoy: 'Verandering t.o.v. vorig jaar (maandrijen)',
     },
     formula: {
       label: 'Formule',
@@ -327,6 +329,15 @@ export const nl: PartialResources = {
       method: 'Hoe indelen',
       methodEdges: 'Bij eigen drempels',
       methodWidth: 'Intervallen van gelijke breedte',
+      methodConditions: 'Eigen niveaus (IF-stijl)',
+      tiersHint:
+        'Het eerste passende niveau wint, zoals bij IFS. Schrijf elke voorwaarde als formule, bijvoorbeeld [Revenue] >= 1000.',
+      tierWhen: 'Als, niveau {{n}}',
+      tierLabel: 'Label, niveau {{n}}',
+      removeTier: 'Niveau {{n}} verwijderen',
+      addTier: 'Niveau toevoegen',
+      otherwise: 'Al het andere heet',
+      tiersIncomplete: 'Elk niveau heeft een voorwaarde en een label nodig.',
       methodQuantile: 'Even grote groepen (kwantielen)',
       edges: 'Drempels',
       edgesHint: 'Scheid met komma’s, bijvoorbeeld 100, 500',
@@ -355,6 +366,12 @@ export const nl: PartialResources = {
       pivotRows: 'Rijen',
       pivotColumns: 'Kolommen',
       pivotValue: 'Waarde',
+      pivotFields: 'Velden',
+      pivotDropHint: 'Sleep een veld hierheen',
+      pivotAddTo: 'Toevoegen aan {{zone}}',
+      pivotRemove: '{{name}} verwijderen',
+      pivotValues: 'Waarden',
+      pivotAddValue: 'Waarde toevoegen',
       show: 'Weergeven als',
       showValue: 'Waarden',
       showRow: 'Percentage van rij',
@@ -1573,6 +1590,33 @@ export const nl: PartialResources = {
     cardUnsupported: 'Dit vraagtype kan nog niet op een dashboard worden getoond.',
     cardForbidden: 'U hebt geen toegang tot deze vraag.',
     editing: 'Bewerken',
+  },
+  embed: {
+    connecting: 'Verbinden met Microsoft 365…',
+    errorTitle: 'Deze pagina kan hier niet worden getoond',
+    forbidden: 'Je hebt geen toegang tot dit dashboard.',
+    error: {
+      'not-configured':
+        'Insluiten in Microsoft 365 is niet ingesteld op deze Kpivia-server. Vraag het aan een beheerder.',
+      'host-not-allowed':
+        'Deze Kpivia-pagina mag niet op deze site worden getoond. Vraag een beheerder om dit toe te staan.',
+      'no-host': 'Open deze pagina vanuit Microsoft Teams of een SharePoint-pagina.',
+      'token-timeout': 'Microsoft 365 leverde de aanmelding niet op tijd. Laad de pagina opnieuw.',
+      'token-rejected':
+        'Kpivia heeft je Microsoft-aanmelding niet geaccepteerd. Vraag een beheerder te controleren of je account in Kpivia is ingesteld.',
+      unavailable: 'Kpivia is nu niet beschikbaar. Probeer het zo opnieuw.',
+    },
+    home: {
+      title: 'Dashboards',
+      empty: 'Nog geen dashboards',
+      emptyBody: 'Dashboards die je kunt openen verschijnen hier.',
+    },
+    configure: {
+      title: 'Kies een dashboard',
+      description:
+        'Het tabblad toont dit dashboard aan iedereen in het kanaal, ieder met de eigen toegang.',
+      saveFailed: 'Het tabblad kon niet worden opgeslagen.',
+    },
   },
   pages: {
     charts: {

@@ -232,6 +232,8 @@ export const en = {
       pct_change: 'Change from previous',
       rank: 'Rank',
       moving_avg: 'Moving average (3)',
+      ytd: 'Year to date',
+      yoy: 'Change vs last year (monthly rows)',
     },
     formula: {
       label: 'Formula',
@@ -338,6 +340,15 @@ export const en = {
       method: 'How to split',
       methodEdges: 'At my own thresholds',
       methodWidth: 'Equal widths',
+      methodConditions: 'Custom tiers (IF-style)',
+      tiersHint:
+        'First matching tier wins, like IFS. Write each condition as a formula, for example [Revenue] >= 1000.',
+      tierWhen: 'When, tier {{n}}',
+      tierLabel: 'Label, tier {{n}}',
+      removeTier: 'Remove tier {{n}}',
+      addTier: 'Add tier',
+      otherwise: 'Everything else is called',
+      tiersIncomplete: 'Every tier needs a condition and a label.',
       methodQuantile: 'Equal-sized groups (quantiles)',
       edges: 'Thresholds',
       edgesHint: 'Separate with commas, for example 100, 500',
@@ -372,6 +383,12 @@ export const en = {
       pivotRows: 'Rows',
       pivotColumns: 'Columns',
       pivotValue: 'Value',
+      pivotFields: 'Fields',
+      pivotDropHint: 'Drag a field here',
+      pivotAddTo: 'Add to {{zone}}',
+      pivotRemove: 'Remove {{name}}',
+      pivotValues: 'Values',
+      pivotAddValue: 'Add value',
       show: 'Show as',
       showValue: 'Values',
       showRow: 'Percent of row',
@@ -986,6 +1003,12 @@ export const en = {
     tokenCreated: 'Created',
     tokenLastUsed: 'Last used',
     tokenNeverUsed: 'Never',
+    tokenExpires: 'Expires',
+    tokenExpired: 'Expired. Rotate the token.',
+    tokenExpiresSoon: 'Expires soon. Rotate the token before then.',
+    tokenDays: 'Valid for (days)',
+    tokenDaysHint:
+      'Applies when you generate or rotate the token: 1 to 730 days. Once it expires, the identity provider is refused until you rotate it.',
     generate: 'Generate token',
     rotate: 'Rotate token',
     revoke: 'Revoke token',
@@ -2095,6 +2118,33 @@ export const en = {
     error_range: 'This value is outside the allowed range.',
     error_length: 'This text has the wrong length.',
     error_pattern: 'This text does not match the required format.',
+  },
+  embed: {
+    connecting: 'Connecting to Microsoft 365…',
+    errorTitle: 'This page cannot be shown here',
+    forbidden: 'You do not have access to this dashboard.',
+    error: {
+      'not-configured':
+        'Microsoft 365 embedding is not set up on this Kpivia server. Ask an administrator.',
+      'host-not-allowed':
+        'This Kpivia page may not be shown on this site. Ask an administrator to allow it.',
+      'no-host': 'Open this page from Microsoft Teams or a SharePoint page.',
+      'token-timeout': 'Microsoft 365 did not provide a sign-in in time. Reload the page.',
+      'token-rejected':
+        'Kpivia did not accept your Microsoft sign-in. Ask an administrator to check that your account is set up in Kpivia.',
+      unavailable: 'Kpivia is not available right now. Try again in a moment.',
+    },
+    home: {
+      title: 'Dashboards',
+      empty: 'No dashboards yet',
+      emptyBody: 'Dashboards that you can open appear here.',
+    },
+    configure: {
+      title: 'Choose a dashboard',
+      description:
+        'The tab shows this dashboard to everyone in the channel, each with their own access.',
+      saveFailed: 'Could not save the tab.',
+    },
   },
   pages: {
     charts: {

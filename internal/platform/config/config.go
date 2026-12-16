@@ -42,6 +42,8 @@
 //	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
+//	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
+//	KPIVIA_EMBED_MICROSOFT_SCOPE      access_as_user    delegated scope an Entra ID token must carry for the embed exchange
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -63,6 +65,7 @@
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
+//	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
 //	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
@@ -147,10 +150,23 @@ type Config struct {
 	Jobs            Jobs
 	DataSource      DataSource
 	Delivery        Delivery
+	SSO             SSO
 	Schedule        Schedule
 	Lineage         Lineage
+	Embed           Embed
 	QueryCache      QueryCache
 	Extracts        Extracts
+}
+
+// Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
+// HTTP.EmbedFrameAncestors.
+type Embed struct {
+	// MicrosoftAudiences are the token audiences (application ID URI and
+	// client ID of the Entra app registration that exposes Kpivia's API)
+	// accepted by the token exchange. Empty disables the exchange.
+	MicrosoftAudiences []string
+	// MicrosoftScope is the delegated scope an Entra token must carry.
+	MicrosoftScope string
 }
 
 // Lineage configures lineage and impact analysis (internal/lineage).
@@ -165,6 +181,16 @@ type Schedule struct {
 	// SendAsOwner permits subscriptions that query as their owner for
 	// recipients without an account. Off by default.
 	SendAsOwner bool
+}
+
+// SSO configures single sign-on egress (internal/sso).
+type SSO struct {
+	// EgressAllow lists CIDR prefixes or IPs that identity provider traffic
+	// (OIDC discovery, key sets, token and userinfo endpoints, SAML
+	// metadata) may reach even though they are private, for an identity
+	// provider on the internal network. Without it loopback, private and
+	// link-local ranges are denied.
+	EgressAllow []string
 }
 
 // Delivery configures report and alert delivery (internal/delivery).
@@ -488,6 +514,7 @@ func Default() Config {
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
 		},
+		Embed: Embed{MicrosoftScope: "access_as_user"},
 		HTTP: HTTP{
 			// Loopback by default: exposing the server is an explicit choice.
 			// Container images set KPIVIA_HTTP_ADDR=:8080.
@@ -606,6 +633,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
 	p.list("EMBED_FRAME_ANCESTORS", &cfg.HTTP.EmbedFrameAncestors)
 	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
+	p.list("EMBED_MICROSOFT_AUDIENCES", &cfg.Embed.MicrosoftAudiences)
+	p.string("EMBED_MICROSOFT_SCOPE", &cfg.Embed.MicrosoftScope)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -629,6 +658,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
 	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
+	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
 	p.int("QUERY_CACHE_MEMORY_MB", &cfg.QueryCache.MemoryMB)
@@ -686,7 +716,7 @@ func (c Config) Validate() error {
 	for _, l := range []struct {
 		name  string
 		items []string
-	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}} {
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}, {"SSO_EGRESS_ALLOW", c.SSO.EgressAllow}} {
 		for _, item := range l.items {
 			if _, err := netip.ParsePrefix(item); err == nil {
 				continue
@@ -847,6 +877,20 @@ func (c Config) Validate() error {
 	}
 	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
 		add("EMBED_FRAME_ANCESTORS", "%v", err)
+	}
+	if len(c.Embed.MicrosoftAudiences) > 10 {
+		add("EMBED_MICROSOFT_AUDIENCES", "at most 10 audiences")
+	}
+	for _, a := range c.Embed.MicrosoftAudiences {
+		if a == "" || len(a) > 256 || strings.ContainsAny(a, " \t\r\n\"'") {
+			add("EMBED_MICROSOFT_AUDIENCES", "invalid audience %q: use the application ID URI (api://bi.example.com/<client-id>) or the client ID", a)
+		}
+	}
+	if sc := c.Embed.MicrosoftScope; sc == "" || len(sc) > 100 || strings.ContainsAny(sc, " \t\r\n,\"'") {
+		add("EMBED_MICROSOFT_SCOPE", "must be one scope name without spaces, such as access_as_user")
+	}
+	if len(c.Embed.MicrosoftAudiences) > 0 && len(c.HTTP.EmbedFrameAncestors) == 0 {
+		add("EMBED_MICROSOFT_AUDIENCES", "needs EMBED_FRAME_ANCESTORS: without allowed hosts nothing can use the embed exchange")
 	}
 	if c.PublicURL != "" {
 		u, err := url.Parse(c.PublicURL)

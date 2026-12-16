@@ -539,6 +539,58 @@ func (s *Service) ResetMFA(ctx context.Context, userID uuid.UUID) error {
 	})
 }
 
+// ErrNotPerson means the account is a service account, which has no second factors.
+var ErrNotPerson = errors.New("auth: the account is a service account")
+
+// OperatorResetMFA removes every second factor of the person with the given
+// email address and ends their sessions. It is the recovery path for an
+// administrator who is locked out (`kpivia users reset-mfa`) and is audited
+// as the system. Whoever runs it holds the database credentials already, so
+// no principal is needed. Unknown addresses are ErrNotFound and service
+// accounts ErrNotPerson.
+func (s *Service) OperatorResetMFA(ctx context.Context, email string) (uuid.UUID, error) {
+	email, err := NormaliseEmail(email)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	var id uuid.UUID
+	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.GetUserByEmail(ctx, email)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		if row.Kind != string(KindUser) {
+			return ErrNotPerson
+		}
+		id = row.ID
+		t, err := q.DeleteUserTOTP(ctx, id)
+		if err != nil {
+			return err
+		}
+		k, err := q.DeleteUserPasskeys(ctx, id)
+		if err != nil {
+			return err
+		}
+		if _, err := q.DeleteUserRecoveryCodes(ctx, id); err != nil {
+			return err
+		}
+		if err := q.DeleteUserChallenges(ctx, &id); err != nil {
+			return err
+		}
+		n, err := q.DeleteUserSessions(ctx, id)
+		if err != nil {
+			return err
+		}
+		return s.record(ctx, tx, audit.Event{
+			Actor: audit.Actor{Type: audit.ActorSystem}, Action: "auth.mfa.reset", Target: userTarget(id), Outcome: audit.Success,
+			Details: map[string]any{"totp_removed": t > 0, "passkeys_removed": k, "sessions_ended": n, "via": "cli"},
+		})
+	})
+	return id, err
+}
+
 // limitUser rate-limits an operation per user.
 func (s *Service) limitUser(id uuid.UUID, op string) error {
 	ok, wait := s.userLimit.allow(op + "|" + id.String())

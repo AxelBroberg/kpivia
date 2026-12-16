@@ -17,6 +17,7 @@ import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
 import { Route as DataSourcesRouteImport } from './routes/data-sources'
+import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ExtractsRouteImport } from './routes/extracts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -40,10 +41,14 @@ import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
+import { Route as EmbedHomeRouteImport } from './routes/embed.home'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
+import { Route as EmbedDashboardsDashboardIdRouteImport } from './routes/embed.dashboards.$dashboardId'
+import { Route as EmbedQuestionsQuestionIdRouteImport } from './routes/embed.questions.$questionId'
+import { Route as EmbedTeamsConfigureRouteImport } from './routes/embed.teams.configure'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,6 +88,11 @@ const DashboardsRoute = DashboardsRouteImport.update({
 const DataSourcesRoute = DataSourcesRouteImport.update({
   id: '/data-sources',
   path: '/data-sources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedRoute = EmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -200,6 +210,11 @@ const DigestsPreferencesRoute = DigestsPreferencesRouteImport.update({
   path: '/digests/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedHomeRoute = EmbedHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => EmbedRoute,
+} as any)
 const ExploreBuilderRoute = ExploreBuilderRouteImport.update({
   id: '/explore_/builder',
   path: '/explore/builder',
@@ -220,6 +235,23 @@ const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   path: '/questions/$questionId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedDashboardsDashboardIdRoute =
+  EmbedDashboardsDashboardIdRouteImport.update({
+    id: '/dashboards/$dashboardId',
+    path: '/dashboards/$dashboardId',
+    getParentRoute: () => EmbedRoute,
+  } as any)
+const EmbedQuestionsQuestionIdRoute =
+  EmbedQuestionsQuestionIdRouteImport.update({
+    id: '/questions/$questionId',
+    path: '/questions/$questionId',
+    getParentRoute: () => EmbedRoute,
+  } as any)
+const EmbedTeamsConfigureRoute = EmbedTeamsConfigureRouteImport.update({
+  id: '/teams/configure',
+  path: '/teams/configure',
+  getParentRoute: () => EmbedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -230,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -253,10 +286,14 @@ export interface FileRoutesByFullPath {
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
+  '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
+  '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -267,6 +304,7 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -290,10 +328,14 @@ export interface FileRoutesByTo {
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
+  '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
+  '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -305,6 +347,7 @@ export interface FileRoutesById {
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
   '/data-sources': typeof DataSourcesRoute
+  '/embed': typeof EmbedRouteWithChildren
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -328,10 +371,14 @@ export interface FileRoutesById {
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
+  '/embed/home': typeof EmbedHomeRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
+  '/embed/questions/$questionId': typeof EmbedQuestionsQuestionIdRoute
+  '/embed/teams/configure': typeof EmbedTeamsConfigureRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -344,6 +391,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/embed'
     | '/explore'
     | '/extracts'
     | '/forgot-password'
@@ -367,10 +415,14 @@ export interface FileRouteTypes {
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
+    | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
+    | '/embed/dashboards/$dashboardId'
+    | '/embed/questions/$questionId'
+    | '/embed/teams/configure'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -381,6 +433,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/embed'
     | '/explore'
     | '/extracts'
     | '/forgot-password'
@@ -404,10 +457,14 @@ export interface FileRouteTypes {
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
+    | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
     | '/questions/$questionId'
+    | '/embed/dashboards/$dashboardId'
+    | '/embed/questions/$questionId'
+    | '/embed/teams/configure'
   id:
     | '__root__'
     | '/'
@@ -418,6 +475,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/dashboards'
     | '/data-sources'
+    | '/embed'
     | '/explore'
     | '/extracts'
     | '/forgot-password'
@@ -441,10 +499,14 @@ export interface FileRouteTypes {
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
     | '/digests/preferences'
+    | '/embed/home'
     | '/explore_/builder'
     | '/explore_/sql'
     | '/models_/$modelId'
     | '/questions/$questionId'
+    | '/embed/dashboards/$dashboardId'
+    | '/embed/questions/$questionId'
+    | '/embed/teams/configure'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -456,6 +518,7 @@ export interface RootRouteChildren {
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
   DataSourcesRoute: typeof DataSourcesRoute
+  EmbedRoute: typeof EmbedRouteWithChildren
   ExploreRoute: typeof ExploreRoute
   ExtractsRoute: typeof ExtractsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -541,6 +604,13 @@ declare module '@tanstack/react-router' {
       path: '/data-sources'
       fullPath: '/data-sources'
       preLoaderRoute: typeof DataSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed': {
+      id: '/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof EmbedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -704,6 +774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DigestsPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/home': {
+      id: '/embed/home'
+      path: '/home'
+      fullPath: '/embed/home'
+      preLoaderRoute: typeof EmbedHomeRouteImport
+      parentRoute: typeof EmbedRoute
+    }
     '/explore_/builder': {
       id: '/explore_/builder'
       path: '/explore/builder'
@@ -732,8 +809,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsQuestionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/dashboards/$dashboardId': {
+      id: '/embed/dashboards/$dashboardId'
+      path: '/dashboards/$dashboardId'
+      fullPath: '/embed/dashboards/$dashboardId'
+      preLoaderRoute: typeof EmbedDashboardsDashboardIdRouteImport
+      parentRoute: typeof EmbedRoute
+    }
+    '/embed/questions/$questionId': {
+      id: '/embed/questions/$questionId'
+      path: '/questions/$questionId'
+      fullPath: '/embed/questions/$questionId'
+      preLoaderRoute: typeof EmbedQuestionsQuestionIdRouteImport
+      parentRoute: typeof EmbedRoute
+    }
+    '/embed/teams/configure': {
+      id: '/embed/teams/configure'
+      path: '/teams/configure'
+      fullPath: '/embed/teams/configure'
+      preLoaderRoute: typeof EmbedTeamsConfigureRouteImport
+      parentRoute: typeof EmbedRoute
+    }
   }
 }
+
+interface EmbedRouteChildren {
+  EmbedHomeRoute: typeof EmbedHomeRoute
+  EmbedDashboardsDashboardIdRoute: typeof EmbedDashboardsDashboardIdRoute
+  EmbedQuestionsQuestionIdRoute: typeof EmbedQuestionsQuestionIdRoute
+  EmbedTeamsConfigureRoute: typeof EmbedTeamsConfigureRoute
+}
+
+const EmbedRouteChildren: EmbedRouteChildren = {
+  EmbedHomeRoute: EmbedHomeRoute,
+  EmbedDashboardsDashboardIdRoute: EmbedDashboardsDashboardIdRoute,
+  EmbedQuestionsQuestionIdRoute: EmbedQuestionsQuestionIdRoute,
+  EmbedTeamsConfigureRoute: EmbedTeamsConfigureRoute,
+}
+
+const EmbedRouteWithChildren = EmbedRoute._addFileChildren(EmbedRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -744,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
   DataSourcesRoute: DataSourcesRoute,
+  EmbedRoute: EmbedRouteWithChildren,
   ExploreRoute: ExploreRoute,
   ExtractsRoute: ExtractsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

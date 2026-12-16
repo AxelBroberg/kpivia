@@ -216,6 +216,8 @@ export const fr: PartialResources = {
       pct_change: 'Variation par rapport à la précédente',
       rank: 'Rang',
       moving_avg: 'Moyenne mobile (3)',
+      ytd: 'Cumul annuel',
+      yoy: 'Variation sur un an (lignes mensuelles)',
     },
     formula: {
       label: 'Formule',
@@ -332,6 +334,15 @@ export const fr: PartialResources = {
       method: 'Mode de répartition',
       methodEdges: 'Selon vos propres seuils',
       methodWidth: 'Tranches de largeur égale',
+      methodConditions: 'Paliers personnalisés (style IF)',
+      tiersHint:
+        "Le premier palier qui correspond l'emporte, comme IFS. Écrivez chaque condition sous forme de formule, par exemple [Revenue] >= 1000.",
+      tierWhen: 'Si, palier {{n}}',
+      tierLabel: 'Libellé, palier {{n}}',
+      removeTier: 'Supprimer le palier {{n}}',
+      addTier: 'Ajouter un palier',
+      otherwise: "Tout le reste s'appelle",
+      tiersIncomplete: "Chaque palier a besoin d'une condition et d'un libellé.",
       methodQuantile: 'Groupes de même taille (quantiles)',
       edges: 'Seuils',
       edgesHint: 'Séparés par des virgules, par exemple 100, 500',
@@ -361,6 +372,12 @@ export const fr: PartialResources = {
       pivotRows: 'Lignes',
       pivotColumns: 'Colonnes',
       pivotValue: 'Valeur',
+      pivotFields: 'Champs',
+      pivotDropHint: 'Faites glisser un champ ici',
+      pivotAddTo: 'Ajouter à {{zone}}',
+      pivotRemove: 'Retirer {{name}}',
+      pivotValues: 'Valeurs',
+      pivotAddValue: 'Ajouter une valeur',
       show: 'Afficher en',
       showValue: 'Valeurs',
       showRow: 'Pourcentage de la ligne',
@@ -1600,6 +1617,33 @@ export const fr: PartialResources = {
     cardUnsupported: 'Ce type de question ne peut pas encore être affiché dans un tableau de bord.',
     cardForbidden: 'Vous n’avez pas accès à cette question.',
     editing: 'Modification',
+  },
+  embed: {
+    connecting: 'Connexion à Microsoft 365…',
+    errorTitle: 'Cette page ne peut pas être affichée ici',
+    forbidden: "Vous n'avez pas accès à ce tableau de bord.",
+    error: {
+      'not-configured':
+        "L'intégration à Microsoft 365 n'est pas configurée sur ce serveur Kpivia. Contactez un administrateur.",
+      'host-not-allowed':
+        "Cette page Kpivia ne peut pas être affichée sur ce site. Demandez à un administrateur de l'autoriser.",
+      'no-host': 'Ouvrez cette page depuis Microsoft Teams ou une page SharePoint.',
+      'token-timeout': "Microsoft 365 n'a pas fourni la connexion à temps. Rechargez la page.",
+      'token-rejected':
+        "Kpivia n'a pas accepté votre connexion Microsoft. Demandez à un administrateur de vérifier que votre compte existe dans Kpivia.",
+      unavailable: "Kpivia n'est pas disponible pour le moment. Réessayez dans un instant.",
+    },
+    home: {
+      title: 'Tableaux de bord',
+      empty: 'Aucun tableau de bord',
+      emptyBody: 'Les tableaux de bord que vous pouvez ouvrir apparaissent ici.',
+    },
+    configure: {
+      title: 'Choisir un tableau de bord',
+      description:
+        "L'onglet affiche ce tableau de bord à tous les membres du canal, chacun avec son propre accès.",
+      saveFailed: "Impossible d'enregistrer l'onglet.",
+    },
   },
   pages: {
     charts: {

@@ -104,18 +104,13 @@ API tokens are not subject to the policy: they are created from a full browser s
 
 1. **The user has recovery codes:** sign in with a recovery code, then remove the lost authenticator app or passkey and set up a new one (Account → Security).
 2. **Another administrator** (permission `users.manage`) opens Admin → Users → ⋯ → "Reset two-step verification". This removes the user's authenticator app, passkeys and recovery codes and signs them out everywhere. The user signs in with their password and sets up again, which the policy may force. The reset is audited (`auth.mfa.reset`). You cannot reset your own.
-3. **The only administrator lost everything:** with access to the database, remove the factors directly, then sign in with the password and set up a new factor. For example, with `psql`:
+3. **The only administrator lost everything:** use the operator command on a host that has `KPIVIA_DATABASE_URL`:
 
-   ```sql
-   BEGIN;
-   DELETE FROM user_recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM user_passkeys       WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM user_totp           WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM sessions            WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   COMMIT;
+   ```sh
+   kpivia users reset-mfa --email admin@example.com
    ```
 
-   This is not audited by Kpivia itself; record it in your own change log. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
+   It removes the person's authenticator app, passkeys and recovery codes and signs them out everywhere, then prints a short confirmation. The person signs in with their password and sets up a new factor. Use it only when an administrator is locked out and no other administrator can do step 2. It refuses unknown addresses and service accounts (exit status 1). The reset is audited as `auth.mfa.reset` with the system as actor. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
 
 ## Single sign-on (OIDC)
 
@@ -131,9 +126,37 @@ Requirements on the server:
 - Encryption keys are configured (`docs/operations/encryption.md`): the client
   secret is stored encrypted and is never shown again (`secretSet: true`).
 - Kpivia can reach the provider's issuer URL over `https`. Plain `http` works
-  only for `localhost`, `127.0.0.1` and `::1`. Link-local addresses (cloud
-  metadata) are always refused, requests have timeouts, and responses are
-  limited to 1 MiB.
+  only for `localhost`, `127.0.0.1` and `::1`, and only when those are
+  allowed as described under [Network access to the identity provider](#network-access-to-the-identity-provider).
+  Requests have timeouts, and responses are limited to 1 MiB.
+
+### Network access to the identity provider
+
+Everything Kpivia fetches from an identity provider (OIDC discovery, key
+sets, token and userinfo endpoints, SAML metadata, including every endpoint
+named in a discovery document and every redirect) goes through an egress
+filter, so that an administrator who can enter a URL cannot make the server
+probe your internal network. By default these addresses are refused:
+loopback (`127.0.0.0/8`, `::1`), private ranges (RFC 1918 `10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16`, carrier-grade NAT `100.64.0.0/10`, unique
+local `fc00::/7`), link-local (including the cloud metadata address
+`169.254.169.254`) and multicast. The address is resolved once and the checked
+address is the one dialled (no DNS rebinding); a name that resolves to any
+refused address is refused.
+
+An identity provider inside your network, such as an internal Keycloak or
+ADFS, needs an explicit opt-in:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_SSO_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs that identity provider traffic may reach although they are private, for example `10.20.0.0/16` or `10.20.0.5`. Same convention as `KPIVIA_DELIVERY_EGRESS_ALLOW`. Link-local and metadata addresses stay refused whatever is listed |
+
+List the narrowest range that contains your provider; `127.0.0.0/8` is only
+needed for a provider on the same host. A blocked address looks to the admin
+like any other unreachable address (code `unreachable`, "check the address,
+TLS certificate and network access from Kpivia"), so the form cannot be used to
+tell which internal addresses exist. If a provider that worked before the
+upgrade now reports `unreachable`, check whether it is on a private address.
 
 ### Setting up a provider
 
@@ -241,10 +264,17 @@ The browser only sees a generic message; the audit log has the reason (event
 | `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
 
 Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
-private network, no extra setting is needed: only link-local addresses are
-refused.
+private network, set `KPIVIA_SSO_EGRESS_ALLOW` (see above); only link-local
+and metadata addresses are refused regardless.
 
-### Audit events
+### Upgrade notes
+
+- **Identity providers on private addresses.** OIDC and SAML fetches now refuse loopback, private and carrier-grade-NAT addresses by default. List the ranges of an on-premises identity provider in `KPIVIA_SSO_EGRESS_ALLOW` (for example `10.20.0.0/16`); until then its provider reports `unreachable`. See [Network access to the identity provider](#network-access-to-the-identity-provider).
+- **SCIM token expiry.** SCIM tokens now expire (default 365 days, at most 730). Tokens created earlier expire 365 days after the upgrade; rotate them on the SCIM page and paste the new token into the identity provider before then. See [SCIM provisioning](scim.md).
+- **Administrators and SSO email linking.** An existing administrator account is linked by email only if the provider's "Allow linking administrator accounts by email" setting is on.
+- **MFA recovery.** If the only administrator loses their second factor, use `kpivia users reset-mfa --email <address>` on the server.
+
+## Audit events
 
 `auth.sso.login` (success and failure, with provider and reason),
 `auth.sso.link`, `auth.sso.provision`, `auth.sso.roles.sync` (added and removed
@@ -436,3 +466,5 @@ the `detail` code.
 ## Audit events
 
 Single sign-on events are listed in the [Single sign-on](#single-sign-on-oidc) section. Sign-in successes and failures (`auth.login`), multi-factor events (`auth.mfa.enrol`, `auth.mfa.verify` with outcome success or failure and the method, `auth.mfa.recovery_used`, `auth.mfa.recovery_regenerate`, `auth.mfa.remove`, `auth.mfa.reset`, `auth.passkey.add`, `auth.passkey.remove`, `auth.reauth`) and the MFA policy (`auth.settings.update`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords, tokens, one-time codes, recovery codes, authenticator secrets or passkey material; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
+
+To show dashboards inside SharePoint or Teams with the same single sign-on, see [Microsoft 365 embedding](microsoft-365.md).

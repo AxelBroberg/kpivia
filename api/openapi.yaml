@@ -41,6 +41,8 @@ tags:
     description: Information about the running Kpivia server.
   - name: auth
     description: Sign-in, sessions, first-run setup, invites and password resets.
+  - name: embed
+    description: Microsoft 365 embedding (SharePoint and Teams), token exchange for embedded pages (ADR-0022).
   - name: users
     description: User administration.
   - name: settings
@@ -787,6 +789,67 @@ paths:
                 $ref: "#/components/schemas/SsoLoginProviders"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/embed/config:
+    get:
+      operationId: getEmbedConfig
+      summary: Embedding settings for embedded pages
+      description: |
+        Public. Tells an embedded page whether the Microsoft 365 token exchange
+        is set up and which origins may host it (the `frame-ancestors`
+        allow-list, whose entries may start with `*.`). The page accepts
+        messages from its parent only from these origins.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The embedding settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedConfig"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/embed/microsoft/session:
+    post:
+      operationId: createMicrosoftEmbedSession
+      summary: Exchange a Microsoft Entra ID token for an embed session
+      description: |
+        Public (the Entra ID token is the credential). The host page (Teams or
+        SharePoint) obtains an Entra ID access token for Kpivia's API and the
+        embedded page sends it here. The token is verified (signature, issuer,
+        tenant, audience, expiry and delegated scope); the person is matched to
+        a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+        and a short-lived, read-only embed session of that user is returned. The
+        session is a bearer token for the `Authorization` header; it carries
+        only the permissions to read dashboards and run their queries, and the
+        user's own row and column policies apply. No cookie is set or read.
+        Every problem with the token is answered alike (401); reasons are in the
+        audit log.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MicrosoftEmbedSessionRequest"
+      responses:
+        "200":
+          description: The embed session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedSession"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/auth/sso/{providerId}/start:
     parameters:
       - $ref: "#/components/parameters/SsoProviderId"
@@ -1242,9 +1305,16 @@ paths:
         Creates the bearer token that the identity provider sends to `/scim/v2`.
         An earlier token stops working at once. The secret is returned only here;
         Kpivia stores its SHA-256. Needs a browser session, not an API token.
-        Audited.
+        The token expires after `expiresInDays` (default 365, 1 to 730); expired
+        tokens are refused with 401 and the expiry is audited. Audited.
       tags: [scim]
       x-kpivia-permission: settings.manage
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimTokenInput"
       responses:
         "201":
           description: The new token. Copy it now; it cannot be shown again.
@@ -1260,6 +1330,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -6513,6 +6585,50 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/grid/groups/dimension:
+    post:
+      operationId: saveGridGroupAsDimension
+      summary: Save a group as a semantic-model dimension
+      description: |
+        Turns a `bucket` step (width, edges, conditions, values or date parts)
+        into a dimension of a semantic model, so everyone can group by it.
+        The dimension is a raw SQL expression over the model's columns, so
+        saving needs both `models.manage` and the raw SQL permission. The
+        group may only use plain columns of the model. Quantile and top-N
+        groups depend on the data and cannot be saved. The model is replaced
+        as a new version if it is still at `version` (409 otherwise), and the
+        change is audited like any model update.
+      tags: [grid]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GridSaveDimensionRequest"
+      responses:
+        "200":
+          description: The updated model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemanticModel"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "501":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/input-tables:
     get:
       operationId: listInputTables
@@ -7295,6 +7411,30 @@ components:
           description: Emit a subtotal row per leading prefix of `by` (see `GridResult.rowKinds`).
           default: false
       required: [by]
+    GridSaveDimensionRequest:
+      type: object
+      required: [model, version, bucket, dimension]
+      properties:
+        model:
+          type: string
+          description: Name of the semantic model to add the dimension to.
+        version:
+          type: integer
+          minimum: 1
+          description: The model version the client last saw.
+        bucket:
+          $ref: "#/components/schemas/GridBucketStep"
+        dimension:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              description: Name of the new dimension (lower-case letters, digits and underscores).
+            label:
+              type: string
+            description:
+              type: string
     GridBucketStep:
       type: object
       description: |
@@ -8870,6 +9010,43 @@ components:
           enum: [oidc, saml]
           description: Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
       required: [id, name, kind]
+    EmbedConfig:
+      type: object
+      properties:
+        microsoft:
+          type: boolean
+          description: The Microsoft 365 token exchange is set up (an audience is configured).
+        hostOrigins:
+          type: array
+          items:
+            type: string
+          description: Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`.
+      required: [microsoft, hostOrigins]
+    MicrosoftEmbedSessionRequest:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          maxLength: 16384
+          description: A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope).
+      required: [accessToken]
+    EmbedSession:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Bearer token for the `Authorization` header. Keep it in memory only.
+        expiresAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+          description: Name of the Kpivia user the session acts as.
+        scopes:
+          type: array
+          items:
+            type: string
+      required: [token, expiresAt, displayName, scopes]
     SsoLoginProviders:
       type: object
       properties:
@@ -8942,10 +9119,14 @@ components:
             createdAt:
               type: string
               format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+              description: When the token stops working. The admin UI warns when fewer than 14 days remain.
             lastUsedAt:
               type: [string, "null"]
               format: date-time
-          required: [prefix, createdAt, lastUsedAt]
+          required: [prefix, createdAt, expiresAt, lastUsedAt]
       required: [enabled, allowAdminGroups, providerId, token]
     ScimSettingsInput:
       type: object
@@ -8958,6 +9139,15 @@ components:
           type: [string, "null"]
           format: uuid
       required: [enabled, allowAdminGroups]
+    ScimTokenInput:
+      type: object
+      properties:
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 730
+          default: 365
+          description: How many days the token works.
     ScimTokenCreated:
       type: object
       properties:
@@ -8969,7 +9159,10 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [token, prefix, createdAt]
+        expiresAt:
+          type: string
+          format: date-time
+      required: [token, prefix, createdAt, expiresAt]
     SsoGroupRole:
       type: object
       properties:

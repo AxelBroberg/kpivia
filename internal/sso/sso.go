@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -83,9 +84,20 @@ type Deps struct {
 	// PublicURL is KPIVIA_PUBLIC_URL; without it SSO is unavailable (the
 	// callback URL derives from it).
 	PublicURL string
+	// EgressAllow lists private ranges that identity providers may be
+	// reached at (KPIVIA_SSO_EGRESS_ALLOW); without it loopback, private
+	// and link-local addresses are refused.
+	EgressAllow []netip.Prefix
 	// HTTPClient replaces the guarded client for identity provider traffic;
 	// tests only.
 	HTTPClient *http.Client
+	// EmbedAudiences are the token audiences (application ID URI and client
+	// ID of the Entra app registration) accepted by the Microsoft 365
+	// embedding token exchange. Empty disables the exchange.
+	EmbedAudiences []string
+	// EmbedScope is the delegated scope an Entra token must carry for the
+	// exchange; empty means DefaultEmbedScope.
+	EmbedScope string
 }
 
 // Service manages identity providers and performs OIDC sign-ins.
@@ -101,6 +113,9 @@ type Service struct {
 	logger     *slog.Logger
 	publicURL  string
 	client     *http.Client
+
+	embedAudiences []string
+	embedScope     string
 
 	mu        sync.Mutex
 	discovery map[string]discovered
@@ -119,12 +134,16 @@ func New(d Deps) *Service {
 	s := &Service{
 		pool: d.DB, q: queries.New(d.DB), auth: d.Auth, roles: d.Roles, cipher: d.Cipher, audit: d.Audit, directory: d.Directory, privileged: d.Privileged,
 		logger: d.Logger, publicURL: d.PublicURL, client: d.HTTPClient, discovery: map[string]discovered{},
+		embedAudiences: d.EmbedAudiences, embedScope: d.EmbedScope,
+	}
+	if s.embedScope == "" {
+		s.embedScope = DefaultEmbedScope
 	}
 	if s.logger == nil {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
 	if s.client == nil {
-		s.client = newHTTPClient()
+		s.client = newHTTPClient(d.EgressAllow)
 	}
 	return s
 }

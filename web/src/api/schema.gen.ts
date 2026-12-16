@@ -570,6 +570,59 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/embed/config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Embedding settings for embedded pages
+     * @description Public. Tells an embedded page whether the Microsoft 365 token exchange
+     *     is set up and which origins may host it (the `frame-ancestors`
+     *     allow-list, whose entries may start with `*.`). The page accepts
+     *     messages from its parent only from these origins.
+     */
+    get: operations['getEmbedConfig']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/microsoft/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Exchange a Microsoft Entra ID token for an embed session
+     * @description Public (the Entra ID token is the credential). The host page (Teams or
+     *     SharePoint) obtains an Entra ID access token for Kpivia's API and the
+     *     embedded page sends it here. The token is verified (signature, issuer,
+     *     tenant, audience, expiry and delegated scope); the person is matched to
+     *     a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+     *     and a short-lived, read-only embed session of that user is returned. The
+     *     session is a bearer token for the `Authorization` header; it carries
+     *     only the permissions to read dashboards and run their queries, and the
+     *     user's own row and column policies apply. No cookie is set or read.
+     *     Every problem with the token is answered alike (401); reasons are in the
+     *     audit log.
+     */
+    post: operations['createMicrosoftEmbedSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/sso/{providerId}/start': {
     parameters: {
       query?: never
@@ -832,7 +885,8 @@ export interface paths {
      * @description Creates the bearer token that the identity provider sends to `/scim/v2`.
      *     An earlier token stops working at once. The secret is returned only here;
      *     Kpivia stores its SHA-256. Needs a browser session, not an API token.
-     *     Audited.
+     *     The token expires after `expiresInDays` (default 365, 1 to 730); expired
+     *     tokens are refused with 401 and the expiry is audited. Audited.
      */
     post: operations['createScimToken']
     /** Revoke the SCIM token */
@@ -3619,6 +3673,33 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/grid/groups/dimension': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a group as a semantic-model dimension
+     * @description Turns a `bucket` step (width, edges, conditions, values or date parts)
+     *     into a dimension of a semantic model, so everyone can group by it.
+     *     The dimension is a raw SQL expression over the model's columns, so
+     *     saving needs both `models.manage` and the raw SQL permission. The
+     *     group may only use plain columns of the model. Quantile and top-N
+     *     groups depend on the data and cannot be saved. The model is replaced
+     *     as a new version if it is still at `version` (409 otherwise), and the
+     *     change is audited like any model update.
+     */
+    post: operations['saveGridGroupAsDimension']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/input-tables': {
     parameters: {
       query?: never
@@ -3905,6 +3986,19 @@ export interface components {
        * @default false
        */
       subtotals: boolean
+    }
+    GridSaveDimensionRequest: {
+      /** @description Name of the semantic model to add the dimension to. */
+      model: string
+      /** @description The model version the client last saw. */
+      version: number
+      bucket: components['schemas']['GridBucketStep']
+      dimension: {
+        /** @description Name of the new dimension (lower-case letters, digits and underscores). */
+        name: string
+        label?: string
+        description?: string
+      }
     }
     /**
      * @description Creates a group column from another column, by thresholds, ranges,
@@ -4862,6 +4956,25 @@ export interface components {
        */
       kind: 'oidc' | 'saml'
     }
+    EmbedConfig: {
+      /** @description The Microsoft 365 token exchange is set up (an audience is configured). */
+      microsoft: boolean
+      /** @description Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`. */
+      hostOrigins: string[]
+    }
+    MicrosoftEmbedSessionRequest: {
+      /** @description A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope). */
+      accessToken: string
+    }
+    EmbedSession: {
+      /** @description Bearer token for the `Authorization` header. Keep it in memory only. */
+      token: string
+      /** Format: date-time */
+      expiresAt: string
+      /** @description Name of the Kpivia user the session acts as. */
+      displayName: string
+      scopes: string[]
+    }
     SsoLoginProviders: {
       items: components['schemas']['SsoLoginProvider'][]
       /** @description Password sign-in is refused except for break-glass accounts. */
@@ -4902,6 +5015,11 @@ export interface components {
         prefix: string
         /** Format: date-time */
         createdAt: string
+        /**
+         * Format: date-time
+         * @description When the token stops working. The admin UI warns when fewer than 14 days remain.
+         */
+        expiresAt: string
         /** Format: date-time */
         lastUsedAt: string | null
       } | null
@@ -4912,12 +5030,21 @@ export interface components {
       /** Format: uuid */
       providerId?: string | null
     }
+    ScimTokenInput: {
+      /**
+       * @description How many days the token works.
+       * @default 365
+       */
+      expiresInDays: number
+    }
     ScimTokenCreated: {
       /** @description The secret; shown once. */
       token: string
       prefix: string
       /** Format: date-time */
       createdAt: string
+      /** Format: date-time */
+      expiresAt: string
     }
     SsoGroupRole: {
       /** @description A value of the provider's groups claim, matched exactly. */
@@ -7679,6 +7806,55 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  getEmbedConfig: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The embedding settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedConfig']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  createMicrosoftEmbedSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MicrosoftEmbedSessionRequest']
+      }
+    }
+    responses: {
+      /** @description The embed session. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbedSession']
+        }
+      }
+      401: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   startSsoLogin: {
     parameters: {
       query?: {
@@ -8084,7 +8260,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    requestBody?: never
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ScimTokenInput']
+      }
+    }
     responses: {
       /** @description The new token. Copy it now; it cannot be shown again. */
       201: {
@@ -8099,6 +8279,7 @@ export interface operations {
       }
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -13175,6 +13356,38 @@ export interface operations {
       }
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  saveGridGroupAsDimension: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GridSaveDimensionRequest']
+      }
+    }
+    responses: {
+      /** @description The updated model. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
       501: components['responses']['Problem']
       default: components['responses']['Problem']
     }

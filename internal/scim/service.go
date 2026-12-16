@@ -37,6 +37,15 @@ const (
 	maxScan = 5000
 )
 
+// Lifetime of the bearer token, in days.
+const (
+	DefaultTokenDays = 365
+	MinTokenDays     = 1
+	MaxTokenDays     = 730
+	// ExpiresSoonDays is when the admin UI starts to warn.
+	ExpiresSoonDays = 14
+)
+
 // Errors of administration.
 var (
 	// ErrUnauthenticated: no valid SCIM token.
@@ -47,6 +56,10 @@ var (
 	ErrInvalidProvider = errors.New("scim: unknown identity provider")
 	// ErrNoToken: there is no token to revoke.
 	ErrNoToken = errors.New("scim: no token")
+	// ErrInvalidExpiry: the requested token lifetime is outside 1 to 730 days.
+	ErrInvalidExpiry = errors.New("scim: invalid token lifetime")
+	// ErrTokenExpired: the token is correct but past its expiry.
+	ErrTokenExpired = errors.New("scim: token expired")
 )
 
 // Error is a failure that the protocol reports to the client (RFC 7644
@@ -112,6 +125,7 @@ func (s *Service) BaseURL() string {
 type TokenInfo struct {
 	Prefix     string
 	CreatedAt  time.Time
+	ExpiresAt  time.Time
 	LastUsedAt *time.Time
 }
 
@@ -130,8 +144,8 @@ type Settings struct {
 
 func toSettings(r queries.ScimSetting) Settings {
 	out := Settings{Enabled: r.Enabled, AllowAdminGroups: r.AllowAdminGroups, ProviderID: r.ProviderID}
-	if r.TokenHash != nil && r.TokenCreatedAt != nil && r.TokenPrefix != nil {
-		out.Token = &TokenInfo{Prefix: *r.TokenPrefix, CreatedAt: *r.TokenCreatedAt, LastUsedAt: r.TokenLastUsedAt}
+	if r.TokenHash != nil && r.TokenCreatedAt != nil && r.TokenPrefix != nil && r.TokenExpiresAt != nil {
+		out.Token = &TokenInfo{Prefix: *r.TokenPrefix, CreatedAt: *r.TokenCreatedAt, ExpiresAt: *r.TokenExpiresAt, LastUsedAt: r.TokenLastUsedAt}
 	}
 	return out
 }
@@ -220,8 +234,15 @@ type NewToken struct {
 
 // CreateToken creates the SCIM bearer token, replacing (rotating) any
 // earlier one, which stops working at once. Only browser sessions may do
-// this, so that a leaked API token cannot mint SCIM access.
-func (s *Service) CreateToken(ctx context.Context) (*NewToken, error) {
+// this, so that a leaked API token cannot mint SCIM access. The token
+// works for days days (0: DefaultTokenDays; at most MaxTokenDays).
+func (s *Service) CreateToken(ctx context.Context, days int) (*NewToken, error) {
+	if days == 0 {
+		days = DefaultTokenDays
+	}
+	if days < MinTokenDays || days > MaxTokenDays {
+		return nil, ErrInvalidExpiry
+	}
 	actor, p, err := adminActor(ctx)
 	if err != nil {
 		return nil, err
@@ -237,7 +258,7 @@ func (s *Service) CreateToken(ctx context.Context) (*NewToken, error) {
 	err = pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		prefix := secret[:displayPrefixLen]
-		row, err := q.SetToken(ctx, queries.SetTokenParams{TokenID: &id, TokenHash: hashToken(secret), TokenPrefix: &prefix, TokenCreatedBy: &p.User.ID})
+		row, err := q.SetToken(ctx, queries.SetTokenParams{TokenID: &id, TokenHash: hashToken(secret), TokenPrefix: &prefix, TokenCreatedBy: &p.User.ID, Days: int32(days)}) //nolint:gosec // validated above, 1..730
 		if err != nil {
 			return err
 		}
@@ -245,6 +266,7 @@ func (s *Service) CreateToken(ctx context.Context) (*NewToken, error) {
 		out = &NewToken{TokenInfo: *st.Token, Secret: secret}
 		return s.d.Audit.RecordTx(ctx, tx, audit.Event{
 			Actor: actor, Action: "scim.token.create", Target: audit.Target{Type: "scim_token", ID: id.String()}, Outcome: audit.Success,
+			Details: map[string]any{"expires_at": out.ExpiresAt.UTC().Format(time.RFC3339), "days": days},
 		})
 	})
 	if err != nil {
@@ -306,11 +328,29 @@ func (s *Service) authenticate(ctx context.Context, secret string) (*session, er
 	if !match || row.TokenHash == nil || row.TokenID == nil || !strings.HasPrefix(secret, TokenPrefix) {
 		return nil, ErrUnauthenticated
 	}
+	actor := audit.Actor{Type: audit.ActorAPIToken, ID: row.TokenID.String()}
+	now := time.Now()
+	if row.TokenExpiresAt == nil || !now.Before(*row.TokenExpiresAt) {
+		// The audit event of an expired token's use is throttled like the
+		// event of its use, so that a client retrying cannot flood the log.
+		if row.TokenExpiryAuditedAt == nil || now.Sub(*row.TokenExpiryAuditedAt) > tokenAuditInterval {
+			err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
+				if err := s.q.WithTx(tx).MarkTokenExpiryAudited(ctx, row.TokenID); err != nil {
+					return err
+				}
+				return s.d.Audit.RecordTx(ctx, tx, audit.Event{
+					Actor: actor, Action: "scim.token.expired", Target: audit.Target{Type: "scim_token", ID: row.TokenID.String()}, Outcome: audit.Failure,
+				})
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+		return nil, ErrTokenExpired
+	}
 	if !row.Enabled {
 		return nil, ErrDisabled
 	}
-	actor := audit.Actor{Type: audit.ActorAPIToken, ID: row.TokenID.String()}
-	now := time.Now()
 	if row.TokenLastUsedAt == nil || now.Sub(*row.TokenLastUsedAt) > tokenTouchInterval {
 		if err := s.q.TouchToken(ctx, row.TokenID); err != nil {
 			return nil, fmt.Errorf("record scim token use: %w", err)

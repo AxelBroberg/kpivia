@@ -12,6 +12,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/datasource/netguard"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/sso"
@@ -150,7 +151,14 @@ func (a *App) newSSO() *sso.Service {
 	}
 	d := sso.Deps{
 		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
+		EmbedAudiences: a.Config.Embed.MicrosoftAudiences, EmbedScope: a.Config.Embed.MicrosoftScope,
 	}
+	allow, err := netguard.ParsePrefixes(a.Config.SSO.EgressAllow)
+	if err != nil {
+		a.Logger.Error("invalid KPIVIA_SSO_EGRESS_ALLOW; allowing no private ranges")
+		allow = nil
+	}
+	d.EgressAllow = allow
 	if a.Authz != nil {
 		az := a.Authz
 		d.Privileged = func(ctx context.Context, id uuid.UUID) (bool, error) {

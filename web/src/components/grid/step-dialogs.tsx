@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { Aggregate, GridStep, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { ORDERED_QUICK } from '@/grid/engine'
+import { PivotBuilder, type PivotLayout } from './pivot-builder'
 import { aggExpr, formulaStep, parseAgg, quickStep, ref, text } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import {
@@ -147,7 +148,8 @@ export function StepDialog({ request, result, onClose, onSubmit, serverPivot }: 
         {request.kind === 'bucket' && <BucketForm {...form} />}
         {request.kind === 'group' && <GroupForm {...form} />}
         {request.kind === 'topn' && <TopNForm {...form} />}
-        {request.kind === 'pivot' && <PivotForm {...form} />}
+        {request.kind === 'pivot' &&
+          (serverPivot ? <ServerPivotForm {...form} /> : <PivotForm {...form} />)}
         {request.kind === 'quick' && <QuickForm {...form} />}
       </DialogContent>
     </Dialog>
@@ -470,9 +472,15 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
   const [column, setColumn] = useState(
     prev?.column ?? request.column ?? numericCols[0]?.name ?? at(result.columns, 0).name,
   )
-  const [method, setMethod] = useState<'edges' | 'width' | 'quantile'>(
-    prev?.method === 'width' || prev?.method === 'quantile' ? prev.method : 'edges',
+  const [method, setMethod] = useState<'edges' | 'width' | 'quantile' | 'conditions'>(
+    prev?.method === 'width' || prev?.method === 'quantile' || prev?.method === 'conditions'
+      ? prev.method
+      : 'edges',
   )
+  const [tiers, setTiers] = useState<{ when: string; label: string }[]>(
+    prev?.conditions?.tiers ?? [{ when: `${ref(column)} >= 100`, label: '' }],
+  )
+  const [otherwise, setOtherwise] = useState(prev?.conditions?.otherwise ?? '')
   const [edges, setEdges] = useState(prev?.edges?.edges.join(', ') ?? '100, 500')
   const [width, setWidth] = useState(String(prev?.width?.size ?? 100))
   const [quantiles, setQuantiles] = useState(String(prev?.quantile?.count ?? 4))
@@ -497,8 +505,13 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
     method === 'quantile' && !(Number(quantiles) >= 2)
       ? t('grid.dialog.invalidPositive')
       : undefined
+  const tiersError =
+    method === 'conditions' &&
+    (!tiers.length || tiers.some((x) => !x.when.trim() || !x.label.trim()))
+      ? t('grid.dialog.tiersIncomplete')
+      : undefined
   const taken = !request.editing && result.columns.some((c) => c.name === name.trim())
-  const ok = !edgesError && !widthError && !qError && !!name.trim() && !taken
+  const ok = !edgesError && !widthError && !qError && !tiersError && !!name.trim() && !taken
 
   return (
     <form
@@ -510,13 +523,20 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
           op: 'bucket',
           bucket: {
             name: name.trim(),
-            column,
+            ...(method === 'conditions' ? {} : { column }),
             method,
-            ...(method === 'edges'
-              ? { edges: { edges: [...parsedEdges].sort((x, y) => x - y), rightClosed: false } }
-              : method === 'width'
-                ? { width: { size: Number(width) } }
-                : { quantile: { count: Math.floor(Number(quantiles)) } }),
+            ...(method === 'conditions'
+              ? {
+                  conditions: {
+                    tiers: tiers.map((x) => ({ when: x.when.trim(), label: x.label.trim() })),
+                    ...(otherwise.trim() ? { otherwise: otherwise.trim() } : {}),
+                  },
+                }
+              : method === 'edges'
+                ? { edges: { edges: [...parsedEdges].sort((x, y) => x - y), rightClosed: false } }
+                : method === 'width'
+                  ? { width: { size: Number(width) } }
+                  : { quantile: { count: Math.floor(Number(quantiles)) } }),
           },
         }
         const steps: StepDraft[] = [bucket]
@@ -539,18 +559,20 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
         onClose()
       }}
     >
-      <Field id={`${id}-c`} label={t('grid.dialog.column')}>
-        <ColumnSelect
-          id={`${id}-c`}
-          value={column}
-          onChange={(v) => {
-            setColumn(v)
-            setName(`${v} group`)
-          }}
-          columns={result.columns}
-          numericOnly
-        />
-      </Field>
+      {method !== 'conditions' && (
+        <Field id={`${id}-c`} label={t('grid.dialog.column')}>
+          <ColumnSelect
+            id={`${id}-c`}
+            value={column}
+            onChange={(v) => {
+              setColumn(v)
+              setName(`${v} group`)
+            }}
+            columns={result.columns}
+            numericOnly
+          />
+        </Field>
+      )}
       <Field id={`${id}-m`} label={t('grid.dialog.method')}>
         <NativeSelect
           id={`${id}-m`}
@@ -562,8 +584,68 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
           <option value="edges">{t('grid.dialog.methodEdges')}</option>
           <option value="width">{t('grid.dialog.methodWidth')}</option>
           <option value="quantile">{t('grid.dialog.methodQuantile')}</option>
+          <option value="conditions">{t('grid.dialog.methodConditions')}</option>
         </NativeSelect>
       </Field>
+      {method === 'conditions' && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">{t('grid.dialog.tiersHint')}</p>
+          {tiers.map((tier, i) => (
+            <div key={i} className="flex items-end gap-2">
+              <Field id={`${id}-tw${String(i)}`} label={t('grid.dialog.tierWhen', { n: i + 1 })}>
+                <Input
+                  id={`${id}-tw${String(i)}`}
+                  className="font-mono"
+                  value={tier.when}
+                  onChange={(e) => {
+                    setTiers(tiers.map((x, j) => (j === i ? { ...x, when: e.target.value } : x)))
+                  }}
+                />
+              </Field>
+              <Field id={`${id}-tl${String(i)}`} label={t('grid.dialog.tierLabel', { n: i + 1 })}>
+                <Input
+                  id={`${id}-tl${String(i)}`}
+                  value={tier.label}
+                  onChange={(e) => {
+                    setTiers(tiers.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
+                  }}
+                />
+              </Field>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t('grid.dialog.removeTier', { n: i + 1 })}
+                disabled={tiers.length === 1}
+                onClick={() => {
+                  setTiers(tiers.filter((_, j) => j !== i))
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setTiers([...tiers, { when: '', label: '' }])
+            }}
+          >
+            <Plus aria-hidden="true" /> {t('grid.dialog.addTier')}
+          </Button>
+          <Field id={`${id}-to`} label={t('grid.dialog.otherwise')} error={tiersError}>
+            <Input
+              id={`${id}-to`}
+              value={otherwise}
+              onChange={(e) => {
+                setOtherwise(e.target.value)
+              }}
+            />
+          </Field>
+        </div>
+      )}
       {method === 'edges' && (
         <Field
           id={`${id}-e`}
@@ -923,46 +1005,98 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
 }
 
 const SHOW_AS = {
-  value: 'normal',
-  pct_row: 'percentOfRow',
-  pct_col: 'percentOfColumn',
-  pct_total: 'percentOfTotal',
-} as const
-const SHOW_FROM = {
-  normal: 'value',
-  percentOfRow: 'pct_row',
-  percentOfColumn: 'pct_col',
-  percentOfTotal: 'pct_total',
-  differenceFromPrevious: 'value',
+  normal: 'normal',
+  percentOfRow: 'percentOfRow',
+  percentOfColumn: 'percentOfColumn',
+  percentOfTotal: 'percentOfTotal',
 } as const
 
-function PivotForm({ request, result, onClose, onSubmit, serverPivot }: FormProps) {
+function ServerPivotForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
-  const id = useId()
   const spec = request.editing?.step.pivot
-  const specValue = spec?.values[0]
-  const specAgg = specValue ? parseAgg(specValue.expression) : null
-  const prev: PivotView | undefined =
-    request.pivot ??
-    (spec && specAgg
+  // When editing, the result already holds the pivoted columns; offer the original fields too.
+  const known = new Set(result.columns.map((c) => c.name))
+  const fromSpec = spec
+    ? [
+        ...spec.rows,
+        ...spec.columns,
+        ...spec.values.map((v) => parseAgg(v.expression)?.column ?? ''),
+      ]
+    : []
+  const fields = [
+    ...result.columns,
+    ...fromSpec.filter((n) => n && !known.has(n)).map((name) => ({ name, type: 'string' })),
+  ] as typeof result.columns
+  const firstNumeric = fields.find((c) => isNumericType(c.type))?.name ?? at(fields, 0).name
+  const [layout, setLayout] = useState<PivotLayout>(() =>
+    spec
       ? {
           rows: spec.rows,
           columns: spec.columns,
-          value: specAgg,
-          show: SHOW_FROM[specValue?.showAs ?? 'normal'],
-          totals: !!spec.totals?.grand,
+          values: spec.values.map((v) => ({
+            column: parseAgg(v.expression)?.column ?? firstNumeric,
+            fn: parseAgg(v.expression)?.fn ?? 'sum',
+            showAs: v.showAs === 'differenceFromPrevious' ? 'normal' : v.showAs,
+          })),
         }
-      : undefined)
-  // When editing a server pivot, the result already holds the pivoted columns.
-  const known = new Set(result.columns.map((c) => c.name))
-  const extra = [
-    ...(prev?.rows ?? []),
-    ...(prev?.columns ?? []),
-    ...(prev ? [prev.value.column] : []),
-  ]
-    .filter((n) => !known.has(n))
-    .map((name) => ({ name, type: 'string' }))
-  const columns = [...result.columns, ...extra] as typeof result.columns
+      : {
+          rows: [fields.find((c) => !isNumericType(c.type))?.name ?? at(fields, 0).name],
+          columns: [],
+          values: [{ column: firstNumeric, fn: 'sum', showAs: 'normal' }],
+        },
+  )
+  const [totals, setTotals] = useState(spec ? !!spec.totals?.grand : true)
+  const ok = layout.rows.length > 0 && layout.values.length > 0
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        onSubmit(
+          [
+            {
+              op: 'pivot',
+              pivot: {
+                rows: layout.rows,
+                columns: layout.columns,
+                values: layout.values.map((v) => ({
+                  name: `${t(`grid.agg.${v.fn}`)} ${v.column}`,
+                  expression: aggExpr(v.fn, v.column),
+                  showAs: SHOW_AS[v.showAs],
+                })),
+                totals: { rows: totals, columns: totals, grand: totals },
+                maxColumns: 50,
+                columnSort: 'key',
+              },
+            },
+          ],
+          request.editing?.id,
+        )
+        onClose()
+      }}
+    >
+      <PivotBuilder fields={fields} layout={layout} onChange={setLayout} />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={totals}
+          onChange={(e) => {
+            setTotals(e.target.checked)
+          }}
+        />
+        {t('grid.dialog.totals')}
+      </label>
+      <Footer onClose={onClose} editing={!!request.editing} disabled={!ok} />
+    </form>
+  )
+}
+
+function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
+  const { t } = useTranslation()
+  const id = useId()
+  const prev = request.pivot
+  const columns = result.columns
   const cats = columns.filter((c) => !isNumericType(c.type))
   const [row, setRow] = useState(prev?.rows[0] ?? cats[0]?.name ?? at(columns, 0).name)
   const [col, setCol] = useState(prev?.columns[0] ?? '')
@@ -979,32 +1113,6 @@ function PivotForm({ request, result, onClose, onSubmit, serverPivot }: FormProp
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (serverPivot) {
-          onSubmit(
-            [
-              {
-                op: 'pivot',
-                pivot: {
-                  rows: [row],
-                  columns: col ? [col] : [],
-                  values: [
-                    {
-                      name: `${t(`grid.agg.${fn}`)} ${vcol}`,
-                      expression: aggExpr(fn, vcol),
-                      showAs: SHOW_AS[show],
-                    },
-                  ],
-                  totals: { rows: totals, columns: totals, grand: totals },
-                  maxColumns: 50,
-                  columnSort: 'key',
-                },
-              },
-            ],
-            request.editing?.id,
-          )
-          onClose()
-          return
-        }
         onSubmit([], undefined, {
           pivot: {
             rows: [row],

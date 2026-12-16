@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -97,12 +98,22 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 
 func (b *limitedBody) Close() error { return b.rc.Close() }
 
+// EgressPolicy is the destination policy of identity provider traffic
+// (OIDC discovery, key sets, token and userinfo endpoints, SAML metadata):
+// loopback, private, link-local and metadata addresses are refused, except
+// the ranges an operator allows with KPIVIA_SSO_EGRESS_ALLOW for an
+// identity provider on the internal network. Link-local and metadata
+// addresses are refused even then.
+func EgressPolicy(allow []netip.Prefix) netguard.Policy {
+	return netguard.Policy{DenyPrivate: true, PrivateAllow: allow}
+}
+
 // newHTTPClient returns the client for all identity provider traffic: it
-// dials only addresses the egress policy permits (no link-local or cloud
-// metadata addresses, DNS answers pinned between check and connect), uses
+// dials only addresses the egress policy permits (see EgressPolicy;
+// no link-local or cloud metadata addresses ever, DNS answers pinned between check and connect), uses
 // no proxy from the environment, has hard timeouts and follows few redirects.
-func newHTTPClient() *http.Client {
-	d := &netguard.Dialer{Timeout: 5 * time.Second}
+func newHTTPClient(allow []netip.Prefix) *http.Client {
+	d := &netguard.Dialer{Timeout: 5 * time.Second, Policy: EgressPolicy(allow)}
 	tr := &http.Transport{
 		DialContext:            d.DialContext,
 		TLSHandshakeTimeout:    5 * time.Second,

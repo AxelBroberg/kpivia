@@ -15,7 +15,7 @@ import (
 const clearToken = `-- name: ClearToken :execrows
 UPDATE scim_settings
 SET token_id = NULL, token_hash = NULL, token_prefix = NULL, token_created_at = NULL, token_created_by = NULL,
-    token_last_used_at = NULL, token_last_audited_at = NULL, updated_at = now()
+    token_expires_at = NULL, token_last_used_at = NULL, token_last_audited_at = NULL, token_expiry_audited_at = NULL, updated_at = now()
 WHERE token_hash IS NOT NULL
 `
 
@@ -254,7 +254,7 @@ func (q *Queries) GetGroup(ctx context.Context, id uuid.UUID) (GetGroupRow, erro
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at FROM scim_settings
+SELECT singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at, token_expires_at, token_expiry_audited_at FROM scim_settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (ScimSetting, error) {
@@ -273,6 +273,8 @@ func (q *Queries) GetSettings(ctx context.Context) (ScimSetting, error) {
 		&i.TokenLastUsedAt,
 		&i.TokenLastAuditedAt,
 		&i.UpdatedAt,
+		&i.TokenExpiresAt,
+		&i.TokenExpiryAuditedAt,
 	)
 	return i, err
 }
@@ -399,6 +401,15 @@ func (q *Queries) MarkTokenAudited(ctx context.Context, tokenID *uuid.UUID) erro
 	return err
 }
 
+const markTokenExpiryAudited = `-- name: MarkTokenExpiryAudited :exec
+UPDATE scim_settings SET token_expiry_audited_at = now() WHERE token_id = $1
+`
+
+func (q *Queries) MarkTokenExpiryAudited(ctx context.Context, tokenID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markTokenExpiryAudited, tokenID)
+	return err
+}
+
 const providerExists = `-- name: ProviderExists :one
 SELECT EXISTS (SELECT 1 FROM oidc_providers WHERE id = $1)
 `
@@ -413,8 +424,9 @@ func (q *Queries) ProviderExists(ctx context.Context, id uuid.UUID) (bool, error
 const setToken = `-- name: SetToken :one
 UPDATE scim_settings
 SET token_id = $1, token_hash = $2, token_prefix = $3, token_created_at = now(), token_created_by = $4,
-    token_last_used_at = NULL, token_last_audited_at = NULL, updated_at = now()
-RETURNING singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at
+    token_expires_at = now() + make_interval(days => $5::int),
+    token_last_used_at = NULL, token_last_audited_at = NULL, token_expiry_audited_at = NULL, updated_at = now()
+RETURNING singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at, token_expires_at, token_expiry_audited_at
 `
 
 type SetTokenParams struct {
@@ -422,6 +434,7 @@ type SetTokenParams struct {
 	TokenHash      []byte
 	TokenPrefix    *string
 	TokenCreatedBy *uuid.UUID
+	Days           int32
 }
 
 func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) (ScimSetting, error) {
@@ -430,6 +443,7 @@ func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) (ScimSetting
 		arg.TokenHash,
 		arg.TokenPrefix,
 		arg.TokenCreatedBy,
+		arg.Days,
 	)
 	var i ScimSetting
 	err := row.Scan(
@@ -445,6 +459,8 @@ func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) (ScimSetting
 		&i.TokenLastUsedAt,
 		&i.TokenLastAuditedAt,
 		&i.UpdatedAt,
+		&i.TokenExpiresAt,
+		&i.TokenExpiryAuditedAt,
 	)
 	return i, err
 }
@@ -475,7 +491,7 @@ func (q *Queries) TouchToken(ctx context.Context, tokenID *uuid.UUID) error {
 const updateSettings = `-- name: UpdateSettings :one
 UPDATE scim_settings
 SET enabled = $1, allow_admin_groups = $2, provider_id = $3, updated_at = now()
-RETURNING singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at
+RETURNING singleton, enabled, allow_admin_groups, provider_id, token_id, token_hash, token_prefix, token_created_at, token_created_by, token_last_used_at, token_last_audited_at, updated_at, token_expires_at, token_expiry_audited_at
 `
 
 type UpdateSettingsParams struct {
@@ -500,6 +516,8 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.TokenLastUsedAt,
 		&i.TokenLastAuditedAt,
 		&i.UpdatedAt,
+		&i.TokenExpiresAt,
+		&i.TokenExpiryAuditedAt,
 	)
 	return i, err
 }

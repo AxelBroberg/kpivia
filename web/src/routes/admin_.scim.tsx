@@ -193,10 +193,20 @@ function TokenCard({ settings }: { settings: ScimSettings }) {
   const queryClient = useQueryClient()
   const [secret, setSecret] = useState<ShownSecret>()
   const [confirming, setConfirming] = useState<'rotate' | 'revoke'>()
+  const [days, setDays] = useState('365')
   const token = settings.token
+  const daysNumber = Number(days)
+  const daysValid = Number.isInteger(daysNumber) && daysNumber >= 1 && daysNumber <= 730
+  const [now] = useState(() => Date.now())
+  const daysLeft = token ? (new Date(token.expiresAt).getTime() - now) / 86_400_000 : Infinity
+  const expired = daysLeft <= 0
+  const expiresSoon = daysLeft > 0 && daysLeft < 14
 
   const create = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/v1/settings/scim/token')),
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/settings/scim/token', { body: { expiresInDays: daysNumber } }),
+      ),
     onSuccess: async (created) => {
       setConfirming(undefined)
       setSecret({
@@ -238,6 +248,14 @@ function TokenCard({ settings }: { settings: ScimSettings }) {
               <dd>{formatDateTime(token.createdAt, i18n.language)}</dd>
             </div>
             <div className="flex gap-2">
+              <dt className="text-muted-foreground">{t('scim.tokenExpires')}</dt>
+              <dd>
+                {formatDateTime(token.expiresAt, i18n.language)}
+                {expired && <strong className="ml-2">{t('scim.tokenExpired')}</strong>}
+                {expiresSoon && <strong className="ml-2">{t('scim.tokenExpiresSoon')}</strong>}
+              </dd>
+            </div>
+            <div className="flex gap-2">
               <dt className="text-muted-foreground">{t('scim.tokenLastUsed')}</dt>
               <dd>
                 {token.lastUsedAt
@@ -249,6 +267,25 @@ function TokenCard({ settings }: { settings: ScimSettings }) {
         ) : (
           <p className="text-sm text-muted-foreground">{t('scim.noToken')}</p>
         )}
+        <div className="grid max-w-xs gap-1">
+          <Label htmlFor="scim-token-days">{t('scim.tokenDays')}</Label>
+          <Input
+            id="scim-token-days"
+            type="number"
+            min={1}
+            max={730}
+            step={1}
+            inputMode="numeric"
+            value={days}
+            aria-describedby="scim-token-days-hint"
+            onChange={(e) => {
+              setDays(e.target.value)
+            }}
+          />
+          <p id="scim-token-days-hint" className="text-xs text-muted-foreground">
+            {t('scim.tokenDaysHint')}
+          </p>
+        </div>
         <FormError error={create.error} />
         <div className="flex gap-2">
           {token ? (
@@ -271,7 +308,7 @@ function TokenCard({ settings }: { settings: ScimSettings }) {
             </>
           ) : (
             <Button
-              disabled={create.isPending}
+              disabled={create.isPending || !daysValid}
               onClick={() => {
                 create.mutate()
               }}
@@ -315,7 +352,9 @@ function TokenCard({ settings }: { settings: ScimSettings }) {
               </Button>
               <Button
                 variant="destructive"
-                disabled={create.isPending || revoke.isPending}
+                disabled={
+                  create.isPending || revoke.isPending || (confirming === 'rotate' && !daysValid)
+                }
                 onClick={() => {
                   if (confirming === 'rotate') create.mutate()
                   else revoke.mutate()

@@ -1,5 +1,6 @@
 import { BookOpen, Plus } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { localizeDocs } from '@/grid/function-help-sv'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -105,10 +106,11 @@ export function FormulaBar({
   onAdd,
   disabled,
   initialName = '',
-  docs = FUNCTION_DOCS,
+  docs: docsProp = FUNCTION_DOCS,
   check,
 }: FormulaBarProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const docs = useMemo(() => localizeDocs(docsProp, i18n.language), [docsProp, i18n.language])
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')

@@ -22,6 +22,7 @@ type Querier interface {
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (ApiToken, error)
 	CreateChallenge(ctx context.Context, arg CreateChallengeParams) error
+	CreateEmbedToken(ctx context.Context, arg CreateEmbedTokenParams) (ApiToken, error)
 	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) error
 	CreateRecoveryCode(ctx context.Context, arg CreateRecoveryCodeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
@@ -72,6 +73,7 @@ type Querier interface {
 	SetAuthSetting(ctx context.Context, arg SetAuthSettingParams) error
 	SetChallengeSessionData(ctx context.Context, arg SetChallengeSessionDataParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	// disabled_by is 'admin' or 'scim' when disabling and NULL otherwise.
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error)
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error
 	TouchSession(ctx context.Context, id uuid.UUID) error

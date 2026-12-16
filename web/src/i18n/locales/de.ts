@@ -219,6 +219,8 @@ export const de: PartialResources = {
       pct_change: 'Änderung zum Vorwert',
       rank: 'Rang',
       moving_avg: 'Gleitender Durchschnitt (3)',
+      ytd: 'Seit Jahresbeginn',
+      yoy: 'Veränderung zum Vorjahr (Monatszeilen)',
     },
     formula: {
       label: 'Formel',
@@ -335,6 +337,15 @@ export const de: PartialResources = {
       method: 'Art der Einteilung',
       methodEdges: 'An eigenen Schwellenwerten',
       methodWidth: 'Gleiche Breiten',
+      methodConditions: 'Eigene Stufen (IF-Stil)',
+      tiersHint:
+        'Die erste passende Stufe gewinnt, wie bei IFS. Schreiben Sie jede Bedingung als Formel, zum Beispiel [Revenue] >= 1000.',
+      tierWhen: 'Wenn, Stufe {{n}}',
+      tierLabel: 'Bezeichnung, Stufe {{n}}',
+      removeTier: 'Stufe {{n}} entfernen',
+      addTier: 'Stufe hinzufügen',
+      otherwise: 'Alles andere heißt',
+      tiersIncomplete: 'Jede Stufe braucht eine Bedingung und eine Bezeichnung.',
       methodQuantile: 'Gleich große Gruppen (Quantile)',
       edges: 'Schwellenwerte',
       edgesHint: 'Durch Kommas trennen, zum Beispiel 100, 500',
@@ -363,6 +374,12 @@ export const de: PartialResources = {
       pivotRows: 'Zeilen',
       pivotColumns: 'Spalten',
       pivotValue: 'Wert',
+      pivotFields: 'Felder',
+      pivotDropHint: 'Ziehen Sie ein Feld hierher',
+      pivotAddTo: 'Zu {{zone}} hinzufügen',
+      pivotRemove: '{{name}} entfernen',
+      pivotValues: 'Werte',
+      pivotAddValue: 'Wert hinzufügen',
       show: 'Anzeigen als',
       showValue: 'Werte',
       showRow: 'Prozent der Zeile',
@@ -1604,6 +1621,34 @@ export const de: PartialResources = {
     cardUnsupported: 'Dieser Fragetyp kann noch nicht in einem Dashboard angezeigt werden.',
     cardForbidden: 'Sie haben keinen Zugriff auf diese Frage.',
     editing: 'Bearbeitung',
+  },
+  embed: {
+    connecting: 'Verbindung mit Microsoft 365 wird hergestellt …',
+    errorTitle: 'Diese Seite kann hier nicht angezeigt werden',
+    forbidden: 'Sie haben keinen Zugriff auf dieses Dashboard.',
+    error: {
+      'not-configured':
+        'Die Einbettung in Microsoft 365 ist auf diesem Kpivia-Server nicht eingerichtet. Wenden Sie sich an eine Administratorin oder einen Administrator.',
+      'host-not-allowed':
+        'Diese Kpivia-Seite darf auf dieser Website nicht angezeigt werden. Bitten Sie eine Administratorin oder einen Administrator, sie zuzulassen.',
+      'no-host': 'Öffnen Sie diese Seite aus Microsoft Teams oder von einer SharePoint-Seite.',
+      'token-timeout':
+        'Microsoft 365 hat die Anmeldung nicht rechtzeitig geliefert. Laden Sie die Seite neu.',
+      'token-rejected':
+        'Kpivia hat Ihre Microsoft-Anmeldung nicht akzeptiert. Bitten Sie eine Administratorin oder einen Administrator zu prüfen, ob Ihr Konto in Kpivia eingerichtet ist.',
+      unavailable: 'Kpivia ist derzeit nicht verfügbar. Versuchen Sie es gleich noch einmal.',
+    },
+    home: {
+      title: 'Dashboards',
+      empty: 'Noch keine Dashboards',
+      emptyBody: 'Dashboards, die Sie öffnen können, erscheinen hier.',
+    },
+    configure: {
+      title: 'Dashboard auswählen',
+      description:
+        'Der Tab zeigt allen im Kanal dieses Dashboard, jeweils mit dem eigenen Zugriff.',
+      saveFailed: 'Der Tab konnte nicht gespeichert werden.',
+    },
   },
   pages: {
     charts: {
