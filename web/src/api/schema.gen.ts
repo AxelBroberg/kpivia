@@ -5228,6 +5228,8 @@ export interface components {
         /** @description Height in millimetres. */
         height: number
         canGrow?: boolean
+        /** @description An expression; the band is skipped when it is false. */
+        visibleIf?: string
         elements?: {
           [key: string]: unknown
         }[]
