@@ -230,6 +230,42 @@ func (e AlertEventNotice) Valid() bool {
 	}
 }
 
+// Defines values for AnalysisKind.
+const (
+	AnalysisKindAnalysis  AnalysisKind = "analysis"
+	AnalysisKindDashboard AnalysisKind = "dashboard"
+	AnalysisKindQuestion  AnalysisKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the AnalysisKind enum.
+func (e AnalysisKind) Valid() bool {
+	switch e {
+	case AnalysisKindAnalysis:
+		return true
+	case AnalysisKindDashboard:
+		return true
+	case AnalysisKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnalysisDefinitionSchemaVersion.
+const (
+	AnalysisDefinitionSchemaVersionN1 AnalysisDefinitionSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AnalysisDefinitionSchemaVersion enum.
+func (e AnalysisDefinitionSchemaVersion) Valid() bool {
+	switch e {
+	case AnalysisDefinitionSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous      AuditEventActorType = "anonymous"
@@ -403,6 +439,7 @@ func (e CompiledSemanticQueryColumnsKind) Valid() bool {
 
 // Defines values for ContentItemKind.
 const (
+	ContentItemKindAnalysis  ContentItemKind = "analysis"
 	ContentItemKindDashboard ContentItemKind = "dashboard"
 	ContentItemKindQuestion  ContentItemKind = "question"
 )
@@ -410,6 +447,8 @@ const (
 // Valid indicates whether the value is a known member of the ContentItemKind enum.
 func (e ContentItemKind) Valid() bool {
 	switch e {
+	case ContentItemKindAnalysis:
+		return true
 	case ContentItemKindDashboard:
 		return true
 	case ContentItemKindQuestion:
@@ -421,6 +460,7 @@ func (e ContentItemKind) Valid() bool {
 
 // Defines values for DashboardKind.
 const (
+	DashboardKindAnalysis  DashboardKind = "analysis"
 	DashboardKindDashboard DashboardKind = "dashboard"
 	DashboardKindQuestion  DashboardKind = "question"
 )
@@ -428,6 +468,8 @@ const (
 // Valid indicates whether the value is a known member of the DashboardKind enum.
 func (e DashboardKind) Valid() bool {
 	switch e {
+	case DashboardKindAnalysis:
+		return true
 	case DashboardKindDashboard:
 		return true
 	case DashboardKindQuestion:
@@ -457,13 +499,13 @@ func (e DashboardCardType) Valid() bool {
 
 // Defines values for DashboardDefinitionSchemaVersion.
 const (
-	N1 DashboardDefinitionSchemaVersion = 1
+	DashboardDefinitionSchemaVersionN1 DashboardDefinitionSchemaVersion = 1
 )
 
 // Valid indicates whether the value is a known member of the DashboardDefinitionSchemaVersion enum.
 func (e DashboardDefinitionSchemaVersion) Valid() bool {
 	switch e {
-	case N1:
+	case DashboardDefinitionSchemaVersionN1:
 		return true
 	default:
 		return false
@@ -1456,6 +1498,7 @@ func (e QueryRequestCache) Valid() bool {
 
 // Defines values for QuestionKind.
 const (
+	QuestionKindAnalysis  QuestionKind = "analysis"
 	QuestionKindDashboard QuestionKind = "dashboard"
 	QuestionKindQuestion  QuestionKind = "question"
 )
@@ -1463,6 +1506,8 @@ const (
 // Valid indicates whether the value is a known member of the QuestionKind enum.
 func (e QuestionKind) Valid() bool {
 	switch e {
+	case QuestionKindAnalysis:
+		return true
 	case QuestionKindDashboard:
 		return true
 	case QuestionKindQuestion:
@@ -2320,6 +2365,7 @@ func (e UserStatus) Valid() bool {
 
 // Defines values for ListContentParamsKind.
 const (
+	ListContentParamsKindAnalysis  ListContentParamsKind = "analysis"
 	ListContentParamsKindDashboard ListContentParamsKind = "dashboard"
 	ListContentParamsKindQuestion  ListContentParamsKind = "question"
 )
@@ -2327,6 +2373,8 @@ const (
 // Valid indicates whether the value is a known member of the ListContentParamsKind enum.
 func (e ListContentParamsKind) Valid() bool {
 	switch e {
+	case ListContentParamsKindAnalysis:
+		return true
 	case ListContentParamsKindDashboard:
 		return true
 	case ListContentParamsKindQuestion:
@@ -2531,6 +2579,98 @@ type AlertInput struct {
 
 	// Timezone Example: Europe/Stockholm
 	Timezone string `json:"timezone"`
+}
+
+// Analysis defines model for Analysis.
+type Analysis struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	CreatedBy    string              `json:"createdBy"`
+
+	// Definition A saved spreadsheet-style analysis; never data. `query` is the
+	// GridQuery that runs it: a base semantic query plus ordered steps.
+	// Running it applies the viewer's own data permissions, so sharing an
+	// analysis never shares data. Up to 200 steps, 256 KiB.
+	Definition  AnalysisDefinition `json:"definition"`
+	Description string             `json:"description"`
+	Id          openapi_types.UUID `json:"id"`
+	Kind        AnalysisKind       `json:"kind"`
+	Name        string             `json:"name"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+	UpdatedBy   string             `json:"updatedBy"`
+	Version     int                `json:"version"`
+}
+
+// AnalysisKind defines model for Analysis.Kind.
+type AnalysisKind string
+
+// AnalysisCreate defines model for AnalysisCreate.
+type AnalysisCreate struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	Comment      *string             `json:"comment,omitempty"`
+
+	// Definition A saved spreadsheet-style analysis; never data. `query` is the
+	// GridQuery that runs it: a base semantic query plus ordered steps.
+	// Running it applies the viewer's own data permissions, so sharing an
+	// analysis never shares data. Up to 200 steps, 256 KiB.
+	Definition  AnalysisDefinition `json:"definition"`
+	Description *string            `json:"description,omitempty"`
+	Name        string             `json:"name"`
+}
+
+// AnalysisDefinition A saved spreadsheet-style analysis; never data. `query` is the
+// GridQuery that runs it: a base semantic query plus ordered steps.
+// Running it applies the viewer's own data permissions, so sharing an
+// analysis never shares data. Up to 200 steps, 256 KiB.
+type AnalysisDefinition struct {
+	// Query A spreadsheet-style analysis. `base` produces the starting columns
+	// (policy-enforced by the semantic compiler); each step then runs on the
+	// columns the previous step left. A step's `id` is also the name other
+	// steps and the UI use to refer to it, so steps can be edited,
+	// reordered and replayed. Formulas are Excel-style text
+	// (docs/semantic/formulas.md): column names are written bare
+	// (`revenue`) or in brackets when they contain spaces (`[Net revenue]`).
+	Query         GridQuery                       `json:"query"`
+	SchemaVersion AnalysisDefinitionSchemaVersion `json:"schemaVersion"`
+}
+
+// AnalysisDefinitionSchemaVersion defines model for AnalysisDefinition.SchemaVersion.
+type AnalysisDefinitionSchemaVersion int
+
+// AnalysisUpdate defines model for AnalysisUpdate.
+type AnalysisUpdate struct {
+	// Comment Shown in the version history.
+	Comment *string `json:"comment,omitempty"`
+
+	// Definition A saved spreadsheet-style analysis; never data. `query` is the
+	// GridQuery that runs it: a base semantic query plus ordered steps.
+	// Running it applies the viewer's own data permissions, so sharing an
+	// analysis never shares data. Up to 200 steps, 256 KiB.
+	Definition  AnalysisDefinition `json:"definition"`
+	Description *string            `json:"description,omitempty"`
+	Name        string             `json:"name"`
+
+	// Version The version this change is based on.
+	Version int `json:"version"`
+}
+
+// AnalysisVersion defines model for AnalysisVersion.
+type AnalysisVersion struct {
+	Comment   string    `json:"comment"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Definition A saved spreadsheet-style analysis; never data. `query` is the
+	// GridQuery that runs it: a base semantic query plus ordered steps.
+	// Running it applies the viewer's own data permissions, so sharing an
+	// analysis never shares data. Up to 200 steps, 256 KiB.
+	Definition  AnalysisDefinition `json:"definition"`
+	Description string             `json:"description"`
+	Name        string             `json:"name"`
+
+	// RestoredFrom The version this one restored, if any.
+	RestoredFrom *int `json:"restoredFrom"`
+	Version      int  `json:"version"`
 }
 
 // AuditEvent One audit event, in the same form as the SIEM export.
@@ -5547,6 +5687,9 @@ type WebAuthnOptions map[string]any
 // AlertId defines model for AlertId.
 type AlertId = openapi_types.UUID
 
+// AnalysisId defines model for AnalysisId.
+type AnalysisId = openapi_types.UUID
+
 // ChannelId defines model for ChannelId.
 type ChannelId = openapi_types.UUID
 
@@ -5615,6 +5758,12 @@ type PurgeQueryCacheParams struct {
 // ListAlertsParams defines parameters for ListAlerts.
 type ListAlertsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
+}
+
+// DiffAnalysisVersionsParams defines parameters for DiffAnalysisVersions.
+type DiffAnalysisVersionsParams struct {
+	From int `form:"from" json:"from"`
+	To   int `form:"to" json:"to"`
 }
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
@@ -5750,6 +5899,21 @@ type UpdateAlertJSONRequestBody = AlertInput
 
 // SnoozeAlertJSONRequestBody defines body for SnoozeAlert for application/json ContentType.
 type SnoozeAlertJSONRequestBody = SnoozeInput
+
+// CreateAnalysisJSONRequestBody defines body for CreateAnalysis for application/json ContentType.
+type CreateAnalysisJSONRequestBody = AnalysisCreate
+
+// UpdateAnalysisJSONRequestBody defines body for UpdateAnalysis for application/json ContentType.
+type UpdateAnalysisJSONRequestBody = AnalysisUpdate
+
+// SetAnalysisAccessJSONRequestBody defines body for SetAnalysisAccess for application/json ContentType.
+type SetAnalysisAccessJSONRequestBody = ResourceGrant
+
+// MoveAnalysisJSONRequestBody defines body for MoveAnalysis for application/json ContentType.
+type MoveAnalysisJSONRequestBody = ContentMove
+
+// RestoreAnalysisVersionJSONRequestBody defines body for RestoreAnalysisVersion for application/json ContentType.
+type RestoreAnalysisVersionJSONRequestBody = VersionRestore
 
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
@@ -6340,6 +6504,39 @@ type ServerInterface interface {
 	// SnoozeAlert Snooze or unsnooze an alert
 	// (PUT /api/v1/alerts/{alertId}/snooze)
 	SnoozeAlert(w http.ResponseWriter, r *http.Request, alertId AlertId)
+	// CreateAnalysis Save an analysis
+	// (POST /api/v1/analyses)
+	CreateAnalysis(w http.ResponseWriter, r *http.Request)
+	// DeleteAnalysis Delete an analysis and its history
+	// (DELETE /api/v1/analyses/{analysisId})
+	DeleteAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// GetAnalysis Get an analysis
+	// (GET /api/v1/analyses/{analysisId})
+	GetAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// UpdateAnalysis Save a new version of an analysis
+	// (PUT /api/v1/analyses/{analysisId})
+	UpdateAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// ListAnalysisAccess List who may use an analysis
+	// (GET /api/v1/analyses/{analysisId}/access)
+	ListAnalysisAccess(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// SetAnalysisAccess Grant or revoke access to an analysis
+	// (PUT /api/v1/analyses/{analysisId}/access)
+	SetAnalysisAccess(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// DiffAnalysisVersions Compare two versions of an analysis
+	// (GET /api/v1/analyses/{analysisId}/diff)
+	DiffAnalysisVersions(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, params DiffAnalysisVersionsParams)
+	// MoveAnalysis Move an analysis to another collection
+	// (POST /api/v1/analyses/{analysisId}/move)
+	MoveAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// ListAnalysisVersions List the version history of an analysis
+	// (GET /api/v1/analyses/{analysisId}/versions)
+	ListAnalysisVersions(w http.ResponseWriter, r *http.Request, analysisId AnalysisId)
+	// GetAnalysisVersion Get one version of an analysis
+	// (GET /api/v1/analyses/{analysisId}/versions/{version})
+	GetAnalysisVersion(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, version VersionNumber)
+	// RestoreAnalysisVersion Restore an earlier version
+	// (POST /api/v1/analyses/{analysisId}/versions/{version}/restore)
+	RestoreAnalysisVersion(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, version VersionNumber)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -7174,6 +7371,327 @@ func (siw *ServerInterfaceWrapper) SnoozeAlert(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SnoozeAlert(w, r, alertId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAnalysis operation middleware
+func (siw *ServerInterfaceWrapper) CreateAnalysis(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAnalysis(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAnalysis operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAnalysis(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAnalysis(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAnalysis operation middleware
+func (siw *ServerInterfaceWrapper) GetAnalysis(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAnalysis(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAnalysis operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAnalysis(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAnalysis(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAnalysisAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListAnalysisAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAnalysisAccess(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAnalysisAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetAnalysisAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAnalysisAccess(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiffAnalysisVersions operation middleware
+func (siw *ServerInterfaceWrapper) DiffAnalysisVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiffAnalysisVersionsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiffAnalysisVersions(w, r, analysisId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveAnalysis operation middleware
+func (siw *ServerInterfaceWrapper) MoveAnalysis(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveAnalysis(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAnalysisVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListAnalysisVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAnalysisVersions(w, r, analysisId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAnalysisVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetAnalysisVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAnalysisVersion(w, r, analysisId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreAnalysisVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreAnalysisVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "analysisId" -------------
+	var analysisId AnalysisId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "analysisId", r.PathValue("analysisId"), &analysisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "analysisId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreAnalysisVersion(w, r, analysisId, version)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11932,6 +12450,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/diff", wrapper.DiffDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/analyses", wrapper.CreateAnalysis)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.DeleteAnalysis)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.GetAnalysis)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.UpdateAnalysis)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/move", wrapper.MoveAnalysis)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/versions", wrapper.ListAnalysisVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/versions/{version}", wrapper.GetAnalysisVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/versions/{version}/restore", wrapper.RestoreAnalysisVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/diff", wrapper.DiffAnalysisVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/access", wrapper.ListAnalysisAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/access", wrapper.SetAnalysisAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts", wrapper.ListExtracts)
@@ -12986,6 +13515,1114 @@ type SnoozeAlertdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SnoozeAlertdefaultApplicationProblemPlusJSONResponse) VisitSnoozeAlertResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysisRequestObject struct {
+	Body *CreateAnalysisJSONRequestBody
+}
+
+type CreateAnalysisResponseObject interface {
+	VisitCreateAnalysisResponse(w http.ResponseWriter) error
+}
+
+type CreateAnalysis201JSONResponse Analysis
+
+func (response CreateAnalysis201JSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysis400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAnalysis400ApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysis401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAnalysis401ApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysis403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAnalysis403ApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysis404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAnalysis404ApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysis422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAnalysis422ApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnalysisdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateAnalysisdefaultApplicationProblemPlusJSONResponse) VisitCreateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnalysisRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+}
+
+type DeleteAnalysisResponseObject interface {
+	VisitDeleteAnalysisResponse(w http.ResponseWriter) error
+}
+
+type DeleteAnalysis204Response struct {
+}
+
+func (response DeleteAnalysis204Response) VisitDeleteAnalysisResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAnalysis401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAnalysis401ApplicationProblemPlusJSONResponse) VisitDeleteAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnalysis403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAnalysis403ApplicationProblemPlusJSONResponse) VisitDeleteAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnalysis404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAnalysis404ApplicationProblemPlusJSONResponse) VisitDeleteAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnalysisdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteAnalysisdefaultApplicationProblemPlusJSONResponse) VisitDeleteAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+}
+
+type GetAnalysisResponseObject interface {
+	VisitGetAnalysisResponse(w http.ResponseWriter) error
+}
+
+type GetAnalysis200JSONResponse Analysis
+
+func (response GetAnalysis200JSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysis400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAnalysis400ApplicationProblemPlusJSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysis401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysis401ApplicationProblemPlusJSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysis403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysis403ApplicationProblemPlusJSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysis404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysis404ApplicationProblemPlusJSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAnalysisdefaultApplicationProblemPlusJSONResponse) VisitGetAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysisRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+	Body       *UpdateAnalysisJSONRequestBody
+}
+
+type UpdateAnalysisResponseObject interface {
+	VisitUpdateAnalysisResponse(w http.ResponseWriter) error
+}
+
+type UpdateAnalysis200JSONResponse Analysis
+
+func (response UpdateAnalysis200JSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateAnalysis400ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAnalysis401ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAnalysis403ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAnalysis404ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAnalysis409ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysis422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAnalysis422ApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnalysisdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateAnalysisdefaultApplicationProblemPlusJSONResponse) VisitUpdateAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccessRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+}
+
+type ListAnalysisAccessResponseObject interface {
+	VisitListAnalysisAccessResponse(w http.ResponseWriter) error
+}
+
+type ListAnalysisAccess200JSONResponse ResourceGrantList
+
+func (response ListAnalysisAccess200JSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAnalysisAccess400ApplicationProblemPlusJSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisAccess401ApplicationProblemPlusJSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisAccess403ApplicationProblemPlusJSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisAccess404ApplicationProblemPlusJSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAnalysisAccessdefaultApplicationProblemPlusJSONResponse) VisitListAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAnalysisAccessRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+	Body       *SetAnalysisAccessJSONRequestBody
+}
+
+type SetAnalysisAccessResponseObject interface {
+	VisitSetAnalysisAccessResponse(w http.ResponseWriter) error
+}
+
+type SetAnalysisAccess204Response struct {
+}
+
+func (response SetAnalysisAccess204Response) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetAnalysisAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetAnalysisAccess400ApplicationProblemPlusJSONResponse) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAnalysisAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetAnalysisAccess401ApplicationProblemPlusJSONResponse) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAnalysisAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetAnalysisAccess403ApplicationProblemPlusJSONResponse) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAnalysisAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetAnalysisAccess404ApplicationProblemPlusJSONResponse) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAnalysisAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetAnalysisAccessdefaultApplicationProblemPlusJSONResponse) VisitSetAnalysisAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersionsRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+	Params     DiffAnalysisVersionsParams
+}
+
+type DiffAnalysisVersionsResponseObject interface {
+	VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error
+}
+
+type DiffAnalysisVersions200JSONResponse struct {
+	Items []VersionChange `json:"items"`
+}
+
+func (response DiffAnalysisVersions200JSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiffAnalysisVersions400ApplicationProblemPlusJSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffAnalysisVersions401ApplicationProblemPlusJSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffAnalysisVersions403ApplicationProblemPlusJSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffAnalysisVersions404ApplicationProblemPlusJSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffAnalysisVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DiffAnalysisVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysisRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+	Body       *MoveAnalysisJSONRequestBody
+}
+
+type MoveAnalysisResponseObject interface {
+	VisitMoveAnalysisResponse(w http.ResponseWriter) error
+}
+
+type MoveAnalysis200JSONResponse Analysis
+
+func (response MoveAnalysis200JSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysis400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAnalysis400ApplicationProblemPlusJSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysis401ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveAnalysis401ApplicationProblemPlusJSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysis403ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveAnalysis403ApplicationProblemPlusJSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysis404ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveAnalysis404ApplicationProblemPlusJSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAnalysisdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveAnalysisdefaultApplicationProblemPlusJSONResponse) VisitMoveAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersionsRequestObject struct {
+	AnalysisId AnalysisId `json:"analysisId"`
+}
+
+type ListAnalysisVersionsResponseObject interface {
+	VisitListAnalysisVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListAnalysisVersions200JSONResponse struct {
+	Items []VersionSummary `json:"items"`
+}
+
+func (response ListAnalysisVersions200JSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAnalysisVersions400ApplicationProblemPlusJSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisVersions401ApplicationProblemPlusJSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisVersions403ApplicationProblemPlusJSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAnalysisVersions404ApplicationProblemPlusJSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAnalysisVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAnalysisVersionsdefaultApplicationProblemPlusJSONResponse) VisitListAnalysisVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersionRequestObject struct {
+	AnalysisId AnalysisId    `json:"analysisId"`
+	Version    VersionNumber `json:"version"`
+}
+
+type GetAnalysisVersionResponseObject interface {
+	VisitGetAnalysisVersionResponse(w http.ResponseWriter) error
+}
+
+type GetAnalysisVersion200JSONResponse AnalysisVersion
+
+func (response GetAnalysisVersion200JSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAnalysisVersion400ApplicationProblemPlusJSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysisVersion401ApplicationProblemPlusJSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysisVersion403ApplicationProblemPlusJSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAnalysisVersion404ApplicationProblemPlusJSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAnalysisVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAnalysisVersiondefaultApplicationProblemPlusJSONResponse) VisitGetAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersionRequestObject struct {
+	AnalysisId AnalysisId    `json:"analysisId"`
+	Version    VersionNumber `json:"version"`
+	Body       *RestoreAnalysisVersionJSONRequestBody
+}
+
+type RestoreAnalysisVersionResponseObject interface {
+	VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreAnalysisVersion200JSONResponse Analysis
+
+func (response RestoreAnalysisVersion200JSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreAnalysisVersion400ApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreAnalysisVersion401ApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreAnalysisVersion403ApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreAnalysisVersion404ApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreAnalysisVersion409ApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAnalysisVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreAnalysisVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreAnalysisVersionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -30629,6 +32266,39 @@ type StrictServerInterface interface {
 	// SnoozeAlert Snooze or unsnooze an alert
 	// (PUT /api/v1/alerts/{alertId}/snooze)
 	SnoozeAlert(ctx context.Context, request SnoozeAlertRequestObject) (SnoozeAlertResponseObject, error)
+	// CreateAnalysis Save an analysis
+	// (POST /api/v1/analyses)
+	CreateAnalysis(ctx context.Context, request CreateAnalysisRequestObject) (CreateAnalysisResponseObject, error)
+	// DeleteAnalysis Delete an analysis and its history
+	// (DELETE /api/v1/analyses/{analysisId})
+	DeleteAnalysis(ctx context.Context, request DeleteAnalysisRequestObject) (DeleteAnalysisResponseObject, error)
+	// GetAnalysis Get an analysis
+	// (GET /api/v1/analyses/{analysisId})
+	GetAnalysis(ctx context.Context, request GetAnalysisRequestObject) (GetAnalysisResponseObject, error)
+	// UpdateAnalysis Save a new version of an analysis
+	// (PUT /api/v1/analyses/{analysisId})
+	UpdateAnalysis(ctx context.Context, request UpdateAnalysisRequestObject) (UpdateAnalysisResponseObject, error)
+	// ListAnalysisAccess List who may use an analysis
+	// (GET /api/v1/analyses/{analysisId}/access)
+	ListAnalysisAccess(ctx context.Context, request ListAnalysisAccessRequestObject) (ListAnalysisAccessResponseObject, error)
+	// SetAnalysisAccess Grant or revoke access to an analysis
+	// (PUT /api/v1/analyses/{analysisId}/access)
+	SetAnalysisAccess(ctx context.Context, request SetAnalysisAccessRequestObject) (SetAnalysisAccessResponseObject, error)
+	// DiffAnalysisVersions Compare two versions of an analysis
+	// (GET /api/v1/analyses/{analysisId}/diff)
+	DiffAnalysisVersions(ctx context.Context, request DiffAnalysisVersionsRequestObject) (DiffAnalysisVersionsResponseObject, error)
+	// MoveAnalysis Move an analysis to another collection
+	// (POST /api/v1/analyses/{analysisId}/move)
+	MoveAnalysis(ctx context.Context, request MoveAnalysisRequestObject) (MoveAnalysisResponseObject, error)
+	// ListAnalysisVersions List the version history of an analysis
+	// (GET /api/v1/analyses/{analysisId}/versions)
+	ListAnalysisVersions(ctx context.Context, request ListAnalysisVersionsRequestObject) (ListAnalysisVersionsResponseObject, error)
+	// GetAnalysisVersion Get one version of an analysis
+	// (GET /api/v1/analyses/{analysisId}/versions/{version})
+	GetAnalysisVersion(ctx context.Context, request GetAnalysisVersionRequestObject) (GetAnalysisVersionResponseObject, error)
+	// RestoreAnalysisVersion Restore an earlier version
+	// (POST /api/v1/analyses/{analysisId}/versions/{version}/restore)
+	RestoreAnalysisVersion(ctx context.Context, request RestoreAnalysisVersionRequestObject) (RestoreAnalysisVersionResponseObject, error)
 	// ListAuditEvents List audit events
 	// (GET /api/v1/audit/events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -31525,6 +33195,328 @@ func (sh *strictHandler) SnoozeAlert(w http.ResponseWriter, r *http.Request, ale
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SnoozeAlertResponseObject); ok {
 		if err := validResponse.VisitSnoozeAlertResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAnalysis operation middleware
+func (sh *strictHandler) CreateAnalysis(w http.ResponseWriter, r *http.Request) {
+	var request CreateAnalysisRequestObject
+
+	var body CreateAnalysisJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAnalysis(ctx, request.(CreateAnalysisRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAnalysis")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAnalysisResponseObject); ok {
+		if err := validResponse.VisitCreateAnalysisResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAnalysis operation middleware
+func (sh *strictHandler) DeleteAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request DeleteAnalysisRequestObject
+
+	request.AnalysisId = analysisId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAnalysis(ctx, request.(DeleteAnalysisRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAnalysis")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAnalysisResponseObject); ok {
+		if err := validResponse.VisitDeleteAnalysisResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAnalysis operation middleware
+func (sh *strictHandler) GetAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request GetAnalysisRequestObject
+
+	request.AnalysisId = analysisId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAnalysis(ctx, request.(GetAnalysisRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAnalysis")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAnalysisResponseObject); ok {
+		if err := validResponse.VisitGetAnalysisResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAnalysis operation middleware
+func (sh *strictHandler) UpdateAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request UpdateAnalysisRequestObject
+
+	request.AnalysisId = analysisId
+
+	var body UpdateAnalysisJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAnalysis(ctx, request.(UpdateAnalysisRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAnalysis")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAnalysisResponseObject); ok {
+		if err := validResponse.VisitUpdateAnalysisResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAnalysisAccess operation middleware
+func (sh *strictHandler) ListAnalysisAccess(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request ListAnalysisAccessRequestObject
+
+	request.AnalysisId = analysisId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAnalysisAccess(ctx, request.(ListAnalysisAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAnalysisAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAnalysisAccessResponseObject); ok {
+		if err := validResponse.VisitListAnalysisAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAnalysisAccess operation middleware
+func (sh *strictHandler) SetAnalysisAccess(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request SetAnalysisAccessRequestObject
+
+	request.AnalysisId = analysisId
+
+	var body SetAnalysisAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetAnalysisAccess(ctx, request.(SetAnalysisAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAnalysisAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAnalysisAccessResponseObject); ok {
+		if err := validResponse.VisitSetAnalysisAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiffAnalysisVersions operation middleware
+func (sh *strictHandler) DiffAnalysisVersions(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, params DiffAnalysisVersionsParams) {
+	var request DiffAnalysisVersionsRequestObject
+
+	request.AnalysisId = analysisId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiffAnalysisVersions(ctx, request.(DiffAnalysisVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiffAnalysisVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiffAnalysisVersionsResponseObject); ok {
+		if err := validResponse.VisitDiffAnalysisVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveAnalysis operation middleware
+func (sh *strictHandler) MoveAnalysis(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request MoveAnalysisRequestObject
+
+	request.AnalysisId = analysisId
+
+	var body MoveAnalysisJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveAnalysis(ctx, request.(MoveAnalysisRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveAnalysis")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveAnalysisResponseObject); ok {
+		if err := validResponse.VisitMoveAnalysisResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAnalysisVersions operation middleware
+func (sh *strictHandler) ListAnalysisVersions(w http.ResponseWriter, r *http.Request, analysisId AnalysisId) {
+	var request ListAnalysisVersionsRequestObject
+
+	request.AnalysisId = analysisId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAnalysisVersions(ctx, request.(ListAnalysisVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAnalysisVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAnalysisVersionsResponseObject); ok {
+		if err := validResponse.VisitListAnalysisVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAnalysisVersion operation middleware
+func (sh *strictHandler) GetAnalysisVersion(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, version VersionNumber) {
+	var request GetAnalysisVersionRequestObject
+
+	request.AnalysisId = analysisId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAnalysisVersion(ctx, request.(GetAnalysisVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAnalysisVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAnalysisVersionResponseObject); ok {
+		if err := validResponse.VisitGetAnalysisVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreAnalysisVersion operation middleware
+func (sh *strictHandler) RestoreAnalysisVersion(w http.ResponseWriter, r *http.Request, analysisId AnalysisId, version VersionNumber) {
+	var request RestoreAnalysisVersionRequestObject
+
+	request.AnalysisId = analysisId
+	request.Version = version
+
+	var body RestoreAnalysisVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreAnalysisVersion(ctx, request.(RestoreAnalysisVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreAnalysisVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreAnalysisVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreAnalysisVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
