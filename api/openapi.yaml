@@ -47,6 +47,8 @@ tags:
     description: The tamper-evident audit log.
   - name: semantic
     description: Semantic models, query compilation and data policies.
+  - name: grid
+    description: Spreadsheet-style analysis with formulas, groups and steps.
 paths:
   /healthz:
     get:
@@ -3918,6 +3920,105 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/grid/query:
+    post:
+      operationId: runGridQuery
+      summary: Run a spreadsheet-style analysis
+      description: |
+        Runs a grid analysis: a semantic base query followed by an ordered list
+        of named steps (formulas, filters, groups, buckets, group filters,
+        top-N), compiled to one statement where the source allows. The base
+        query is compiled by the semantic compiler, so row and column policies
+        (ADR-0007) apply before any step sees a row; steps can only narrow or
+        reshape what the caller may already read. Paging, sorting and totals
+        are applied by the server. See docs/adr/0013-spreadsheet-engine.md.
+      tags: [grid]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GridQuery"
+      responses:
+        "200":
+          description: The page of results and how each step fared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GridResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "501":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/grid/formulas/check:
+    post:
+      operationId: checkGridFormula
+      summary: Check a formula as the user types
+      description: |
+        Parses and type-checks one formula against the columns available at a
+        point in the step list, without running anything. Returns the inferred
+        type, plain-language diagnostics with source positions and, for
+        mistakes it can guess, a suggested fix. Cheap enough to call on every
+        keystroke after a short debounce.
+      tags: [grid]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GridFormulaCheckRequest"
+      responses:
+        "200":
+          description: The check result. Formula mistakes are diagnostics here, not HTTP errors.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GridFormulaCheck"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "501":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/grid/functions:
+    get:
+      operationId: listGridFunctions
+      summary: List the formula functions
+      description: |
+        The documented function library with signatures, examples and
+        categories, for autocomplete and inline help. Static for a given
+        server version, so clients may cache it.
+      tags: [grid]
+      x-kpivia-permission: query.builder
+      responses:
+        "200":
+          description: The functions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GridFunctionList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "501":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     AlertId:
@@ -4066,6 +4167,607 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    GridQuery:
+      type: object
+      description: |
+        A spreadsheet-style analysis. `base` produces the starting columns
+        (policy-enforced by the semantic compiler); each step then runs on the
+        columns the previous step left. A step's `id` is also the name other
+        steps and the UI use to refer to it, so steps can be edited,
+        reordered and replayed. Formulas are Excel-style text
+        (docs/semantic/formulas.md): column names are written bare
+        (`revenue`) or in brackets when they contain spaces (`[Net revenue]`).
+      properties:
+        base:
+          $ref: "#/components/schemas/SemanticQuery"
+        steps:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/GridStep"
+        sort:
+          type: array
+          description: Final ordering by output column. Defaults to the order the steps produce.
+          maxItems: 16
+          items:
+            type: object
+            properties:
+              column:
+                type: string
+              desc:
+                type: boolean
+            required: [column]
+        offset:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000
+          description: Page size. The server also applies its own row cap.
+        totals:
+          type: boolean
+          description: Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
+          default: false
+        explain:
+          type: boolean
+          description: Include the compiled SQL and the plan in the result. Requires the same permission, never exposes parameter values.
+          default: false
+        timeZone:
+          type: string
+          description: IANA zone for date parts and time grains in formulas. Defaults to the base query's.
+      required: [base]
+    GridStep:
+      type: object
+      description: |
+        One named step. `op` selects which of the spec properties applies; the
+        server rejects a step whose spec does not match its `op`. Structured
+        specs (`bucket`, `keepGroups`, `topN`) are sugar over formulas, so the
+        UI can offer them without the user writing one; `explain` returns the
+        equivalent formula text for each.
+      properties:
+        id:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+          description: Unique within the query.
+        label:
+          type: string
+          maxLength: 200
+        disabled:
+          type: boolean
+          description: A disabled step is skipped, which makes "what if I remove this" instant.
+        op:
+          type: string
+          enum: [formula, filter, group, bucket, keepGroups, topN, select]
+        formula:
+          $ref: "#/components/schemas/GridFormulaStep"
+        filter:
+          $ref: "#/components/schemas/GridFilterStep"
+        group:
+          $ref: "#/components/schemas/GridGroupStep"
+        bucket:
+          $ref: "#/components/schemas/GridBucketStep"
+        keepGroups:
+          $ref: "#/components/schemas/GridKeepGroupsStep"
+        topN:
+          $ref: "#/components/schemas/GridTopNStep"
+        select:
+          $ref: "#/components/schemas/GridSelectStep"
+      required: [id, op]
+    GridFormulaStep:
+      type: object
+      description: |
+        Adds (or, with `replace`, overwrites) a column from a formula. The
+        formula may use row-level functions, aggregates over the whole table
+        (`SUM(revenue)`), aggregates within groups (`SUM(revenue BY region)`),
+        and window functions (`RUNNING_SUM(revenue ORDER BY month BY region)`).
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        expression:
+          type: string
+          maxLength: 8192
+        replace:
+          type: boolean
+          default: false
+      required: [name, expression]
+    GridFilterStep:
+      type: object
+      description: Keeps rows for which the boolean formula is true (NULL counts as false). After a `group` step this filters the grouped rows, the HAVING case.
+      properties:
+        expression:
+          type: string
+          maxLength: 8192
+      required: [expression]
+    GridGroupStep:
+      type: object
+      description: |
+        Groups by columns (including columns made by `bucket` steps) and
+        aggregates. Replaces the columns with `by` plus the aggregates.
+      properties:
+        by:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            type: string
+        aggregates:
+          type: array
+          maxItems: 128
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                maxLength: 128
+              expression:
+                type: string
+                maxLength: 8192
+                description: An aggregate formula such as `SUM(revenue)` or `SUMIFS(revenue, status = "won")`.
+            required: [name, expression]
+        subtotals:
+          type: boolean
+          description: Emit a subtotal row per leading prefix of `by` (see `GridResult.rowKinds`).
+          default: false
+      required: [by]
+    GridBucketStep:
+      type: object
+      description: |
+        Creates a group column from another column, by thresholds, ranges,
+        conditions, values, dates or rank. The new column is an ordinary
+        column that later `group`, `keepGroups` and formula steps use, and it
+        can be promoted to a semantic-model dimension.
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        column:
+          type: string
+          description: The column to bucket. Not used by `conditions`.
+        method:
+          type: string
+          enum: [width, edges, quantile, conditions, values, dateParts, topN]
+        width:
+          type: object
+          description: Equal-width bins, for example 0-100, 100-200.
+          properties:
+            size:
+              type: number
+              exclusiveMinimum: 0
+            start:
+              type: number
+              description: Where the first bin starts. Defaults to 0.
+          required: [size]
+        edges:
+          type: object
+          description: |
+            Custom edges, sorted ascending. Each bin is closed on the left
+            and open on the right (`[0, 100)`) unless `rightClosed`. Labels
+            default to readable ranges ("0 to 100", "500 and over") and can be
+            overridden, one more than there are edges.
+          properties:
+            edges:
+              type: array
+              minItems: 1
+              maxItems: 99
+              items:
+                type: number
+            labels:
+              type: array
+              items:
+                type: string
+            rightClosed:
+              type: boolean
+              default: false
+          required: [edges]
+        quantile:
+          type: object
+          description: Equal-count bins (4 is quartiles, 10 deciles), computed over the rows the step sees.
+          properties:
+            count:
+              type: integer
+              minimum: 2
+              maximum: 100
+            labels:
+              type: array
+              items:
+                type: string
+          required: [count]
+        conditions:
+          type: object
+          description: First matching tier wins, like IFS.
+          properties:
+            tiers:
+              type: array
+              minItems: 1
+              maxItems: 64
+              items:
+                type: object
+                properties:
+                  when:
+                    type: string
+                    maxLength: 8192
+                  label:
+                    type: string
+                required: [when, label]
+            otherwise:
+              type: string
+              description: Label for rows no tier matches. Without it they get NULL.
+          required: [tiers]
+        values:
+          type: object
+          description: Manual selection, for example several countries into "Nordics".
+          properties:
+            groups:
+              type: array
+              minItems: 1
+              maxItems: 256
+              items:
+                type: object
+                properties:
+                  label:
+                    type: string
+                  values:
+                    type: array
+                    maxItems: 10000
+                    items:
+                      $ref: "#/components/schemas/SemanticValue"
+                required: [label, values]
+            otherwise:
+              type: string
+          required: [groups]
+        dateParts:
+          type: object
+          properties:
+            part:
+              type: string
+              enum: [year, quarter, month, week, dayOfWeek, dayOfMonth, hour, fiscalYear, fiscalQuarter, fiscalMonth]
+            fiscalYearStartMonth:
+              type: integer
+              minimum: 1
+              maximum: 12
+              default: 1
+          required: [part]
+        topN:
+          type: object
+          description: The N biggest values of `column` (ranked by `by`) keep their name, the rest become `otherLabel`.
+          properties:
+            n:
+              type: integer
+              minimum: 1
+              maximum: 1000
+            by:
+              type: string
+              description: Aggregate formula to rank by, for example `SUM(revenue)`. Defaults to row count.
+            ascending:
+              type: boolean
+              default: false
+            otherLabel:
+              type: string
+              default: Other
+          required: [n]
+      required: [name, method]
+    GridKeepGroupsStep:
+      type: object
+      description: |
+        Keeps only the rows of groups whose aggregate meets a condition, for
+        example "regions with total revenue above 1 000 000". The rows stay
+        ungrouped; follow with a `group` step to aggregate them.
+      properties:
+        by:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            type: string
+        condition:
+          type: string
+          maxLength: 8192
+          description: Boolean formula over aggregates, such as `SUM(revenue) > 1000000 AND COUNT() >= 5`.
+      required: [by, condition]
+    GridTopNStep:
+      type: object
+      description: Keeps the top (or bottom) N rows, overall or within each group.
+      properties:
+        n:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        rankBy:
+          type: string
+          maxLength: 8192
+          description: A formula to rank by, usually a column.
+        ascending:
+          type: boolean
+          default: false
+        by:
+          type: array
+          description: Rank within each of these groups. Empty means across all rows.
+          maxItems: 32
+          items:
+            type: string
+        ties:
+          type: string
+          enum: [rank, rowNumber]
+          description: "`rank` keeps ties (may return more than N); `rowNumber` returns exactly N."
+          default: rowNumber
+      required: [n, rankBy]
+    GridSelectStep:
+      type: object
+      description: Keeps, renames and reorders columns.
+      properties:
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 512
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              as:
+                type: string
+            required: [name]
+      required: [columns]
+    GridResult:
+      type: object
+      properties:
+        result:
+          $ref: "#/components/schemas/QueryResult"
+        columns:
+          type: array
+          description: One per column of `result`, in the same order.
+          items:
+            $ref: "#/components/schemas/GridColumn"
+        rowKinds:
+          type: array
+          description: Per row of `result`, present only with subtotals or totals. `data` rows are ordinary, `subtotal` rows have the grouping columns below `level` empty, `grandTotal` is the last row.
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum: [data, subtotal, grandTotal]
+              level:
+                type: integer
+                minimum: 0
+            required: [kind]
+        steps:
+          type: array
+          description: Outcome per step of the request, in order. A failing step stops the pipeline; later steps are `skipped`.
+          items:
+            $ref: "#/components/schemas/GridStepStatus"
+        totalRows:
+          type: integer
+          format: int64
+          description: Rows before paging, when the server could count them without a second full scan.
+        plan:
+          $ref: "#/components/schemas/GridPlan"
+      required: [result, columns, steps]
+    GridColumn:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ResultColumnType"
+        origin:
+          type: string
+          enum: [base, formula, group, aggregate, bucket]
+        stepId:
+          type: string
+          description: The step that made the column. Absent for `base` columns.
+        expression:
+          type: string
+          description: The formula that computes the column, for display and editing. For structured steps the equivalent formula.
+        isGroup:
+          type: boolean
+          description: True for columns that define groups (`by` columns and buckets), so the UI can show them as such and offer "save as dimension".
+      required: [name, type, origin]
+    GridStepStatus:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [ok, error, skipped, disabled]
+        error:
+          $ref: "#/components/schemas/GridDiagnostic"
+        rowCount:
+          type: integer
+          format: int64
+          description: Rows after this step, when known.
+      required: [id, status]
+    GridDiagnostic:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum: [error, warning, info]
+        code:
+          type: string
+          description: Stable machine-readable code such as `unknown_column`, `type_mismatch`, `wrong_arg_count`.
+        message:
+          type: string
+          description: A plain-language explanation that names what was found and what was expected.
+        field:
+          type: string
+          description: Which property of the step the diagnostic is about, such as `expression` or `tiers[2].when`.
+        start:
+          type: integer
+          minimum: 0
+          description: Offset in UTF-16 code units into the formula text, for editor markers.
+        end:
+          type: integer
+          minimum: 0
+        suggestion:
+          type: string
+          description: A replacement that would fix it, for example "revenue" for "revnue".
+      required: [severity, code, message]
+    GridPlan:
+      type: object
+      description: How the query ran. Present when `explain` was set.
+      properties:
+        execution:
+          type: string
+          enum: [database, duckdb, mixed]
+          description: Where the steps ran. `database` means one pushed-down statement.
+        sql:
+          type: string
+          description: The compiled statement with placeholders; never parameter values.
+        dialect:
+          type: string
+        fallbackSteps:
+          type: array
+          description: Steps (and why) that could not be pushed down.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+            required: [id, reason]
+      required: [execution]
+    GridFormulaCheckRequest:
+      type: object
+      properties:
+        expression:
+          type: string
+          maxLength: 8192
+        columns:
+          type: array
+          description: Columns in scope at the point the formula is used.
+          maxItems: 1024
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                $ref: "#/components/schemas/ResultColumnType"
+            required: [name, type]
+        context:
+          type: string
+          enum: [row, aggregate, condition]
+          default: row
+          description: "`aggregate` is for group aggregates (a bare column then is an error), `condition` expects a boolean."
+        cursor:
+          type: integer
+          minimum: 0
+          description: Caret offset (UTF-16 units); when set the result carries completions for it.
+      required: [expression, columns]
+    GridFormulaCheck:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        type:
+          $ref: "#/components/schemas/ResultColumnType"
+          description: Inferred result type when valid.
+        kind:
+          type: string
+          enum: [row, aggregate, window]
+          description: How the formula evaluates, so the UI can say "computed per group".
+        diagnostics:
+          type: array
+          items:
+            $ref: "#/components/schemas/GridDiagnostic"
+        references:
+          type: array
+          description: Columns the formula reads.
+          items:
+            type: string
+        explanation:
+          type: string
+          description: The formula in a plain sentence, for example "Sum of revenue, per region".
+        completions:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              kind:
+                type: string
+                enum: [function, column, keyword]
+              detail:
+                type: string
+              insert:
+                type: string
+            required: [label, kind]
+      required: [valid, diagnostics]
+    GridFunctionList:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Changes whenever the library does; clients can use it as a cache key.
+        functions:
+          type: array
+          items:
+            $ref: "#/components/schemas/GridFunction"
+      required: [version, functions]
+    GridFunction:
+      type: object
+      properties:
+        name:
+          type: string
+          example: SUMIFS
+        category:
+          type: string
+          enum: [math, statistics, text, date, logical, lookup, aggregate, window, group]
+        kind:
+          type: string
+          enum: [row, aggregate, window]
+        summary:
+          type: string
+        signature:
+          type: string
+          example: SUMIFS(values, condition1, [condition2, ...])
+        args:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+                description: A type name or a union such as `number|date`.
+              optional:
+                type: boolean
+              variadic:
+                type: boolean
+              description:
+                type: string
+            required: [name, type]
+        returns:
+          type: string
+        examples:
+          type: array
+          items:
+            type: object
+            properties:
+              formula:
+                type: string
+              description:
+                type: string
+            required: [formula]
+        aliases:
+          type: array
+          description: Other names that resolve to this function, such as Excel spellings.
+          items:
+            type: string
+        fallback:
+          type: string
+          description: Set when some sources compute this in DuckDB instead of pushing it down.
+      required: [name, category, kind, summary, signature]
     SearchResult:
       type: object
       properties:
