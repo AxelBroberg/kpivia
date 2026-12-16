@@ -41,8 +41,6 @@ export const en = {
   language: {
     label: 'Language',
     change: 'Change language',
-    en: 'English',
-    sv: 'Svenska',
   },
   command: {
     title: 'Command palette',

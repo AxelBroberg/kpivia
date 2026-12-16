@@ -43,8 +43,6 @@ export const sv: Resources = {
   language: {
     label: 'Språk',
     change: 'Byt språk',
-    en: 'English',
-    sv: 'Svenska',
   },
   command: {
     title: 'Kommandopalett',
