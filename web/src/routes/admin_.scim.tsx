@@ -30,8 +30,10 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format-time'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin_/scim')({
+  loader: () => ensureSections('scim'),
   component: ScimPage,
 })
 

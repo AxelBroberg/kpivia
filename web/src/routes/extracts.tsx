@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { HardDrive, Pause, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react'
@@ -311,7 +312,7 @@ function ExtractsTable({
                 {e.status === 'refreshing' && (
                   <span className="ml-2 text-xs text-muted-foreground">
                     {t('extracts.loadingRows', {
-                      formatted: new Intl.NumberFormat(i18n.language).format(e.progressRows),
+                      formatted: new Intl.NumberFormat(defaultLocale()).format(e.progressRows),
                     })}
                   </span>
                 )}
@@ -334,7 +335,9 @@ function ExtractsTable({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {t('extracts.rows', {
-                        formatted: new Intl.NumberFormat(i18n.language).format(e.serving.rowCount),
+                        formatted: new Intl.NumberFormat(defaultLocale()).format(
+                          e.serving.rowCount,
+                        ),
                       })}
                       {' · '}
                       {formatBytes(e.storedBytes, i18n.language)}

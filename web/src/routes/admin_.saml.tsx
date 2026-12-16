@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { LogIn, MoreHorizontal, Plus, X } from 'lucide-react'
@@ -54,8 +55,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formText } from '@/lib/form'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin_/saml')({
+  loader: () => ensureSections('saml'),
   component: SamlPage,
 })
 
@@ -213,8 +216,8 @@ function ProvidersTable({
   onEdit: (p: SamlProvider) => void
   onDelete: (p: SamlProvider) => void
 }) {
-  const { t, i18n } = useTranslation()
-  const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
+  const { t } = useTranslation()
+  const fmt = new Intl.DateTimeFormat(defaultLocale(), { dateStyle: 'medium' })
   return (
     <div className="rounded-xl border bg-card">
       <Table>
@@ -361,8 +364,8 @@ function splitCertificates(text: string): string[] {
 }
 
 function ProviderDialog({ provider, onClose }: { provider?: SamlProvider; onClose: () => void }) {
-  const { t, i18n } = useTranslation()
-  const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
+  const { t } = useTranslation()
+  const fmt = new Intl.DateTimeFormat(defaultLocale(), { dateStyle: 'medium' })
   const queryClient = useQueryClient()
   const errorMessage = useErrorMessage()
   const roles = useQuery(rolesQueryOptions)

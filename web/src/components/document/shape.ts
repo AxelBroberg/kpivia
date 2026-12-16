@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Sorting, ranking and section filtering of query results. Everything here is
+ * pure and works on the column-major viz result, client-side: the stored query
+ * is not changed, so a block's order never costs a round trip.
+ */
+
+import { isMeasure, toNumber } from '@/viz/result'
+import type { Cell, QueryResult } from '@/viz/types'
+
+export type SortDir = 'asc' | 'desc'
+
+export interface SortSpec {
+  field: string
+  dir: SortDir
+}
+
+export interface Ranking {
+  measure: string
+  n: number
+  order: 'top' | 'bottom'
+}
+
+export const MAX_SORTS = 10
+export const MAX_RANK = 1000
+
+/** Compares two cells: numbers numerically, anything else as text; missing values last. */
+function compareCells(a: Cell, b: Cell, numeric: boolean): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  if (numeric) {
+    const x = toNumber(a)
+    const y = toNumber(b)
+    if (x !== null && y !== null) return x - y
+  }
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
+}
+
+/** A copy of the result with its rows in the given order (indexes into the old rows). */
+function reorder(result: QueryResult, rows: readonly number[]): QueryResult {
+  return {
+    ...result,
+    data: result.data.map((col) => rows.map((r) => col[r] ?? null)),
+    rowCount: rows.length,
+  }
+}
+
+const rowIndexes = (result: QueryResult) => Array.from({ length: result.rowCount }, (_, i) => i)
+
+/** Sorts rows by the sorts in order (the first is the primary key); unknown fields are skipped. */
+export function applySorts(
+  result: QueryResult,
+  sorts: readonly SortSpec[] | undefined,
+): QueryResult {
+  const keys = (sorts ?? [])
+    .map((s) => ({ s, i: result.columns.findIndex((c) => c.name === s.field) }))
+    .filter((k) => k.i >= 0)
+  if (keys.length === 0) return result
+  const rows = rowIndexes(result).sort((a, b) => {
+    for (const { s, i } of keys) {
+      const col = result.data[i] ?? []
+      const column = result.columns[i]
+      const cmp = compareCells(col[a] ?? null, col[b] ?? null, column ? isMeasure(column) : false)
+      // Missing values stay last in both directions.
+      const missing = (col[a] ?? null) === null || (col[b] ?? null) === null
+      if (cmp !== 0) return s.dir === 'desc' && !missing ? -cmp : cmp
+    }
+    return a - b
+  })
+  return reorder(result, rows)
+}
+
+/** Keeps the top or bottom N rows by a measure, ordered by it (best first). */
+export function applyRanking(result: QueryResult, ranking: Ranking | undefined): QueryResult {
+  if (!ranking) return result
+  const i = result.columns.findIndex((c) => c.name === ranking.measure)
+  if (i < 0 || !Number.isFinite(ranking.n) || ranking.n < 1) return result
+  const col = result.data[i] ?? []
+  const value = (r: number) => toNumber(col[r] ?? null)
+  const sign = ranking.order === 'top' ? -1 : 1
+  const rows = rowIndexes(result)
+    .filter((r) => value(r) !== null)
+    .sort((a, b) => sign * ((value(a) ?? 0) - (value(b) ?? 0)) || a - b)
+    .slice(0, Math.floor(ranking.n))
+  return reorder(result, rows)
+}
+
+/** Ranking first (which rows), then the block's sorts (in which order). */
+export function shapeResult(
+  result: QueryResult,
+  shape: { sorts?: readonly SortSpec[]; ranking?: Ranking },
+): QueryResult {
+  return applySorts(applyRanking(result, shape.ranking), shape.sorts)
+}
+
+/** Sets or changes the direction of a field's sort, keeping its place; a new sort goes last. */
+export function setSortDir(sorts: readonly SortSpec[] | undefined, field: string, dir: SortDir) {
+  const list = sorts ?? []
+  if (list.some((s) => s.field === field)) {
+    return list.map((s) => (s.field === field ? { ...s, dir } : s))
+  }
+  return list.length >= MAX_SORTS ? [...list] : [...list, { field, dir }]
+}
+
+export const clearSort = (sorts: readonly SortSpec[] | undefined, field: string): SortSpec[] =>
+  (sorts ?? []).filter((s) => s.field !== field)
+
+/** Moves a sort to another place in the order. */
+export function moveSort(sorts: readonly SortSpec[] | undefined, from: number, to: number) {
+  const list = [...(sorts ?? [])]
+  const [item] = list.splice(from, 1)
+  if (!item) return list
+  list.splice(Math.min(Math.max(to, 0), list.length), 0, item)
+  return list
+}
+
+export const sortOf = (sorts: readonly SortSpec[] | undefined, field: string) => {
+  const i = (sorts ?? []).findIndex((s) => s.field === field)
+  return i < 0 ? undefined : { dir: (sorts ?? [])[i]?.dir ?? 'asc', position: i + 1 }
+}
+
+/** The distinct values of a column in result order, or sorted when the section says so. */
+export function sectionValues(
+  result: QueryResult | undefined,
+  dimension: string,
+  sort?: string,
+): Cell[] {
+  const i = result?.columns.findIndex((c) => c.name === dimension) ?? -1
+  if (!result || i < 0) return []
+  const seen = new Set<Cell>()
+  for (const v of result.data[i] ?? []) seen.add(v)
+  const values = [...seen]
+  if (sort === 'asc' || sort === 'desc') {
+    values.sort((a, b) => {
+      const cmp = compareCells(a, b, false)
+      return sort === 'desc' && a !== null && b !== null ? -cmp : cmp
+    })
+  }
+  return values
+}
+
+/** The rows of a result where the column equals the value; a result without the column is returned whole. */
+export function filterToValue(result: QueryResult, dimension: string, value: Cell): QueryResult {
+  const i = result.columns.findIndex((c) => c.name === dimension)
+  if (i < 0) return result
+  const col = result.data[i] ?? []
+  return reorder(
+    result,
+    rowIndexes(result).filter((r) => (col[r] ?? null) === value),
+  )
+}

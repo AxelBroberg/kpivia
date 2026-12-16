@@ -10503,8 +10503,8 @@ components:
         SQL), shared-dimension merge keys, input controls, variables and one or
         more reports (canvas or print layout). Running it applies the viewer's
         own data permissions, so sharing a document never shares data.
-        Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-        50 controls, 256 KiB.
+        Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+        100 variables and 50 controls, 256 KiB.
       properties:
         schemaVersion:
           type: integer
@@ -10618,11 +10618,15 @@ components:
                       type: string
                       minLength: 1
                       maxLength: 200
+                    queryId:
+                      type: string
+                      description: The query whose values the section repeats over.
                     break:
                       type: boolean
+                      description: Start each value on a new page when printed.
                     sort:
                       type: string
-                      maxLength: 50
+                      enum: [asc, desc]
                   required: [id, dimension]
               blocks:
                 type: array
@@ -10671,6 +10675,38 @@ components:
                       type: string
                     z:
                       type: integer
+                    sectionId:
+                      type: string
+                      description: The section the block repeats in; x and y are then relative to the section band.
+                    sorts:
+                      type: array
+                      maxItems: 10
+                      items:
+                        type: object
+                        properties:
+                          field:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                          dir:
+                            type: string
+                            enum: [asc, desc]
+                        required: [field, dir]
+                    ranking:
+                      type: object
+                      properties:
+                        measure:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        n:
+                          type: integer
+                          minimum: 1
+                          maximum: 1000
+                        order:
+                          type: string
+                          enum: [top, bottom]
+                      required: [measure, n, order]
                   required: [id, type, kind, x, y, w, h]
               print:
                 type: object

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileQuestion, Folder, Library, MoreHorizontal, Plus } from 'lucide-react'
@@ -45,7 +46,7 @@ export const Route = createFileRoute('/collections')({
 })
 
 function CollectionsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { c: openId } = Route.useSearch()
   const collections = useQuery(collectionsQueryOptions)
   const items = useQuery(contentQueryOptions(openId))
@@ -168,7 +169,7 @@ function CollectionsPage() {
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {t('content.questionMeta', {
                           version: item.version,
-                          date: new Date(item.updatedAt).toLocaleDateString(i18n.language),
+                          date: new Date(item.updatedAt).toLocaleDateString(defaultLocale()),
                         })}
                       </span>
                     </Link>

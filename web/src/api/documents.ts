@@ -29,6 +29,26 @@ export const documentsQueryOptions = queryOptions({
   },
 })
 
+/** Saved questions the caller can read: the root and every visible collection. */
+export const questionsQueryOptions = queryOptions({
+  queryKey: ['content', 'question-list'],
+  queryFn: async ({ signal }) => {
+    const collections = unwrap(await api.GET('/api/v1/collections', { signal })).items
+    const places: (string | undefined)[] = [undefined, ...collections.map((c) => c.id)]
+    const lists = await Promise.all(
+      places.map(async (collectionId) =>
+        unwrap(
+          await api.GET('/api/v1/content', {
+            params: { query: { kind: 'question', collectionId } },
+            signal,
+          }),
+        ).items.map((item) => item),
+      ),
+    )
+    return lists.flat().sort((a, b) => a.name.localeCompare(b.name))
+  },
+})
+
 export const documentQueryOptions = (documentId: string) =>
   queryOptions({
     queryKey: ['document', documentId],

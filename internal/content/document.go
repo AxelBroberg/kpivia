@@ -22,6 +22,9 @@ const (
 	MaxDocumentBlocks    = 300 // per report
 	MaxDocumentVariables = 100
 	MaxDocumentControls  = 50
+	MaxDocumentSections  = 10 // per report
+	MaxBlockSorts        = 10 // per block
+	MaxBlockRank         = 1000
 
 	maxDocumentFormula = 2000
 	maxDocumentGeom    = 100000
@@ -73,6 +76,9 @@ type documentDefinition struct {
 		Sections []struct {
 			ID        string `json:"id"`
 			Dimension string `json:"dimension"`
+			QueryID   string `json:"queryId"`
+			Break     bool   `json:"break"`
+			Sort      string `json:"sort"`
 		} `json:"sections"`
 		Blocks []struct {
 			ID         string          `json:"id"`
@@ -82,6 +88,16 @@ type documentDefinition struct {
 			Formula    string          `json:"formula"`
 			Assignment json.RawMessage `json:"assignment"`
 			Format     json.RawMessage `json:"format"`
+			SectionID  string          `json:"sectionId"`
+			Sorts      []struct {
+				Field string `json:"field"`
+				Dir   string `json:"dir"`
+			} `json:"sorts"`
+			Ranking *struct {
+				Measure string `json:"measure"`
+				N       int    `json:"n"`
+				Order   string `json:"order"`
+			} `json:"ranking"`
 		} `json:"blocks"`
 		Print json.RawMessage `json:"print"`
 	} `json:"reports"`
@@ -213,6 +229,15 @@ func ValidateDocument(definition json.RawMessage) error {
 			if s.Dimension == "" || len(s.Dimension) > 200 {
 				return bad("sections need a dimension")
 			}
+			if s.QueryID != "" && !queries[s.QueryID] {
+				return bad("section %s refers to an unknown query", s.ID)
+			}
+			if s.Sort != "" && s.Sort != "asc" && s.Sort != "desc" {
+				return bad("section %s: sort must be asc or desc", s.ID)
+			}
+		}
+		if len(r.Sections) > MaxDocumentSections {
+			return bad("a report has at most %d sections", MaxDocumentSections)
 		}
 		if len(r.Blocks) > MaxDocumentBlocks {
 			return bad("a report has at most %d blocks", MaxDocumentBlocks)
@@ -242,6 +267,24 @@ func ValidateDocument(definition json.RawMessage) error {
 			}
 			if len(b.Formula) > maxDocumentFormula {
 				return bad("block %s: formulas are limited to %d characters", b.ID, maxDocumentFormula)
+			}
+			if b.SectionID != "" && !secs[b.SectionID] {
+				return bad("block %s refers to an unknown section", b.ID)
+			}
+			if len(b.Sorts) > MaxBlockSorts {
+				return bad("block %s has at most %d sorts", b.ID, MaxBlockSorts)
+			}
+			sorted := map[string]bool{}
+			for _, so := range b.Sorts {
+				if so.Field == "" || len(so.Field) > 200 || sorted[so.Field] || (so.Dir != "asc" && so.Dir != "desc") {
+					return bad("block %s: sorts need a unique field and a direction of asc or desc", b.ID)
+				}
+				sorted[so.Field] = true
+			}
+			if rk := b.Ranking; rk != nil {
+				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") {
+					return bad("block %s: ranking needs a measure, n between 1 and %d, and an order of top or bottom", b.ID, MaxBlockRank)
+				}
 			}
 			for _, o := range []json.RawMessage{b.Assignment, b.Format} {
 				if len(o) == 0 || string(o) == "null" {
