@@ -183,3 +183,51 @@ func TestAccessLog(t *testing.T) {
 		t.Error("query string must not be logged")
 	}
 }
+
+func TestSecurityHeadersEmbedFrameAncestors(t *testing.T) {
+	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	ancestors := []string{"https://contoso.sharepoint.com", "https://teams.microsoft.com"}
+	h := SecurityHeaders(SecurityHeaderOptions{EmbedFrameAncestors: ancestors})(ok)
+	get := func(path string) http.Header {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec.Header()
+	}
+
+	// Allow-listed ancestors may frame the embed routes only.
+	for _, path := range []string{"/embed", "/embed/dashboards/1", "/embed/"} {
+		hdr := get(path)
+		csp := hdr.Get("Content-Security-Policy")
+		if !strings.Contains(csp, "frame-ancestors https://contoso.sharepoint.com https://teams.microsoft.com") ||
+			strings.Contains(csp, "'none'; frame") || strings.Count(csp, "frame-ancestors") != 1 {
+			t.Errorf("%s: CSP = %q", path, csp)
+		}
+		if hdr.Get("X-Frame-Options") != "" {
+			t.Errorf("%s: X-Frame-Options must be absent on embed routes", path)
+		}
+		// Nothing else is relaxed.
+		for _, d := range []string{"default-src 'self'", "script-src 'self'", "style-src 'self'", "object-src 'none'", "connect-src 'self'"} {
+			if !strings.Contains(csp, d) {
+				t.Errorf("%s: CSP lacks %q", path, d)
+			}
+		}
+		if strings.Contains(csp, "*;") || strings.Contains(csp, "unsafe-") {
+			t.Errorf("%s: CSP relaxed: %q", path, csp)
+		}
+	}
+
+	// Every other route keeps frame-ancestors 'none', including look-alikes.
+	for _, path := range []string{"/", "/dashboards/1", "/api/v1/auth/session", "/embedded", "/embed-x/1", "/x/embed/1", "/EMBED/1"} {
+		hdr := get(path)
+		if hdr.Get("Content-Security-Policy") != ContentSecurityPolicy || hdr.Get("X-Frame-Options") != "DENY" {
+			t.Errorf("%s must not be frameable: CSP=%q XFO=%q", path, hdr.Get("Content-Security-Policy"), hdr.Get("X-Frame-Options"))
+		}
+	}
+
+	// Without an allow-list the embed routes are as closed as the rest.
+	rec := httptest.NewRecorder()
+	SecurityHeaders(SecurityHeaderOptions{})(ok).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/embed/dashboards/1", nil))
+	if rec.Header().Get("Content-Security-Policy") != ContentSecurityPolicy || rec.Header().Get("X-Frame-Options") != "DENY" {
+		t.Error("embed route frameable without an allow-list")
+	}
+}

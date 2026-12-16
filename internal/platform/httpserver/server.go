@@ -28,7 +28,7 @@ type Server struct {
 func New(cfg config.HTTP, logger *slog.Logger, handler http.Handler, outer ...Middleware) *Server {
 	stack := append(outer[:len(outer):len(outer)],
 		RequestID(logger),
-		SecurityHeaders(SecurityHeaderOptions{HSTS: cfg.TLS.Enabled()}),
+		SecurityHeaders(SecurityHeaderOptions{HSTS: cfg.TLS.Enabled(), EmbedFrameAncestors: cfg.EmbedFrameAncestors}),
 		AccessLog(),
 		Recover(),
 	)
