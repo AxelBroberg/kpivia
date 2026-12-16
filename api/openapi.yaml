@@ -10707,7 +10707,13 @@ components:
             required: [id, name, query]
         mergeKeys:
           type: array
-          description: Shared dimensions that merge queries at run time.
+          maxItems: 20
+          description: |
+            Merged dimensions: one dimension that joins the results of two or
+            more queries on a field each. A block can then combine a merged
+            dimension with measures of different queries; the result is joined
+            in the client. A block's data assignment names a merged dimension
+            as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
           items:
             type: object
             properties:
@@ -10717,6 +10723,8 @@ components:
                 maxLength: 200
               fields:
                 type: array
+                minItems: 2
+                description: At most one field per query, from at least two queries.
                 items:
                   $ref: "#/components/schemas/DocumentFieldRef"
             required: [name, fields]

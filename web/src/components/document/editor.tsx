@@ -45,7 +45,7 @@ import {
   addBlock,
   addReport,
   addSection,
-  assignField,
+  assignObject,
   autoAssign,
   bringToFront,
   documentTree,
@@ -80,7 +80,10 @@ import {
   type BlockSpec,
   type DocumentBlock,
   type DocumentDefinition,
+  type ObjectRef,
+  type Refusal,
 } from './model'
+import { parseItem, withItems, type MergeKey } from './merge'
 import { objectsOf, type DataObject } from './objects'
 import { isMeasure } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
@@ -117,6 +120,7 @@ import { useWide } from './use-wide'
 
 // The builder and the SQL editor are large: they load when the query panel first opens.
 const QueryPanel = lazy(() => import('./query-panel').then((m) => ({ default: m.QueryPanel })))
+const MergeDialog = lazy(() => import('./merge-dialog').then((m) => ({ default: m.MergeDialog })))
 const PromptsManager = lazy(() =>
   import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
 )
@@ -126,6 +130,7 @@ type SheetName = 'properties' | 'objects' | null
 
 const toolbarButton = 'min-h-11 min-w-11'
 const NO_PROMPT_LIST: DocumentPrompt[] = []
+const NO_KEYS: MergeKey[] = []
 
 export function DocumentEditor({ document: doc }: { document: Document }) {
   // Saved queries run through the document's own endpoint (viewers need only read access).
@@ -184,6 +189,7 @@ function EditorBody({ document: doc }: { document: Document }) {
   // Asked when the document opens; Refresh asks again.
   const [asking, setAsking] = useState(prompts.length > 0 && !initial.confirmed)
   const [managing, setManaging] = useState(false)
+  const [merging, setMerging] = useState(false)
   const promptState = useMemo<PromptState>(
     () => ({
       prompts,
@@ -202,7 +208,6 @@ function EditorBody({ document: doc }: { document: Document }) {
   const selectedQuery = findQuery(definition, queryId ?? '') ?? definition.queries[0]
   const queryResult = useQueryResult(selectedQuery, queriesOpen, promptState)
   const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
-  const labelOf = (field: string) => objects.find((o) => o.name === field)?.label ?? field
   const refreshing = useIsFetching({
     predicate: (q) =>
       q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql' || q.queryKey[1] === 'run',
@@ -252,19 +257,43 @@ function EditorBody({ document: doc }: { document: Document }) {
     setSectionId(undefined)
   }, [])
 
-  /** What an object of a stored query is, from its cached result. */
-  const classify: Classify = (qid, field) => {
+  /** The cached result of a stored query: an edited one has its own, an unchanged one the saved run's. */
+  const cachedResult = (qid: string) => {
     const stored = findQuery(definition, qid)
     const q = stored && parseQuery(stored.query)
     if (!q || !isRunnable(q)) return undefined
-    // An edited query has its own cached result; an unchanged one the saved run's.
     const asked = promptRun(stored.query, promptState).asked
     const resolved = q.kind === 'semantic' ? applyPrompts(q, prompts, promptState.answers) : q
-    const cached =
+    return (
       queryClient.getQueryData<QueryResult>(resultKey(resolved)) ??
       (saved ? queryClient.getQueryData<QueryResult>(savedResultKey(saved, qid, asked)) : undefined)
-    const col = cached?.columns.find((c) => c.name === field)
+    )
+  }
+  /** What an object of a stored query (or a merged dimension) is, from its cached result. */
+  const classify: Classify = withItems((qid, field) => {
+    const col = cachedResult(qid)?.columns.find((c) => c.name === field)
     return col ? (isMeasure(col) ? 'measure' : 'dimension') : undefined
+  })
+  const mergeKeys = definition.mergeKeys ?? NO_KEYS
+  const queryName = (id: string) => findQuery(definition, id)?.name ?? id
+  /** The label of an assignment item: a merged dimension's name, a column's label (with its query when it is another one's). */
+  const labelOf = (item: string) => {
+    const primary = block?.queryId ?? selectedQuery?.id
+    const ref = parseItem(item, primary)
+    if (ref.kind === 'merged') return ref.name
+    const own =
+      ref.queryId === selectedQuery?.id
+        ? objects.find((o) => o.name === ref.field)?.label
+        : undefined
+    const label =
+      own ??
+      (ref.queryId
+        ? cachedResult(ref.queryId)?.columns.find((c) => c.name === ref.field)?.label
+        : undefined) ??
+      ref.field
+    return ref.queryId && ref.queryId !== primary && queryName(ref.queryId) !== label
+      ? t('documents.merge.queryField', { label, query: queryName(ref.queryId) })
+      : label
   }
   const objectInfos = objects.map((o) => ({ name: o.name, kind: o.kind }))
 
@@ -286,31 +315,50 @@ function EditorBody({ document: doc }: { document: Document }) {
   }
   /** An object dropped on empty page space: a dimension becomes a table, a measure a number. */
   const dropObject = (p: DragPayload, at: Point, inSection?: string) => {
-    if (p.type !== 'object') return
-    const kind = classify(p.queryId, p.field)
+    const ref = refOf(p, undefined)
+    if (!ref) return
+    const kind = 'merged' in ref ? 'dimension' : classify(ref.queryId, ref.field)
     const spec: BlockSpec =
       kind === 'measure' ? { type: 'cell', kind: 'number' } : { type: 'table', kind: 'vertical' }
     const r = addBlock(definition, activeReportId, spec, at, inSection)
     if (!r.id) return
-    apply(assignField(r.definition, activeReportId, r.id, p.queryId, p.field, { classify }))
+    apply(assignObject(r.definition, activeReportId, r.id, ref, { classify }).definition)
     select(r.id)
   }
   const openQueries = () => {
     setHistory(checkpoint)
     setQueriesOpen(true)
   }
-  /** The query and column a drag carries, for the block it lands on. */
-  const fieldOf = (p: DragPayload, onBlock: DocumentBlock | undefined) => {
+  /** The object a drag carries (a column of a query or a merged dimension), for the block it lands on. */
+  const refOf = (p: DragPayload, onBlock: DocumentBlock | undefined): ObjectRef | undefined => {
     if (p.type === 'object') return { queryId: p.queryId, field: p.field }
+    if (p.type === 'merged') return { merged: p.name }
     if ((p.type === 'slot' || p.type === 'column') && onBlock?.queryId) {
-      return { queryId: onBlock.queryId, field: p.field }
+      const ref = parseItem(p.field, onBlock.queryId)
+      if (ref.kind === 'merged') return { merged: ref.name }
+      return { queryId: ref.queryId ?? onBlock.queryId, field: ref.field }
     }
     return undefined
   }
+  /** Says why a drop was refused and offers to merge, in one tap. */
+  const refuse = (r: Refusal) => {
+    toast.info(t('documents.merge.refused', { query: queryName(r.queryId) }), {
+      duration: 12000,
+      action: {
+        label: t('documents.merge.refusedAction'),
+        onClick: () => {
+          setMerging(true)
+        },
+      },
+      classNames: { actionButton: 'min-h-11 min-w-11' },
+    })
+  }
   const putInBlock = (id: string, p: DragPayload, opts: { slot?: SlotId; index?: number } = {}) => {
-    const f = fieldOf(p, findBlock(definition, activeReportId, id))
-    if (!f) return
-    apply(assignField(definition, activeReportId, id, f.queryId, f.field, { ...opts, classify }))
+    const ref = refOf(p, findBlock(definition, activeReportId, id))
+    if (!ref) return
+    const r = assignObject(definition, activeReportId, id, ref, { ...opts, classify })
+    if (r.refused) refuse(r.refused)
+    else apply(r.definition)
   }
   const addObject = (o: DataObject) => {
     if (!selectedQuery) return
@@ -319,6 +367,16 @@ function EditorBody({ document: doc }: { document: Document }) {
       return
     }
     putInBlock(block.id, { type: 'object', queryId: selectedQuery.id, field: o.name })
+  }
+  const addMerged = (name: string) => {
+    if (!block || !takesData(block)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(block.id, { type: 'merged', name })
+  }
+  const openMerge = () => {
+    setMerging(true)
   }
   const dropField = (id: string, p: DragPayload) => {
     const target = findBlock(definition, activeReportId, id)
@@ -346,15 +404,23 @@ function EditorBody({ document: doc }: { document: Document }) {
   const breakTarget = sectionId ?? lastSection?.id
   const selectedSection = sectionId ? findSection(definition, activeReportId, sectionId) : undefined
   const isDimension = (p: DragPayload) =>
-    p.type === 'object' && classify(p.queryId, p.field) !== 'measure'
+    p.type === 'merged' || (p.type === 'object' && classify(p.queryId, p.field) !== 'measure')
   const selectSection = (id: string) => {
     setBlockId(undefined)
     setSectionId(id)
   }
+  /** The dimension of a drag, as a section stores it (a merged dimension has no query). */
+  const sectionDim = (p: DragPayload) => {
+    if (!isDimension(p)) return undefined
+    if (p.type === 'merged') return { dimension: `m:${p.name}`, queryId: undefined }
+    if (p.type === 'object') return { dimension: p.field, queryId: p.queryId }
+    return undefined
+  }
   /** A dimension dropped on the page header makes a section of it. */
   const dropSection = (p: DragPayload) => {
-    if (p.type !== 'object' || !isDimension(p)) return
-    const r = addSection(definition, activeReportId, p.field, p.queryId)
+    const dim = sectionDim(p)
+    if (!dim) return
+    const r = addSection(definition, activeReportId, dim.dimension, dim.queryId)
     if (!r.id) {
       toast.info(t('documents.panel.sectionNeedQuery'))
       return
@@ -363,8 +429,9 @@ function EditorBody({ document: doc }: { document: Document }) {
     selectSection(r.id)
   }
   const setDimension = (id: string, p: DragPayload) => {
-    if (p.type !== 'object' || !isDimension(p)) return
-    apply(setSectionDimension(definition, activeReportId, id, p.field, p.queryId))
+    const dim = sectionDim(p)
+    if (!dim) return
+    apply(setSectionDimension(definition, activeReportId, id, dim.dimension, dim.queryId))
     selectSection(id)
   }
   /** Opens the properties and puts the cursor in the sort or ranking controls. */
@@ -501,6 +568,8 @@ function EditorBody({ document: doc }: { document: Document }) {
       objectLabel={labelOf}
       objects={objects}
       queryId={selectedQuery?.id}
+      mergeKeys={mergeKeys}
+      queryName={queryName}
       classify={classify}
       onPutField={(slot, p, index) => {
         if (blockId) putInBlock(blockId, p, { slot, index })
@@ -561,6 +630,9 @@ function EditorBody({ document: doc }: { document: Document }) {
       readOnly={readOnly}
       onSelectQuery={setQueryId}
       onAdd={addObject}
+      mergeKeys={mergeKeys}
+      onAddMerged={addMerged}
+      onMerge={definition.queries.length > 1 && !readOnly ? openMerge : undefined}
       onEditQueries={canQuery ? openQueries : undefined}
     />
   )
@@ -917,6 +989,18 @@ function EditorBody({ document: doc }: { document: Document }) {
                 setAsking(false)
               }}
             />
+          )}
+          {merging && (
+            <Suspense fallback={null}>
+              <MergeDialog
+                definition={definition}
+                readOnly={readOnly}
+                onCommit={apply}
+                onClose={() => {
+                  setMerging(false)
+                }}
+              />
+            </Suspense>
           )}
           {managing && (
             <Suspense fallback={null}>

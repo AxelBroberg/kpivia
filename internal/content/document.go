@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 )
 
 // KindDocument is the single authoring unit for querying and presenting
@@ -25,6 +26,7 @@ const (
 	MaxDocumentSections  = 10 // per report
 	MaxBlockSorts        = 10 // per block
 	MaxBlockRank         = 1000
+	MaxDocumentMergeKeys = 20
 
 	maxDocumentFormula = 2000
 	maxDocumentGeom    = 100000
@@ -173,11 +175,11 @@ func ValidateDocument(definition json.RawMessage) error {
 		}
 		return true
 	}
+	if err := validateMergeKeys(&d, queries); err != nil {
+		return err
+	}
 	mergeNames := map[string]bool{}
 	for _, m := range d.MergeKeys {
-		if m.Name == "" || len(m.Name) > 200 || mergeNames[m.Name] || len(m.Fields) == 0 || !checkRefs(m.Fields) {
-			return bad("merge keys need a unique name and fields that refer to defined queries")
-		}
 		mergeNames[m.Name] = true
 	}
 	if len(d.Controls) > MaxDocumentControls {
@@ -242,6 +244,9 @@ func ValidateDocument(definition json.RawMessage) error {
 			if s.QueryID != "" && !queries[s.QueryID] {
 				return bad("section %s refers to an unknown query", s.ID)
 			}
+			if name, ok := strings.CutPrefix(s.Dimension, mergedItemPrefix); ok && !mergeNames[name] {
+				return bad("section %s refers to an unknown merged dimension", s.ID)
+			}
 			if s.Sort != "" && s.Sort != "asc" && s.Sort != "desc" {
 				return bad("section %s: sort must be asc or desc", s.ID)
 			}
@@ -295,6 +300,9 @@ func ValidateDocument(definition json.RawMessage) error {
 				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") {
 					return bad("block %s: ranking needs a measure, n between 1 and %d, and an order of top or bottom", b.ID, MaxBlockRank)
 				}
+			}
+			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames); err != nil {
+				return bad("block %s: %v", b.ID, err)
 			}
 			for _, o := range []json.RawMessage{b.Assignment, b.Format} {
 				if len(o) == 0 || string(o) == "null" {

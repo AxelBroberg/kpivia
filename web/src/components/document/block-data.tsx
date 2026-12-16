@@ -12,14 +12,28 @@ import { columnLabel, getColumn, isMeasure, toNumber } from '@/viz/result'
 import type { Cell, QueryResult, ResultColumn } from '@/viz/types'
 
 import { settingsFor, vizFor } from './block-viz'
-import type { DragPayload } from './dnd'
+import { isObjectDrag, type DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
-import { findQuery, type DocumentBlock, type DocumentDefinition } from './model'
+import {
+  assignedFields,
+  findQuery,
+  type DocumentBlock,
+  type DocumentDefinition,
+  type StoredQuery,
+} from './model'
+import {
+  filterNormalised,
+  involvedQueries,
+  joinResults,
+  needsJoin,
+  sectionColumn,
+  type MergeKey,
+} from './merge'
 import { classifyIn } from './objects'
 import { filterToValue, shapeResult, sortOf, type SortDir, type SortSpec } from './shape'
 import { SortMenu } from './sort-menu'
 import { readSlots } from './slots'
-import { PromptsContext, promptRun, useQueryResult } from './use-results'
+import { PromptsContext, promptRun, useQueryResults } from './use-results'
 
 const MAX_ROWS = 500
 
@@ -30,7 +44,7 @@ interface Props {
   /** An object or column was dropped on a header: insert it at this index of the block's list. */
   onInsert?: (payload: DragPayload, index: number) => void
   /** The block repeats in a section: only the rows of one value of the section's dimension. */
-  sectionValue?: { field: string; value: Cell }
+  sectionValue?: { field: string; value: Cell; queryId?: string | undefined }
   /** A column header's sort menu was used; `undefined` clears the column's sort. */
   onSort?: (field: string, dir: SortDir | undefined) => void
 }
@@ -38,24 +52,55 @@ interface Props {
 /** A table, chart or number block with real data, as the viewer is allowed to see it. */
 export function BlockData({ definition, block, readOnly, onInsert, sectionValue, onSort }: Props) {
   const { t, i18n } = useTranslation()
-  const stored = block.queryId ? findQuery(definition, block.queryId) : undefined
-  const result = useQueryResult(stored)
   const ps = useContext(PromptsContext)
-  const raw = result.data
+  // The queries the block takes data from: its own, and more when it merges dimensions.
+  const items = assignedFields(block)
+  const keys = definition.mergeKeys
+  const joined = needsJoin(items, block.queryId)
+  const ids = useMemo(
+    () => (block.queryId ? involvedQueries(items, block.queryId, keys) : []),
+    // `items` is derived from the block's assignment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [block.queryId, block.assignment, keys],
+  )
+  const storedList = ids.map((id) => findQuery(definition, id))
+  const present = storedList.filter((s): s is StoredQuery => s !== undefined)
+  const results = useQueryResults(ids.length > 0 ? storedList : [undefined])
+  const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const data = useMemo(() => {
-    if (!raw) return undefined
-    const rows = sectionValue ? filterToValue(raw, sectionValue.field, sectionValue.value) : raw
+    if (results.data.some((r) => r === undefined) || present.length === 0) return undefined
+    const sources = present.flatMap((s, i) => {
+      const result = results.data[i]
+      return result ? [{ queryId: s.id, name: s.name, result }] : []
+    })
+    let rows: QueryResult | undefined
+    if (!joined) {
+      const raw = sources[0]?.result
+      if (!raw) return undefined
+      rows = sectionValue ? sectionRows(raw, sectionValue, keys, present[0]?.id) : raw
+    } else {
+      rows = joinResults({
+        items,
+        primary: block.queryId,
+        keys,
+        sources,
+        filter: sectionValue
+          ? (queryId, r) => sectionRows(r, sectionValue, keys, queryId)
+          : undefined,
+      })
+    }
     return block.type === 'cell' ? rows : shapeResult(rows, block)
-  }, [raw, sectionValue, block])
-  if (stored && promptRun(stored.query, ps).waiting) {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results.data, sectionValue, block, keys, joined])
+  if (waiting) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
         {t('documents.prompts.waiting')}
       </p>
     )
   }
-  if (result.isError) {
+  if (results.isError) {
     return (
       <p role="alert" className="p-3 text-xs text-destructive">
         {t('documents.blockData.error')}
@@ -128,6 +173,30 @@ export function BlockData({ definition, block, readOnly, onInsert, sectionValue,
       className="h-full overflow-auto p-1"
     />
   )
+}
+
+/**
+ * The rows of one query that belong to a section's value. A merged dimension
+ * filters a query through its mapped field and leaves a query without one
+ * alone; a plain dimension filters by column name, as it always has.
+ */
+function sectionRows(
+  result: QueryResult,
+  section: { field: string; value: Cell; queryId?: string | undefined },
+  keys: readonly MergeKey[] | undefined,
+  queryId: string | undefined,
+): QueryResult {
+  const merged = section.field.startsWith('m:')
+  if (!merged && (section.queryId === undefined || section.queryId === queryId)) {
+    return filterToValue(result, section.field, section.value)
+  }
+  const column =
+    queryId === undefined
+      ? undefined
+      : sectionColumn(keys, { dimension: section.field, queryId: section.queryId }, queryId)
+  if (column !== undefined) return filterNormalised(result, column, section.value)
+  // Not mapped: a merged section leaves the query alone, a plain one filters a column of the same name.
+  return merged ? result : filterToValue(result, section.field, section.value)
 }
 
 function project(result: QueryResult, names: readonly string[]): QueryResult {
@@ -278,7 +347,7 @@ function FieldHeader({
   const [dropRef, drop] = useDropTarget<HTMLTableCellElement>({
     accepts: (p) =>
       !readOnly &&
-      (p.type === 'object' || (p.type === 'column' && p.blockId === blockId && p.field !== field)),
+      (isObjectDrag(p) || (p.type === 'column' && p.blockId === blockId && p.field !== field)),
     onDrop: (p, at, el) => {
       const r = el.getBoundingClientRect()
       const after = axis === 'x' ? at.x > (r.left + r.right) / 2 : at.y > (r.top + r.bottom) / 2

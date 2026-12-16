@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 
 import { myPermissionsQueryOptions } from '@/api/access'
@@ -102,25 +102,30 @@ export function resultKey(q: DocQuery) {
     : ([...SEMANTIC_KEY, semanticBody(q)] as const)
 }
 
-/**
- * The result of a stored query, run with the viewer's own permissions. Saved
- * queries run through the document endpoint, so viewers need nothing beyond
- * read access; edited ones use the builder's endpoints, whose semantic runs
- * share their cache entry with the query panel so a query is not run twice.
- */
-export function useQueryResult(
-  stored: StoredQuery | undefined,
-  pausedNow?: boolean,
-  promptState?: PromptState,
-) {
+/** What every run of a stored query depends on, read once per component. */
+function useRunEnv(pausedNow?: boolean, promptState?: PromptState) {
   const inherited = useContext(RunsPausedContext)
-  const paused = pausedNow ?? inherited
   const inheritedPrompts = useContext(PromptsContext)
-  const ps = promptState ?? inheritedPrompts
   const saved = useContext(SavedDocumentContext)
   const perms = useQuery(myPermissionsQueryOptions)
   const canQuery = perms.data?.includes('query.builder') === true
   const models = useQuery({ ...modelsQueryOptions, enabled: canQuery })
+  return {
+    paused: pausedNow ?? inherited,
+    ps: promptState ?? inheritedPrompts,
+    saved,
+    canQuery,
+    permsPending: perms.isPending,
+    models: models.data,
+    modelsPending: models.isPending,
+  }
+}
+
+type RunEnv = ReturnType<typeof useRunEnv>
+
+/** The query options (key, run and when) of one stored query. */
+function runOptions(env: RunEnv, stored: StoredQuery | undefined) {
+  const { ps, saved, canQuery } = env
   const run = stored ? promptRun(stored.query, ps) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
@@ -142,11 +147,11 @@ export function useQueryResult(
         ? savedResultKey(saved, stored.id, run?.asked)
         : resultKey(resolved)
       : (['document', 'idle'] as const)
-  return useQuery({
+  return {
     queryKey: key,
-    queryFn: async ({ signal }): Promise<VizResult> => {
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<VizResult> => {
       if (!resolved) throw new Error('no query')
-      const formats = (models.data ?? []).map((m) => m.model)
+      const formats = (env.models ?? []).map((m) => m.model)
       if (useSaved) {
         const result = (await runDocumentQuery(
           saved.id,
@@ -162,20 +167,48 @@ export function useQueryResult(
           sql: resolved.sql,
           queryId: crypto.randomUUID(),
           signal,
-        }) as Promise<VizResult>
+        })
       }
       return withModelFormats(await runSemanticQuery(semanticBody(resolved), signal), formats)
     },
     enabled:
-      !paused &&
+      !env.paused &&
       !run?.waiting &&
       runnable &&
-      !perms.isPending &&
-      (!needsModels || !models.isPending),
+      !env.permsPending &&
+      (!needsModels || !env.modelsPending),
     retry: false,
     refetchOnWindowFocus: false,
     // A query set to refresh on open always asks again; others reuse a recent result.
     staleTime: stored?.refreshOnOpen ? 0 : FIVE_MINUTES,
+  }
+}
+
+/**
+ * The result of a stored query, run with the viewer's own permissions. Saved
+ * queries run through the document endpoint, so viewers need nothing beyond
+ * read access; edited ones use the builder's endpoints, whose semantic runs
+ * share their cache entry with the query panel so a query is not run twice.
+ */
+export function useQueryResult(
+  stored: StoredQuery | undefined,
+  pausedNow?: boolean,
+  promptState?: PromptState,
+) {
+  const env = useRunEnv(pausedNow, promptState)
+  return useQuery(runOptions(env, stored))
+}
+
+/** The results of several stored queries (a block that merges queries), in the order given. */
+export function useQueryResults(stored: readonly (StoredQuery | undefined)[]) {
+  const env = useRunEnv()
+  return useQueries({
+    queries: stored.map((s) => runOptions(env, s)),
+    combine: (results) => ({
+      data: results.map((r) => r.data),
+      isError: results.some((r) => r.isError),
+      isLoading: results.some((r) => r.data === undefined),
+    }),
   })
 }
 

@@ -12,7 +12,8 @@ import type { Cell } from '@/viz/types'
 
 import { BlockData } from './block-data'
 import { showsData } from './block-viz'
-import type { DragPayload, Point } from './dnd'
+import { isObjectDrag, type DragPayload, type Point } from './dnd'
+import { findKey, mergedValues, parseItem } from './merge'
 import { dropRing, useDragScroller, useDropTarget } from './dnd-context'
 import { blockLabel } from './labels'
 import {
@@ -34,7 +35,7 @@ import {
   type PageLayout,
 } from './model'
 import { sectionValues, type SortDir } from './shape'
-import { useQueryResult } from './use-results'
+import { useQueryResult, useQueryResults } from './use-results'
 
 interface CanvasProps {
   definition: DocumentDefinition
@@ -143,7 +144,7 @@ export function DocumentCanvas({
   const width = Math.max(size.w, ...report.blocks.map((b) => b.x + b.w + 64))
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
-    accepts: (p) => p.type === 'spec' || p.type === 'object',
+    accepts: (p) => p.type === 'spec' || isObjectDrag(p),
     onDrop: (p, at, el) => {
       const r = el.getBoundingClientRect()
       const point = { x: Math.max(0, at.x - r.left), y: Math.max(0, at.y - r.top) }
@@ -259,7 +260,7 @@ function SectionStrip({
   const { t } = useTranslation()
   const [ref, drop] = useDropTarget<HTMLDivElement>({
     priority: 1,
-    accepts: (p) => p.type === 'object' && (isDimension?.(p) ?? true),
+    accepts: (p) => isObjectDrag(p) && (isDimension?.(p) ?? true),
     onDrop: (p) => {
       onDrop?.(p)
     },
@@ -326,15 +327,31 @@ function SectionBand({
 }: BandProps) {
   const { t, i18n } = useTranslation()
   const stored = section.queryId ? findQuery(definition, section.queryId) : undefined
-  const result = useQueryResult(stored)
+  const own = useQueryResult(stored)
+  // A section over a merged dimension takes its values from every query it merges.
+  const ref = parseItem(section.dimension, section.queryId)
+  const key = ref.kind === 'merged' ? findKey(definition.mergeKeys, ref.name) : undefined
+  const merged = useQueryResults(key?.fields.map((f) => findQuery(definition, f.queryId)) ?? [])
+  const result = useMemo(() => {
+    if (!key) return own.data
+    const byQuery = new Map(key.fields.map((f, i) => [f.queryId, merged.data[i]]))
+    const m = mergedValues(key, byQuery)
+    if (!m.column) return undefined
+    return {
+      columns: [{ ...m.column, name: section.dimension }],
+      data: [m.values],
+      rowCount: m.values.length,
+      truncated: false,
+    }
+  }, [key, own.data, merged.data, section.dimension])
   const values = useMemo(
-    () => sectionValues(result.data, section.dimension, section.sort),
-    [result.data, section.dimension, section.sort],
+    () => sectionValues(result, section.dimension, section.sort),
+    [result, section.dimension, section.sort],
   )
   useEffect(() => {
     onCount(values.length)
   }, [values.length, onCount])
-  const column = result.data?.columns.find((c) => c.name === section.dimension)
+  const column = result?.columns.find((c) => c.name === section.dimension)
   const format = (v: Cell | undefined) => {
     if (v === undefined) return t('documents.sections.noValues')
     if (v === null) return '\u2014'
@@ -350,7 +367,7 @@ function SectionBand({
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
     priority: 1,
-    accepts: (p) => p.type === 'spec' || p.type === 'object',
+    accepts: (p) => p.type === 'spec' || isObjectDrag(p),
     onDrop: (p, at) => {
       const r = contentRef.current?.getBoundingClientRect()
       const point = { x: Math.max(0, at.x - (r?.left ?? 0)), y: Math.max(0, at.y - (r?.top ?? 0)) }
@@ -361,7 +378,7 @@ function SectionBand({
   const [headRef, head] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
     priority: 2,
-    accepts: (p) => p.type === 'object' && (isDimension?.(p) ?? true),
+    accepts: (p) => isObjectDrag(p) && (isDimension?.(p) ?? true),
     onDrop: (p) => {
       onSetDimension?.(section.id, p)
     },
@@ -449,7 +466,9 @@ function SectionBand({
                   selected={editable && b.id === selectedId}
                   readOnly={!editable}
                   sectionValue={
-                    value === undefined ? undefined : { field: section.dimension, value }
+                    value === undefined
+                      ? undefined
+                      : { field: section.dimension, value, queryId: section.queryId }
                   }
                   {...blockProps}
                 />
@@ -539,7 +558,7 @@ interface BlockViewProps extends Pick<
   onGestureEnd: (blockId?: string) => void
   onSortField?: CanvasProps['onSortField']
   /** The block repeats in a section: it shows the rows of this value only. */
-  sectionValue?: { field: string; value: Cell }
+  sectionValue?: { field: string; value: Cell; queryId?: string | undefined }
 }
 
 function BlockView({
@@ -561,7 +580,7 @@ function BlockView({
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
     priority: 1,
-    accepts: (p) => p.type === 'object' && takesData(block),
+    accepts: (p) => isObjectDrag(p) && takesData(block),
     onDrop: (p) => {
       onSelect(block.id)
       onDropField?.(block.id, p)
