@@ -1,0 +1,491 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { PanelRight, Database, Redo2, Save, Share2, Undo2, ListFilter } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { saveDocument, type Document } from '@/api/documents'
+import { FormError } from '@/components/auth/fields'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useDocumentTitle } from '@/lib/use-document-title'
+import { cn } from '@/lib/utils'
+
+import { DocumentCanvas } from './canvas'
+import {
+  canRedo,
+  canUndo,
+  checkpoint,
+  commit,
+  createHistory,
+  dropIdleCheckpoint,
+  redo,
+  replace,
+  undo,
+  type History,
+} from './history'
+import {
+  addBlock,
+  addReport,
+  addSection,
+  bringToFront,
+  documentTree,
+  duplicateBlock,
+  findBlock,
+  findReport,
+  moveBlock,
+  pasteBlock,
+  removeBlock,
+  removeReport,
+  removeSection,
+  renameReport,
+  sendToBack,
+  setFormula,
+  setText,
+  snap,
+  toggleSectionBreak,
+  turnInto,
+  type BlockSpec,
+  type DocumentBlock,
+  type DocumentDefinition,
+} from './model'
+import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
+import { ReportTabs } from './report-tabs'
+import { Ribbon, type RibbonActions } from './ribbon'
+import { useWide } from './use-wide'
+
+type Mode = 'design' | 'reading'
+type SheetName = 'properties' | 'objects' | null
+
+const toolbarButton = 'min-h-11 min-w-11'
+
+export function DocumentEditor({ document: doc }: { document: Document }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const wide = useWide()
+
+  const [name, setName] = useState(doc.name)
+  const [history, setHistory] = useState<History<DocumentDefinition>>(() =>
+    createHistory<DocumentDefinition>(doc.definition),
+  )
+  const definition = history.present
+  const [reportId, setReportId] = useState(definition.reports[0]?.id ?? '')
+  const [blockId, setBlockId] = useState<string | undefined>()
+  const [sectionId, setSectionId] = useState<string | undefined>()
+  const [clipboard, setClipboard] = useState<DocumentBlock | undefined>()
+  const [mode, setMode] = useState<Mode>('design')
+  const [instantApply, setInstantApply] = useState(true)
+  const [sheet, setSheet] = useState<SheetName>(null)
+
+  useDocumentTitle(name || t('documents.defaultName'))
+
+  const report = findReport(definition, reportId) ?? definition.reports[0]
+  const activeReportId = report?.id ?? ''
+  const block = blockId ? findBlock(definition, activeReportId, blockId) : undefined
+  const tree = useMemo(() => documentTree(definition, activeReportId), [definition, activeReportId])
+  const readOnly = mode === 'reading'
+  const dirty = name !== doc.name || JSON.stringify(definition) !== JSON.stringify(doc.definition)
+
+  const save = useMutation({
+    mutationFn: () =>
+      saveDocument({
+        id: doc.id,
+        version: doc.version,
+        name: name.trim() || t('documents.defaultName'),
+        definition,
+      }),
+    onSuccess: async () => {
+      toast.success(t('documents.saved'))
+      await queryClient.invalidateQueries({ queryKey: ['document', doc.id] })
+      await queryClient.invalidateQueries({ queryKey: ['content', 'document'] })
+    },
+  })
+
+  /** One undoable change; also reselects after an edit that creates a block. */
+  const apply = useCallback((next: DocumentDefinition) => {
+    setHistory((h) => commit(h, next))
+  }, [])
+  const select = useCallback((id: string | undefined) => {
+    setBlockId(id)
+    setSectionId(undefined)
+  }, [])
+
+  const add = (spec: BlockSpec) => {
+    const r = addBlock(definition, activeReportId, spec)
+    apply(r.definition)
+    select(r.id)
+  }
+  const withBlock = (fn: (id: string) => DocumentDefinition) => () => {
+    if (blockId) apply(fn(blockId))
+  }
+  const openProperties = () => {
+    if (!wide) setSheet('properties')
+    // The select is in the sheet on small screens: focus it once it has mounted.
+    setTimeout(() => {
+      globalThis.document.getElementById(TURN_INTO_ID)?.focus()
+    }, 50)
+  }
+  const lastSection = report?.sections?.[report.sections.length - 1]
+  const breakTarget = sectionId ?? lastSection?.id
+
+  const actions: RibbonActions = {
+    add,
+    addSection: () => {
+      const r = addSection(definition, activeReportId, t('documents.ribbon.sectionDimension'))
+      apply(r.definition)
+      setBlockId(undefined)
+      setSectionId(r.id)
+    },
+    toggleBreak: () => {
+      if (breakTarget) apply(toggleSectionBreak(definition, activeReportId, breakTarget))
+    },
+    turnInto: openProperties,
+    copy: () => {
+      if (block) setClipboard(block)
+    },
+    paste: () => {
+      if (!clipboard) return
+      const r = pasteBlock(definition, activeReportId, clipboard)
+      apply(r.definition)
+      select(r.id)
+    },
+    duplicate: () => {
+      if (!blockId) return
+      const r = duplicateBlock(definition, activeReportId, blockId)
+      apply(r.definition)
+      select(r.id)
+    },
+    remove: () => {
+      if (blockId) {
+        apply(removeBlock(definition, activeReportId, blockId))
+        select(undefined)
+      } else if (sectionId) {
+        apply(removeSection(definition, activeReportId, sectionId))
+        setSectionId(undefined)
+      }
+    },
+    position: withBlock((id) => {
+      const b = findBlock(definition, activeReportId, id)
+      return b ? moveBlock(definition, activeReportId, id, snap(b.x), snap(b.y)) : definition
+    }),
+    front: withBlock((id) => bringToFront(definition, activeReportId, id)),
+    back: withBlock((id) => sendToBack(definition, activeReportId, id)),
+  }
+
+  const doUndo = () => {
+    setHistory(undo)
+  }
+  const doRedo = () => {
+    setHistory(redo)
+  }
+
+  // Shortcuts, except while typing in a field.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const el = e.target as HTMLElement
+    if (el.closest('input, textarea, select')) return
+    const mod = e.ctrlKey || e.metaKey
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      setHistory(e.shiftKey ? redo : undo)
+    } else if (mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault()
+      setHistory(redo)
+    } else if (
+      !readOnly &&
+      (e.key === 'Delete' || e.key === 'Backspace') &&
+      el.closest('[data-block-id]')
+    ) {
+      e.preventDefault()
+      actions.remove()
+    }
+  }
+
+  const fxValue = block?.type === 'cell' ? (block.formula ?? block.text ?? '') : ''
+  const fxEnabled = block?.type === 'cell' && !readOnly
+  const onFx = (value: string) => {
+    if (!blockId || block?.type !== 'cell') return
+    const useFormula = block.kind === 'formula' || value.startsWith('=')
+    setHistory((h) =>
+      replace(
+        h,
+        useFormula
+          ? setFormula(h.present, activeReportId, blockId, value)
+          : setText(h.present, activeReportId, blockId, value),
+      ),
+    )
+  }
+
+  const inspector = (
+    <Inspector
+      block={block}
+      tree={tree}
+      selectedId={blockId}
+      selectedSectionId={sectionId}
+      instantApply={instantApply}
+      readOnly={readOnly}
+      onInstantApply={setInstantApply}
+      onTurnInto={(spec) => {
+        if (blockId) apply(turnInto(definition, activeReportId, blockId, spec))
+      }}
+      onSelectBlock={(id) => {
+        select(id)
+      }}
+      onSelectSection={(id) => {
+        setBlockId(undefined)
+        setSectionId(id)
+      }}
+      onSelectReport={() => {
+        select(undefined)
+      }}
+    />
+  )
+
+  return (
+    // Keyboard shortcuts (undo, redo, delete) are caught on the whole editor.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <div
+      role="region"
+      aria-label={t('documents.editor.label')}
+      onKeyDown={onKeyDown}
+      className="flex h-[calc(100dvh-8rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background"
+    >
+      <h1 className="sr-only">{name || t('documents.defaultName')}</h1>
+
+      {/* Top bar */}
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+        <Input
+          aria-label={t('documents.nameLabel')}
+          value={name}
+          maxLength={200}
+          className="h-11 w-full max-w-72 min-w-40 flex-1"
+          onChange={(e) => {
+            setName(e.target.value)
+          }}
+        />
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className={toolbarButton}
+            aria-label={t('documents.editor.undo')}
+            disabled={!canUndo(history)}
+            onClick={doUndo}
+          >
+            <Undo2 aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={toolbarButton}
+            aria-label={t('documents.editor.redo')}
+            disabled={!canRedo(history)}
+            onClick={doRedo}
+          >
+            <Redo2 aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={t('documents.editor.mode')}
+            className="flex rounded-md border p-0.5"
+          >
+            {(['reading', 'design'] as const).map((m) => (
+              <Button
+                key={m}
+                variant={mode === m ? 'default' : 'ghost'}
+                className={toolbarButton}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m)
+                }}
+              >
+                {t(`documents.editor.${m}`)}
+              </Button>
+            ))}
+          </div>
+          <Button
+            className={toolbarButton}
+            disabled={!dirty || save.isPending}
+            onClick={() => {
+              save.mutate()
+            }}
+          >
+            <Save aria-hidden="true" />
+            {t('documents.save')}
+          </Button>
+          <Button
+            variant="outline"
+            className={toolbarButton}
+            onClick={() => {
+              toast.info(t('documents.shareSoon'))
+            }}
+          >
+            <Share2 aria-hidden="true" />
+            {t('documents.share')}
+          </Button>
+        </div>
+      </div>
+
+      {readOnly ? null : (
+        <Ribbon
+          actions={actions}
+          hasSelection={Boolean(blockId ?? sectionId)}
+          canPaste={Boolean(clipboard)}
+          hasSections={Boolean(lastSection)}
+          disabled={false}
+        />
+      )}
+
+      {/* Formula bar */}
+      <div className="flex items-center gap-2 border-b px-3 py-1.5">
+        <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
+          fx
+        </span>
+        <Input
+          aria-label={t('documents.editor.fx')}
+          className="h-11 font-mono"
+          disabled={!fxEnabled}
+          placeholder={block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')}
+          value={fxValue}
+          onFocus={() => {
+            setHistory(checkpoint)
+          }}
+          onChange={(e) => {
+            onFx(e.target.value)
+          }}
+          onBlur={() => {
+            setHistory(dropIdleCheckpoint)
+          }}
+        />
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
+          {/* Filter the page */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" className={toolbarButton} disabled>
+              <ListFilter aria-hidden="true" />
+              {t('documents.editor.filterPage')}
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              {t('documents.editor.inputControls')}
+            </span>
+            {!wide && (
+              <div className="ml-auto flex gap-2">
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  onClick={() => {
+                    setSheet('properties')
+                  }}
+                >
+                  <PanelRight aria-hidden="true" />
+                  {t('documents.editor.openProperties')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  onClick={() => {
+                    setSheet('objects')
+                  }}
+                >
+                  <Database aria-hidden="true" />
+                  {t('documents.editor.openObjects')}
+                </Button>
+              </div>
+            )}
+          </div>
+          {report && (
+            <DocumentCanvas
+              definition={definition}
+              report={report}
+              selectedId={blockId}
+              readOnly={readOnly}
+              onSelect={select}
+              onGestureStart={() => {
+                setHistory(checkpoint)
+              }}
+              onChange={(d) => {
+                setHistory((h) => replace(h, d))
+              }}
+              onGestureEnd={() => {
+                setHistory(dropIdleCheckpoint)
+              }}
+            />
+          )}
+          <p className="text-xs text-muted-foreground">
+            {readOnly ? t('documents.editor.readingHint') : t('documents.editor.canvasHint')}
+          </p>
+          <FormError error={save.error} />
+        </div>
+
+        {wide && (
+          <>
+            <aside
+              aria-label={t('documents.editor.openProperties')}
+              className={cn('flex w-64 shrink-0 flex-col border-l')}
+            >
+              {inspector}
+            </aside>
+            <aside
+              aria-label={t('documents.editor.openObjects')}
+              className="flex w-44 shrink-0 flex-col border-l"
+            >
+              <ObjectsPanel />
+            </aside>
+          </>
+        )}
+      </div>
+
+      <ReportTabs
+        reports={definition.reports}
+        activeId={activeReportId}
+        readOnly={readOnly}
+        onSelect={(id) => {
+          setReportId(id)
+          select(undefined)
+        }}
+        onAdd={() => {
+          const r = addReport(definition)
+          apply(r.definition)
+          if (r.id) {
+            setReportId(r.id)
+            select(undefined)
+          }
+        }}
+        onRename={(id, value) => {
+          apply(renameReport(definition, id, value))
+        }}
+        onRemove={(id) => {
+          const next = removeReport(definition, id)
+          apply(next)
+          setReportId(next.reports[0]?.id ?? '')
+          select(undefined)
+        }}
+      />
+
+      {!wide && (
+        <Sheet
+          open={sheet !== null}
+          onOpenChange={(open) => {
+            if (!open) setSheet(null)
+          }}
+        >
+          <SheetContent side="bottom" className="max-h-[75dvh] gap-0">
+            <SheetTitle className="px-4 pt-4">
+              {sheet === 'objects'
+                ? t('documents.editor.openObjects')
+                : t('documents.editor.openProperties')}
+            </SheetTitle>
+            <SheetDescription className="sr-only">{t('documents.editor.panels')}</SheetDescription>
+            <div className="min-h-0 overflow-y-auto">
+              {sheet === 'objects' ? <ObjectsPanel /> : inspector}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
+  )
+}

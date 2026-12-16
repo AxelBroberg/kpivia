@@ -1,0 +1,26 @@
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
+import { documentQueryOptions } from '@/api/documents'
+import { DocumentEditor } from '@/components/document/editor'
+import { Skeleton } from '@/components/ui/skeleton'
+
+export const Route = createFileRoute('/documents_/$documentId')({
+  component: DocumentPage,
+})
+
+function DocumentPage() {
+  const { t } = useTranslation()
+  const { documentId } = Route.useParams()
+  const doc = useQuery(documentQueryOptions(documentId))
+  if (doc.isPending) return <Skeleton className="h-96 w-full" />
+  if (doc.isError) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {t('documents.loadError')}
+      </p>
+    )
+  }
+  return <DocumentEditor key={`${doc.data.id}:${String(doc.data.version)}`} document={doc.data} />
+}

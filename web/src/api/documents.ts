@@ -1,0 +1,58 @@
+import { queryOptions } from '@tanstack/react-query'
+
+import type { components } from './schema.gen'
+import { api, unwrap } from './client'
+
+export type Document = components['schemas']['Document']
+export type ApiDocumentDefinition = components['schemas']['DocumentDefinition']
+
+/** Documents the caller can open: the root and every visible collection. */
+export const documentsQueryOptions = queryOptions({
+  queryKey: ['content', 'document'],
+  queryFn: async ({ signal }) => {
+    const collections = unwrap(await api.GET('/api/v1/collections', { signal })).items
+    const places: (string | undefined)[] = [undefined, ...collections.map((c) => c.id)]
+    const lists = await Promise.all(
+      places.map(async (collectionId) =>
+        unwrap(
+          await api.GET('/api/v1/content', {
+            params: { query: { kind: 'document', collectionId } },
+            signal,
+          }),
+        ).items.map((item) => item),
+      ),
+    )
+    return lists.flat().sort((a, b) => a.name.localeCompare(b.name))
+  },
+})
+
+export const documentQueryOptions = (documentId: string) =>
+  queryOptions({
+    queryKey: ['document', documentId],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/api/v1/documents/{documentId}', {
+          params: { path: { documentId } },
+          signal,
+        }),
+      ),
+  })
+
+export async function createDocument(name: string, definition: ApiDocumentDefinition) {
+  return unwrap(await api.POST('/api/v1/documents', { body: { name, definition } }))
+}
+
+/** Saves a new version; the server refuses (409) when the document changed since `version`. */
+export async function saveDocument(input: {
+  id: string
+  version: number
+  name: string
+  definition: ApiDocumentDefinition
+}) {
+  return unwrap(
+    await api.PUT('/api/v1/documents/{documentId}', {
+      params: { path: { documentId: input.id } },
+      body: { version: input.version, name: input.name, definition: input.definition },
+    }),
+  )
+}
