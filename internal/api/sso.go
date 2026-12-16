@@ -118,7 +118,7 @@ func (s *Server) ListSsoLoginProviders(ctx context.Context, _ gen.ListSsoLoginPr
 		return nil, err
 	}
 	for _, p := range list {
-		out.Items = append(out.Items, gen.SsoLoginProvider{Id: p.ID, Name: p.Name})
+		out.Items = append(out.Items, gen.SsoLoginProvider{Id: p.ID, Name: p.Name, Kind: gen.SsoLoginProviderKind(p.Kind)})
 	}
 	if len(out.Items) > 0 {
 		set, err := s.deps.Auth.SSOSettings(ctx)
@@ -214,6 +214,9 @@ func (s *Server) ssoSettings(ctx context.Context) (gen.SsoSettings, error) {
 	if s.deps.SSO != nil {
 		if u := s.deps.SSO.CallbackURL(); u != "" {
 			out.CallbackUrl = &u
+		}
+		if e, a, m := s.deps.SSO.SPEntityID(), s.deps.SSO.ACSURL(), s.deps.SSO.SPMetadataURL(); e != "" {
+			out.SamlEntityId, out.SamlAcsUrl, out.SamlMetadataUrl = &e, &a, &m
 		}
 		if out.Available, err = s.deps.SSO.Available(ctx); err != nil {
 			return gen.SsoSettings{}, err

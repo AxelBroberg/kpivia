@@ -25,8 +25,13 @@ UPDATE oidc_providers SET
 WHERE id = $1
 RETURNING *;
 
+-- Provider ids of both kinds are registered here; deleting the registry row
+-- deletes the provider with its identities, synchronised roles and pending logins.
+-- name: RegisterProvider :exec
+INSERT INTO sso_providers (id, kind) VALUES ($1, $2);
+
 -- name: DeleteProvider :execrows
-DELETE FROM oidc_providers WHERE id = $1;
+DELETE FROM sso_providers WHERE id = $1 AND kind = 'oidc';
 
 -- name: RoleExists :one
 SELECT EXISTS (SELECT 1 FROM roles WHERE key = $1);

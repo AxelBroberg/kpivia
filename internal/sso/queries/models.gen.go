@@ -32,10 +32,46 @@ type OidcProvider struct {
 	UpdatedAt            time.Time
 }
 
+// Pending SAML logins (RelayState hash and request ID). Single use; rows past expires_at are purged.
+type SamlLoginState struct {
+	ID         uuid.UUID
+	StateHash  []byte
+	ProviderID uuid.UUID
+	RequestID  string
+	RedirectTo string
+	ExpiresAt  time.Time
+	CreatedAt  time.Time
+}
+
+// SAML 2.0 identity providers configured by administrators (internal/sso). Holds no secrets: the certificates are public.
+type SamlProvider struct {
+	ID                uuid.UUID
+	Name              string
+	IdpEntityID       string
+	SsoUrl            string
+	MetadataUrl       *string
+	SigningCerts      []string
+	NameIDFormat      string
+	SubjectAttribute  string
+	EmailAttribute    string
+	NameAttribute     string
+	GroupsAttribute   string
+	TrustEmail        bool
+	TrustIdpMfa       bool
+	Enabled           bool
+	JitProvisioning   bool
+	DefaultRole       *string
+	GroupRoleMappings []byte
+	CreatedBy         *uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 // Links a provider subject to a Kpivia user. Created only by matching a verified email or by JIT provisioning.
 type SsoIdentity struct {
-	ID          uuid.UUID
-	ProviderID  uuid.UUID
+	ID         uuid.UUID
+	ProviderID uuid.UUID
+	// The provider's stable identifier of the person: the OIDC "sub" claim, or the SAML NameID (or the configured subject attribute).
 	Subject     string
 	UserID      uuid.UUID
 	CreatedAt   time.Time

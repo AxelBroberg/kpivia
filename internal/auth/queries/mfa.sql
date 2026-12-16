@@ -90,7 +90,7 @@ DELETE FROM auth_challenges WHERE user_id = $1;
 UPDATE sessions
 SET auth_method = CASE WHEN auth_method = 'password' THEN 'mfa' ELSE auth_method END,
     mfa_verified = true, authenticated_at = now()
-WHERE id = $1 AND auth_method IN ('password', 'oidc');
+WHERE id = $1 AND auth_method IN ('password', 'oidc', 'saml');
 
 -- name: HasAnyRecoveryCode :one
 SELECT EXISTS (SELECT 1 FROM user_recovery_codes WHERE user_id = $1);

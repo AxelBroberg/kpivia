@@ -56,7 +56,7 @@ func (s *Service) createSessionMFA(ctx context.Context, q *queries.Queries, u Us
 // needsMFACheck reports whether the MFA policy applies to a session: those
 // that proved a password only, and OIDC sessions without a second factor.
 func needsMFACheck(m Method, mfaVerified bool) bool {
-	return m == MethodPassword || (m == MethodOIDC && !mfaVerified)
+	return m == MethodPassword || ((m == MethodOIDC || m == MethodSAML) && !mfaVerified)
 }
 
 // markRestriction sets whether the new password-only session is limited to

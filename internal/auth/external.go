@@ -105,7 +105,10 @@ func NormalisedName(name, email string) string {
 // ExternalSignIn describes a sign-in proved by an identity provider.
 type ExternalSignIn struct {
 	UserID uuid.UUID
-	// MFAAsserted: the provider says a second factor was used (amr claim).
+	// Method is MethodOIDC (the default) or MethodSAML.
+	Method Method
+	// MFAAsserted: the provider says a second factor was used (the amr claim
+	// of OpenID Connect, or the authentication context of SAML).
 	MFAAsserted bool
 	// Event is recorded in the transaction that creates the session; the
 	// actor and target are set from the user.
@@ -130,6 +133,10 @@ func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*Login
 	if u.Status != StatusActive || u.Kind != KindUser {
 		return nil, ErrInvalidCredentials
 	}
+	method := in.Method
+	if method != MethodSAML {
+		method = MethodOIDC
+	}
 	required := false
 	if !in.MFAAsserted {
 		if required, err = s.mfaRequiredFor(ctx, u); err != nil {
@@ -150,7 +157,7 @@ func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*Login
 					return errMFAUnusable
 				}
 			} else {
-				data, err := json.Marshal(challengeData{Via: string(MethodOIDC)})
+				data, err := json.Marshal(challengeData{Via: string(method)})
 				if err != nil {
 					return err
 				}
@@ -162,7 +169,7 @@ func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*Login
 		if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 			return err
 		}
-		if res.Session, err = s.createSessionMFA(ctx, q, u, MethodOIDC, in.MFAAsserted); err != nil {
+		if res.Session, err = s.createSessionMFA(ctx, q, u, method, in.MFAAsserted); err != nil {
 			return err
 		}
 		e := in.Event
@@ -183,7 +190,7 @@ func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*Login
 
 // challengeData is stored with a pending second factor step.
 type challengeData struct {
-	// Via is "oidc" when the first factor was a single sign-on, so that
-	// CompleteMFA creates an OIDC session.
+	// Via is "oidc" or "saml" when the first factor was a single sign-on, so
+	// that CompleteMFA creates a session of the same method.
 	Via string `json:"via,omitempty"`
 }

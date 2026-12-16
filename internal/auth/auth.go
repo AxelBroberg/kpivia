@@ -59,6 +59,10 @@ type User struct {
 	CreatedAt   time.Time
 }
 
+// SAMLACSPath is the assertion consumer service of SAML sign-in. It is the
+// one unsafe endpoint that browsers legitimately call cross-site.
+const SAMLACSPath = "/api/v1/auth/saml/acs"
+
 // Method says how a principal authenticated.
 type Method string
 
@@ -69,6 +73,7 @@ const (
 	// passkey as second factor).
 	MethodMFA      Method = "mfa"
 	MethodOIDC     Method = "oidc"
+	MethodSAML     Method = "saml"
 	MethodPasskey  Method = "passkey"
 	MethodAPIToken Method = "api_token"
 )

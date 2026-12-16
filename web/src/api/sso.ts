@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import { api, unwrap } from './client'
+import { samlStartUrl } from './saml'
 import type { components } from './schema.gen'
 
 export type SsoProvider = components['schemas']['SsoProvider']
@@ -26,6 +27,16 @@ export const ssoSettingsQueryOptions = queryOptions({
   queryKey: ['settings', 'sso'],
   queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/settings/sso', { signal })),
 })
+
+/** Start URL of a provider from the sign-in page, whatever its protocol. */
+export function loginStartUrl(
+  provider: { id: string; kind: 'oidc' | 'saml' },
+  redirect?: string,
+): string {
+  return provider.kind === 'saml'
+    ? samlStartUrl(provider.id, redirect)
+    : ssoStartUrl(provider.id, redirect)
+}
 
 /** URL that starts a single sign-on; the browser navigates to it (a redirect chain follows). */
 export function ssoStartUrl(providerId: string, redirect?: string): string {

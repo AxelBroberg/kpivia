@@ -238,9 +238,178 @@ refused.
 `auth.sso.login` (success and failure, with provider and reason),
 `auth.sso.link`, `auth.sso.provision`, `auth.sso.roles.sync` (added and removed
 roles), `auth.sso.break_glass`, `auth.sso.provider.create|update|delete`,
-`auth.settings.update` (enforcement), and the usual `role.assign` and
+`auth.settings.update` (enforcement; SAML sign-ins use the same events with
+`details.method = "saml"`), and the usual `role.assign` and
 `role.unassign` for synchronised roles. See also
 [ADR-0016](../adr/0016-oidc-sso.md).
+
+## Single sign-on (SAML 2.0)
+
+Kpivia is a SAML 2.0 service provider (SP-initiated Web Browser SSO: HTTP-Redirect
+AuthnRequest out, HTTP-POST response in). Providers are managed in the web UI
+(Admin, SAML single sign-on, needs `settings.manage`) or through
+`/api/v1/settings/saml/providers`. SAML shares everything else with OIDC:
+account matching, just-in-time provisioning, group to role mappings,
+[requiring SSO and break-glass accounts](#requiring-sso-and-break-glass-accounts),
+and the audit events. See [ADR-0020](../adr/0020-saml-sso.md).
+
+Requirements: `KPIVIA_PUBLIC_URL` is set (the SP entity ID and ACS URL derive
+from it; SAML needs no encryption keys because it stores no secret), and the
+browser can reach the identity provider. Not supported: encrypted assertions,
+single logout, IdP-initiated sign-in. Signed assertions (or a signed response)
+are mandatory; SHA-1 signatures are refused.
+
+### What to give the identity provider
+
+Admin, SAML single sign-on shows three values (the same for every provider):
+
+| Value | Setting |
+|---|---|
+| Entity ID (audience) | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata` |
+| ACS URL, HTTP-POST binding | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/acs` |
+| SP metadata | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata` (publicly readable XML) |
+
+Kpivia does not sign its requests, so the IdP needs no certificate from Kpivia.
+
+### Adding a provider
+
+1. Register Kpivia at the IdP first (below), then in Kpivia choose **Add SAML
+   provider**.
+2. **Import metadata** from the IdP's metadata URL (fetched by Kpivia over
+   `https`, plain `http` only for localhost) or paste the XML. This fills in
+   the entity ID, the HTTP-Redirect sign-in URL, the NameID format and the
+   signing certificates. Nothing is saved until you press Save. Certificates
+   and the entity ID are pinned when you save; Kpivia never reads the metadata
+   again during a sign-in.
+3. Choose **Create accounts at first sign-in** and the role for new accounts
+   (never Admin) if people without an account may sign in.
+4. Only if users cannot choose their own address at the IdP, turn on **The
+   identity provider verifies email addresses**. Without it a sign-in is never
+   linked to an existing account by email (the person gets "email not
+   verified"); new accounts can still be created.
+5. Set attribute names if the defaults do not fit. With none set, Kpivia uses
+   the NameID (when its format is emailAddress or unspecified) and the usual
+   names: `email`, `mail`, `emailaddress` and the Microsoft claim URIs for
+   email; `displayName`, `name`, `cn` and given name plus surname for the name;
+   `groups`, `memberOf`, `isMemberOf` and the Microsoft groups claim for groups.
+   Names are matched against the attribute's `Name` and `FriendlyName`.
+
+The person is identified by the provider and the NameID (or the configured
+*subject attribute*, for example an object ID). Use a **persistent** NameID or a
+subject attribute that never changes. Transient NameIDs are refused. Kpivia
+asks the IdP for the NameID format you choose and refuses an assertion with a
+different one.
+
+### Microsoft Entra ID
+
+1. Entra admin centre, Enterprise applications, New application, Create your
+   own application, "Integrate any other application you don't find in the
+   gallery (Non-gallery)". Single sign-on, SAML.
+2. Basic SAML Configuration: *Identifier (Entity ID)* is the Kpivia entity ID,
+   *Reply URL (Assertion Consumer Service URL)* is the ACS URL. Leave Sign-on
+   URL and Relay State empty.
+3. Attributes and claims: the default `emailaddress`, `name` and `givenname`/
+   `surname` claims work without configuration. For a stable subject set
+   *Unique User Identifier* to `user.objectid` with format *Persistent*, or set
+   the *Subject attribute* in Kpivia to
+   `http://schemas.microsoft.com/identity/claims/objectidentifier`. For groups,
+   Add a group claim, "Groups assigned to the application", source attribute
+   *Group ID*; the values are group object IDs, which are what you map to roles.
+4. SAML Certificates: keep **Signing Option** at *Sign SAML assertion* (or
+   *response and assertion*) and SHA-256. Copy the **App Federation Metadata
+   Url** into Kpivia's *Metadata URL* and press Import.
+5. Assign users and groups to the application in Entra.
+6. Multi-factor: Entra reports it in `authnmethodsreferences`. Turn on *Trust
+   the identity provider's multi-factor authentication* only if a Conditional
+   Access policy really requires MFA for this app.
+
+The certificate Entra generates expires (default three years). See rotation
+below.
+
+### A generic identity provider (ADFS, Okta, Keycloak, Shibboleth, ...)
+
+1. Create a SAML 2.0 application/relying party with the entity ID and ACS URL
+   above, binding HTTP-POST for the response, **assertions signed** with
+   RSA-SHA256 (or ECDSA), NameID format as you chose in Kpivia.
+2. Release the attributes you want (email, name, groups) and note their exact
+   names; enter them in Kpivia if they are not one of the defaults. Okta: add
+   a *Group Attribute Statement* named `groups`. Keycloak: client scope mappers
+   "User Property" for `email` and "Group list" for `groups` (full group path
+   off). ADFS: claim rule *Send LDAP Attributes as Claims*, outgoing claim
+   types `E-Mail Address`, `Name` and `Token-Groups - Unqualified Names`, plus
+   *Transform an Incoming Claim* for the NameID.
+3. Import its metadata URL or XML in Kpivia, review, save, and test the sign-in
+   with an account that is not an administrator first.
+
+### Certificate rotation
+
+IdP signing certificates expire; an expired or unknown certificate makes every
+sign-in fail with `token_invalid` (audit `detail: signature`). Rotate without
+downtime:
+
+1. Add the new certificate in Kpivia (open the provider, import the metadata
+   again, or paste the PEM; the old certificate stays in the list) and save.
+2. Switch the IdP to sign with the new certificate.
+3. Remove the old certificate from the provider and save.
+
+The provider list shows when the first certificate expires. A certificate that
+is not valid yet can be added in advance; an expired one is refused.
+
+### MFA with SAML
+
+Sessions show `saml` as the sign-in method. The instance's MFA policy applies as
+for passwords and OIDC: users with an authenticator app or passkey are asked
+for it after the redirect, users without one must enrol first. Only when *Trust
+the identity provider's multi-factor authentication* is on, an assertion whose
+AuthnContext is `MobileTwoFactorContract`, `TimeSyncToken` or Microsoft's
+`multipleauthn` (or whose `authnmethodsreferences` says `multipleauthn`, `mfa`,
+`otp` or `hwk`) counts as the second factor. This is off by default: unlike
+OIDC's `amr`, nothing but the administrator's decision says that the IdP's
+claim means what you expect.
+
+### Security properties
+
+Kpivia accepts a response only if all of this holds, and records `reason`
+`token_invalid` with a `detail` in the audit log otherwise:
+
+| Check | `detail` |
+|---|---|
+| XML signature by one of the provider's configured certificates (the certificate inside the message is ignored), on the assertion or the response; the signed content is what is read (signature wrapping), SHA-1 refused | `signature` |
+| Issuer equals the configured IdP entity ID | `issuer` |
+| Audience equals the SP entity ID | `audience` |
+| `Destination` and `Recipient` equal the ACS URL | `destination` |
+| `InResponseTo` equals the request this browser started; IdP-initiated responses refused | `in_response_to` |
+| Within `NotBefore`/`NotOnOrAfter` and recent (one minute of skew) | `expired`, `not_yet_valid` |
+| Assertion ID not seen before (kept until it expires) | `replay` |
+| Well-formed XML without DOCTYPE or entities; sane NameID (no transient, no control characters) | `malformed`, `subject` |
+| IdP answered with a failure status (user cancelled) | `status` (`idp_error`) |
+
+The pending login is one random value used as RelayState and in a
+`SameSite=None; Secure; HttpOnly` cookie (a cross-site POST cannot carry `Lax`
+cookies); it is consumed once and expires after ten minutes. The ACS accepts
+cross-site POSTs by design and is exempt from the cross-origin and CSRF checks
+that every other API endpoint has. Behind a TLS-terminating proxy keep
+`KPIVIA_AUTH_COOKIE_SECURE=true` and `KPIVIA_PUBLIC_URL` on `https`.
+
+### Troubleshooting
+
+The browser sees the same codes as for OIDC (`?ssoError=`); the audit log
+(`auth.sso.login`, failure, `details.method = saml`) has `reason` and `detail`:
+
+| `detail` | Usual cause |
+|---|---|
+| `signature` | Wrong, rotated or expired certificate; IdP signs nothing or with SHA-1; response modified by a proxy |
+| `issuer` | Entity ID in Kpivia differs from the IdP's `Issuer` (Entra: `https://sts.windows.net/<tenant>/`; trailing slash matters) |
+| `audience` | The IdP's identifier for Kpivia is not exactly the SP entity ID |
+| `destination` | The IdP's ACS URL is not exactly the ACS URL (scheme, host, path); `KPIVIA_PUBLIC_URL` differs from the address in use |
+| `in_response_to` | IdP-initiated sign-in (not supported; start from Kpivia), or the IdP does not echo the request ID |
+| `expired`, `not_yet_valid` | Clock skew between Kpivia and the IdP of more than a minute |
+| `replay` | The browser submitted the same response twice |
+| `subject` | Transient NameID, or NameID format other than the configured one |
+| `invalid_state` (reason) | Login older than ten minutes, other browser, cookies blocked, or the SameSite=None cookie was dropped (check HTTPS) |
+
+Kpivia logs no assertions, attribute values or names; only the provider id and
+the `detail` code.
 
 ## Email (SMTP)
 
