@@ -19,6 +19,8 @@ servers:
   - url: /
     description: Same origin as the web UI.
 tags:
+  - name: input
+    description: Governed input tables, the write-back foundation.
   - name: lineage
     description: Lineage and impact analysis across sources, models, questions and dashboards.
   - name: content
@@ -6503,6 +6505,442 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/input-tables:
+    get:
+      operationId: listInputTables
+      summary: List input tables
+      description: Input tables the caller can see, with the caller's access level on each.
+      tags: [input]
+      x-kpivia-permission: input.read
+      responses:
+        "200":
+          description: Input tables.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputTable"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createInputTable
+      summary: Create an input table
+      description: Creates a Kpivia-managed table with typed, validated columns. The caller gets `manage` on it. Rows are stored in Kpivia's own database, never in a data source.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputTableInput"
+      responses:
+        "201":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: getInputTable
+      summary: Get an input table
+      tags: [input]
+      x-kpivia-permission: input.read
+      responses:
+        "200":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateInputTable
+      summary: Change an input table
+      description: |
+        Changes the name, columns, scopes and retention. The request carries the
+        table `version` it is based on; a stale version is a 409. While the table
+        has rows, columns cannot be removed or retyped and no required column can
+        be added. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputTableInput"
+      responses:
+        "200":
+          description: The table.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputTable"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteInputTable
+      summary: Delete an input table
+      description: Deletes the table with its rows and history. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/access:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputTableAccess
+      summary: List who may use an input table
+      description: Grants on the table. `view` reads rows, `edit` adds rows and changes the rows the table's write scope allows, `manage` changes the table, every row, the history and these grants.
+      tags: [access]
+      x-kpivia-permission: input.manage
+      responses:
+        "200":
+          description: The grants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setInputTableAccess
+      summary: Grant or revoke access to an input table
+      description: Sets one user's or group's level on the table; `none` revokes it. Needs `manage` on the table.
+      tags: [access]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/rows:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputRows
+      summary: List rows of an input table
+      description: |
+        Rows in creation order, after a cursor. When the table's read scope is
+        `own`, people who do not manage the table see their own rows only.
+        Restricted columns are left out unless the caller manages the table.
+      tags: [input]
+      x-kpivia-permission: input.read
+      parameters:
+        - name: after
+          in: query
+          description: The ID of the last row of the previous page.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        "200":
+          description: Rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputRow"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createInputRow
+      summary: Add a row
+      description: Validates the values against the columns and adds a row owned by the caller. Needs `edit` on the table.
+      tags: [input]
+      x-kpivia-permission: input.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputRowInput"
+      responses:
+        "201":
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputRow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/rows/{rowId}:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+      - $ref: "#/components/parameters/InputRowId"
+    put:
+      operationId: updateInputRow
+      summary: Replace the values of a row
+      description: |
+        The request carries the row `version` it is based on; a stale version is
+        a 409 and the client reloads the row. With write scope `own`, people who
+        do not manage the table change only their own rows. People who do not
+        manage the table cannot write restricted columns (403) and keep their
+        stored values.
+      tags: [input]
+      x-kpivia-permission: input.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputRowInput"
+      responses:
+        "200":
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputRow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteInputRow
+      summary: Delete a row
+      description: Deletes the row; its history stays. The `version` query parameter is the version the caller last saw.
+      tags: [input]
+      x-kpivia-permission: input.write
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/history:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: listInputHistory
+      summary: List the changes of an input table
+      description: Every insert, update and delete with actor, before and after values, newest first. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.read
+      parameters:
+        - name: rowId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          description: The `seq` of the last entry of the previous page.
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        "200":
+          description: History entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InputHistoryEntry"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/erasure:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    post:
+      operationId: eraseInputTablePersonalData
+      summary: Erase personal data from an input table
+      description: |
+        Pseudonymises personal data (GDPR Art. 17): removes the values of columns
+        marked `personal` from the rows owned by a person or listed, and from the
+        history entries about them or made by them. History entries stay, marked
+        erased, with the person detached. Needs `manage` on the table.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputErasureRequest"
+      responses:
+        "200":
+          description: What was erased.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: integer
+                  historyEntries:
+                    type: integer
+                required: [rows, historyEntries]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     SsoProviderId:
@@ -6535,6 +6973,20 @@ components:
         format: uuid
     ExtractId:
       name: extractId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InputTableId:
+      name: tableId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InputRowId:
+      name: rowId
       in: path
       required: true
       schema:
@@ -11573,3 +12025,200 @@ components:
           type: string
           format: date-time
       required: [id, ownerId, name, kind, targetId, cron, timezone, enabled, warmUserIds, cacheTtlMinutes, destSourceId, destTable, retentionDays, nextRunAt, lastRunAt, lastStatus, lastDetail, lastRows, createdAt, updatedAt]
+    InputColumn:
+      type: object
+      description: A typed column with validation rules.
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+        label:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum: [text, integer, number, boolean, date, timestamp, enum]
+        required:
+          type: boolean
+        unique:
+          type: boolean
+        personal:
+          type: boolean
+          description: Personal data; erasure removes these values.
+        restricted:
+          type: boolean
+          description: Visible and writable only to people who manage the table.
+        min:
+          type: number
+        max:
+          type: number
+        minLength:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        maxLength:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        pattern:
+          type: string
+          maxLength: 500
+          description: RE2 expression the whole text value must match.
+        options:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 200
+      required: [name, type]
+    InputTableInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+          description: Stable identifier; required on create, ignored on update.
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/InputColumn"
+        readScope:
+          type: string
+          enum: [all, own]
+          default: all
+        writeScope:
+          type: string
+          enum: [all, own]
+          default: own
+        retentionDays:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 36500
+          description: History older than this is deleted; empty keeps it.
+        version:
+          type: integer
+          description: The table version an update is based on.
+      required: [name, columns]
+    InputTable:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/InputColumn"
+        readScope:
+          type: string
+          enum: [all, own]
+        writeScope:
+          type: string
+          enum: [all, own]
+        retentionDays:
+          type: [integer, "null"]
+        version:
+          type: integer
+        level:
+          type: string
+          enum: [view, edit, manage]
+          description: The caller's access level.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, slug, name, description, columns, readScope, writeScope, retentionDays, version, level, createdAt, updatedAt]
+    InputRowInput:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: true
+          description: Values keyed by column name.
+        version:
+          type: integer
+          description: The row version an update is based on.
+      required: [values]
+    InputRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        values:
+          type: object
+          additionalProperties: true
+        ownerId:
+          type: [string, "null"]
+          format: uuid
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, values, ownerId, version, createdAt, updatedAt]
+    InputHistoryEntry:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int64
+        rowId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        op:
+          type: string
+          enum: [insert, update, delete]
+        actorId:
+          type: [string, "null"]
+          format: uuid
+        changed:
+          type: array
+          items:
+            type: string
+        before:
+          type: [object, "null"]
+          additionalProperties: true
+        after:
+          type: [object, "null"]
+          additionalProperties: true
+        at:
+          type: string
+          format: date-time
+        erasedAt:
+          type: [string, "null"]
+          format: date-time
+      required: [seq, rowId, version, op, actorId, changed, before, after, at, erasedAt]
+    InputErasureRequest:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        rowIds:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            format: uuid
