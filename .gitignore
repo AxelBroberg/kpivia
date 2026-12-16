@@ -28,3 +28,7 @@ deploy/compose/secrets/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+
+# Compose backups
+deploy/compose/backups/
+backups/
