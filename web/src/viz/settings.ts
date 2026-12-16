@@ -63,6 +63,17 @@ export interface DataBarRule {
 
 export type ConditionalRule = ThresholdRule | ScaleRule | DataBarRule
 
+/** Layout and emphasis of one table column. */
+export interface ColumnStyle {
+  align?: 'left' | 'center' | 'right'
+  /** Wrap long text instead of keeping it on one line. */
+  wrap?: boolean
+  /** Column width in pixels. */
+  width?: number
+  bold?: boolean
+  hidden?: boolean
+}
+
 /** How one axis looks. Every field is optional. */
 export interface AxisStyle {
   title?: string
@@ -136,6 +147,13 @@ export interface VizSettings {
   labels?: Record<string, string>
   conditional?: ConditionalRule[]
   annotations?: Annotation[]
+
+  /** Table columns keyed by column name. */
+  columnStyle?: Record<string, ColumnStyle>
+  /** Table: alternate row shading, row density and a totals row of sums. */
+  striped?: boolean
+  density?: 'compact' | 'comfortable'
+  totalsRow?: boolean
 
   /** Colour per series, keyed by series name or measure column; hex such as #257de0. */
   seriesColors?: Record<string, string>

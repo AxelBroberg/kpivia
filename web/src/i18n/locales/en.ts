@@ -269,6 +269,23 @@ export const en = {
     },
   },
   format: {
+    table: {
+      title: 'Table style',
+      density: 'Row height',
+      compact: 'Compact',
+      comfortable: 'Comfortable',
+      striped: 'Striped rows',
+      totals: 'Totals row',
+      align: 'Alignment',
+      alignAuto: 'Automatic',
+      left: 'Left',
+      center: 'Centre',
+      right: 'Right',
+      width: 'Width (px)',
+      wrap: 'Wrap text',
+      bold: 'Bold',
+      hidden: 'Hide column',
+    },
     chart: {
       title: 'Chart style',
       colorOf: 'Colour of {{name}}',

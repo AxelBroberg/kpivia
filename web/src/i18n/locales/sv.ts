@@ -274,6 +274,23 @@ export const sv: Resources = {
     },
   },
   format: {
+    table: {
+      title: 'Tabellstil',
+      density: 'Radhöjd',
+      compact: 'Kompakt',
+      comfortable: 'Luftig',
+      striped: 'Randiga rader',
+      totals: 'Summarad',
+      align: 'Justering',
+      alignAuto: 'Automatisk',
+      left: 'Vänster',
+      center: 'Centrerad',
+      right: 'Höger',
+      width: 'Bredd (px)',
+      wrap: 'Radbryt text',
+      bold: 'Fet',
+      hidden: 'Dölj kolumn',
+    },
     chart: {
       title: 'Diagramstil',
       colorOf: 'Färg för {{name}}',

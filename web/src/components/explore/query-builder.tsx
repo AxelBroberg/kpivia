@@ -43,6 +43,7 @@ import { createTranslator } from '@/viz/i18n'
 import { withModelFormats } from '@/viz/model-format'
 import { ColumnNames, FormatPanel } from '@/components/format/format-panel'
 import { ChartStylePanel, type ChartStyle } from '@/components/format/chart-style-panel'
+import { TableStylePanel, type TableStyle } from '@/components/format/table-style-panel'
 import { RulesEditor } from '@/components/format/rules-editor'
 import type { ConditionalRule } from '@/viz/settings'
 import type { FormatOptions } from '@/viz/format'
@@ -64,7 +65,7 @@ export function QueryBuilder() {
   const [chartType, setChartType] = useState<VizType | ''>('')
   const [formats, setFormats] = useState<Record<string, FormatOptions>>({})
   const [labels, setLabels] = useState<Record<string, string>>({})
-  const [style, setStyle] = useState<ChartStyle>({})
+  const [style, setStyle] = useState<ChartStyle & TableStyle>({})
   const [rules, setRules] = useState<ConditionalRule[]>([])
 
   const fields = useMemo(() => buildFields(models.data ?? []), [models.data])
@@ -545,8 +546,8 @@ function ResultPane({
   onLabels: (l: Record<string, string>) => void
   rules: ConditionalRule[]
   onRules: (r: ConditionalRule[]) => void
-  style: ChartStyle
-  onStyle: (s: ChartStyle) => void
+  style: ChartStyle & TableStyle
+  onStyle: (s: ChartStyle & TableStyle) => void
   onDrill: (next: BuilderState) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -637,7 +638,18 @@ function ResultPane({
               columns={data.columns}
               palette={palette}
               style={style}
-              onChange={onStyle}
+              onChange={(next) => {
+                onStyle({ ...style, ...next })
+              }}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <TableStylePanel
+              columns={data.columns}
+              style={style}
+              onChange={(next) => {
+                onStyle({ ...style, ...next })
+              }}
             />
           </div>
           <div className="md:col-span-2">
@@ -762,7 +774,7 @@ function SaveQuestion({
   formats: Record<string, FormatOptions>
   labels: Record<string, string>
   rules: ConditionalRule[]
-  style: ChartStyle
+  style: ChartStyle & TableStyle
   byRef: ReadonlyMap<string, BuilderField>
 }) {
   const { t } = useTranslation()
