@@ -104,18 +104,13 @@ API tokens are not subject to the policy: they are created from a full browser s
 
 1. **The user has recovery codes:** sign in with a recovery code, then remove the lost authenticator app or passkey and set up a new one (Account → Security).
 2. **Another administrator** (permission `users.manage`) opens Admin → Users → ⋯ → "Reset two-step verification". This removes the user's authenticator app, passkeys and recovery codes and signs them out everywhere. The user signs in with their password and sets up again, which the policy may force. The reset is audited (`auth.mfa.reset`). You cannot reset your own.
-3. **The only administrator lost everything:** with access to the database, remove the factors directly, then sign in with the password and set up a new factor. For example, with `psql`:
+3. **The only administrator lost everything:** use the operator command on a host that has `KPIVIA_DATABASE_URL`:
 
-   ```sql
-   BEGIN;
-   DELETE FROM user_recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM user_passkeys       WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM user_totp           WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   DELETE FROM sessions            WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
-   COMMIT;
+   ```sh
+   kpivia users reset-mfa --email admin@example.com
    ```
 
-   This is not audited by Kpivia itself; record it in your own change log. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
+   It removes the person's authenticator app, passkeys and recovery codes and signs them out everywhere, then prints a short confirmation. The person signs in with their password and sets up a new factor. Use it only when an administrator is locked out and no other administrator can do step 2. It refuses unknown addresses and service accounts (exit status 1). The reset is audited as `auth.mfa.reset` with the system as actor. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
 
 ## Single sign-on (OIDC)
 
