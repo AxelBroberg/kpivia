@@ -23,9 +23,6 @@ import (
 // TableName is the table inside every generation file.
 const TableName = "data"
 
-// quoteDuck quotes an identifier for DuckDB.
-func quoteDuck(s string) string { return `"` + strings.ReplaceAll(s, `"`, `""`) + `"` }
-
 // duckType maps an Arrow type of a source result to the DuckDB column type.
 // Source connectors already normalise to a small vocabulary
 // (datasource.ArrowType); anything else is stored as text.
@@ -61,6 +58,11 @@ type loadOptions struct {
 	// OnBatch is called after every batch with the rows loaded so far; an
 	// error aborts the load.
 	OnBatch func(rows int64) error
+	// Table is the table to fill; default TableName.
+	Table string
+	// Existing appends to a table that already holds rows instead of
+	// creating it.
+	Existing bool
 }
 
 // ErrTooManyRows means the source produced more rows than the extract allows.
@@ -85,13 +87,19 @@ func loadStream(ctx context.Context, db *sql.DB, rs datasource.ResultStream, o l
 		cols[i] = f.Name
 		defs[i] = quoteDuck(f.Name) + " " + duckType(f.Type)
 	}
+	table := o.Table
+	if table == "" {
+		table = TableName
+	}
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return 0, nil, err
 	}
 	defer conn.Close()
-	if _, err := conn.ExecContext(ctx, "CREATE TABLE "+store.Alias+".main."+quoteDuck(TableName)+" ("+strings.Join(defs, ", ")+")"); err != nil {
-		return 0, nil, fmt.Errorf("create extract table: %w", err)
+	if !o.Existing {
+		if _, err := conn.ExecContext(ctx, "CREATE TABLE "+store.Alias+".main."+quoteDuck(table)+" ("+strings.Join(defs, ", ")+")"); err != nil {
+			return 0, nil, fmt.Errorf("create extract table: %w", err)
+		}
 	}
 	var total int64
 	err = conn.Raw(func(dc any) error {
@@ -99,7 +107,7 @@ func loadStream(ctx context.Context, db *sql.DB, rs datasource.ResultStream, o l
 		if !ok {
 			return errors.New("unexpected duckdb connection type")
 		}
-		app, err := duckdb.NewAppender(drv, store.Alias, "main", TableName)
+		app, err := duckdb.NewAppender(drv, store.Alias, "main", table)
 		if err != nil {
 			return fmt.Errorf("open extract appender: %w", err)
 		}

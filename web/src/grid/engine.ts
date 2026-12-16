@@ -633,21 +633,39 @@ export function createLocalEngine(base: QueryResult): GridEngine {
 
 /* ------------------------------------------------------------ quick calcs */
 
-const QUICK: Record<QuickCalc, (c: string, by?: string) => string> = {
-  running_sum: (c, by) => `RUNNING_SUM([${c}]${by ? ` BY [${by}]` : ''})`,
-  pct_total: (c, by) => `SHARE([${c}]${by ? ` BY [${by}]` : ''})`,
-  diff_prev: (c, by) => `[${c}] - LAG([${c}], 1${by ? ` BY [${by}]` : ''})`,
-  pct_change: (c, by) => {
-    const lag = `LAG([${c}], 1${by ? ` BY [${by}]` : ''})`
+export interface QuickOptions {
+  /** Group column: the calculation restarts in each group. */
+  by?: string
+  /** Column that gives the row order for running, moving and previous-row calculations. */
+  order?: string
+}
+
+/** Calculations that depend on row order, so the user must say what orders the rows. */
+export const ORDERED_QUICK: readonly QuickCalc[] = [
+  'running_sum',
+  'diff_prev',
+  'pct_change',
+  'moving_avg',
+]
+
+const clauses = ({ by, order }: QuickOptions) =>
+  `${order ? ` ORDER BY [${order}]` : ''}${by ? ` BY [${by}]` : ''}`
+
+const QUICK: Record<QuickCalc, (c: string, o: QuickOptions) => string> = {
+  running_sum: (c, o) => `RUNNING_SUM([${c}]${clauses(o)})`,
+  pct_total: (c, o) => `SHARE([${c}]${clauses({ by: o.by })})`,
+  diff_prev: (c, o) => `[${c}] - LAG([${c}]${clauses(o)})`,
+  pct_change: (c, o) => {
+    const lag = `LAG([${c}]${clauses(o)})`
     return `([${c}] - ${lag}) / ${lag}`
   },
-  rank: (c, by) => `RANK([${c}]${by ? ` BY [${by}]` : ''})`,
-  moving_avg: (c, by) => `MOVING_AVG([${c}], 3${by ? ` BY [${by}]` : ''})`,
+  rank: (c, o) => `RANK([${c}]${clauses({ by: o.by })})`,
+  moving_avg: (c, o) => `MOVING_AVG([${c}], 3${clauses(o)})`,
 }
 
 /** The formula behind a quick calculation, in the contract syntax. */
-export const quickFormula = (calc: QuickCalc, column: string, by?: string) =>
-  QUICK[calc](column, by)
+export const quickFormula = (calc: QuickCalc, column: string, options: QuickOptions = {}) =>
+  QUICK[calc](column, options)
 
 /* ------------------------------------------------------------------ pivot */
 

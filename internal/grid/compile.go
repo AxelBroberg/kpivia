@@ -13,6 +13,10 @@ import (
 type Options struct {
 	// MaxPage caps Query.Limit. Zero means DefaultMaxPage.
 	MaxPage int64
+	// PivotKeys holds the column keys of pivot steps, by step id. A pivot
+	// step without keys makes Compile return *NeedPivotKeys: run its query,
+	// then compile again with the keys.
+	PivotKeys map[string]PivotKeys
 }
 
 // Page sizes.
@@ -41,6 +45,9 @@ type Result struct {
 	LevelIndex int
 	// GroupLevels is the number of grouping columns the levels refer to.
 	GroupLevels int
+	// Pivot maps the columns of a pivoted result to values and keys, when the
+	// last shaping step is a pivot.
+	Pivot *PivotInfo
 }
 
 type builder struct {
@@ -53,6 +60,8 @@ type builder struct {
 	// levels is set by the last group step when it emits subtotal rows.
 	levels      bool
 	groupLevels int
+	baseArgs    []any
+	pivot       *PivotInfo
 }
 
 func (b *builder) ctx(m mode) *ectx {
@@ -105,7 +114,7 @@ func Compile(base *semantic.Compiled, d semantic.Dialect, q *Query, opts Options
 	if d.Name() == "mssql" && strings.HasPrefix(strings.ToUpper(strings.TrimSpace(base.SQL)), "WITH") {
 		return nil, semantic.Unsupported("mssql", "steps over a base query that uses WITH (SQL Server forbids nested WITH)")
 	}
-	b := &builder{d: d, sc: &scope{}}
+	b := &builder{d: d, sc: &scope{}, baseArgs: base.Args}
 	for _, oc := range base.Columns {
 		b.sc.cols = append(b.sc.cols, Column{Name: oc.Name, Type: oc.Type, Origin: OriginBase, IsGroup: oc.Kind == "dimension"})
 	}
@@ -144,7 +153,14 @@ func Compile(base *semantic.Compiled, d semantic.Dialect, q *Query, opts Options
 		case OpSelect:
 			diag = b.selectStep(st)
 		case OpPivot:
-			diag = &Diagnostic{Severity: "error", Code: "not_available", Message: "Pivot steps are not available in this build yet."}
+			var need *NeedPivotKeys
+			diag, need = b.pivotStep(st, opts)
+			if need != nil {
+				return nil, need
+			}
+		}
+		if st.Op == OpGroup || st.Op == OpSelect {
+			b.pivot = nil
 		}
 		if diag != nil {
 			return nil, &StepError{StepID: st.ID, Diag: diag}
@@ -234,7 +250,7 @@ func (b *builder) finish(q *Query, base *semantic.Compiled, opts Options) (*Resu
 		return nil, fmt.Errorf("grid: the analysis needs %d parameters; %s allows %d. Use fewer or shorter value lists", len(args), b.d.Name(), m)
 	}
 	_ = cargs
-	return &Result{SQL: sql, CountSQL: csql, Args: args, Columns: vis, LevelIndex: levelIdx, GroupLevels: b.groupLevels}, nil
+	return &Result{SQL: sql, CountSQL: csql, Args: args, Columns: vis, LevelIndex: levelIdx, GroupLevels: b.groupLevels, Pivot: b.pivot}, nil
 }
 
 // bindOffset replaces parameter markers with placeholders numbered after the

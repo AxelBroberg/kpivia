@@ -21,6 +21,8 @@ type loadOptions struct {
 	MaxRows       int64
 	RowsPerSecond int
 	OnBatch       func(rows int64) error
+	Table         string
+	Existing      bool
 }
 
 func loadStream(context.Context, *sql.DB, datasource.ResultStream, loadOptions) (int64, []string, error) {
