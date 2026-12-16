@@ -23,10 +23,17 @@ const report = {
   ...item,
   definition: {
     schemaVersion: 1,
-    page: { size: 'A4', orientation: 'portrait', margins: { top: 15, right: 15, bottom: 15, left: 15 } },
+    page: {
+      size: 'A4',
+      orientation: 'portrait',
+      margins: { top: 15, right: 15, bottom: 15, left: 15 },
+    },
     parameters: [{ name: 'year', type: 'number' }],
     datasets: [
-      { name: 'main', query: { dimensions: [{ field: 'orders.customer' }], measures: ['orders.total'] } },
+      {
+        name: 'main',
+        query: { dimensions: [{ field: 'orders.customer' }], measures: ['orders.total'] },
+      },
     ],
     groups: [],
     bands: [
@@ -75,7 +82,9 @@ describe('reports', () => {
   it('opens the designer with no axe violations and shows bands and elements', async () => {
     await renderApp(`/reports/${id}`)
     await screen.findByRole('heading', { level: 1, name: 'Customer statement' })
-    expect(await screen.findByRole('button', { name: 'Field: [orders.customer]' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Field: [orders.customer]' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Detail' })).toBeInTheDocument()
     // Fields come from the dataset query and can be inserted with one tap.
     expect(screen.getByRole('button', { name: 'orders.total' })).toBeInTheDocument()
@@ -117,7 +126,9 @@ describe('reports', () => {
     await user.type(screen.getByLabelText('Field to group by'), 'orders.customer')
     await user.click(screen.getByRole('button', { name: 'Add group' }))
     await user.click(screen.getByRole('button', { name: 'Group header: orders_customer' }))
-    expect(screen.getByRole('button', { name: 'Group header: orders_customer' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Group header: orders_customer' }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Text' }))
     expect(await screen.findByRole('button', { name: 'Text: Text' })).toBeInTheDocument()
@@ -125,7 +136,9 @@ describe('reports', () => {
     const field = screen.getByRole('button', { name: 'Field: [orders.customer]' })
     field.focus()
     await user.keyboard('{Delete}')
-    expect(screen.queryByRole('button', { name: 'Field: [orders.customer]' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Field: [orders.customer]' }),
+    ).not.toBeInTheDocument()
   })
 
   it('downloads the PDF with parameters', async () => {
