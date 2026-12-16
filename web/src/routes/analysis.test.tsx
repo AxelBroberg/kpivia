@@ -120,6 +120,26 @@ describe('analysis grid', () => {
     expect(screen.getAllByRole('row').length).toBeLessThanOrEqual(5)
   })
 
+  it('creates custom IF-style tiers with an Everything-else label', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Column menu for Revenue' }))
+    await user.click(await screen.findByRole('menuitem', { name: /Bucket into ranges/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.selectOptions(within(dialog).getByLabelText('How to split'), 'conditions')
+    const when = within(dialog).getByLabelText('When, tier 1')
+    await user.clear(when)
+    await user.click(when)
+    await user.paste('[Revenue] >= 500')
+    await user.type(within(dialog).getByLabelText('Label, tier 1'), 'Big')
+    await user.type(within(dialog).getByLabelText('Everything else is called'), 'Small')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    expect(await screen.findByRole('columnheader', { name: /Revenue group/ })).toBeInTheDocument()
+    const cells = screen.getAllByRole('gridcell').map((c) => c.textContent)
+    expect(cells).toContain('Big')
+    expect(cells).toContain('Small')
+  })
+
   it('adds a running total ordered by date from the column menu', async () => {
     const user = userEvent.setup()
     await open()
@@ -136,6 +156,22 @@ describe('analysis grid', () => {
       await screen.findByRole('columnheader', { name: /Running total Revenue/ }),
     ).toBeInTheDocument()
     expect(screen.getByText(/RUNNING_SUM\(\[Revenue\] ORDER BY \[Date\]\)/)).toBeInTheDocument()
+  })
+
+  it('adds a year-to-date total from the column menu', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Column menu for Revenue' }))
+    const sub = await screen.findByRole('menuitem', { name: 'Quick calculation' })
+    sub.focus()
+    await user.keyboard('{ArrowRight}')
+    await user.click(await screen.findByRole('menuitem', { name: 'Year to date' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    expect(
+      await screen.findByRole('columnheader', { name: /Year to date Revenue/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/BY YEAR\(\[Date\]\)/)).toBeInTheDocument()
   })
 
   it('moves through cells with the keyboard', async () => {
