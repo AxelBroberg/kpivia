@@ -32,3 +32,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0026](0026-promotion-between-installations.md) | Promotion between installations is an approved, recorded, reversible push | Accepted |
 | [0027](0027-input-tables-in-the-semantic-layer.md) | Input tables in the semantic layer | Accepted |
 | [0028](0028-paginated-reports.md) | Paginated reports: banded definition, native layout engine and PDF | Accepted |
+| [0029](0029-documents.md) | Documents: one authoring unit for queries, reports, variables and controls | Accepted |

@@ -13,6 +13,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
+	"github.com/AxelBroberg/kpivia/internal/platform/opsalert"
 )
 
 // GetVersion returns build information about the running server.
@@ -53,6 +54,7 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ gen.GetSystemStatusReque
 func (s *Server) systemStatus(ctx context.Context) gen.SystemStatus {
 	bi := buildinfo.Get()
 	rep := s.deps.Readiness.Run(ctx)
+	alerts := s.opsAlerts(ctx)
 	checks := make([]gen.CheckResult, 0, len(rep.Checks))
 	for _, c := range rep.Checks {
 		checks = append(checks, gen.CheckResult{Name: c.Name, Status: gen.CheckStatus(c.Status)})
@@ -67,7 +69,26 @@ func (s *Server) systemStatus(ctx context.Context) gen.SystemStatus {
 		UpdateCheckEnabled: s.deps.UpdateCheck,
 		Checks:             checks,
 		Time:               time.Now().UTC(),
+		Alerts:             alerts,
 	}
+}
+
+// opsAlerts lists recent failed jobs and deliveries; a query error is logged
+// and reads as no alerts so that the status page still loads.
+func (s *Server) opsAlerts(ctx context.Context) []gen.OpsAlert {
+	out := []gen.OpsAlert{}
+	if s.deps.AuditDB == nil {
+		return out
+	}
+	found, err := opsalert.Recent(ctx, s.deps.AuditDB, time.Now())
+	if err != nil {
+		logging.FromContext(ctx).Warn("reading operational alerts failed", "error", err)
+		return out
+	}
+	for _, a := range found {
+		out = append(out, gen.OpsAlert{Code: gen.OpsAlertCode(a.Code), Subject: a.Subject, Count: a.Count, Last: a.Last})
+	}
+	return out
 }
 
 var errNoMail = clientError(http.StatusServiceUnavailable, "Email is not configured: set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM.")
