@@ -1,0 +1,13 @@
+# Gitleaks configuration. The default ruleset stays on; only narrow, reviewed
+# exceptions are listed here.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives (synthetic test fixtures)"
+# internal/auth/totp_test.go: base32 of the public RFC 6238 test key
+# ("12345678901234567890") inside an otpauth:// URI assertion. Not a real secret.
+# The regex matches only this exact public test vector, so any other secret
+# is still caught.
+regexTarget = "line"
+regexes = ['''secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''']
