@@ -60,11 +60,41 @@ const cards = (items) => `<div class="grid">${items.map(([h, p]) => `<section cl
 
 const render = {
   index: (t) => {
-    const h = t.home;
-    return `<section class="hero"><h1>${esc(h.title)}</h1><p class="lead">${esc(h.lead)}</p>
-<p><a class="btn" href="${href(t.lang, 'demo')}">${esc(h.cta1)}</a> <a class="btn ghost" href="${href(t.lang, 'contact')}">${esc(h.cta2)}</a></p></section>
-${cards(h.pillars)}
-<section><h2>${esc(h.openTitle)}</h2><p>${esc(h.open)}</p></section>`;
+    const h = t.home, l = t.landing;
+    const mark = { y: '✓', n: '✗', p: '◐' };
+    const visual = {
+      model: `<img src="${base}img/model.webp" width="1400" height="1001" loading="lazy" decoding="async" alt="">`,
+      bars: `<svg viewBox="0 0 220 110" aria-hidden="true" class="viz">${[40, 62, 48, 80, 66, 94].map((v, i) => `<rect x="${12 + i * 34}" y="${104 - v}" width="22" height="${v}" rx="4" class="bar b${i % 3}"/>`).join('')}<path d="M10 70 L50 52 L84 60 L118 34 L152 42 L206 14" class="line"/></svg>`,
+      shield: `<svg viewBox="0 0 120 110" aria-hidden="true" class="viz"><path d="M60 8 100 24v30c0 26-18 42-40 50C38 96 20 80 20 54V24z" class="shield"/><path d="m42 56 13 13 24-28" class="tick"/></svg>`,
+      code: `<pre class="viz code" aria-hidden="true"><span class="c"># one container + PostgreSQL</span>\n$ docker compose up -d\n<span class="ok">✓</span> kpivia ready on :8080</pre>`,
+    };
+    const contour = (n, cls) => `<svg class="contours ${cls}" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+      const y = 40 + i * (520 / n);
+      let d = `M0 ${y}`;
+      for (let x = 100; x <= 1200; x += 100) d += ` L${x} ${(y + Math.sin(x / 190 + i * 0.35) * (30 + i * 2.2)).toFixed(1)}`;
+      return `<path d="${d}"/>`;
+    }).join('')}</svg>`;
+    const labels = l.labels;
+    const marquee = [...l.trust, ...l.trust].map((x) => `<span>${esc(x)}</span>`).join('');
+    return `<section class="hero3">
+<h1 class="split"><span class="l">${esc(l.h1a)}</span><span class="r">${esc(l.h1b)}</span></h1>
+<p class="cap c1">${esc(l.sub)}</p><p class="cap c2">${esc(l.badge)}</p>
+<p class="cta"><a class="btn big" href="${href(t.lang, 'demo')}">${esc(h.cta1)}</a> <a class="btn big ghost2" href="${href(t.lang, 'contact')}">${esc(h.cta2)}</a></p>
+<div class="shot"><img src="${base}img/hero-dark.webp" width="1600" height="1000" alt="${esc(l.shotAlt)}" fetchpriority="high"></div>
+</section>
+<div class="marquee" aria-hidden="true"><div class="track">${marquee}</div></div>
+<ul class="sr">${l.trust.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+<section class="sec"><p class="idx">(01) ${esc(labels[0])}</p><h2 class="sec-h big">${esc(l.bentoTitle)}</h2>
+<div class="bento">${l.bento.map(([a, b, v], i) => `<article class="tile t${i} reveal"><span class="tn">0${i + 1}</span><div class="tv">${visual[v]}</div><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div></section>
+<section class="field full"><div class="wrap">${contour(26, 'c-a')}<p class="idx">(02) ${esc(labels[1])}</p><h2 class="sec-h big">${esc(l.howTitle)}</h2>
+<ol class="steps">${l.steps.map(([a, b], i) => `<li class="reveal"><span class="num">0${i + 1}</span><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join('')}</ol></div></section>
+<section class="sec"><p class="idx">(03) ${esc(labels[2])}</p><h2 class="sec-h big">${esc(l.cmpTitle)}</h2>
+<div class="scroll"><table class="cmp"><thead><tr><th scope="col"><span class="sr">${esc(t.pricing.feature)}</span></th>${l.cmpCols.map((c, i) => `<th scope="col"${i === 0 ? ' class="us"' : ''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${l.cmpRows.map(([r, v]) => `<tr><th scope="row">${esc(r)}</th>${v.map((x, i) => `<td${i === 0 ? ' class="us"' : ''}><span class="m ${x}" aria-label="${esc(l.cmpLegend[x])}">${mark[x]}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="fine">${esc(l.cmpNote)}</p></section>
+<section class="sec"><p class="idx">(04) ${esc(labels[3])}</p><h2 class="sec-h big">${esc(l.socialTitle)}</h2>
+<div class="grid">${l.quotes.map(([q, a]) => `<figure class="card quote reveal"><blockquote>${esc(q)}</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
+<p class="fine">${esc(l.socialNote)}</p></section>
+<section class="field full final2"><div class="wrap">${contour(18, 'c-b')}<h2 class="giant">${esc(l.ctaTitle)}</h2><p>${esc(l.ctaText)}</p><p class="cta"><a class="btn big light" href="${href(t.lang, 'demo')}">${esc(h.cta1)}</a> <a class="btn big ghost3" href="${href(t.lang, 'contact')}">${esc(h.cta2)}</a></p></div></section>`;
   },
   features: (t) => {
     const f = t.features;
