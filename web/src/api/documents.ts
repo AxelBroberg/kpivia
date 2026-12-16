@@ -85,11 +85,19 @@ export async function saveDocument(input: {
  * right to read the document; the server reads the query from the saved
  * definition, so nothing but its ID is sent.
  */
-export async function runDocumentQuery(documentId: string, queryId: string, signal?: AbortSignal) {
+export async function runDocumentQuery(
+  documentId: string,
+  queryId: string,
+  signal?: AbortSignal,
+  prompts?: { id: string; values: (string | number | boolean)[] }[],
+) {
   return unwrap(
     await api.POST('/api/v1/documents/{documentId}/queries/{queryId}/run', {
       params: { path: { documentId, queryId } },
-      body: { cache: 'use' },
+      body: {
+        cache: 'use',
+        ...(prompts && prompts.length > 0 ? { prompts } : {}),
+      },
       signal,
     }),
   )

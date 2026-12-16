@@ -38,6 +38,7 @@ import {
   type StoredQuery,
 } from './model'
 import { QueryDesigner } from './query-designer'
+import { appendPrompt } from './prompts'
 import { questionQuery } from './question'
 import { QuestionPicker } from './question-picker'
 import { resultKey } from './use-results'
@@ -362,6 +363,10 @@ function QueryEditor({
           <QueryDesigner
             key={`${stored.id}:semantic`}
             initial={semanticBody(query)}
+            prompts={definition.prompts}
+            onAddPrompt={(prompt) => {
+              onEdit((d) => appendPrompt(d, prompt))
+            }}
             onQueryChange={(q) => {
               edit({ kind: 'semantic', measures: [], dimensions: [], ...q })
             }}

@@ -96,7 +96,7 @@ sections and saved-question import (issue #368, `Refs #368`):
 | Sort a result | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only |
 | Top / Bottom N | Ranking by a measure on the block (Analyse Rank), client-side | done, client-side only |
 | Group a result by a dimension and repeat a layout per value | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview | done in the editor; PDF output of sections follows the print engine work |
-| Page filters and prompts | Builder filters are stored in the query; document input controls | next PR |
+| Page filters and prompts | Prompts (below): questions asked on open and on refresh, used as the value of a query filter. Page filters and input controls bound to blocks | prompts done (#368); page filters next PR |
 | SQL variables in blocks | Blocks run the stored statement; `{{variables}}` need a value from controls | next PR |
 
 Notes: a query set to refresh on open always asks the server again; other
@@ -150,6 +150,63 @@ filter and query round trip, tree); it builds on `lib/query-builder.ts`.
 Drag and drop uses the pointer-event system of the editor (`dnd-context.ts`),
 so it works with touch (long press).
 
+## Prompts
+
+A prompt is a question asked of the viewer when a document opens and each time
+it is refreshed; the answer is the value of a query filter. This is an
+additive part of schemaVersion 1 (no migration).
+
+- **Definition.** `prompts` (at most 20) holds `{id, label, type, multi,
+  optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
+  (a true or false prompt is never `multi`). `default` is one value, or a list
+  of 1 to 1000 for a `multi` prompt. `values` is an optional list of values:
+  `static` (up to 1000 `{value, label}` items), `query` (a column of one of the
+  document's stored queries, run as the viewer like a block) or `field` (the
+  distinct values of a semantic field, loaded through the semantic query
+  endpoint and so only for people with `query.builder`; others type the
+  value). Viewers get lists from `static` and `query`.
+- **Binding.** A filter of a stored semantic query holds
+  `{field, op, prompt: "<id>"}` instead of `values`. The operator must take a
+  list (`in`, `not_in`, `between`) exactly when the prompt is `multi`;
+  `is_null` and `not_null` take no prompt. The Go validator
+  (`internal/content/document_prompts.go`) checks ids, uniqueness, types,
+  limits, default and list shapes, that every reference resolves and that the
+  operator fits. Stored SQL queries get no prompt substitution (there is no
+  variable syntax in stored statements to bind to), and the filters of a
+  `sql` query are ignored.
+- **Run.** `POST /api/v1/documents/{id}/queries/{queryId}/run` takes
+  `prompts: [{id, values}]`. The server reads the prompt definitions from the
+  stored document, checks each answer (the prompt exists and is answered once,
+  the values have the prompt's type, one value or 1 to 1000 for `multi`, text
+  at most 1000 characters, dates as `YYYY-MM-DD` or RFC 3339, finite numbers)
+  and rewrites the stored query's prompt filters into ordinary typed filters
+  before compiling, so values are bound parameters exactly like dashboard
+  filter values and are never built into SQL. An optional prompt with no (or
+  an empty) answer drops its filters; a required prompt that the query uses
+  and that has no answer is a 400 with the prompt's label. Answers are also
+  checked for a SQL query, which ignores them. Authorisation is unchanged
+  (`content.read`, data source and policies as the viewer).
+- **Client.** A Prompts dialog (44 px targets) opens with the document and when
+  "Refresh document" is pressed, with the last answers filled in. Controls by
+  type: text, number and date inputs, a switch for true or false, chips for
+  several values and a searchable pick list for a list of values. Optional
+  prompts have a Skip state; the Run button is disabled until every required
+  prompt has an answer. Blocks whose query uses a prompt wait for it. Answers
+  are session state and are written to the address as `?p.<id>=value` (repeat
+  for several values); a link that answers every required prompt opens
+  without asking. They are never stored in the document. Unsaved queries run
+  ad hoc with the answers already substituted (`applyPrompts`), and saved ones
+  through the endpoint above, unless the prompts themselves are unsaved.
+- **Authoring.** In design mode the ribbon's Prompts button opens a manager
+  (label, type, several values, optional, list of values, default, delete;
+  deleting a prompt also removes the filters that asked it), and a query
+  filter's value source offers "Ask when opening (prompt)", which binds to a
+  fitting prompt or makes one named after the field with the field's type.
+
+Not done: the list of values of a prompt does not depend on other prompts, a
+`query` list cannot itself use prompts, and the choices of a `field` list are
+capped at 1000 distinct values.
+
 ### Gaps against the classic tool
 
 - **Not run by the engine**: "ends with" and "is not between" are shown but
@@ -159,8 +216,9 @@ so it works with touch (long press).
   `distinct` option (it always aggregates).
 - **Filter groups**: no AND/OR groups; the query model has only a list of
   filters combined with AND. Filter on "is one of" for OR on one field.
-- **Prompts**: filters with a value asked of the reader at refresh time. None;
-  filters are constants (see "Page filters and prompts" above).
+- **Prompts**: done, see "Prompts" below. Not covered: a prompt whose list of
+  values depends on another prompt (cascading), prompts on SQL queries
+  (statements take no prompt values) and prompts on report-level filters.
 - **Combined queries** (union, intersection, minus), **subqueries** and
   **filters on the result of another query** are not supported.
 - **Scope of analysis** (extra detail kept for drill down without a new query):

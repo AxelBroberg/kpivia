@@ -3114,8 +3114,11 @@ export interface paths {
      *     policies of ADR-0007. A stored SQL query runs as written (raw SQL is
      *     not subject to semantic policies, as with `POST /api/v1/queries`);
      *     saving SQL into a document needs `query.sql`, so only authors who
-     *     could run it themselves can store it. Results are cached per caller
-     *     like other queries and every execution is audited.
+     *     could run it themselves can store it. The viewer's answers to the
+     *     document's prompts are substituted into the filters of a stored
+     *     semantic query that name a prompt (typed values, never string-built
+     *     SQL); a stored SQL query gets no prompt values. Results are cached per
+     *     caller like other queries and every execution is audited.
      */
     post: operations['runDocumentQuery']
     delete?: never
@@ -5768,6 +5771,39 @@ export interface components {
       definition: components['schemas']['ReportDefinition']
     }
     /**
+     * @description A prompt of a document. `default` is one value, or a list of 1 to 1000
+     *     values when `multi`. Text values hold at most 1000 characters, dates
+     *     are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+     */
+    DocumentPrompt: {
+      id: string
+      label: string
+      /** @enum {string} */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      multi?: boolean
+      optional?: boolean
+      default?: unknown
+      /** @description Where the choices of a list-of-values prompt come from. */
+      values?: {
+        /**
+         * @description `static` lists `items`; `query` lists the distinct values of
+         *     a column of a stored query of the document, run as the
+         *     viewer; `field` lists the distinct values of a semantic field
+         *     (needs the query builder).
+         * @enum {string}
+         */
+        kind: 'static' | 'query' | 'field'
+        items?: {
+          value: unknown
+          label?: string
+        }[]
+        queryId?: string
+        column?: string
+        model?: string
+        field?: string
+      }
+    }
+    /**
      * @description A document design (ADR-0029); never data. Queries (semantic query or
      *     SQL), shared-dimension merge keys, input controls, variables and one or
      *     more reports (canvas or print layout). Running it applies the viewer's
@@ -5792,6 +5828,17 @@ export interface components {
         name: string
         fields: components['schemas']['DocumentFieldRef'][]
       }[]
+      /**
+       * @description Questions asked of the viewer when the document opens and when it
+       *     is refreshed. A filter of a stored semantic query takes its value
+       *     from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+       *     instead of `values`; the operator must take a list (`in`,
+       *     `not_in`, `between`) exactly when the prompt is `multi`. The
+       *     answers are never stored: the viewer sends them with each run of
+       *     a stored query, and an optional prompt without an answer drops
+       *     its filters.
+       */
+      prompts?: components['schemas']['DocumentPrompt'][]
       controls?: {
         id: string
         label: string
@@ -7619,8 +7666,23 @@ export interface components {
         value: number
       }[]
     }
-    /** @description Only how to run the stored query; it never carries a query. */
+    /**
+     * @description Only how to run the stored query and the viewer's answers to the
+     *     document's prompts; it never carries a query.
+     */
     RunDocumentQueryRequest: {
+      /**
+       * @description Answers to prompts of the document, by prompt ID. Each value is
+       *     checked against the prompt's type and `multi` (1 to 1000 values,
+       *     exactly one otherwise) and set as the value of the stored query's
+       *     filters that name the prompt. An optional prompt without values
+       *     drops those filters; a required prompt that a filter of this
+       *     query names and that has no values is refused (400).
+       */
+      prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
       /**
        * Format: uuid
        * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.

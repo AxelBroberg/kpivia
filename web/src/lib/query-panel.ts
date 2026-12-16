@@ -29,7 +29,11 @@ export interface PanelFilter {
   field: string
   op: FilterOp
   values: string[]
+  /** The prompt (id) that supplies the value when the document opens; `values` is then unused. */
+  prompt?: string
 }
+
+type StoredFilter = NonNullable<SemanticQuery['filters']>[number]
 
 export type PanelState = Omit<BuilderState, 'filters'> & { filters: PanelFilter[] }
 
@@ -120,12 +124,16 @@ export function fromPanelQuery(query: SemanticQuery | undefined): PanelState {
   const base = fromQuery(query)
   return {
     ...base,
-    filters: (query?.filters ?? []).map((f) => ({
-      id: crypto.randomUUID(),
-      field: f.field,
-      op: f.op,
-      values: (f.values ?? []).map(String),
-    })),
+    filters: (query?.filters ?? []).map((f) => {
+      const prompt = (f as { prompt?: unknown }).prompt
+      return {
+        id: crypto.randomUUID(),
+        field: f.field,
+        op: f.op,
+        values: (f.values ?? []).map(String),
+        ...(typeof prompt === 'string' && prompt ? { prompt } : {}),
+      }
+    }),
   }
 }
 
@@ -138,6 +146,8 @@ function typedValues(f: PanelFilter, type: DataType): (string | number | boolean
 
 /** Whether a filter has what its operator needs. */
 export function panelFilterComplete(f: PanelFilter, type: DataType): boolean {
+  // The value is asked when the document opens, so there is nothing to type yet.
+  if (f.prompt) return true
   const n = typedValues(f, type).length
   switch (arity(f.op)) {
     case 'none':
@@ -167,6 +177,7 @@ export function toStoredQuery(
   const filters = state.filters.flatMap((f) => {
     const field = fields.get(f.field)
     if (!field || !panelFilterComplete(f, field.type)) return []
+    if (f.prompt) return [{ field: f.field, op: f.op, prompt: f.prompt } as StoredFilter]
     const values = typedValues(f, field.type)
     return [{ field: f.field, op: f.op, ...(values.length > 0 ? { values } : {}) }]
   })

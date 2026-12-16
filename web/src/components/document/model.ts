@@ -10,6 +10,7 @@
 import type { SemanticQuery } from '@/lib/query-builder'
 
 import { moveItem, type Point } from './dnd'
+import type { DocumentPrompt } from './prompts'
 import {
   MAX_RANK,
   MAX_SORTS,
@@ -119,6 +120,8 @@ export interface DocumentDefinition {
     query: Record<string, unknown>
     refreshOnOpen?: boolean
   }[]
+  /** Questions asked of the viewer on open and refresh (see prompts.ts). */
+  prompts?: DocumentPrompt[]
   mergeKeys?: { name: string; fields: { queryId: string; field: string }[] }[]
   controls?: {
     id: string
@@ -856,6 +859,14 @@ export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDef
       ...c,
       mappings: c.mappings?.filter((m) => m.queryId !== queryId),
     })),
+    // A list of values read from this query is lost with it.
+    ...(d.prompts
+      ? {
+          prompts: d.prompts.map((p) =>
+            p.values?.kind === 'query' && p.values.queryId === queryId ? omit(p, ['values']) : p,
+          ),
+        }
+      : {}),
     reports: d.reports.map((r) => ({
       ...r,
       sections: r.sections?.map((s) => (s.queryId === queryId ? omit(s, ['queryId']) : s)),

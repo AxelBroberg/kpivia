@@ -57,6 +57,7 @@ type documentDefinition struct {
 		Name   string             `json:"name"`
 		Fields []documentFieldRef `json:"fields"`
 	} `json:"mergeKeys"`
+	Prompts  []DocumentPrompt `json:"prompts"`
 	Controls []struct {
 		ID       string             `json:"id"`
 		Label    string             `json:"label"`
@@ -154,6 +155,15 @@ func ValidateDocument(definition json.RawMessage) error {
 			return bad("queries need a name and a query object")
 		}
 		queries[q.ID] = true
+	}
+	prompts, err := validatePrompts(&d, queries)
+	if err != nil {
+		return err
+	}
+	for _, q := range d.Queries {
+		if err := validateQueryPromptRefs(q.Query, prompts); err != nil {
+			return err
+		}
 	}
 	checkRefs := func(refs []documentFieldRef) bool {
 		for _, r := range refs {
