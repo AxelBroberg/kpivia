@@ -13,7 +13,9 @@ This guide is for people who use Kpivia every day to look at numbers, answer que
 4. [Connect and manage data sources](connecting-data.md) and [upload files](uploading-files.md).
 5. [Ask questions with the query builder](asking-questions.md) and [write SQL](sql-editor.md).
 
-More chapters are added as features land: spreadsheet analysis, dashboards with sharing, subscriptions and alerts, and extracts and performance.
+6. [Analyse data like a spreadsheet](spreadsheet-analysis.md), [write formulas](writing-formulas.md) and look up any [function](function-reference.md).
+
+More chapters are added as features land: dashboards with sharing, subscriptions and alerts, and extracts and performance.
 
 ## How the guide is written
 
