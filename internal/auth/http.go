@@ -66,6 +66,43 @@ func SetSessionCookie(ctx context.Context, c Cookies, s *NewSession) {
 	}
 }
 
+// SSOCookieName returns the name of the cookie that binds a pending single
+// sign-on to the browser that started it (same rules as the session cookie).
+func (c Cookies) SSOCookieName() string {
+	if c.Secure {
+		return "__Host-kpivia_sso"
+	}
+	return "kpivia_sso"
+}
+
+// SetSSOCookie asks Middleware to set the single sign-on state cookie, or
+// to delete it when value is empty. It lives for ttl, is HttpOnly and
+// SameSite=Lax (it must accompany the identity provider's redirect back,
+// a top-level cross-site navigation) and is never readable by scripts.
+func SetSSOCookie(ctx context.Context, c Cookies, value string, ttl time.Duration) {
+	sink, ok := ctx.Value(sinkKey{}).(*cookieSink)
+	if !ok {
+		return
+	}
+	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+		Name: c.SSOCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure, SameSite: http.SameSiteLaxMode,
+	}
+	if value == "" {
+		ck.MaxAge = -1
+	} else {
+		ck.MaxAge = int(ttl.Seconds())
+	}
+	sink.cookies = append(sink.cookies, ck)
+}
+
+// RequestFromContext returns the HTTP request that Middleware is serving.
+func RequestFromContext(ctx context.Context) (*http.Request, bool) {
+	r, ok := ctx.Value(requestKey{}).(*http.Request)
+	return r, ok
+}
+
+type requestKey struct{}
+
 // ClearSessionCookie asks Middleware to delete the session cookie.
 func ClearSessionCookie(ctx context.Context, c Cookies) {
 	if sink, ok := ctx.Value(sinkKey{}).(*cookieSink); ok {
@@ -118,6 +155,7 @@ func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 			sink := &cookieSink{}
 			sw := &sinkWriter{ResponseWriter: w, sink: sink}
 			ctx := context.WithValue(r.Context(), sinkKey{}, sink)
+			ctx = context.WithValue(ctx, requestKey{}, r)
 
 			if _, already := PrincipalFrom(ctx); !already {
 				if secret, ok := bearerToken(r); ok {

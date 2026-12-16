@@ -30,6 +30,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
 // Deps are the collaborators the API handlers need.
@@ -68,6 +69,9 @@ type Deps struct {
 	Content *content.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
+	// SSO manages OIDC identity providers and signs people in with them; nil
+	// disables single sign-on.
+	SSO *sso.Service
 	// Semantic stores semantic models and data policies; nil disables
 	// those operations.
 	Semantic *store.Store
@@ -115,6 +119,10 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	if p, ok := authProblem(err); ok {
 		writeAuthProblem(w, r, p)
+		return
+	}
+	if p, ok := ssoProblem(err); ok {
+		problem.Write(w, r, p)
 		return
 	}
 	if p, ok := semanticProblem(err); ok {

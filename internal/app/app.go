@@ -41,6 +41,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
 
@@ -97,6 +98,9 @@ type App struct {
 	jobRegistry *jobs.Registry
 	// Auth authenticates users and manages sessions; nil without a database.
 	Auth *auth.Service
+	// SSO manages OIDC identity providers and sign-in; nil without a
+	// database.
+	SSO *sso.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -162,6 +166,8 @@ func EncryptedFields() []crypto.Field {
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
 		{Table: "user_totp", Column: "secret", IDColumn: "user_id"},
 		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
+		{Table: "oidc_providers", Column: "client_secret", IDColumn: "id"},
+		{Table: "sso_login_states", Column: "code_verifier", IDColumn: "id"},
 	}
 }
 
@@ -292,6 +298,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		return nil, fmt.Errorf("auth: %w", err)
 	}
 	a.Auth = authSvc
+	a.SSO = a.newSSO()
 
 	// Modules register their workers above; the client comes last.
 	if a.DB != nil {
@@ -355,6 +362,7 @@ func (a *App) routes() (http.Handler, error) {
 		Extracts:      a.ExtractDefs,
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,
+		SSO:           a.SSO,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz

@@ -1,0 +1,23 @@
+// Package sso signs people in with OpenID Connect (authorisation code flow
+// with PKCE, state and nonce) against identity providers that administrators
+// configure at runtime. See docs/adr/0013-oidc-sso.md.
+//
+// The flow:
+//
+//   - Start stores a pending login (hashed state, nonce, encrypted PKCE
+//     verifier) and returns the provider's authorisation URL together with
+//     the state, which the caller also puts in a short-lived HttpOnly cookie
+//     that ties the login to the browser that began it.
+//   - Callback consumes the pending login exactly once, exchanges the code,
+//     verifies the ID token (signature, issuer, audience, expiry, nonce),
+//     maps claims to a person (identities by provider and subject; existing
+//     users are matched by email only when the provider asserts that the
+//     address is verified; just-in-time provisioning is opt-in per provider),
+//     synchronises roles from group mappings and asks internal/auth for the
+//     session.
+//
+// Everything the identity provider sends is untrusted input: claims are
+// size-limited, never logged and never stored beyond what mapping needs.
+// Tokens, authorisation codes and client secrets never reach logs or audit
+// events.
+package sso

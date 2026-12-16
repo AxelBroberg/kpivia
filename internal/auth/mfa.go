@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -656,7 +657,15 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 			return err
 		}
-		if sess, err = s.createSession(ctx, q, u, MethodMFA); err != nil {
+		method := MethodMFA
+		var cd challengeData
+		if len(ch.SessionData) > 0 {
+			_ = json.Unmarshal(ch.SessionData, &cd)
+		}
+		if cd.Via == string(MethodOIDC) {
+			method = MethodOIDC
+		}
+		if sess, err = s.createSessionMFA(ctx, q, u, method, true); err != nil {
 			return err
 		}
 		if err := s.record(ctx, tx, audit.Event{
@@ -679,7 +688,7 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		}
 		return s.record(ctx, tx, audit.Event{
 			Actor: actorOf(u), Action: "auth.login", Target: userTarget(u.ID), Outcome: audit.Success,
-			Details: map[string]any{"method": string(MethodMFA), "factor": a.Method},
+			Details: map[string]any{"method": string(method), "factor": a.Method},
 		})
 	})
 	if err != nil {
