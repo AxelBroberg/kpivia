@@ -255,6 +255,7 @@ export const sv: Resources = {
       filter: 'Behåll rader där {{expression}}',
       keepGroups: 'Behåll grupper av {{by}} där {{condition}}',
       select: 'Visa {{count}} kolumner',
+      pivotBy: 'Pivotera {{values}} efter {{rows}} och {{columns}}',
       pivot: 'Pivotvy',
       formula: 'Lägg till {{name}} = {{formula}}',
       bucket: 'Dela in {{column}} i {{name}}',
