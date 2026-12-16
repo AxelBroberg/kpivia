@@ -2,12 +2,31 @@ import { toNumber, toTime } from '@/viz/result'
 import type { Cell } from '@/viz/types'
 import { at, must } from '@/grid/util'
 
+export interface FormulaErrorOptions {
+  /** Machine-readable code: unknown_column, unknown_function, wrong_arg_count, syntax, step. */
+  code?: string
+  /** Offset just past the offending text. */
+  end?: number
+  /** A replacement that would fix it. */
+  suggestion?: string
+  /** Which property of the step the error is about, such as `expression`. */
+  field?: string
+}
+
 export class FormulaError extends Error {
   position?: number
-  constructor(message: string, position?: number) {
+  code: string
+  end?: number
+  suggestion?: string
+  field?: string
+  constructor(message: string, position?: number, opts: FormulaErrorOptions = {}) {
     super(message)
     this.name = 'FormulaError'
     this.position = position
+    this.code = opts.code ?? 'syntax'
+    this.end = opts.end
+    this.suggestion = opts.suggestion
+    this.field = opts.field
   }
 }
 
@@ -88,44 +107,67 @@ export function tokenize(src: string): Token[] {
 
 export type Node =
   | { k: 'lit'; v: Cell; pos: number }
-  | { k: 'ref'; name: string; pos: number }
+  | { k: 'ref'; name: string; pos: number; bracketed: boolean }
   | { k: 'un'; op: string; a: Node; pos: number }
   | { k: 'bin'; op: string; a: Node; b: Node; pos: number }
-  | { k: 'call'; name: string; args: Node[]; pos: number }
+  | {
+      k: 'call'
+      name: string
+      args: Node[]
+      orderBy: Node[]
+      by: Node[]
+      pos: number
+    }
 
 const PREC: Record<string, number> = {
-  '=': 1,
-  '<>': 1,
-  '!=': 1,
-  '<': 1,
-  '>': 1,
-  '<=': 1,
-  '>=': 1,
-  '&': 2,
-  '+': 3,
-  '-': 3,
-  '*': 4,
-  '/': 4,
-  '^': 5,
+  OR: 1,
+  AND: 2,
+  '=': 3,
+  '<>': 3,
+  '!=': 3,
+  '<': 3,
+  '>': 3,
+  '<=': 3,
+  '>=': 3,
+  '&': 4,
+  '+': 5,
+  '-': 5,
+  '*': 6,
+  '/': 6,
+  '^': 7,
 }
 
 export function parse(src: string): Node {
-  const toks = tokenize(src.replace(/^\s*=/, ''))
+  const lead = /^\s*=/.exec(src)
+  const toks = tokenize(lead ? ' '.repeat(lead[0].length) + src.slice(lead[0].length) : src)
   let p = 0
   const peek = () => at(toks, p)
   const next = () => at(toks, p++)
   const isOp = (v: string) => peek().t === 'op' && peek().v === v
+  const isKw = (v: string, off = 0) => {
+    const tk = at(toks, Math.min(p + off, toks.length - 1))
+    return tk.t === 'id' && tk.v.toUpperCase() === v
+  }
+  const infix = (tk: Token): string | undefined => {
+    if (tk.t === 'op') return tk.v in PREC ? tk.v : undefined
+    if (tk.t === 'id') {
+      const up = tk.v.toUpperCase()
+      return up === 'AND' || up === 'OR' ? up : undefined
+    }
+    return undefined
+  }
 
   function expr(min: number): Node {
     let left = unary()
     for (;;) {
       const tk = peek()
-      const prec = tk.t === 'op' ? PREC[tk.v] : undefined
-      if (prec === undefined || prec < min) return left
+      const op = infix(tk)
+      const prec = op === undefined ? undefined : PREC[op]
+      if (op === undefined || prec === undefined || prec < min) return left
       next()
       // ^ is right associative.
-      const right = expr(tk.v === '^' ? prec : prec + 1)
-      left = { k: 'bin', op: String(tk.v), a: left, b: right, pos: tk.pos }
+      const right = expr(op === '^' ? prec : prec + 1)
+      left = { k: 'bin', op, a: left, b: right, pos: tk.pos }
     }
   }
   function unary(): Node {
@@ -133,6 +175,11 @@ export function parse(src: string): Node {
     if (tk.t === 'op' && (tk.v === '-' || tk.v === '+')) {
       next()
       return { k: 'un', op: tk.v, a: unary(), pos: tk.pos }
+    }
+    if (tk.t === 'id' && tk.v.toUpperCase() === 'NOT') {
+      next()
+      // NOT binds looser than comparison: NOT a = b is NOT (a = b).
+      return { k: 'un', op: 'NOT', a: expr(3), pos: tk.pos }
     }
     return postfix()
   }
@@ -144,6 +191,15 @@ export function parse(src: string): Node {
     }
     return n
   }
+  function exprList(): Node[] {
+    const out = [expr(1)]
+    while (isOp(',')) {
+      next()
+      out.push(expr(1))
+    }
+    return out
+  }
+  const atClause = () => isKw('BY') || (isKw('ORDER') && isKw('BY', 1))
   function primary(): Node {
     const tk = next()
     switch (tk.t) {
@@ -152,28 +208,33 @@ export function parse(src: string): Node {
       case 'str':
         return { k: 'lit', v: tk.v, pos: tk.pos }
       case 'ref':
-        return { k: 'ref', name: tk.v, pos: tk.pos }
+        return { k: 'ref', name: tk.v, pos: tk.pos, bracketed: true }
       case 'id': {
         const up = tk.v.toUpperCase()
         if (isOp('(')) {
           next()
-          const args: Node[] = []
-          if (!isOp(')')) {
-            args.push(expr(1))
-            while (isOp(',')) {
-              next()
-              args.push(expr(1))
-            }
+          let args: Node[] = []
+          let orderBy: Node[] = []
+          let by: Node[] = []
+          if (!isOp(')') && !atClause()) args = exprList()
+          if (isKw('ORDER') && isKw('BY', 1)) {
+            next()
+            next()
+            orderBy = exprList()
+          }
+          if (isKw('BY')) {
+            next()
+            by = exprList()
           }
           if (!isOp(')'))
             throw new FormulaError('Expected ")" to close the function call', peek().pos)
           next()
-          return { k: 'call', name: up, args, pos: tk.pos }
+          return { k: 'call', name: up, args, orderBy, by, pos: tk.pos }
         }
         if (up === 'TRUE' || up === 'FALSE') return { k: 'lit', v: up === 'TRUE', pos: tk.pos }
         if (up === 'NULL' || up === 'BLANK') return { k: 'lit', v: null, pos: tk.pos }
-        // A bare word is a column reference: Revenue is the same as [Revenue].
-        return { k: 'ref', name: tk.v, pos: tk.pos }
+        // A bare word is a column reference: revenue is the same as [revenue].
+        return { k: 'ref', name: tk.v, pos: tk.pos, bracketed: false }
       }
       case 'op':
         if (tk.v === '(') {
@@ -202,7 +263,8 @@ export function referencedColumns(node: Node, out = new Set<string>()): Set<stri
   else if (node.k === 'bin') {
     referencedColumns(node.a, out)
     referencedColumns(node.b, out)
-  } else if (node.k === 'call') node.args.forEach((a) => referencedColumns(a, out))
+  } else if (node.k === 'call')
+    [...node.args, ...node.orderBy, ...node.by].forEach((a) => referencedColumns(a, out))
   return out
 }
 
@@ -220,13 +282,16 @@ export interface FnDoc {
   max: number
 }
 
-type Vec = (values: Cell[], keys: string[]) => Cell[]
+/** Column-level function: argument columns, the row groups (each in ORDER BY order) and the row count. */
+type Vec = (cols: Cell[][], groups: number[][], n: number) => Cell[]
 interface FnImpl extends FnDoc {
+  /** Aliases are callable but not listed in the documentation. */
+  alias?: boolean
   /** Row-level function over evaluated arguments. */
   scalar?: (args: Cell[]) => Cell
   /** Lazy row-level function (IF, IFERROR): receives thunks. */
   lazy?: (args: (() => Cell)[]) => Cell
-  /** Column-level function: first argument is the vector, the rest are group keys. */
+  /** Column-level function: aggregates, groups and windows. */
   vector?: Vec
 }
 
@@ -245,21 +310,6 @@ function mapNum(f: (n: number) => number): (a: Cell[]) => Cell {
   }
 }
 
-function agg(fn: (vs: Cell[]) => Cell): Vec {
-  return (values, keys) => {
-    const groups = new Map<string, Cell[]>()
-    values.forEach((v, i) => {
-      const k = keys[i] ?? ''
-      const g = groups.get(k)
-      if (g) g.push(v)
-      else groups.set(k, [v])
-    })
-    const res = new Map<string, Cell>()
-    for (const [k, g] of groups) res.set(k, fn(g))
-    return values.map((_, i) => res.get(keys[i] ?? '') ?? null)
-  }
-}
-
 export const median = (ns: number[]): number | null => {
   if (!ns.length) return null
   const s = [...ns].sort((a, b) => a - b)
@@ -267,40 +317,77 @@ export const median = (ns: number[]): number | null => {
   return s.length % 2 ? at(s, m) : (at(s, m - 1) + at(s, m)) / 2
 }
 
+/** Compares two cells: numbers numerically, everything else as text. Nulls are not handled here. */
+const cmp = (a: Cell, b: Cell): number => {
+  const x = num(a)
+  const y = num(b)
+  if (x !== null && y !== null) return x - y
+  return str(a).localeCompare(str(b))
+}
+
+function extreme(vs: Cell[], sign: 1 | -1): Cell {
+  const present = vs.filter((v) => v !== null && v !== '')
+  if (!present.length) return null
+  if (present.every((v) => num(v) !== null)) {
+    const n = nums(present)
+    return sign > 0 ? Math.max(...n) : Math.min(...n)
+  }
+  return present.reduce((a, b) => (cmp(b, a) * sign > 0 ? b : a))
+}
+
+const average = (vs: Cell[]): Cell => {
+  const n = nums(vs)
+  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
+}
+
 export const AGG: Record<string, (vs: Cell[]) => Cell> = {
   SUM: (vs) => nums(vs).reduce((a, b) => a + b, 0),
-  AVG: (vs) => {
-    const n = nums(vs)
-    return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
-  },
+  AVERAGE: average,
+  AVG: average,
   COUNT: (vs) => vs.filter((v) => v !== null && v !== '').length,
   COUNTD: (vs) => new Set(vs.filter((v) => v !== null).map(String)).size,
-  MIN: (vs) => {
-    const n = nums(vs)
-    return n.length ? Math.min(...n) : null
-  },
-  MAX: (vs) => {
-    const n = nums(vs)
-    return n.length ? Math.max(...n) : null
-  },
+  MIN: (vs) => extreme(vs, -1),
+  MAX: (vs) => extreme(vs, 1),
   MEDIAN: (vs) => median(nums(vs)),
 }
 
-/** Applies `fn` to the rows of each group, in row order. */
-function perGroup(fn: (idx: number[], values: Cell[]) => Cell[]): Vec {
-  return (values, keys) => {
-    const groups = new Map<string, number[]>()
-    values.forEach((_, i) => {
-      const k = keys[i] ?? ''
-      const g = groups.get(k)
-      if (g) g.push(i)
-      else groups.set(k, [i])
-    })
-    const out: Cell[] = new Array<Cell>(values.length).fill(null)
-    for (const idx of groups.values()) {
+/** One aggregate value per group, repeated on each row of the group. */
+function aggregate(fn: (vs: Cell[]) => Cell): Vec {
+  return (cols, groups, n) => {
+    const col = cols[0] ?? []
+    const out: Cell[] = new Array<Cell>(n).fill(null)
+    for (const idx of groups) {
+      const v = fn(idx.map((i) => col[i] ?? null))
+      for (const i of idx) out[i] = v
+    }
+    return out
+  }
+}
+
+/** Conditional aggregate: `valueFirst` functions aggregate the first column over rows meeting every other column. */
+function conditional(fn: (vs: Cell[]) => Cell, valueFirst: boolean): Vec {
+  return (cols, groups, n) => {
+    const conds = valueFirst ? cols.slice(1) : cols
+    const out: Cell[] = new Array<Cell>(n).fill(null)
+    for (const idx of groups) {
+      const rows = idx.filter((i) => conds.every((c) => c[i] === true))
+      const v = fn(valueFirst ? rows.map((i) => cols[0]?.[i] ?? null) : rows.map(() => 1))
+      for (const i of idx) out[i] = v
+    }
+    return out
+  }
+}
+
+/** Applies `fn` to the values of each group in group order; results map back to the rows. */
+function perGroup(fn: (values: Cell[], cols: Cell[][], idx: number[]) => Cell[]): Vec {
+  return (cols, groups, n) => {
+    const col = cols[0] ?? []
+    const out: Cell[] = new Array<Cell>(n).fill(null)
+    for (const idx of groups) {
       const r = fn(
+        idx.map((i) => col[i] ?? null),
+        cols,
         idx,
-        idx.map((i) => at(values, i)),
       )
       idx.forEach((row, j) => {
         out[row] = r[j] ?? null
@@ -328,48 +415,147 @@ const dateParts = (c: Cell) => {
 }
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
+/** Readable range labels for ascending edges: "under 100", "100 to 500", "500 and over". */
+export function edgeLabels(edges: number[]): string[] {
+  const last = edges.length - 1
+  return [
+    `under ${at(edges, 0)}`,
+    ...edges.slice(0, -1).map((e, i) => `${e} to ${at(edges, i + 1)}`),
+    `${at(edges, last)} and over`,
+  ]
+}
+
+/** Index of the bin a value falls in (0 to edges.length), bins closed on the left unless `rightClosed`. */
+export function binIndex(x: number, edges: number[], rightClosed = false): number {
+  let i = 0
+  while (i < edges.length && (rightClosed ? x > at(edges, i) : x >= at(edges, i))) i++
+  return i
+}
+
+/** Edges that split sorted values into `q` equal-count bins. */
+export function quantileEdges(values: number[], q: number): number[] {
+  const s = [...values].sort((a, b) => a - b)
+  if (!s.length) return []
+  return Array.from({ length: q - 1 }, (_, i) =>
+    at(s, Math.min(s.length - 1, Math.floor(((i + 1) * s.length) / q))),
+  )
+}
+
+const lagVec: Vec = perGroup((vs, cols) => {
+  const k = Math.max(0, Math.floor(num(cols[1]?.[0] ?? null) ?? 1))
+  return vs.map((_, j) => (j < k ? null : (vs[j - k] ?? null)))
+})
+
+const AGG_DOCS = [
+  ['SUM', 'Add up the values.', 'SUM(revenue BY region)'],
+  ['AVERAGE', 'Average of the values.', 'AVERAGE(revenue BY region)'],
+  ['COUNTD', 'Count the distinct values.', 'COUNTD(customer BY region)'],
+  ['MIN', 'Smallest value.', 'MIN(price BY region)'],
+  ['MAX', 'Largest value.', 'MAX(price BY region)'],
+  ['MEDIAN', 'Middle value.', 'MEDIAN(revenue BY region)'],
+] as const
+
+const IFS_DOCS = [
+  ['SUMIFS', 'SUM', 'Sum the rows that meet every condition.', 'SUMIFS(revenue, status = "won")'],
+  [
+    'AVERAGEIFS',
+    'AVERAGE',
+    'Average of the rows that meet every condition.',
+    'AVERAGEIFS(revenue, region = "EU")',
+  ],
+  [
+    'MAXIFS',
+    'MAX',
+    'Largest value among the rows that meet every condition.',
+    'MAXIFS(price, region = "EU")',
+  ],
+  [
+    'MINIFS',
+    'MIN',
+    'Smallest value among the rows that meet every condition.',
+    'MINIFS(price, region = "EU")',
+  ],
+] as const
+
 export const FUNCTIONS: FnImpl[] = [
-  // Aggregates: one value per group, repeated on each row.
-  ...(
-    [
-      ['SUM', 'Add up the values.', 'SUM([Revenue])'],
-      ['AVG', 'Average of the values.', 'AVG([Revenue], [Region])'],
-      ['COUNT', 'Count the non-blank values.', 'COUNT([Order])'],
-      ['COUNTD', 'Count the distinct values.', 'COUNTD([Customer])'],
-      ['MIN', 'Smallest value.', 'MIN([Price])'],
-      ['MAX', 'Largest value.', 'MAX([Price], [Region])'],
-      ['MEDIAN', 'Middle value.', 'MEDIAN([Revenue])'],
-    ] as const
-  ).map(([n, d, ex]) =>
+  // Aggregates: one value per group (the whole table without BY), repeated on each row.
+  ...AGG_DOCS.map(([n, d, ex]) =>
     f(
       doc(
         n,
         'aggregate',
-        `${n}(column, [group column, …])`,
-        `${d} Add group columns to get one value per group.`,
+        `${n}(column [BY group, …])`,
+        `${d} Add BY to get one value per group.`,
         ex,
         1,
-        6,
       ),
       {
-        vector: agg(at(AGG, n)),
+        vector: aggregate(at(AGG, n)),
       },
     ),
   ),
   f(
     doc(
+      'AVG',
+      'aggregate',
+      'AVG(column [BY group, …])',
+      'Same as AVERAGE.',
+      'AVG(revenue BY region)',
+      1,
+    ),
+    { alias: true, vector: aggregate(average) },
+  ),
+  f(
+    doc(
+      'COUNT',
+      'aggregate',
+      'COUNT([column] [BY group, …])',
+      'Count the non-blank values. COUNT() counts rows.',
+      'COUNT() or COUNT(customer BY region)',
+      0,
+      1,
+    ),
+    { vector: aggregate(at(AGG, 'COUNT')) },
+  ),
+  ...IFS_DOCS.map(([n, base, d, ex]) =>
+    f(
+      doc(
+        n,
+        'aggregate',
+        `${n}(column, condition, … [BY group, …])`,
+        `${d} Conditions are tests such as region = "EU".`,
+        ex,
+        2,
+        40,
+      ),
+      { vector: conditional(at(AGG, base), true) },
+    ),
+  ),
+  f(
+    doc(
+      'COUNTIFS',
+      'aggregate',
+      'COUNTIFS(condition, … [BY group, …])',
+      'Count the rows that meet every condition.',
+      'COUNTIFS(status = "won", region = "EU")',
+      1,
+      40,
+    ),
+    { vector: conditional(at(AGG, 'COUNT'), false) },
+  ),
+  f(
+    doc(
       'SHARE',
       'group',
-      'SHARE(column, [group column, …])',
-      'Each row as a share of its group total (of the grand total without a group).',
-      'SHARE([Revenue], [Region])',
+      'SHARE(column [BY group, …])',
+      'Each row as a share of its group total (of the grand total without BY).',
+      'SHARE(revenue BY region)',
       1,
-      6,
     ),
     {
-      vector: (values, keys) => {
-        const totals = agg(must(AGG.SUM))(values, keys)
-        return values.map((v, i) => {
+      vector: (cols, groups, n) => {
+        const totals = aggregate(at(AGG, 'SUM'))(cols, groups, n)
+        return (cols[0] ?? []).map((v, i) => {
           const a = num(v)
           const t = num(totals[i] ?? null)
           return a === null || !t ? null : a / t
@@ -379,30 +565,15 @@ export const FUNCTIONS: FnImpl[] = [
   ),
   f(
     doc(
-      'GROUPAVG',
-      'group',
-      'GROUPAVG(column, group column, …)',
-      'Average of the row’s group. Compare rows with it: [Revenue] < GROUPAVG([Revenue], [Region]).',
-      'GROUPAVG([Revenue], [Region])',
-      2,
-      6,
-    ),
-    {
-      vector: agg(must(AGG.AVG)),
-    },
-  ),
-  f(
-    doc(
       'RANK',
       'group',
-      'RANK(column, [group column, …])',
+      'RANK(column [BY group, …])',
       'Rank within the group, 1 is largest. Use RANK(...) <= 3 for top 3 per group.',
-      'RANK([Revenue], [Region])',
+      'RANK(revenue BY region)',
       1,
-      6,
     ),
     {
-      vector: perGroup((_, vs) => {
+      vector: perGroup((vs) => {
         const ns = vs.map(num)
         return ns.map((n) => (n === null ? null : 1 + ns.filter((m) => m !== null && m > n).length))
       }),
@@ -410,16 +581,36 @@ export const FUNCTIONS: FnImpl[] = [
   ),
   f(
     doc(
-      'RUNNING_SUM',
-      'window',
-      'RUNNING_SUM(column, [group column, …])',
-      'Running total in row order, restarting in each group.',
-      'RUNNING_SUM([Revenue])',
-      1,
-      6,
+      'QUANTILE_BUCKET',
+      'group',
+      'QUANTILE_BUCKET(column, count [BY group, …])',
+      'Split the rows into equal-count bins, labelled Q1 to Qn (4 gives quartiles).',
+      'QUANTILE_BUCKET(revenue, 4)',
+      2,
     ),
     {
-      vector: perGroup((_, vs) => {
+      vector: perGroup((vs, cols) => {
+        const q = Math.max(2, Math.floor(num(cols[1]?.[0] ?? null) ?? 4))
+        const ns = vs.map(num)
+        const edges = quantileEdges(
+          ns.filter((x): x is number => x !== null),
+          q,
+        )
+        return ns.map((x) => (x === null ? null : `Q${binIndex(x, edges) + 1}`))
+      }),
+    },
+  ),
+  f(
+    doc(
+      'RUNNING_SUM',
+      'window',
+      'RUNNING_SUM(column [ORDER BY column, …] [BY group, …])',
+      'Running total in the ORDER BY order (row order without it), restarting in each group.',
+      'RUNNING_SUM(revenue ORDER BY month BY region)',
+      1,
+    ),
+    {
+      vector: perGroup((vs) => {
         let s = 0
         return vs.map((v) => (s += num(v) ?? 0))
       }),
@@ -429,29 +620,41 @@ export const FUNCTIONS: FnImpl[] = [
     doc(
       'MOVING_AVG',
       'window',
-      'MOVING_AVG(column, window, [group column, …])',
+      'MOVING_AVG(column, window [ORDER BY column, …] [BY group, …])',
       'Average of the current and previous rows.',
-      'MOVING_AVG([Revenue], 3)',
+      'MOVING_AVG(revenue, 3 ORDER BY month BY region)',
       2,
-      6,
     ),
     {
-      vector: () => [], // evaluated specially: the second argument is the window size
+      vector: perGroup((vs, cols) => {
+        const w = Math.max(1, Math.floor(num(cols[1]?.[0] ?? null) ?? 1))
+        return vs.map((_, j) => average(vs.slice(Math.max(0, j - w + 1), j + 1)))
+      }),
     },
+  ),
+  f(
+    doc(
+      'LAG',
+      'window',
+      'LAG(column, [rows] [ORDER BY column, …] [BY group, …])',
+      'Value of an earlier row (1 row back by default). Blank before the first row of a group.',
+      'LAG(revenue, 1 ORDER BY month)',
+      1,
+      2,
+    ),
+    { vector: lagVec },
   ),
   f(
     doc(
       'PREVIOUS',
       'window',
-      'PREVIOUS(column, [group column, …])',
-      'Value of the previous row, restarting in each group. Blank on the first row.',
-      'PREVIOUS([Revenue])',
+      'PREVIOUS(column [ORDER BY column, …] [BY group, …])',
+      'Same as LAG(column, 1).',
+      'PREVIOUS(revenue ORDER BY month)',
       1,
-      6,
+      2,
     ),
-    {
-      vector: perGroup((_, vs) => vs.map((_, j) => (j === 0 ? null : (vs[j - 1] ?? null)))),
-    },
+    { alias: true, vector: lagVec },
   ),
   // Math
   f(doc('ABS', 'math', 'ABS(number)', 'Absolute value.', 'ABS([Change])', 1), {
@@ -500,7 +703,7 @@ export const FUNCTIONS: FnImpl[] = [
       const x = num(a ?? null)
       const y = num(b ?? null)
       if (x === null || y === null) return null
-      if (y === 0) throw new FormulaError('Division by zero')
+      if (y === 0) return null
       return x - y * Math.floor(x / y)
     },
   }),
@@ -537,17 +740,17 @@ export const FUNCTIONS: FnImpl[] = [
       'BUCKET',
       'math',
       'BUCKET(number, edge1, edge2, …)',
-      'Group a number into ranges, for example BUCKET([Revenue], 100, 500) gives "<100", "100–500", "500+".',
-      'BUCKET([Revenue], 100, 500)',
+      'Group a number into ranges. BUCKET(revenue, 100, 500) gives "under 100", "100 to 500" and "500 and over".',
+      'BUCKET(revenue, 100, 500)',
       2,
-      20,
+      40,
     ),
     {
-      scalar: ([x, ...edges]) =>
-        bucketLabel(
-          num(x ?? null),
-          nums(edges).sort((a, b) => a - b),
-        ),
+      scalar: ([x, ...edges]) => {
+        const n = num(x ?? null)
+        const e = nums(edges).sort((p, q) => p - q)
+        return n === null || !e.length ? null : at(edgeLabels(e), binIndex(n, e))
+      },
     },
   ),
   // Logic
@@ -616,7 +819,7 @@ export const FUNCTIONS: FnImpl[] = [
       'IFERROR',
       'logic',
       'IFERROR(value, fallback)',
-      'Use the fallback when the value is an error, such as division by zero.',
+      'Use the fallback when the value is blank, such as after a division by zero.',
       'IFERROR([Cost] / [Units], 0)',
       2,
     ),
@@ -800,7 +1003,7 @@ export const FUNCTIONS: FnImpl[] = [
 
 const BY_NAME = new Map(FUNCTIONS.map((fn) => [fn.name, fn]))
 
-export const FUNCTION_DOCS: FnDoc[] = FUNCTIONS.map(
+export const FUNCTION_DOCS: FnDoc[] = FUNCTIONS.filter((fn) => !fn.alias).map(
   ({ name, category, signature, description, example, min, max }) => ({
     name,
     category,
@@ -811,16 +1014,6 @@ export const FUNCTION_DOCS: FnDoc[] = FUNCTIONS.map(
     max,
   }),
 )
-
-export function bucketLabel(x: number | null, edges: number[]): Cell {
-  if (x === null) return null
-  const fmt = (n: number) => String(n)
-  if (!edges.length) return null
-  if (x < at(edges, 0)) return `<${fmt(at(edges, 0))}`
-  for (let i = 1; i < edges.length; i++)
-    if (x < at(edges, i)) return `${fmt(at(edges, i - 1))}–${fmt(at(edges, i))}`
-  return `${fmt(at(edges, edges.length - 1))}+`
-}
 
 /* ------------------------------------------------------------- evaluator */
 
@@ -837,7 +1030,8 @@ export interface Compiled {
   references: string[]
 }
 
-function closest(name: string, options: string[]): string | undefined {
+/** The option closest to `name` (a likely typo fix), if any is near enough. */
+export function closest(name: string, options: string[]): string | undefined {
   const lower = name.toLowerCase()
   let best: [number, string] | undefined
   for (const o of options) {
@@ -863,30 +1057,35 @@ function distance(a: string, b: string): number {
   return at(at(dp, a.length), b.length)
 }
 
-const cmp = (a: Cell, b: Cell): number => {
-  const x = num(a)
-  const y = num(b)
-  if (x !== null && y !== null && typeof a !== 'string' && typeof b !== 'string') return x - y
-  if (x !== null && y !== null) return x - y
-  return str(a).localeCompare(str(b))
+/** Sort order for cells: nulls last, numbers numerically, otherwise as text. */
+export function compareCells(a: Cell, b: Cell): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  return cmp(a, b)
 }
 
-export function compile(src: string, scope: Scope): Compiled {
-  const ast = parse(src)
+export function compile(source: string | Node, scope: Scope): Compiled {
+  const ast = typeof source === 'string' ? parse(source) : source
   const n = scope.rowCount
   const refs = [...referencedColumns(ast)]
 
-  function resolve(name: string, pos: number): Cell[] {
-    const exact = scope.column(name)
+  function resolve(node: Extract<Node, { k: 'ref' }>): Cell[] {
+    const exact = scope.column(node.name)
     if (exact) return exact
-    const ci = scope.columnNames.find((c) => c.toLowerCase() === name.toLowerCase())
+    const ci = scope.columnNames.find((c) => c.toLowerCase() === node.name.toLowerCase())
     if (ci) return must(scope.column(ci))
-    const hint = closest(name, scope.columnNames)
+    const hint = closest(node.name, scope.columnNames)
     throw new FormulaError(
-      `There is no column "${name}"${hint ? `. Did you mean [${hint}]?` : ''}`,
-      pos,
+      `There is no column "${node.name}"${hint ? `. Did you mean [${hint}]?` : ''}`,
+      node.pos,
+      {
+        code: 'unknown_column',
+        suggestion: hint,
+        end: node.pos + node.name.length + (node.bracketed ? 2 : 0),
+      },
     )
   }
+
+  const column = (f: (i: number) => Cell) => Array.from({ length: n }, (_, i) => f(i))
 
   // Compile to closures; column-level calls are computed once and memoised.
   function build(node: Node): (i: number) => Cell {
@@ -894,13 +1093,14 @@ export function compile(src: string, scope: Scope): Compiled {
       case 'lit':
         return () => node.v
       case 'ref': {
-        const col = resolve(node.name, node.pos)
+        const col = resolve(node)
         return (i) => col[i] ?? null
       }
       case 'un': {
         const a = build(node.a)
         return (i) => {
           const v = a(i)
+          if (node.op === 'NOT') return v === null ? null : !truthy(v)
           if (node.op === '+') return v
           const x = num(v)
           return x === null ? null : -x
@@ -913,14 +1113,21 @@ export function compile(src: string, scope: Scope): Compiled {
         return (i) => {
           const x = a(i)
           const y = b(i)
+          if (op === 'AND' || op === 'OR') {
+            // Three-valued logic: NULL AND false is false, NULL OR true is true.
+            const p = x === null ? null : truthy(x)
+            const q = y === null ? null : truthy(y)
+            if (op === 'AND')
+              return p === false || q === false ? false : p === null || q === null ? null : true
+            return p === true || q === true ? true : p === null || q === null ? null : false
+          }
           if (op === '&') return str(x) + str(y)
+          if (x === null || y === null) return null
           if (op === '=' || op === '<>' || op === '!=') {
-            const eq =
-              x === y || (x !== null && y !== null && cmp(x, y) === 0 && typeof x === typeof y)
+            const eq = x === y || (typeof x === typeof y && cmp(x, y) === 0)
             return op === '=' ? eq : !eq
           }
           if (op === '<' || op === '>' || op === '<=' || op === '>=') {
-            if (x === null || y === null) return false
             const c = cmp(x, y)
             return op === '<' ? c < 0 : op === '>' ? c > 0 : op === '<=' ? c <= 0 : c >= 0
           }
@@ -935,8 +1142,7 @@ export function compile(src: string, scope: Scope): Compiled {
             case '*':
               return p * q
             case '/':
-              if (q === 0) throw new FormulaError('Division by zero', node.pos)
-              return p / q
+              return q === 0 ? null : p / q
             default:
               return p ** q
           }
@@ -944,49 +1150,62 @@ export function compile(src: string, scope: Scope): Compiled {
       }
       case 'call': {
         const fn = BY_NAME.get(node.name)
+        const end = node.pos + node.name.length
         if (!fn) {
           const hint = closest(node.name, [...BY_NAME.keys()])
           throw new FormulaError(
             `Unknown function ${node.name}${hint ? `. Did you mean ${hint}?` : ''}`,
             node.pos,
+            { code: 'unknown_function', suggestion: hint, end },
           )
         }
         if (node.args.length < fn.min || node.args.length > fn.max)
           throw new FormulaError(
             `${fn.name} expects ${fn.min === fn.max ? fn.min : `${fn.min} to ${fn.max}`} argument(s). Usage: ${fn.signature}`,
             node.pos,
+            { code: 'wrong_arg_count', end },
           )
         const args = node.args.map(build)
-        if (fn.vector) {
-          let memo: Cell[] | undefined
-          return (i) => {
-            memo ??= computeVector(fn, args)
-            return memo[i] ?? null
-          }
+        const keys = node.by.map(build)
+        const order = node.orderBy.map(build)
+        if (!fn.vector) {
+          if (keys.length || order.length)
+            throw new FormulaError(
+              `${fn.name} does not take BY or ORDER BY. Usage: ${fn.signature}`,
+              node.pos,
+              { code: 'syntax', end },
+            )
+          if (fn.lazy) return (i) => must(fn.lazy)(args.map((a) => () => a(i)))
+          return (i) => must(fn.scalar)(args.map((a) => a(i)))
         }
-        if (fn.lazy) return (i) => must(fn.lazy)(args.map((a) => () => a(i)))
-        return (i) => must(fn.scalar)(args.map((a) => a(i)))
+        const vector = fn.vector
+        let memo: Cell[] | undefined
+        const compute = (): Cell[] => {
+          const cols = args.length ? args.map(column) : [new Array<Cell>(n).fill(1)]
+          const keyCols = keys.map(column)
+          const orderCols = order.map(column)
+          const byKey = new Map<string, number[]>()
+          for (let i = 0; i < n; i++) {
+            const k = keyCols.map((c) => String(c[i] ?? '')).join('\u0001')
+            const g = byKey.get(k)
+            if (g) g.push(i)
+            else byKey.set(k, [i])
+          }
+          const groups = [...byKey.values()]
+          if (orderCols.length)
+            for (const g of groups)
+              g.sort((x, y) => {
+                for (const oc of orderCols) {
+                  const d = compareCells(oc[x] ?? null, oc[y] ?? null)
+                  if (d) return d
+                }
+                return x - y
+              })
+          return vector(cols, groups, n)
+        }
+        return (i) => (memo ??= compute())[i] ?? null
       }
     }
-  }
-
-  function computeVector(fn: FnImpl, args: ((i: number) => Cell)[]): Cell[] {
-    const col = (a: (i: number) => Cell) => Array.from({ length: n }, (_, i) => a(i))
-    const values = col(at(args, 0))
-    if (fn.name === 'MOVING_AVG') {
-      const w = Math.max(1, num(at(args, 1)(0)) ?? 1)
-      const keyCols = args.slice(2).map(col)
-      const keys = values.map((_, i) => keyCols.map((k) => str(k[i] ?? null)).join('\u0001'))
-      return perGroup((_, vs) =>
-        vs.map((_, j) => {
-          const win = nums(vs.slice(Math.max(0, j - w + 1), j + 1))
-          return win.length ? win.reduce((a, b) => a + b, 0) / win.length : null
-        }),
-      )(values, keys)
-    }
-    const keyCols = args.slice(1).map(col)
-    const keys = values.map((_, i) => keyCols.map((k) => str(k[i] ?? null)).join('\u0001'))
-    return must(fn.vector)(values, keys)
   }
 
   const root = build(ast)

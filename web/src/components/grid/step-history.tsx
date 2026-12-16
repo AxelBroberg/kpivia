@@ -1,23 +1,35 @@
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { GridStep, GridStepError } from '@/grid/contract'
+import type { GridStep } from '@/grid/contract'
 import { describeStep } from '@/grid/describe'
+import { isEditable } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const EDITABLE = new Set(['filter', 'summarize', 'bucket', 'group', 'topn', 'pivot'])
-
 interface Props {
   steps: GridStep[]
-  error?: GridStepError
+  error?: { stepId: string; message: string }
+  pivot?: boolean
+  onEditPivot: () => void
+  onRemovePivot: () => void
   onEdit: (step: GridStep) => void
   onRemove: (id: string) => void
   onToggle: (id: string) => void
   onMove: (id: string, by: -1 | 1) => void
 }
 
-export function StepHistory({ steps, error, onEdit, onRemove, onToggle, onMove }: Props) {
+export function StepHistory({
+  steps,
+  error,
+  pivot,
+  onEditPivot,
+  onRemovePivot,
+  onEdit,
+  onRemove,
+  onToggle,
+  onMove,
+}: Props) {
   const { t } = useTranslation()
   return (
     <section aria-label={t('grid.steps.title')} className="space-y-2">
@@ -34,7 +46,7 @@ export function StepHistory({ steps, error, onEdit, onRemove, onToggle, onMove }
               key={s.id}
               className={cn(
                 'rounded-md border bg-card p-2 text-sm',
-                !s.enabled && 'opacity-60',
+                !!s.disabled && 'opacity-60',
                 failed && 'border-destructive',
               )}
             >
@@ -42,13 +54,13 @@ export function StepHistory({ steps, error, onEdit, onRemove, onToggle, onMove }
                 <input
                   type="checkbox"
                   className="mt-1"
-                  checked={s.enabled}
+                  checked={!s.disabled}
                   onChange={() => {
                     onToggle(s.id)
                   }}
                   aria-label={`${t('grid.steps.toggle')}: ${describeStep(s, t)}`}
                 />
-                <span className={cn('min-w-0 flex-1 break-words', !s.enabled && 'line-through')}>
+                <span className={cn('min-w-0 flex-1 break-words', !!s.disabled && 'line-through')}>
                   {describeStep(s, t)}
                 </span>
               </div>
@@ -80,7 +92,7 @@ export function StepHistory({ steps, error, onEdit, onRemove, onToggle, onMove }
                 >
                   <ArrowDown aria-hidden="true" />
                 </Button>
-                {EDITABLE.has(s.kind) && (
+                {isEditable(s) && (
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -106,6 +118,29 @@ export function StepHistory({ steps, error, onEdit, onRemove, onToggle, onMove }
             </li>
           )
         })}
+        {pivot && (
+          <li className="rounded-md border bg-card p-2 text-sm">
+            <span>{t('grid.steps.pivot')}</span>
+            <div className="mt-1 flex gap-0.5">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${t('grid.steps.edit')}: ${t('grid.steps.pivot')}`}
+                onClick={onEditPivot}
+              >
+                <Pencil aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${t('grid.steps.remove')}: ${t('grid.steps.pivot')}`}
+                onClick={onRemovePivot}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+          </li>
+        )}
       </ol>
     </section>
   )

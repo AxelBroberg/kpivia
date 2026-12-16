@@ -2,7 +2,8 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Aggregate, CompareOp, GridStepBody } from '@/grid/contract'
+import type { Aggregate, GridStep, PivotView, StepDraft } from '@/grid/contract'
+import { aggExpr, parseAgg, ref, text } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,14 +27,23 @@ export interface DialogRequest {
   /** Column the dialog was opened from, if any. */
   column?: string
   /** Existing step when editing. */
-  editing?: { id: string; step: GridStepBody }
+  editing?: { id: string; step: GridStep }
+  /** Existing pivot view when editing it. */
+  pivot?: PivotView
+}
+
+type CompareOp = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'blank' | 'notblank'
+
+export interface SubmitOptions {
+  totals?: boolean
+  pivot?: PivotView
 }
 
 interface Props {
   request: DialogRequest | null
   result: QueryResult
   onClose: () => void
-  onSubmit: (steps: GridStepBody[], editingId?: string) => void
+  onSubmit: (steps: StepDraft[], editingId?: string, opts?: SubmitOptions) => void
 }
 
 const AGGS: Aggregate[] = ['sum', 'avg', 'count', 'countd', 'min', 'max', 'median']
@@ -161,57 +171,85 @@ function Footer({
   )
 }
 
+function filterExpression(column: string, op: CompareOp, value: string): string {
+  const c = ref(column)
+  if (op === 'blank') return `ISBLANK(${c})`
+  if (op === 'notblank') return `NOT ISBLANK(${c})`
+  if (op === 'contains') return `CONTAINS(${c}, ${text(value)})`
+  const lit = value.trim() !== '' && Number.isFinite(Number(value)) ? value.trim() : text(value)
+  return `${c} ${op === '!=' ? '<>' : op} ${lit}`
+}
+
 function FilterForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.editing?.step.kind === 'filter' ? request.editing.step : undefined
-  const [column, setColumn] = useState(prev?.column ?? request.column ?? at(result.columns, 0).name)
-  const [op, setOp] = useState<CompareOp>(prev?.op ?? '=')
-  const [value, setValue] = useState(
-    prev?.value === undefined || prev.value === null ? '' : String(prev.value),
-  )
+  const prev =
+    request.editing?.step.op === 'filter' ? request.editing.step.filter?.expression : undefined
+  const [expr, setExpr] = useState(prev ?? '')
+  const [column, setColumn] = useState(request.column ?? at(result.columns, 0).name)
+  const [op, setOp] = useState<CompareOp>('=')
+  const [value, setValue] = useState('')
   const noValue = op === 'blank' || op === 'notblank'
+  const editingText = prev !== undefined
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        const num = value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : value
-        onSubmit(
-          [{ kind: 'filter', column, op, ...(noValue ? {} : { value: num }) }],
-          request.editing?.id,
-        )
+        const expression = editingText ? expr.trim() : filterExpression(column, op, value)
+        if (!expression) return
+        onSubmit([{ op: 'filter', filter: { expression } }], request.editing?.id)
         onClose()
       }}
     >
-      <Field id={`${id}-c`} label={t('grid.dialog.column')}>
-        <ColumnSelect id={`${id}-c`} value={column} onChange={setColumn} columns={result.columns} />
-      </Field>
-      <Field id={`${id}-o`} label={t('grid.dialog.show')}>
-        <NativeSelect
-          id={`${id}-o`}
-          value={op}
-          onChange={(e) => {
-            setOp(e.target.value as CompareOp)
-          }}
-        >
-          {OPS.map((o) => (
-            <option key={o} value={o}>
-              {t(`grid.op.${o}`)}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-      {!noValue && (
-        <Field id={`${id}-v`} label={t('grid.dialog.value')}>
+      {editingText ? (
+        <Field id={`${id}-x`} label={t('grid.formula.label')}>
           <Input
-            id={`${id}-v`}
-            value={value}
+            id={`${id}-x`}
+            className="font-mono"
+            value={expr}
             onChange={(e) => {
-              setValue(e.target.value)
+              setExpr(e.target.value)
             }}
           />
         </Field>
+      ) : (
+        <>
+          <Field id={`${id}-c`} label={t('grid.dialog.column')}>
+            <ColumnSelect
+              id={`${id}-c`}
+              value={column}
+              onChange={setColumn}
+              columns={result.columns}
+            />
+          </Field>
+          <Field id={`${id}-o`} label={t('grid.dialog.show')}>
+            <NativeSelect
+              id={`${id}-o`}
+              value={op}
+              onChange={(e) => {
+                setOp(e.target.value as CompareOp)
+              }}
+            >
+              {OPS.map((o) => (
+                <option key={o} value={o}>
+                  {t(`grid.op.${o}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          {!noValue && (
+            <Field id={`${id}-v`} label={t('grid.dialog.value')}>
+              <Input
+                id={`${id}-v`}
+                value={value}
+                onChange={(e) => {
+                  setValue(e.target.value)
+                }}
+              />
+            </Field>
+          )}
+        </>
       )}
       <Footer onClose={onClose} editing={!!request.editing} />
     </form>
@@ -225,16 +263,16 @@ interface Measure {
 
 function SummarizeForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
-  const prev = request.editing?.step.kind === 'summarize' ? request.editing.step : undefined
+  const prev = request.editing?.step.op === 'group' ? request.editing.step.group : undefined
   const numeric =
     result.columns.find((c) => isNumericType(c.type))?.name ?? at(result.columns, 0).name
   const [by, setBy] = useState<string[]>(prev?.by ?? (request.column ? [request.column] : []))
   const [measures, setMeasures] = useState<Measure[]>(
-    prev?.aggregates.map((a) => ({ fn: a.fn, column: a.column })) ?? [
+    prev?.aggregates?.flatMap((a) => parseAgg(a.expression) ?? []) ?? [
       { fn: 'sum', column: numeric },
     ],
   )
-  const [grand, setGrand] = useState(prev?.grandTotal ?? false)
+  const [grand, setGrand] = useState(false)
   const [havingMeasure, setHavingMeasure] = useState(0)
   const [havingOp, setHavingOp] = useState<CompareOp | ''>('')
   const [havingValue, setHavingValue] = useState('')
@@ -246,23 +284,28 @@ function SummarizeForm({ request, result, onClose, onSubmit }: FormProps) {
       onSubmit={(e) => {
         e.preventDefault()
         if (!valid) return
-        const body: GridStepBody[] = [
+        const body: StepDraft[] = [
           {
-            kind: 'summarize',
-            by,
-            aggregates: measures.map((m, i) => ({ fn: m.fn, column: m.column, as: at(names, i) })),
-            grandTotal: grand,
+            op: 'group',
+            group: {
+              by,
+              aggregates: measures.map((m, i) => ({
+                name: at(names, i),
+                expression: aggExpr(m.fn, m.column),
+              })),
+              subtotals: false,
+            },
           },
         ]
         if (havingOp && !request.editing) {
           body.push({
-            kind: 'filter',
-            column: at(names, havingMeasure),
-            op: havingOp,
-            value: Number(havingValue),
+            op: 'filter',
+            filter: {
+              expression: `${ref(at(names, havingMeasure))} ${havingOp} ${Number(havingValue)}`,
+            },
           })
         }
-        onSubmit(body, request.editing?.id)
+        onSubmit(body, request.editing?.id, { totals: grand })
         onClose()
       }}
     >
@@ -415,15 +458,17 @@ function SummarizeForm({ request, result, onClose, onSubmit }: FormProps) {
 function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.editing?.step.kind === 'bucket' ? request.editing.step : undefined
+  const prev = request.editing?.step.op === 'bucket' ? request.editing.step.bucket : undefined
   const numericCols = result.columns.filter((c) => isNumericType(c.type))
   const [column, setColumn] = useState(
     prev?.column ?? request.column ?? numericCols[0]?.name ?? at(result.columns, 0).name,
   )
-  const [method, setMethod] = useState<'edges' | 'width' | 'quantile'>(prev?.method ?? 'edges')
-  const [edges, setEdges] = useState(prev?.edges?.join(', ') ?? '100, 500')
-  const [width, setWidth] = useState(String(prev?.width ?? 100))
-  const [quantiles, setQuantiles] = useState(String(prev?.quantiles ?? 4))
+  const [method, setMethod] = useState<'edges' | 'width' | 'quantile'>(
+    prev?.method === 'width' || prev?.method === 'quantile' ? prev.method : 'edges',
+  )
+  const [edges, setEdges] = useState(prev?.edges?.edges.join(', ') ?? '100, 500')
+  const [width, setWidth] = useState(String(prev?.width?.size ?? 100))
+  const [quantiles, setQuantiles] = useState(String(prev?.quantile?.count ?? 4))
   const [name, setName] = useState(prev?.name ?? `${column} group`)
   const [thenFn, setThenFn] = useState<Aggregate | ''>('')
   const [thenColumn, setThenColumn] = useState(
@@ -454,25 +499,33 @@ function BucketForm({ request, result, onClose, onSubmit }: FormProps) {
       onSubmit={(e) => {
         e.preventDefault()
         if (!ok) return
-        const bucket: GridStepBody = {
-          kind: 'bucket',
-          column,
-          name: name.trim(),
-          method,
-          ...(method === 'edges'
-            ? { edges: parsedEdges }
-            : method === 'width'
-              ? { width: Number(width) }
-              : { quantiles: Number(quantiles) }),
+        const bucket: StepDraft = {
+          op: 'bucket',
+          bucket: {
+            name: name.trim(),
+            column,
+            method,
+            ...(method === 'edges'
+              ? { edges: { edges: [...parsedEdges].sort((x, y) => x - y), rightClosed: false } }
+              : method === 'width'
+                ? { width: { size: Number(width) } }
+                : { quantile: { count: Math.floor(Number(quantiles)) } }),
+          },
         }
-        const steps: GridStepBody[] = [bucket]
+        const steps: StepDraft[] = [bucket]
         if (thenFn && !request.editing) {
           steps.push({
-            kind: 'summarize',
-            by: [name.trim()],
-            aggregates: [
-              { fn: thenFn, column: thenColumn, as: `${t(`grid.agg.${thenFn}`)} ${thenColumn}` },
-            ],
+            op: 'group',
+            group: {
+              by: [name.trim()],
+              aggregates: [
+                {
+                  name: `${t(`grid.agg.${thenFn}`)} ${thenColumn}`,
+                  expression: aggExpr(thenFn, thenColumn),
+                },
+              ],
+              subtotals: false,
+            },
           })
         }
         onSubmit(steps, request.editing?.id)
@@ -612,7 +665,10 @@ const MAX_VALUES = 40
 function GroupForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.editing?.step.kind === 'group' ? request.editing.step : undefined
+  const prev =
+    request.editing?.step.op === 'bucket' && request.editing.step.bucket?.method === 'values'
+      ? request.editing.step.bucket
+      : undefined
   const [column, setColumn] = useState(
     prev?.column ??
       request.column ??
@@ -627,10 +683,10 @@ function GroupForm({ request, result, onClose, onSubmit }: FormProps) {
   }, [result, column])
   const [assign, setAssign] = useState<Record<string, string>>(() => {
     const m: Record<string, string> = {}
-    for (const g of prev?.groups ?? []) for (const v of g.values) m[v] = g.label
+    for (const g of prev?.values?.groups ?? []) for (const v of g.values) m[String(v)] = g.label
     return m
   })
-  const [other, setOther] = useState(prev?.other ?? '')
+  const [other, setOther] = useState(prev?.values?.otherwise ?? '')
   const [name, setName] = useState(prev?.name ?? `${column} group`)
   const taken = !request.editing && result.columns.some((c) => c.name === name.trim())
   const ok = Object.values(assign).some((l) => l.trim()) && !!name.trim() && !taken
@@ -648,11 +704,16 @@ function GroupForm({ request, result, onClose, onSubmit }: FormProps) {
         onSubmit(
           [
             {
-              kind: 'group',
-              column,
-              name: name.trim(),
-              groups: [...byLabel].map(([label, values]) => ({ label, values })),
-              ...(other.trim() ? { other: other.trim() } : {}),
+              op: 'bucket',
+              bucket: {
+                name: name.trim(),
+                column,
+                method: 'values',
+                values: {
+                  groups: [...byLabel].map(([label, values]) => ({ label, values })),
+                  ...(other.trim() ? { otherwise: other.trim() } : {}),
+                },
+              },
             },
           ],
           request.editing?.id,
@@ -718,16 +779,16 @@ function GroupForm({ request, result, onClose, onSubmit }: FormProps) {
 function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.editing?.step.kind === 'topn' ? request.editing.step : undefined
+  const prev = request.editing?.step.op === 'topN' ? request.editing.step.topN : undefined
   const [column, setColumn] = useState(
-    prev?.column ??
+    prev?.rankBy.replace(/^\[(.*)\]$/, '$1') ??
       request.column ??
       result.columns.find((c) => isNumericType(c.type))?.name ??
       at(result.columns, 0).name,
   )
   const [n, setN] = useState(String(prev?.n ?? 3))
-  const [dir, setDir] = useState<'top' | 'bottom'>(prev?.dir ?? 'top')
-  const [by, setBy] = useState(prev?.by ?? '')
+  const [dir, setDir] = useState<'top' | 'bottom'>(prev?.ascending ? 'bottom' : 'top')
+  const [by, setBy] = useState(prev?.by?.[0] ?? '')
   const ok = Number(n) >= 1
   return (
     <form
@@ -736,7 +797,18 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
         e.preventDefault()
         if (!ok) return
         onSubmit(
-          [{ kind: 'topn', column, n: Math.floor(Number(n)), dir, ...(by ? { by } : {}) }],
+          [
+            {
+              op: 'topN',
+              topN: {
+                n: Math.floor(Number(n)),
+                rankBy: ref(column),
+                ascending: dir === 'bottom',
+                by: by ? [by] : [],
+                ties: 'rowNumber',
+              },
+            },
+          ],
           request.editing?.id,
         )
         onClose()
@@ -795,7 +867,7 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
 function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.editing?.step.kind === 'pivot' ? request.editing.step : undefined
+  const prev = request.pivot
   const cats = result.columns.filter((c) => !isNumericType(c.type))
   const [row, setRow] = useState(prev?.rows[0] ?? cats[0]?.name ?? at(result.columns, 0).name)
   const [col, setCol] = useState(prev?.columns[0] ?? '')
@@ -814,19 +886,15 @@ function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit(
-          [
-            {
-              kind: 'pivot',
-              rows: [row],
-              columns: col ? [col] : [],
-              value: { fn, column: vcol },
-              show,
-              totals,
-            },
-          ],
-          request.editing?.id,
-        )
+        onSubmit([], undefined, {
+          pivot: {
+            rows: [row],
+            columns: col ? [col] : [],
+            value: { fn, column: vcol },
+            show,
+            totals,
+          },
+        })
         onClose()
       }}
     >

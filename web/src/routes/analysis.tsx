@@ -24,7 +24,7 @@ function AnalysisPage() {
       <PageHeader title={t('grid.title')} description={t('grid.description')} />
       <p className="mb-4 text-xs text-muted-foreground">{t('grid.sampleNote')}</p>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Workbook engine={engine} source={{ kind: 'sample', id: 'orders' }} />
+        <Workbook engine={engine} base={{ measures: [], dimensions: [] }} />
       </Suspense>
     </>
   )

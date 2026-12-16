@@ -13,7 +13,15 @@ import { useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import type { GridEngine, GridSource, GridStep, GridStepBody, QuickCalc } from '@/grid/contract'
+import type {
+  GridEngine,
+  GridQuery,
+  PivotView,
+  QuickCalc,
+  StepDraft,
+} from '@/grid/contract'
+import { buildPivot } from '@/grid/engine'
+import { formulaStep, hideStep, quickStep } from '@/grid/steps'
 import type { Scope } from '@/grid/formula'
 import { historyReducer, initialHistory, newStepId } from '@/grid/history'
 import { Button } from '@/components/ui/button'
@@ -21,24 +29,36 @@ import { Button } from '@/components/ui/button'
 import { ColumnMenu } from './column-menu'
 import { FormulaBar } from './formula-bar'
 import { GridTable } from './grid-table'
-import { StepDialog, type DialogKind, type DialogRequest } from './step-dialogs'
+import { StepDialog, type DialogKind, type DialogRequest, type SubmitOptions } from './step-dialogs'
 import { StepHistory } from './step-history'
 import { at } from '@/grid/util'
 
 interface Props {
   engine: GridEngine
-  source: GridSource
+  base: GridQuery['base']
 }
 
-export function Workbook({ engine, source }: Props) {
+export function Workbook({ engine, base }: Props) {
   const { t } = useTranslation()
   const [history, dispatch] = useReducer(historyReducer, initialHistory)
   const [dialog, setDialog] = useState<DialogRequest | null>(null)
   const [showSteps, setShowSteps] = useState(true)
+  const [sort, setSort] = useState<{ column: string; desc: boolean } | null>(null)
+  const [totals, setTotals] = useState(false)
+  const [pivot, setPivot] = useState<PivotView | null>(null)
+
+  const gridQuery: GridQuery = {
+    base,
+    steps: history.steps,
+    sort: sort ? [sort] : undefined,
+    offset: 0,
+    totals,
+    explain: false,
+  }
 
   const query = useQuery({
-    queryKey: ['grid', source, history.steps],
-    queryFn: ({ signal }) => engine.run({ source, steps: history.steps }, signal),
+    queryKey: ['grid', base, history.steps, sort, totals],
+    queryFn: ({ signal }) => engine.run(gridQuery, signal),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   })
@@ -57,19 +77,18 @@ export function Workbook({ engine, source }: Props) {
     }
   }, [result])
 
-  const add = (steps: GridStepBody[], editingId?: string) => {
+  const failed = data?.steps.find((st) => st.status === 'error')
+  const error = failed ? { stepId: failed.id, message: failed.error?.message ?? '' } : undefined
+  const shown = useMemo(
+    () => (result && pivot ? buildPivot(result, pivot) : result),
+    [result, pivot],
+  )
+
+  const add = (steps: StepDraft[], editingId?: string, opts?: SubmitOptions) => {
+    if (opts?.totals !== undefined) setTotals(opts.totals)
+    if (opts?.pivot) setPivot(opts.pivot)
     if (editingId && steps[0]) dispatch({ type: 'update', id: editingId, step: steps[0] })
-    else if (steps.length === 1) dispatch({ type: 'add', id: newStepId(), step: at(steps, 0) })
-    else {
-      // Several steps from one dialog (for example group, then sum) go in together.
-      dispatch({
-        type: 'reset',
-        steps: [
-          ...history.steps,
-          ...steps.map((s): GridStep => ({ ...s, id: newStepId(), enabled: true })),
-        ],
-      })
-    }
+    else if (steps.length) dispatch({ type: 'add', steps, ids: steps.map(() => newStepId()) })
   }
 
   const openDialog = (kind: DialogKind, column?: string) => {
@@ -146,7 +165,7 @@ export function Workbook({ engine, source }: Props) {
             size="sm"
             onClick={() => {
               void (navigator.clipboard as Clipboard | undefined)?.writeText(
-                JSON.stringify({ source, steps: history.steps }, null, 2),
+                JSON.stringify(gridQuery, null, 2),
               )
               toast.success(t('grid.copiedJson'))
             }}
@@ -171,7 +190,7 @@ export function Workbook({ engine, source }: Props) {
         <FormulaBar
           scope={scope}
           onAdd={(name, formula) => {
-            add([{ kind: 'formula', name, formula }])
+            add([formulaStep(name, formula)])
           }}
         />
       )}
@@ -181,31 +200,30 @@ export function Workbook({ engine, source }: Props) {
           {result && (
             <>
               <GridTable
-                result={result}
+                result={shown ?? result}
                 columnMenu={(c, trigger) => {
+                  if (pivot) return trigger
                   const col = at(result.columns, c)
                   return (
                     <ColumnMenu
                       column={col}
                       trigger={trigger}
                       onSort={(dir) => {
-                        add([{ kind: 'sort', column: col.name, dir }])
+                        setSort({ column: col.name, desc: dir === 'desc' })
                       }}
                       onDialog={(kind) => {
                         openDialog(kind, col.name)
                       }}
                       onQuick={(calc: QuickCalc) => {
-                        add([
-                          {
-                            kind: 'quick',
-                            calc,
-                            column: col.name,
-                            name: `${t(`grid.quick.${calc}`)} ${col.name}`,
-                          },
-                        ])
+                        add([quickStep(calc, col.name, `${t(`grid.quick.${calc}`)} ${col.name}`)])
                       }}
                       onHide={() => {
-                        add([{ kind: 'hide', column: col.name }])
+                        add([
+                          hideStep(
+                            result.columns.map((c) => c.name),
+                            col.name,
+                          ),
+                        ])
                       }}
                     />
                   )
@@ -215,9 +233,6 @@ export function Workbook({ engine, source }: Props) {
                 {data.totalRows !== result.rowCount
                   ? t('grid.rowsOf', { shown: result.rowCount, count: data.totalRows })
                   : t('grid.rows', { count: result.rowCount })}
-                {data.warnings?.length
-                  ? ` · ${t('grid.formula.warnings')}: ${data.warnings.map((w) => w.message).join('; ')}`
-                  : ''}
               </p>
             </>
           )}
@@ -226,9 +241,26 @@ export function Workbook({ engine, source }: Props) {
           <div className="w-full shrink-0 lg:w-80">
             <StepHistory
               steps={history.steps}
-              error={data?.error}
+              error={error}
+              pivot={!!pivot}
+              onEditPivot={() => {
+                setDialog({ kind: 'pivot', pivot: pivot ?? undefined })
+              }}
+              onRemovePivot={() => {
+                setPivot(null)
+              }}
               onEdit={(s) => {
-                setDialog({ kind: s.kind as DialogKind, editing: { id: s.id, step: s } })
+                const kind: DialogKind =
+                  s.op === 'group'
+                    ? 'summarize'
+                    : s.op === 'bucket'
+                      ? s.bucket?.method === 'values'
+                        ? 'group'
+                        : 'bucket'
+                      : s.op === 'topN'
+                        ? 'topn'
+                        : 'filter'
+                setDialog({ kind, editing: { id: s.id, step: s } })
               }}
               onRemove={(id) => {
                 dispatch({ type: 'remove', id })

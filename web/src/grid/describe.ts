@@ -2,54 +2,39 @@ import type { TFunction } from 'i18next'
 
 import type { GridStep } from './contract'
 
+/** One plain-language line per step, for the history panel. */
 export function describeStep(s: GridStep, t: TFunction): string {
-  switch (s.kind) {
-    case 'filter':
-      return s.op === 'blank' || s.op === 'notblank'
-        ? t('grid.steps.filterBlank', { column: s.column, op: t(`grid.op.${s.op}`) })
-        : t('grid.steps.filter', {
-            column: s.column,
-            op: t(`grid.op.${s.op}`),
-            value: String(s.value ?? ''),
-          })
-    case 'sort':
-      return t('grid.steps.sort', { column: s.column, dir: t(`grid.dir.${s.dir}`) })
+  if (s.label) return s.label
+  switch (s.op) {
     case 'formula':
-      return t('grid.steps.formula', { name: s.name, formula: s.formula })
-    case 'bucket':
-      return t('grid.steps.bucket', { column: s.column, name: s.name })
-    case 'group':
-      return t('grid.steps.group', { column: s.column, name: s.name })
-    case 'cases':
-      return t('grid.steps.cases', { name: s.name })
-    case 'summarize': {
-      const aggregates = s.aggregates.map((a) => a.as).join(', ')
-      return s.by.length
-        ? t('grid.steps.summarize', { aggregates, by: s.by.join(', ') })
+      return t('grid.steps.formula', {
+        name: s.formula?.name ?? '',
+        formula: s.formula?.expression ?? '',
+      })
+    case 'filter':
+      return t('grid.steps.filter', { expression: s.filter?.expression ?? '' })
+    case 'group': {
+      const aggregates = (s.group?.aggregates ?? []).map((a) => a.name).join(', ')
+      const by = (s.group?.by ?? []).join(', ')
+      return by
+        ? t('grid.steps.summarize', { aggregates, by })
         : t('grid.steps.summarizeAll', { aggregates })
     }
-    case 'topn':
-      return s.by
-        ? t('grid.steps.topnBy', {
-            dir: t(`grid.dir.${s.dir}`),
-            n: s.n,
-            column: s.column,
-            by: s.by,
-          })
-        : t('grid.steps.topn', { dir: t(`grid.dir.${s.dir}`), n: s.n, column: s.column })
-    case 'quick':
-      return t('grid.steps.quick', {
-        name: s.name,
-        calc: t(`grid.quick.${s.calc}`),
-        column: s.column,
+    case 'bucket':
+      return t('grid.steps.bucket', { column: s.bucket?.column ?? '', name: s.bucket?.name ?? '' })
+    case 'keepGroups':
+      return t('grid.steps.keepGroups', {
+        by: (s.keepGroups?.by ?? []).join(', '),
+        condition: s.keepGroups?.condition ?? '',
       })
-    case 'hide':
-      return t('grid.steps.hide', { column: s.column })
-    case 'pivot':
-      return t('grid.steps.pivot', {
-        value: `${t(`grid.agg.${s.value.fn}`)} ${s.value.column}`,
-        rows: s.rows.join(', '),
-        columns: s.columns.join(', ') || '—',
-      })
+    case 'topN': {
+      const n = s.topN
+      const dir = t(n?.ascending ? 'grid.dir.bottom' : 'grid.dir.top')
+      return n?.by?.length
+        ? t('grid.steps.topnBy', { dir, n: n.n, column: n.rankBy, by: n.by.join(', ') })
+        : t('grid.steps.topn', { dir, n: n?.n ?? 0, column: n?.rankBy ?? '' })
+    }
+    case 'select':
+      return t('grid.steps.select', { count: s.select?.columns.length ?? 0 })
   }
 }

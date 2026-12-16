@@ -1,5 +1,4 @@
-import type { GridStep, GridStepBody } from './contract'
-import { at } from '@/grid/util'
+import type { GridStep, StepDraft } from './contract'
 
 export interface HistoryState {
   steps: GridStep[]
@@ -8,13 +7,11 @@ export interface HistoryState {
 }
 
 export type HistoryAction =
-  | { type: 'add'; step: GridStepBody; id: string }
-  | { type: 'update'; id: string; step: GridStepBody }
+  | { type: 'add'; steps: StepDraft[]; ids: string[] }
+  | { type: 'update'; id: string; step: StepDraft }
   | { type: 'remove'; id: string }
   | { type: 'toggle'; id: string }
-  | { type: 'rename'; id: string; label: string }
   | { type: 'move'; id: string; by: -1 | 1 }
-  | { type: 'reset'; steps: GridStep[] }
   | { type: 'undo' }
   | { type: 'redo' }
 
@@ -29,12 +26,18 @@ const commit = (s: HistoryState, steps: GridStep[]): HistoryState => ({
 export function historyReducer(s: HistoryState, a: HistoryAction): HistoryState {
   switch (a.type) {
     case 'add':
-      return commit(s, [...s.steps, { ...a.step, id: a.id, enabled: true }])
+      return commit(s, [
+        ...s.steps,
+        ...a.steps.map((step, i): GridStep => ({
+          ...step,
+          id: a.ids[i] ?? `s_${s.steps.length + i}`,
+        })),
+      ])
     case 'update':
       return commit(
         s,
         s.steps.map((x) =>
-          x.id === a.id ? { ...a.step, id: x.id, label: x.label, enabled: x.enabled } : x,
+          x.id === a.id ? { ...a.step, id: x.id, label: x.label, disabled: x.disabled } : x,
         ),
       )
     case 'remove':
@@ -45,23 +48,19 @@ export function historyReducer(s: HistoryState, a: HistoryAction): HistoryState 
     case 'toggle':
       return commit(
         s,
-        s.steps.map((x) => (x.id === a.id ? { ...x, enabled: !x.enabled } : x)),
-      )
-    case 'rename':
-      return commit(
-        s,
-        s.steps.map((x) => (x.id === a.id ? { ...x, label: a.label || undefined } : x)),
+        s.steps.map((x) => (x.id === a.id ? { ...x, disabled: !x.disabled } : x)),
       )
     case 'move': {
       const i = s.steps.findIndex((x) => x.id === a.id)
       const j = i + a.by
-      if (i < 0 || j < 0 || j >= s.steps.length) return s
+      const from = s.steps[i]
+      const to = s.steps[j]
+      if (!from || !to) return s
       const next = [...s.steps]
-      ;[next[i], next[j]] = [at(next, j), at(next, i)]
+      next[i] = to
+      next[j] = from
       return commit(s, next)
     }
-    case 'reset':
-      return commit(s, a.steps)
     case 'undo': {
       const prev = s.past.at(-1)
       return prev ? { steps: prev, past: s.past.slice(0, -1), future: [s.steps, ...s.future] } : s
@@ -74,4 +73,5 @@ export function historyReducer(s: HistoryState, a: HistoryAction): HistoryState 
 }
 
 let counter = 0
-export const newStepId = () => `s${Date.now().toString(36)}${(counter++).toString(36)}`
+/** Step ids must match ^[a-z][a-z0-9_]{0,62}$ and be unique within the query. */
+export const newStepId = () => `s_${Date.now().toString(36)}${(counter++).toString(36)}`

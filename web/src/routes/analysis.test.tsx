@@ -37,7 +37,7 @@ describe('analysis grid', () => {
     await user.type(screen.getByLabelText('New column'), 'Doubled')
     const formula = screen.getByRole('combobox', { name: /Formula/ })
     await user.type(formula, 'SU')
-    expect(await screen.findByRole('option', { name: /^SUM/ })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /^SUM(?!IFS)/ })).toBeInTheDocument()
     await user.keyboard('{Enter}')
     expect(formula).toHaveValue('SUM(')
     await user.type(formula, 'Revenue')
@@ -72,7 +72,7 @@ describe('analysis grid', () => {
     await waitFor(() => {
       expect(screen.getByText(/Sum Revenue by Region/)).toBeInTheDocument()
     })
-    expect(screen.getByText(/Keep rows where Sum Revenue is above 1000000000/)).toBeInTheDocument()
+    expect(screen.getByText(/Keep rows where \[Sum Revenue\] > 1000000000/)).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText('No rows to show.')).toBeInTheDocument()
     })
@@ -95,8 +95,8 @@ describe('analysis grid', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
     expect(await screen.findByRole('columnheader', { name: /Revenue group/ })).toBeInTheDocument()
     const cells = screen.getAllByRole('gridcell').map((c) => c.textContent)
-    expect(cells).toContain('<100')
-    expect(cells).toContain('500+')
+    expect(cells).toContain('under 100')
+    expect(cells).toContain('500 and over')
   })
 
   it('moves through cells with the keyboard', async () => {
