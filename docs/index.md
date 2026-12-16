@@ -2,6 +2,10 @@
 
 Kpivia is a self-hosted business intelligence platform: connect your databases, model your metrics once in a semantic layer, explore and build dashboards, and keep control of your data and your audit trail.
 
+## Use Kpivia
+
+- [User guide](user-guide/index.md) for everyday users: signing in, connecting data and asking your first question. [Svenska](user-guide/sv/index.md).
+
 ## Install and run
 
 - [Install with Docker Compose](operations/install.md) and verify the signed release.
