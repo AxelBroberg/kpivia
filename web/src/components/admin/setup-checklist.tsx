@@ -68,7 +68,10 @@ export function SetupChecklist() {
                 {s.done ? (
                   s.label
                 ) : (
-                  <Link to={s.to} className="underline underline-offset-4">
+                  <Link
+                    to={s.to}
+                    className="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11"
+                  >
                     {s.label}
                   </Link>
                 )}
