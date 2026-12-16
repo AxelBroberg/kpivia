@@ -41,16 +41,22 @@ type InputRowHistory struct {
 
 // Kpivia-managed input tables (write-back); rows live in input_rows (internal/input).
 type InputTable struct {
-	ID            uuid.UUID
-	Slug          string
-	Name          string
-	Description   string
-	Columns       json.RawMessage
-	ReadScope     string
-	WriteScope    string
-	RetentionDays *int32
-	Version       int32
-	CreatedBy     *uuid.UUID
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID              uuid.UUID
+	Slug            string
+	Name            string
+	Description     string
+	Columns         json.RawMessage
+	ReadScope       string
+	WriteScope      string
+	RetentionDays   *int32
+	Version         int32
+	CreatedBy       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	PublishSourceID *uuid.UUID
+	PublishTable    *string
+	ChangeSeq       int64
+	PublishedSeq    int64
+	PublishedAt     pgtype.Timestamptz
+	PublishError    string
 }

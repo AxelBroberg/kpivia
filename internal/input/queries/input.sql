@@ -15,7 +15,7 @@ SELECT * FROM input_tables ORDER BY lower(name), id;
 -- name: UpdateTable :one
 UPDATE input_tables
 SET name = $2, description = $3, columns = $4, read_scope = $5, write_scope = $6, retention_days = $7,
-    version = version + 1, updated_at = now()
+    version = version + 1, updated_at = now(), change_seq = change_seq + 1
 WHERE id = $1
 RETURNING *;
 
@@ -112,3 +112,31 @@ DELETE FROM input_row_history h
 USING input_tables t
 WHERE h.table_id = t.id AND t.retention_days IS NOT NULL
   AND h.at < now() - make_interval(days => t.retention_days);
+
+-- name: BumpChangeSeq :exec
+UPDATE input_tables SET change_seq = change_seq + 1 WHERE id = $1;
+
+-- name: SetPublication :one
+UPDATE input_tables
+SET publish_source_id = @source_id, publish_table = @table_name, publish_error = '', published_at = NULL, published_seq = 0,
+    change_seq = change_seq + 1
+WHERE id = @id
+RETURNING *;
+
+-- name: ClearPublication :one
+UPDATE input_tables
+SET publish_source_id = NULL, publish_table = NULL, publish_error = '', published_at = NULL, published_seq = 0
+WHERE id = @id
+RETURNING *;
+
+-- name: ListStaleTables :many
+SELECT * FROM input_tables
+WHERE publish_source_id IS NOT NULL AND change_seq > published_seq
+ORDER BY change_seq
+LIMIT @max_rows;
+
+-- name: MarkPublished :exec
+UPDATE input_tables SET published_seq = @seq, published_at = now(), publish_error = '' WHERE id = @id;
+
+-- name: MarkPublishFailed :exec
+UPDATE input_tables SET publish_error = @error WHERE id = @id;

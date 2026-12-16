@@ -365,3 +365,59 @@ func (s *Server) EraseInputTablePersonalData(ctx context.Context, r gen.EraseInp
 	}
 	return gen.EraseInputTablePersonalData200JSONResponse{Rows: res.Rows, HistoryEntries: res.History}, nil
 }
+
+func toAPIPublication(p *input.Publication) gen.InputPublication {
+	return gen.InputPublication{
+		SourceId: p.SourceID, Table: p.Table, PublishedAt: p.PublishedAt, Pending: p.Pending, Error: p.Error,
+	}
+}
+
+// GetInputPublication implements gen.StrictServerInterface.
+func (s *Server) GetInputPublication(ctx context.Context, r gen.GetInputPublicationRequestObject) (gen.GetInputPublicationResponseObject, error) {
+	svc, err := s.inputs()
+	if err != nil {
+		return nil, err
+	}
+	t, err := svc.GetTable(ctx, r.TableId)
+	if err != nil {
+		return nil, inputError(err)
+	}
+	if t.Level < authz.LevelManage {
+		return nil, authz.ErrDenied
+	}
+	if t.Publication == nil {
+		return nil, errNotFound
+	}
+	return gen.GetInputPublication200JSONResponse(toAPIPublication(t.Publication)), nil
+}
+
+// PublishInputTable implements gen.StrictServerInterface.
+func (s *Server) PublishInputTable(ctx context.Context, r gen.PublishInputTableRequestObject) (gen.PublishInputTableResponseObject, error) {
+	svc, err := s.inputs()
+	if err != nil {
+		return nil, err
+	}
+	if r.Body == nil {
+		return nil, errMissingBody
+	}
+	t, err := svc.Publish(ctx, r.TableId, r.Body.SourceId, r.Body.Table)
+	if err != nil {
+		return nil, inputError(err)
+	}
+	if t.Publication == nil {
+		return nil, errNotFound
+	}
+	return gen.PublishInputTable200JSONResponse(toAPIPublication(t.Publication)), nil
+}
+
+// UnpublishInputTable implements gen.StrictServerInterface.
+func (s *Server) UnpublishInputTable(ctx context.Context, r gen.UnpublishInputTableRequestObject) (gen.UnpublishInputTableResponseObject, error) {
+	svc, err := s.inputs()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.Unpublish(ctx, r.TableId); err != nil {
+		return nil, inputError(err)
+	}
+	return gen.UnpublishInputTable204Response{}, nil
+}

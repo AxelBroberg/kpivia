@@ -62,7 +62,8 @@ Input tables are the first place where Kpivia users write data. The rows live in
 | Tampering with the record of changes | History is written in the same transaction as the change and is append-only (trigger); audit events hash-chained |
 | Personal data lingering in history or audit | Audit events hold identifiers and column names only; personal columns are removed from rows and history by the erasure endpoint; per-table retention purges history |
 | Writing to a customer's database through Kpivia | Not possible: the module cannot import data source code (depguard) and Kpivia holds no write credentials |
-| Exfiltration of input data around the policies | Rows are readable only through this API's grants and scopes; the semantic exposure (where ADR-0007 policies apply) is a later change, so no other path exists |
+| Exfiltration of input data around the policies | Rows are readable through this API's grants and scopes, or through the semantic layer only after an explicit, audited publication (ADR-0026): restricted and personal columns are never published, only tables with read scope `all` can be, and models over the copy carry the ADR-0007 row and column policies |
+| Publishing to a data source one may not write to | Publishing needs `manage` on the table and `datasources.manage`; the target must be an uploads source; the copy is written by the uploads service with its own safeguards |
 
 ## Data apps (ADR-0024)
 
