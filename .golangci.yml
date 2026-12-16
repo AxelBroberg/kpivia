@@ -44,6 +44,8 @@ linters:
       # US spellings in third-party identifiers, e.g. pgx.Identifier.Sanitize.
       ignore-rules:
         - sanitize
+        # Excel's name for the average-if function.
+        - averageifs
     revive:
       rules:
         - name: blank-imports
