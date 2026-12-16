@@ -118,9 +118,10 @@ type ExternalSignIn struct {
 // SignInExternal creates the session of a person the identity provider
 // authenticated. The user must be an active person; anything else returns
 // ErrInvalidCredentials. When the provider did not assert a second factor
-// and the MFA policy requires one: users with a factor get a challenge to
-// pass to CompleteMFA (nothing else is created, and Event is not recorded),
-// others get a session limited to enrolment, exactly like password sign-in.
+// users with an enrolled factor get a challenge to pass to CompleteMFA
+// (nothing else is created, and Event is not recorded), whatever the MFA
+// policy; others get a session, limited to enrolment when the policy
+// requires a factor, exactly like password sign-in.
 func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*LoginResult, error) {
 	row, err := s.q.GetUserByID(ctx, in.UserID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -137,12 +138,11 @@ func (s *Service) SignInExternal(ctx context.Context, in ExternalSignIn) (*Login
 	if method != MethodSAML {
 		method = MethodOIDC
 	}
-	required := false
-	if !in.MFAAsserted {
-		if required, err = s.mfaRequiredFor(ctx, u); err != nil {
-			return nil, err
-		}
-	}
+	// Unless the provider asserted a second factor, the person passes the
+	// same check as after a password: anybody with an enrolled factor gets a
+	// challenge, whatever the policy says (the policy only decides who must
+	// enrol, which createSessionMFA applies to the session).
+	required := !in.MFAAsserted
 	var res LoginResult
 	err = s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
 		if required {

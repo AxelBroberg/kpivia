@@ -851,6 +851,8 @@ export const sv: Resources = {
         no_email: 'Identitetsleverantören delade ingen e-postadress, vilket Kpivia behöver.',
         email_unverified: 'Din e-postadress är inte verifierad hos identitetsleverantören.',
         no_account: 'Det finns inget Kpivia-konto åt dig. Be en administratör om en inbjudan.',
+        privileged_account:
+          'Det här administratörskontot kan inte kopplas till SSO automatiskt. Be en annan administratör.',
         account_disabled: 'Kontot är inaktiverat. Kontakta en administratör.',
         rate_limited: 'För många försök. Vänta en stund och försök igen.',
         error: 'SSO misslyckades. Försök igen eller kontakta en administratör.',
@@ -914,6 +916,12 @@ export const sv: Resources = {
       requireVerified: 'Kräv verifierad e-postadress',
       requireVerifiedHint:
         'Konton länkas aldrig via en overifierad adress. Stäng av detta bara för leverantörer som inte skickar email_verified.',
+      trustEmail: 'Leverantören verifierar e-post-claimen',
+      trustEmailHint:
+        'Krävs när e-post-claimen inte är standardclaimen email: email_verified används då inte. Slå på bara om användare inte kan välja sin egen adress hos leverantören.',
+      allowPrivilegedLinking: 'Tillåt länkning av administratörskonton via e-post',
+      allowPrivilegedLinkingHint:
+        'Av: konton med administrativa behörigheter länkas aldrig automatiskt, inte ens med verifierad adress. Slå på bara medan en administratör loggar in första gången.',
       defaultRole: 'Roll för nya konton',
       noRole: 'Ingen roll',
       emailClaim: 'E-post-claim',
@@ -1070,6 +1078,9 @@ export const sv: Resources = {
         'Krävs för att länka en inloggning till ett befintligt konto via e-post. Slå på bara om användare inte kan välja sin egen adress hos leverantören.',
       trustMfa: 'Lita på identitetsleverantörens flerstegsverifiering',
       trustMfaHint: 'Av: Kpivias egen tvåstegspolicy gäller även efter SAML-inloggningen.',
+      allowPrivilegedLinking: 'Tillåt länkning av administratörskonton via e-post',
+      allowPrivilegedLinkingHint:
+        'Av: konton med administrativa behörigheter länkas aldrig automatiskt, inte ens med betrodd adress. Slå på bara medan en administratör loggar in första gången.',
       defaultRole: 'Roll för nya konton',
       noRole: 'Ingen roll',
       attributesHint:

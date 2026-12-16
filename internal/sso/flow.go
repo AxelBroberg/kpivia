@@ -33,6 +33,7 @@ const (
 	CodeNoEmail        = "no_email"
 	CodeEmailUnverif   = "email_unverified"
 	CodeNoAccount      = "no_account"
+	CodePrivilegedLink = "privileged_account"
 	CodeAccountOff     = "account_disabled"
 	CodeRateLimited    = "rate_limited"
 	CodeInternal       = "error"
@@ -267,7 +268,7 @@ func (s *Service) exchange(ctx context.Context, p Provider, encSecret []byte, st
 	if err := idt.Claims(&claims); err != nil {
 		return Identity{}, CodeTokenInvalid, nil
 	}
-	id, err := MapClaims(p.EmailClaim, p.NameClaim, p.GroupsClaim, claims)
+	id, err := MapClaims(p.EmailClaim, p.NameClaim, p.GroupsClaim, p.TrustEmail, claims)
 	if err != nil {
 		return Identity{}, CodeTokenInvalid, nil
 	}
@@ -283,10 +284,14 @@ type policy struct {
 	DefaultRole          string
 	Mappings             []GroupRole
 	RequireEmailVerified bool
+	// AllowPrivilegedLinking: an existing account that holds privileged
+	// permissions may be linked by email (never through a directory's trust).
+	AllowPrivilegedLinking bool
 }
 
 func (p Provider) policy() policy {
-	return policy{ID: p.ID, JIT: p.JITProvisioning, DefaultRole: p.DefaultRole, Mappings: p.GroupRoleMappings, RequireEmailVerified: p.RequireEmailVerified}
+	return policy{ID: p.ID, JIT: p.JITProvisioning, DefaultRole: p.DefaultRole, Mappings: p.GroupRoleMappings,
+		RequireEmailVerified: p.RequireEmailVerified, AllowPrivilegedLinking: p.AllowPrivilegedLinking}
 }
 
 // failed audits a failed sign-in and returns it. No tokens, codes or
@@ -370,6 +375,18 @@ func (s *Service) resolveOnce(ctx context.Context, p policy, id Identity) (*auth
 		// Never link on an address nobody vouches for: the provider, or the
 		// provisioning source (SCIM) that created the person for it.
 		viaDirectory := false
+		// An account that holds privileged permissions is only linked by
+		// email when the provider verified the address and an administrator
+		// allowed it for this provider; the directory's word is not enough.
+		if existing.Kind == auth.KindUser {
+			priv, err := s.isPrivileged(ctx, existing.ID)
+			if err != nil {
+				return nil, "", err
+			}
+			if priv && (!id.EmailVerified || !p.AllowPrivilegedLinking) {
+				return nil, CodePrivilegedLink, nil
+			}
+		}
 		if !id.EmailVerified {
 			if viaDirectory, err = s.directoryVouches(ctx, p.ID, existing.ID); err != nil {
 				return nil, "", err
@@ -390,6 +407,15 @@ func (s *Service) resolveOnce(ctx context.Context, p policy, id Identity) (*auth
 	default:
 		return nil, "", err
 	}
+}
+
+// isPrivileged reports whether the user holds privileged permissions. It
+// fails closed: without a check every account counts as privileged.
+func (s *Service) isPrivileged(ctx context.Context, userID uuid.UUID) (bool, error) {
+	if s.privileged == nil {
+		return true, nil
+	}
+	return s.privileged(ctx, userID)
 }
 
 func (s *Service) directoryVouches(ctx context.Context, providerID, userID uuid.UUID) (bool, error) {

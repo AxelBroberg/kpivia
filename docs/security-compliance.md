@@ -36,6 +36,7 @@ STRIDE is applied per component and kept in `docs/threat-model.md` (living docum
 - **SSO**: OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik), SAML 2.0, with JIT provisioning and group → role mapping. **SCIM 2.0** for automated provisioning/deprovisioning (ISO A.5.18).
 - **Sessions**: server-side, opaque IDs in `HttpOnly; Secure; SameSite=Lax` cookies, CSRF tokens, idle and absolute timeouts, re-authentication for sensitive actions, "sign out everywhere".
 - **API tokens**: scoped, expiring, stored hashed, shown once, attributable to a user or service account.
+- **Privilege boundaries**: delegated managers cannot escalate. Acting on an account or service account that holds privileged permissions (`users.manage`, `groups.manage`, `roles.manage`, `settings.manage`, `tokens.manage`) needs every permission that account holds, or Admin: this covers password-reset links, MFA reset, disabling, session revocation, service-account tokens, adding members to groups that carry privileged roles and assigning privileged roles (`403 insufficient_privilege`, audited as `authz.deny`). The last active administrator cannot be disabled, removed or demoted.
 - **Authorisation model**: RBAC (built-in roles: Viewer, Analyst, Editor, Admin, Auditor + custom roles) combined with resource permissions on collections and data permissions on sources/schemas/tables. Row-level and column-level policies via user attributes. Separation of duties: the Auditor role can read audit logs but not change content or permissions.
 
 ## 4. Cryptography

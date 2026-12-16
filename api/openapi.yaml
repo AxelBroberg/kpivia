@@ -8502,6 +8502,10 @@ components:
             $ref: "#/components/schemas/SsoGroupRole"
         requireEmailVerified:
           type: boolean
+        trustEmail:
+          type: boolean
+        allowPrivilegedLinking:
+          type: boolean
         callbackUrl:
           type: string
           description: Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
@@ -8511,7 +8515,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, name, issuerUrl, clientId, secretSet, scopes, enabled, jitProvisioning, emailClaim, nameClaim, groupsClaim, groupRoleMappings, requireEmailVerified, createdAt, updatedAt]
+      required: [id, name, issuerUrl, clientId, secretSet, scopes, enabled, jitProvisioning, emailClaim, nameClaim, groupsClaim, groupRoleMappings, requireEmailVerified, trustEmail, allowPrivilegedLinking, createdAt, updatedAt]
     SsoProviderInput:
       type: object
       properties:
@@ -8564,6 +8568,14 @@ components:
           type: boolean
           default: true
           description: Refuse sign-ins whose email the provider did not verify. Accounts are never linked by an unverified address, whatever this says.
+        trustEmail:
+          type: boolean
+          default: false
+          description: The provider only issues verified addresses in the configured email claim. The standard `email_verified` claim is honoured only for the `email` claim; with any other email claim an address counts as verified only when this is on.
+        allowPrivilegedLinking:
+          type: boolean
+          default: false
+          description: Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
       required: [name, issuerUrl, clientId, enabled, jitProvisioning]
     SsoTestRequest:
       type: object
@@ -8636,6 +8648,8 @@ components:
           type: boolean
         trustIdpMfa:
           type: boolean
+        allowPrivilegedLinking:
+          type: boolean
         enabled:
           type: boolean
         jitProvisioning:
@@ -8658,7 +8672,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, name, idpEntityId, ssoUrl, certificates, nameIdFormat, subjectAttribute, emailAttribute, nameAttribute, groupsAttribute, trustEmail, trustIdpMfa, enabled, jitProvisioning, groupRoleMappings, createdAt, updatedAt]
+      required: [id, name, idpEntityId, ssoUrl, certificates, nameIdFormat, subjectAttribute, emailAttribute, nameAttribute, groupsAttribute, trustEmail, trustIdpMfa, allowPrivilegedLinking, enabled, jitProvisioning, groupRoleMappings, createdAt, updatedAt]
     SamlProviderInput:
       type: object
       properties:
@@ -8712,6 +8726,10 @@ components:
           type: boolean
           default: false
           description: Accept a multi-factor authentication context in the assertion as the second factor.
+        allowPrivilegedLinking:
+          type: boolean
+          default: false
+          description: Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
         enabled:
           type: boolean
         jitProvisioning:

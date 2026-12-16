@@ -758,3 +758,26 @@ func TestIntegrationSAMLMFAPolicy(t *testing.T) {
 	code, body = c.do("GET", "/api/v1/collections", nil)
 	expect(t, "after verify", code, 200, body)
 }
+
+// Even with a trusted address, an account holding privileged permissions is
+// only linked when the administrator allowed that for the provider.
+func TestIntegrationSAMLPrivilegedLinking(t *testing.T) {
+	e := newSAMLEnv(t)
+	b := newSAMLBrowser(t, e.srv, e.idp)
+	e.update(map[string]any{"trustEmail": true})
+	e.idp.SetUser(samltest.User{NameID: "ada-id", Email: "ada@example.com"})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=privileged_account" {
+		t.Fatalf("admin linked: %q", loc)
+	}
+	if e.count(`SELECT count(*) FROM sso_identities`) != 0 || e.auditReason("privileged_account") != 1 {
+		t.Fatal("identity created, or refusal not audited")
+	}
+	e.update(map[string]any{"trustEmail": false, "allowPrivilegedLinking": true})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=privileged_account" {
+		t.Fatalf("allowed but untrusted: %q", loc)
+	}
+	e.update(map[string]any{"trustEmail": true, "allowPrivilegedLinking": true})
+	if loc := b.login(e.provider, "/"); loc != "/" {
+		t.Fatalf("allowed and trusted: %q", loc)
+	}
+}

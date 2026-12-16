@@ -5321,21 +5321,22 @@ type SamlMetadataImportResultNameIdFormat string
 // SamlProvider defines model for SamlProvider.
 type SamlProvider struct {
 	// AcsUrl Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set.
-	AcsUrl            *string                  `json:"acsUrl,omitempty"`
-	Certificates      []SamlCertificate        `json:"certificates"`
-	CreatedAt         time.Time                `json:"createdAt"`
-	DefaultRole       *string                  `json:"defaultRole,omitempty"`
-	EmailAttribute    string                   `json:"emailAttribute"`
-	Enabled           bool                     `json:"enabled"`
-	GroupRoleMappings []SsoGroupRole           `json:"groupRoleMappings"`
-	GroupsAttribute   string                   `json:"groupsAttribute"`
-	Id                openapi_types.UUID       `json:"id"`
-	IdpEntityId       string                   `json:"idpEntityId"`
-	JitProvisioning   bool                     `json:"jitProvisioning"`
-	MetadataUrl       *string                  `json:"metadataUrl,omitempty"`
-	Name              string                   `json:"name"`
-	NameAttribute     string                   `json:"nameAttribute"`
-	NameIdFormat      SamlProviderNameIdFormat `json:"nameIdFormat"`
+	AcsUrl                 *string                  `json:"acsUrl,omitempty"`
+	AllowPrivilegedLinking bool                     `json:"allowPrivilegedLinking"`
+	Certificates           []SamlCertificate        `json:"certificates"`
+	CreatedAt              time.Time                `json:"createdAt"`
+	DefaultRole            *string                  `json:"defaultRole,omitempty"`
+	EmailAttribute         string                   `json:"emailAttribute"`
+	Enabled                bool                     `json:"enabled"`
+	GroupRoleMappings      []SsoGroupRole           `json:"groupRoleMappings"`
+	GroupsAttribute        string                   `json:"groupsAttribute"`
+	Id                     openapi_types.UUID       `json:"id"`
+	IdpEntityId            string                   `json:"idpEntityId"`
+	JitProvisioning        bool                     `json:"jitProvisioning"`
+	MetadataUrl            *string                  `json:"metadataUrl,omitempty"`
+	Name                   string                   `json:"name"`
+	NameAttribute          string                   `json:"nameAttribute"`
+	NameIdFormat           SamlProviderNameIdFormat `json:"nameIdFormat"`
 
 	// SpEntityId Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
 	SpEntityId       *string   `json:"spEntityId,omitempty"`
@@ -5351,6 +5352,9 @@ type SamlProviderNameIdFormat string
 
 // SamlProviderInput defines model for SamlProviderInput.
 type SamlProviderInput struct {
+	// AllowPrivilegedLinking Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+	AllowPrivilegedLinking *bool `json:"allowPrivilegedLinking,omitempty"`
+
 	// Certificates Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation.
 	Certificates      []string        `json:"certificates"`
 	DefaultRole       *string         `json:"defaultRole,omitempty"`
@@ -5786,6 +5790,8 @@ type SsoLoginProviders struct {
 
 // SsoProvider defines model for SsoProvider.
 type SsoProvider struct {
+	AllowPrivilegedLinking bool `json:"allowPrivilegedLinking"`
+
 	// CallbackUrl Redirect URI to register at this provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
 	CallbackUrl *string   `json:"callbackUrl,omitempty"`
 	ClientId    string    `json:"clientId"`
@@ -5806,13 +5812,16 @@ type SsoProvider struct {
 	Scopes               []string           `json:"scopes"`
 
 	// SecretSet A client secret is stored. The secret itself is never returned.
-	SecretSet bool      `json:"secretSet"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	SecretSet  bool      `json:"secretSet"`
+	TrustEmail bool      `json:"trustEmail"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // SsoProviderInput defines model for SsoProviderInput.
 type SsoProviderInput struct {
-	ClientId string `json:"clientId"`
+	// AllowPrivilegedLinking Allow a sign-in to link by email to an existing account that holds privileged permissions (administration). Off by default; such accounts then need an explicit administrator action.
+	AllowPrivilegedLinking *bool  `json:"allowPrivilegedLinking,omitempty"`
+	ClientId               string `json:"clientId"`
 
 	// ClientSecret Write-only. Omit to keep the stored secret (or to register a public client).
 	ClientSecret *string `json:"clientSecret,omitempty"`
@@ -5839,6 +5848,9 @@ type SsoProviderInput struct {
 
 	// Scopes Defaults to openid, email and profile; `openid` is always requested.
 	Scopes *[]string `json:"scopes,omitempty"`
+
+	// TrustEmail The provider only issues verified addresses in the configured email claim. The standard `email_verified` claim is honoured only for the `email` claim; with any other email claim an address counts as verified only when this is on.
+	TrustEmail *bool `json:"trustEmail,omitempty"`
 }
 
 // SsoSettings defines model for SsoSettings.
