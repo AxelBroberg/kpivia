@@ -92,6 +92,9 @@ type Deps struct {
 	// LineageBlockCertified refuses breaking changes to certified models
 	// (KPIVIA_LINEAGE_BLOCK_CERTIFIED).
 	LineageBlockCertified bool
+	// EmbedHostOrigins are the origins that may frame the embed routes
+	// (KPIVIA_EMBED_FRAME_ANCESTORS). Without any, embedding is off.
+	EmbedHostOrigins []string
 }
 
 // Server implements gen.StrictServerInterface.

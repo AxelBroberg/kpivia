@@ -196,7 +196,7 @@ func Middleware(svc *Service, c Cookies) func(http.Handler) http.Handler {
 			// site and needs no session: whatever session cookie the browser
 			// holds is neither read nor subject to the CSRF check, and the
 			// handler signs the person in afresh.
-			skip := r.Method == http.MethodPost && r.URL.Path == SAMLACSPath
+			skip := r.Method == http.MethodPost && (r.URL.Path == SAMLACSPath || r.URL.Path == EmbedExchangePath)
 			if _, already := PrincipalFrom(ctx); !already && !skip {
 				if secret, ok := bearerToken(r); ok {
 					p, err := svc.AuthenticateToken(ctx, secret)

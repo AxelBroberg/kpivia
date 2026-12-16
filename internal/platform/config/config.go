@@ -42,6 +42,8 @@
 //	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
+//	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
+//	KPIVIA_EMBED_MICROSOFT_SCOPE      access_as_user    delegated scope an Entra ID token must carry for the embed exchange
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -149,8 +151,20 @@ type Config struct {
 	Delivery        Delivery
 	Schedule        Schedule
 	Lineage         Lineage
+	Embed           Embed
 	QueryCache      QueryCache
 	Extracts        Extracts
+}
+
+// Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
+// HTTP.EmbedFrameAncestors.
+type Embed struct {
+	// MicrosoftAudiences are the token audiences (application ID URI and
+	// client ID of the Entra app registration that exposes Kpivia's API)
+	// accepted by the token exchange. Empty disables the exchange.
+	MicrosoftAudiences []string
+	// MicrosoftScope is the delegated scope an Entra token must carry.
+	MicrosoftScope string
 }
 
 // Lineage configures lineage and impact analysis (internal/lineage).
@@ -488,6 +502,7 @@ func Default() Config {
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
 		},
+		Embed: Embed{MicrosoftScope: "access_as_user"},
 		HTTP: HTTP{
 			// Loopback by default: exposing the server is an explicit choice.
 			// Container images set KPIVIA_HTTP_ADDR=:8080.
@@ -606,6 +621,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
 	p.list("EMBED_FRAME_ANCESTORS", &cfg.HTTP.EmbedFrameAncestors)
 	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
+	p.list("EMBED_MICROSOFT_AUDIENCES", &cfg.Embed.MicrosoftAudiences)
+	p.string("EMBED_MICROSOFT_SCOPE", &cfg.Embed.MicrosoftScope)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -847,6 +864,20 @@ func (c Config) Validate() error {
 	}
 	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
 		add("EMBED_FRAME_ANCESTORS", "%v", err)
+	}
+	if len(c.Embed.MicrosoftAudiences) > 10 {
+		add("EMBED_MICROSOFT_AUDIENCES", "at most 10 audiences")
+	}
+	for _, a := range c.Embed.MicrosoftAudiences {
+		if a == "" || len(a) > 256 || strings.ContainsAny(a, " \t\r\n\"'") {
+			add("EMBED_MICROSOFT_AUDIENCES", "invalid audience %q: use the application ID URI (api://bi.example.com/<client-id>) or the client ID", a)
+		}
+	}
+	if sc := c.Embed.MicrosoftScope; sc == "" || len(sc) > 100 || strings.ContainsAny(sc, " \t\r\n,\"'") {
+		add("EMBED_MICROSOFT_SCOPE", "must be one scope name without spaces, such as access_as_user")
+	}
+	if len(c.Embed.MicrosoftAudiences) > 0 && len(c.HTTP.EmbedFrameAncestors) == 0 {
+		add("EMBED_MICROSOFT_AUDIENCES", "needs EMBED_FRAME_ANCESTORS: without allowed hosts nothing can use the embed exchange")
 	}
 	if c.PublicURL != "" {
 		u, err := url.Parse(c.PublicURL)

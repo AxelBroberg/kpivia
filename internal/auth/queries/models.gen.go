@@ -25,6 +25,8 @@ type ApiToken struct {
 	LastUsedAt *time.Time
 	LastUsedIp *netip.Addr
 	RevokedAt  *time.Time
+	// api: created by a person for scripts (listed in their account). embed: minted by the Microsoft 365 token exchange, lives at most minutes, never listed.
+	Kind string
 }
 
 // Short-lived pending sign-ins and WebAuthn ceremonies. Rows past expires_at are purged.
