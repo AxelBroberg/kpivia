@@ -151,3 +151,38 @@ func hostPort(ctx context.Context, c testcontainers.Container, port string) (str
 	}
 	return net.JoinHostPort(host, p.Port()), nil
 }
+
+// Oracle credentials of the Oracle container: SYSTEM (administrator) and an
+// application user that owns the test schema.
+const (
+	OraclePassword = "Kpivia-Test-1234"
+	OracleUser     = "kpivia"
+	OracleService  = "FREEPDB1"
+)
+
+// Oracle is Oracle Database 23ai Free (the gvenzl slim image). Addr returns
+// host:port; connect as SYSTEM or OracleUser with OraclePassword to the
+// service OracleService.
+var Oracle = &Server{
+	EnvVar: "KPIVIA_TEST_ORACLE_ADDR",
+	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
+		c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+			ContainerRequest: testcontainers.ContainerRequest{
+				Image:        "gvenzl/oracle-free:23-slim-faststart",
+				ExposedPorts: []string{"1521/tcp"},
+				Env: map[string]string{
+					"ORACLE_PASSWORD":   OraclePassword,
+					"APP_USER":          OracleUser,
+					"APP_USER_PASSWORD": OraclePassword,
+				},
+				WaitingFor: wait.ForAll(wait.ForLog("DATABASE IS READY TO USE!")).WithDeadline(6 * time.Minute),
+			},
+			Started: true,
+		})
+		if err != nil {
+			return "", c, err
+		}
+		addr, err := hostPort(ctx, c, "1521/tcp")
+		return addr, c, err
+	},
+}

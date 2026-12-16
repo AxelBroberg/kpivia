@@ -12,6 +12,7 @@ database's own permissions are the strongest guarantee.
 | Google BigQuery | `bigquery` | statements must be queries (checked by Kpivia); IAM roles are the real protection; per query `maximumBytesBilled` cap | job cancelled through the API |
 | Databricks | `databricks` | statements must be queries (checked by Kpivia); Unity Catalog privileges are the real protection | statement cancelled through the SQL Statement API |
 | Trino, Starburst | `trino` | statements must be queries (checked by Kpivia); catalog access control is the real protection | query deleted on the coordinator |
+| Oracle Database | `oracle` | statements must start with SELECT or WITH (checked by Kpivia) and run in a READ ONLY transaction that is rolled back; the account's grants are the real protection | break sent to the server |
 | MySQL, MariaDB | `mysql` | session reset to READ ONLY before every query, READ ONLY transaction, no multi-statements or `LOCAL INFILE` | `KILL QUERY` |
 | SQL Server, Azure SQL | `mssql` | none in the engine; every query runs in a transaction that is rolled back | TDS attention |
 | ClickHouse | `clickhouse` | `readonly = 2` on every query (no writes or DDL, and `readonly` cannot be lowered) | native cancel packet |
@@ -150,6 +151,33 @@ in-memory catalog (`make test-integration`), or against your own server with
 `KPIVIA_TEST_TRINO_URL=http://host:8080` (it needs a writable `memory`
 catalog).
 
+## Oracle Database
+
+Kpivia connects to Oracle Database 19c and later (also Autonomous Database
+and 23ai Free) with the pure Go driver go-ora, so no Oracle client
+libraries are needed. Set **host**, **port** (1521), the **database** as the
+Oracle *service name* (for example `FREEPDB1`, not the SID) and the
+username and password. Enable TLS for Autonomous Database (TCPS, usually
+port 1522). Wallet-based and Kerberos sign-in are not supported yet.
+
+Oracle has no read-only session. Kpivia only runs statements that start
+with `SELECT` or `WITH`, inside a transaction that begins with
+`SET TRANSACTION READ ONLY` and is rolled back, but a `WITH FUNCTION` could
+still call code with side effects, so give the account only `CREATE SESSION`
+and `SELECT` on the schemas to read. Cancelling a query sends an Oracle
+break to the server. Sessions run in UTC with ISO date formats.
+
+Oracle stores unquoted names in upper case and Kpivia lists names exactly as
+Oracle stores them, so models must use the same case (for example
+`ORDERS`). Oracle treats an empty string as NULL, cannot put a double quote
+in an identifier, and has no boolean column type before 23ai (columns are
+usually `NUMBER(1)`). The connector uses the `oracle` dialect.
+
+The conformance suite and the dialect's runtime checks run in CI against
+Oracle Database 23ai Free (`make test-integration`, a large image) or your
+own database with `KPIVIA_TEST_ORACLE_ADDR=host:1521` (the `kpivia` user and
+`FREEPDB1` service of the test image, or a database you prepare the same way).
+
 ## Recommended grants
 
 PostgreSQL:
@@ -205,6 +233,14 @@ BigQuery (Cloud Shell or Terraform; `PROJECT` bills the jobs, `DATASET` is read)
 gcloud iam service-accounts create kpivia-reader
 gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.jobUser
 bq add-iam-policy-binding --member=serviceAccount:kpivia-reader@PROJECT.iam.gserviceaccount.com --role=roles/bigquery.dataViewer PROJECT:DATASET
+```
+
+Oracle:
+
+```sql
+CREATE USER kpivia_reader IDENTIFIED BY "...";
+GRANT CREATE SESSION TO kpivia_reader;
+GRANT SELECT ON sales.orders TO kpivia_reader;  -- per table, or SELECT ANY TABLE on a dedicated database
 ```
 
 MySQL / MariaDB:

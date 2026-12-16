@@ -15,6 +15,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/duckdb"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mssql"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/mysql"
+	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/oracle"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/postgres"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/redshift"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/snowflake"
@@ -29,7 +30,7 @@ import (
 
 // Connectors returns every built-in connector.
 func Connectors() *datasource.Registry {
-	return datasource.NewRegistry(postgres.New(), bigquery.New(), databricks.New(), redshift.New(), snowflake.New(), trino.New(), mysql.New(), mssql.New(), clickhouse.New(), duckdb.New(), sqlite.New(), uploadsconn.New())
+	return datasource.NewRegistry(postgres.New(), bigquery.New(), databricks.New(), redshift.New(), snowflake.New(), trino.New(), oracle.New(), mysql.New(), mssql.New(), clickhouse.New(), duckdb.New(), sqlite.New(), uploadsconn.New())
 }
 
 func newDataSources(a *App) (*sources.Service, error) {
