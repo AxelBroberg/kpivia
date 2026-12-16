@@ -294,6 +294,7 @@ var Operations = map[string]Operation{
 	"UpdateInputRow":                {Method: "PUT", Path: "/api/v1/input-tables/{tableId}/rows/{rowId}", Permission: "input.write"},
 	"UpdateInputTable":              {Method: "PUT", Path: "/api/v1/input-tables/{tableId}", Permission: "input.manage"},
 	"UpdateMfaSettings":             {Method: "PUT", Path: "/api/v1/settings/mfa", Permission: "settings.manage"},
+	"UpdatePreferences":             {Method: "PUT", Path: "/api/v1/auth/preferences", Permission: "authenticated"},
 	"UpdateQuestion":                {Method: "PUT", Path: "/api/v1/questions/{questionId}", Permission: "content.create"},
 	"UpdateRefreshJob":              {Method: "PUT", Path: "/api/v1/refresh-jobs/{jobId}", Permission: "schedules.admin"},
 	"UpdateReport":                  {Method: "PUT", Path: "/api/v1/reports/{reportId}", Permission: "content.create"},

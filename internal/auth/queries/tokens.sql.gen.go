@@ -95,7 +95,7 @@ func (q *Queries) InvalidateUserTokens(ctx context.Context, arg InvalidateUserTo
 }
 
 const peekUserToken = `-- name: PeekUserToken :one
-SELECT user_tokens.id, user_tokens.user_id, user_tokens.purpose, user_tokens.token_hash, user_tokens.expires_at, user_tokens.used_at, user_tokens.created_by, user_tokens.created_at, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by
+SELECT user_tokens.id, user_tokens.user_id, user_tokens.purpose, user_tokens.token_hash, user_tokens.expires_at, user_tokens.used_at, user_tokens.created_by, user_tokens.created_at, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by, users.format_region
 FROM user_tokens JOIN users ON users.id = user_tokens.user_id
 WHERE token_hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > now()
 `
@@ -135,6 +135,7 @@ func (q *Queries) PeekUserToken(ctx context.Context, arg PeekUserTokenParams) (P
 		&i.User.CreatedAt,
 		&i.User.UpdatedAt,
 		&i.User.DisabledBy,
+		&i.User.FormatRegion,
 	)
 	return i, err
 }

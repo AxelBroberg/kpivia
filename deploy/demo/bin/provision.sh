@@ -20,7 +20,7 @@ CSRF=""
 login_cookie=""
 api_c() {
   local method=$1 path=$2 body=${3:-}
-  local args=(-sS --fail-with-body -X "$method" "$API$path" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -H "Cookie: $login_cookie" -H "X-CSRF-Token: $CSRF")
+  local args=(-sS --fail-with-body -X "$method" "$API$path" -H "Origin: $ORIGIN" -H "Host: ${ORIGIN#https://}" -H "Content-Type: application/json" -H "Cookie: $login_cookie" -H "X-CSRF-Token: $CSRF")
   [ -n "$body" ] && args+=(--data "$body")
   curl "${args[@]}"
 }
@@ -31,7 +31,7 @@ curl -fsS "$API/readyz" >/dev/null
 
 echo "Creating the administrator..."
 hdr=$(mktemp)
-resp=$(curl -sS --fail-with-body -D "$hdr" -X POST "$API/api/v1/auth/setup" -H "Origin: $ORIGIN" -H "Content-Type: application/json" \
+resp=$(curl -sS --fail-with-body -D "$hdr" -X POST "$API/api/v1/auth/setup" -H "Origin: $ORIGIN" -H "Host: ${ORIGIN#https://}" -H "Content-Type: application/json" \
   --data "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$DEMO_ADMIN_PASSWORD" '{email:$e,displayName:"Demo administrator",password:$p}')")
 login_cookie=$(grep -i '^set-cookie:' "$hdr" | head -1 | sed -E 's/^[^:]+: *([^;]+).*/\1/' | tr -d '\r')
 CSRF=$(jq -r '.csrfToken' <<<"$resp"); rm -f "$hdr"
@@ -62,7 +62,7 @@ create_user() { # email name role
   inv=$(api POST /api/v1/users "$(jq -n --arg e "$1" --arg n "$2" '{email:$e,displayName:$n}')")
   uid=$(jq -r '.user.id' <<<"$inv")
   token=$(jq -r '.url' <<<"$inv" | sed 's/.*token=//')
-  curl -sS --fail-with-body -X POST "$API/api/v1/auth/invite/accept" -H "Origin: $ORIGIN" -H "Content-Type: application/json" \
+  curl -sS --fail-with-body -X POST "$API/api/v1/auth/invite/accept" -H "Origin: $ORIGIN" -H "Host: ${ORIGIN#https://}" -H "Content-Type: application/json" \
     --data "$(jq -n --arg t "$token" --arg n "$2" --arg p "$DEMO_PASSWORD" '{token:$t,displayName:$n,password:$p}')" >/dev/null
   api POST "/api/v1/roles/$3/assignments" "$(jq -n --arg id "$uid" '{type:"user",id:$id}')" >/dev/null
   api PUT "/api/v1/groups/$group_id/members/$uid" >/dev/null

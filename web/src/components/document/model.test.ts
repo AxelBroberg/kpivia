@@ -1,0 +1,342 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  addBlock,
+  addReport,
+  addSection,
+  bringToFront,
+  documentTree,
+  duplicateBlock,
+  emptyDocument,
+  findBlock,
+  MAX_BLOCKS,
+  MAX_FORMULA,
+  MAX_REPORTS,
+  moveBlock,
+  nextId,
+  pasteBlock,
+  removeBlock,
+  removeReport,
+  removeSection,
+  renameReport,
+  resizeBlock,
+  sendToBack,
+  setFormula,
+  snap,
+  toggleSectionBreak,
+  turnInto,
+  type DocumentDefinition,
+} from './model'
+
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error('expected a value')
+  return v
+}
+
+const withBlocks = (...kinds: [string, string][]) => {
+  let d = emptyDocument()
+  for (const [type, kind] of kinds) {
+    d = addBlock(d, 'r1', { type: type as 'table', kind }).definition
+  }
+  return d
+}
+
+describe('emptyDocument', () => {
+  it('has one canvas report and no queries', () => {
+    const d = emptyDocument()
+    expect(d.schemaVersion).toBe(1)
+    expect(d.queries).toEqual([])
+    expect(d.reports).toHaveLength(1)
+    expect(d.reports[0]).toMatchObject({ layout: 'canvas', blocks: [] })
+  })
+})
+
+describe('nextId', () => {
+  it('skips used ids', () => {
+    expect(nextId('b', ['b1', 'b2'])).toBe('b3')
+    expect(nextId('b', ['b2'])).toBe('b3')
+    expect(nextId('b', ['b3', 'b2'])).toBe('b4')
+    expect(nextId('b', [])).toBe('b1')
+  })
+})
+
+describe('reports', () => {
+  it('adds, renames and removes without mutating', () => {
+    const d = emptyDocument()
+    const frozen = JSON.stringify(d)
+    const added = addReport(d)
+    expect(JSON.stringify(d)).toBe(frozen)
+    expect(added.id).toBe('r2')
+    expect(added.definition.reports.map((r) => r.name)).toEqual(['Report 1', 'Report 2'])
+    const renamed = renameReport(added.definition, 'r2', '  Detail  ')
+    expect(renamed.reports[1]?.name).toBe('Detail')
+    expect(removeReport(renamed, 'r1').reports.map((r) => r.id)).toEqual(['r2'])
+  })
+
+  it('keeps the last report and ignores empty names and unknown ids', () => {
+    const d = emptyDocument()
+    expect(removeReport(d, 'r1')).toBe(d)
+    expect(removeReport(d, 'nope')).toBe(d)
+    expect(renameReport(d, 'r1', '   ')).toBe(d)
+    expect(renameReport(d, 'r1', 'Report 1')).toBe(d)
+    expect(renameReport(d, 'nope', 'x')).toBe(d)
+  })
+
+  it('limits the count and name length', () => {
+    let d = emptyDocument()
+    for (let i = 0; i < MAX_REPORTS + 5; i++) d = addReport(d).definition
+    expect(d.reports).toHaveLength(MAX_REPORTS)
+    expect(new Set(d.reports.map((r) => r.id)).size).toBe(MAX_REPORTS)
+    expect(renameReport(d, 'r1', 'x'.repeat(500)).reports[0]?.name).toHaveLength(200)
+  })
+
+  it('does not reuse the id of a removed report', () => {
+    let d = addReport(emptyDocument()).definition
+    d = addReport(d).definition
+    d = removeReport(d, 'r2')
+    expect(addReport(d).id).toBe('r4')
+  })
+})
+
+describe('addBlock', () => {
+  it('adds a valid block with geometry and growing z', () => {
+    const d = withBlocks(['table', 'vertical'], ['chart', 'pie'])
+    const [a, b] = d.reports[0]?.blocks ?? []
+    expect(a).toMatchObject({ id: 'b1', type: 'table', kind: 'vertical', z: 0 })
+    expect(b).toMatchObject({ id: 'b2', type: 'chart', kind: 'pie', z: 1 })
+    for (const blk of [a, b]) {
+      for (const k of ['x', 'y', 'w', 'h'] as const) {
+        expect(blk?.[k]).toBeGreaterThanOrEqual(0)
+      }
+    }
+    expect(a?.x).not.toBe(b?.x)
+  })
+
+  it('refuses a kind that does not fit the type, and unknown reports', () => {
+    const d = emptyDocument()
+    expect(addBlock(d, 'r1', { type: 'chart', kind: 'vertical' }).definition).toBe(d)
+    expect(addBlock(d, 'nope', { type: 'table', kind: 'vertical' }).definition).toBe(d)
+  })
+
+  it('stops at the block limit', () => {
+    let d = emptyDocument()
+    for (let i = 0; i < MAX_BLOCKS + 3; i++) {
+      d = addBlock(d, 'r1', { type: 'cell', kind: 'blank' }).definition
+    }
+    expect(d.reports[0]?.blocks).toHaveLength(MAX_BLOCKS)
+  })
+
+  it('accepts every kind of the validator', () => {
+    let d = emptyDocument()
+    const all: [string, string][] = [
+      ...['vertical', 'horizontal', 'cross', 'form'].map((k): [string, string] => ['table', k]),
+      ...['column', 'line', 'bar', 'area', 'combined', 'scatter', 'waterfall', 'pie'].map(
+        (k): [string, string] => ['chart', k],
+      ),
+      ...['blank', 'number', 'formula'].map((k): [string, string] => ['cell', k]),
+    ]
+    for (const [type, kind] of all) {
+      d = addBlock(d, 'r1', { type: type as 'table', kind }).definition
+    }
+    expect(d.reports[0]?.blocks).toHaveLength(15)
+  })
+})
+
+describe('remove and duplicate', () => {
+  it('removes a block and ignores unknown ids', () => {
+    const d = withBlocks(['table', 'vertical'], ['cell', 'blank'])
+    expect(removeBlock(d, 'r1', 'b1').reports[0]?.blocks.map((b) => b.id)).toEqual(['b2'])
+    expect(removeBlock(d, 'r1', 'zz')).toBe(d)
+  })
+
+  it('duplicates with a new id, offset and on top, without sharing objects', () => {
+    let d = withBlocks(['chart', 'line'])
+    const r0 = must(d.reports[0])
+    d = {
+      ...d,
+      reports: [{ ...r0, blocks: [{ ...must(r0.blocks[0]), assignment: { rows: ['a'] } }] }],
+    }
+    const r = duplicateBlock(d, 'r1', 'b1')
+    expect(r.id).toBe('b2')
+    const [orig, copy] = r.definition.reports[0]?.blocks ?? []
+    expect(copy).toMatchObject({ kind: 'line', x: (orig?.x ?? 0) + 16, y: (orig?.y ?? 0) + 16 })
+    expect(copy?.z).toBeGreaterThan(orig?.z ?? 0)
+    expect(copy?.assignment).toEqual({ rows: ['a'] })
+    expect(copy?.assignment).not.toBe(orig?.assignment)
+    expect(duplicateBlock(d, 'r1', 'zz').definition).toBe(d)
+  })
+
+  it('pastes a block copied from another report', () => {
+    const src = must(findBlock(withBlocks(['table', 'form']), 'r1', 'b1'))
+    const d = addReport(emptyDocument()).definition
+    const r = pasteBlock(d, 'r2', src)
+    expect(r.id).toBe('b1')
+    expect(findBlock(r.definition, 'r2', 'b1')).toMatchObject({ kind: 'form' })
+  })
+})
+
+describe('moveBlock and resizeBlock', () => {
+  const d = withBlocks(['table', 'vertical'])
+
+  it('moves and clamps to the valid range', () => {
+    expect(findBlock(moveBlock(d, 'r1', 'b1', 100.4, 50), 'r1', 'b1')).toMatchObject({
+      x: 100,
+      y: 50,
+    })
+    expect(findBlock(moveBlock(d, 'r1', 'b1', -10, 1e9), 'r1', 'b1')).toMatchObject({
+      x: 0,
+      y: 100000,
+    })
+    expect(findBlock(moveBlock(d, 'r1', 'b1', Number.NaN, 0), 'r1', 'b1')?.x).toBe(0)
+  })
+
+  it('returns the same document when nothing changes', () => {
+    const b = must(findBlock(d, 'r1', 'b1'))
+    expect(moveBlock(d, 'r1', 'b1', b.x, b.y)).toBe(d)
+    expect(resizeBlock(d, 'r1', 'b1', b.w, b.h)).toBe(d)
+    expect(moveBlock(d, 'r1', 'zz', 1, 1)).toBe(d)
+  })
+
+  it('resizes with a minimum size', () => {
+    expect(findBlock(resizeBlock(d, 'r1', 'b1', 500, 300), 'r1', 'b1')).toMatchObject({
+      w: 500,
+      h: 300,
+    })
+    expect(findBlock(resizeBlock(d, 'r1', 'b1', 1, -5), 'r1', 'b1')).toMatchObject({
+      w: 24,
+      h: 24,
+    })
+  })
+
+  it('snaps to the grid', () => {
+    expect(snap(13)).toBe(16)
+    expect(snap(11)).toBe(8)
+    expect(snap(13, 0)).toBe(13)
+    expect(snap(13, 5)).toBe(15)
+  })
+})
+
+describe('z order', () => {
+  const d = withBlocks(['cell', 'blank'], ['cell', 'blank'], ['cell', 'blank'])
+  const z = (def: DocumentDefinition, id: string) => findBlock(def, 'r1', id)?.z
+
+  it('brings to front and sends to back', () => {
+    const front = bringToFront(d, 'r1', 'b1')
+    expect(z(front, 'b1')).toBeGreaterThan(Math.max(z(front, 'b2') ?? 0, z(front, 'b3') ?? 0))
+    const back = sendToBack(d, 'r1', 'b3')
+    expect(z(back, 'b3')).toBeLessThan(Math.min(z(back, 'b1') ?? 0, z(back, 'b2') ?? 0))
+  })
+
+  it('is a no-op for the block already there, a lone block and unknown ids', () => {
+    expect(bringToFront(d, 'r1', 'b3')).toBe(d)
+    expect(sendToBack(d, 'r1', 'b1')).toBe(d)
+    const one = withBlocks(['cell', 'blank'])
+    expect(bringToFront(one, 'r1', 'b1')).toBe(one)
+    expect(sendToBack(one, 'r1', 'b1')).toBe(one)
+    expect(bringToFront(d, 'r1', 'zz')).toBe(d)
+  })
+
+  it('may go below zero', () => {
+    expect(z(sendToBack(sendToBack(d, 'r1', 'b2'), 'r1', 'b3'), 'b3')).toBeLessThan(0)
+  })
+})
+
+describe('turnInto', () => {
+  it('changes kind within a type and keeps the assignment', () => {
+    let d = withBlocks(['chart', 'column'])
+    const r0 = must(d.reports[0])
+    d = {
+      ...d,
+      reports: [{ ...r0, blocks: [{ ...must(r0.blocks[0]), assignment: { a: 1 } }] }],
+    }
+    const t = turnInto(d, 'r1', 'b1', { type: 'chart', kind: 'pie' })
+    expect(findBlock(t, 'r1', 'b1')).toMatchObject({ kind: 'pie', assignment: { a: 1 }, x: 16 })
+  })
+
+  it('drops the assignment and formula when the type changes', () => {
+    let d = withBlocks(['cell', 'formula'])
+    d = setFormula(d, 'r1', 'b1', '=1+1')
+    const t = turnInto(d, 'r1', 'b1', { type: 'table', kind: 'cross' })
+    const b = findBlock(t, 'r1', 'b1')
+    expect(b).toMatchObject({ type: 'table', kind: 'cross' })
+    expect(b).not.toHaveProperty('formula')
+    expect(b).not.toHaveProperty('assignment')
+  })
+
+  it('drops the formula when a formula cell becomes a number cell', () => {
+    const d = setFormula(withBlocks(['cell', 'formula']), 'r1', 'b1', '=1')
+    expect(
+      findBlock(turnInto(d, 'r1', 'b1', { type: 'cell', kind: 'number' }), 'r1', 'b1'),
+    ).not.toHaveProperty('formula')
+  })
+
+  it('refuses invalid kinds and keeps identity when unchanged', () => {
+    const d = withBlocks(['table', 'vertical'])
+    expect(turnInto(d, 'r1', 'b1', { type: 'chart', kind: 'vertical' })).toBe(d)
+    expect(turnInto(d, 'r1', 'b1', { type: 'table', kind: 'vertical' })).toBe(d)
+    expect(turnInto(d, 'r1', 'zz', { type: 'table', kind: 'form' })).toBe(d)
+  })
+})
+
+describe('setFormula', () => {
+  it('sets a formula on a cell and makes a formula cell', () => {
+    const d = withBlocks(['cell', 'number'])
+    const f = setFormula(d, 'r1', 'b1', '=Sum([Revenue])')
+    expect(findBlock(f, 'r1', 'b1')).toMatchObject({ kind: 'formula', formula: '=Sum([Revenue])' })
+  })
+
+  it('ignores non-cells, unchanged values and unknown ids; truncates long ones', () => {
+    const t = withBlocks(['table', 'vertical'])
+    expect(setFormula(t, 'r1', 'b1', '=1')).toBe(t)
+    const c = withBlocks(['cell', 'blank'])
+    expect(setFormula(c, 'r1', 'b1', '')).toBe(c)
+    expect(setFormula(c, 'r1', 'zz', '=1')).toBe(c)
+    const long = setFormula(c, 'r1', 'b1', 'x'.repeat(MAX_FORMULA + 50))
+    expect(findBlock(long, 'r1', 'b1')?.formula).toHaveLength(MAX_FORMULA)
+  })
+})
+
+describe('sections and tree', () => {
+  it('adds, breaks and removes sections', () => {
+    const a = addSection(emptyDocument(), 'r1', ' Region ')
+    expect(a.id).toBe('s1')
+    expect(a.definition.reports[0]?.sections).toEqual([{ id: 's1', dimension: 'Region' }])
+    const b = toggleSectionBreak(a.definition, 'r1', 's1')
+    expect(b.reports[0]?.sections?.[0]?.break).toBe(true)
+    expect(toggleSectionBreak(b, 'r1', 's1').reports[0]?.sections?.[0]?.break).toBe(false)
+    expect(removeSection(b, 'r1', 's1').reports[0]?.sections).toEqual([])
+    const d = emptyDocument()
+    expect(addSection(d, 'r1', '  ').definition).toBe(d)
+  })
+
+  it('builds reports > sections > blocks ordered by z', () => {
+    let d = addSection(
+      withBlocks(['table', 'vertical'], ['cell', 'blank']),
+      'r1',
+      'Region',
+    ).definition
+    d = bringToFront(d, 'r1', 'b1')
+    const tree = documentTree(d, 'r1')
+    expect(tree?.kind).toBe('report')
+    expect(tree?.children.map((c) => `${c.kind}:${c.id}`)).toEqual([
+      'section:s1',
+      'block:b2',
+      'block:b1',
+    ])
+    expect(documentTree(d, 'zz')).toBeUndefined()
+  })
+})
+
+describe('validator parity', () => {
+  it('produces ids matching the server pattern and unique per report', () => {
+    let d = emptyDocument()
+    for (let i = 0; i < 20; i++) d = addBlock(d, 'r1', { type: 'cell', kind: 'blank' }).definition
+    d = addReport(d).definition
+    const ids = d.reports.flatMap((r) => [r.id, ...r.blocks.map((b) => b.id)])
+    for (const id of ids) expect(id).toMatch(/^[a-zA-Z0-9_-]{1,64}$/)
+    expect(new Set(d.reports[0]?.blocks.map((b) => b.id)).size).toBe(20)
+  })
+})
