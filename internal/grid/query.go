@@ -42,6 +42,8 @@ type Query struct {
 	Totals   bool           `json:"totals,omitempty"`
 	Explain  bool           `json:"explain,omitempty"`
 	TimeZone string         `json:"timeZone,omitempty"`
+	// Through replays the steps up to and including the step with this id.
+	Through string `json:"through,omitempty"`
 }
 
 // Sort orders the final result by an output column.
@@ -326,6 +328,9 @@ func (q *Query) Validate() error {
 		for _, e := range st.validate() {
 			add("%s (%s): %v", where, st.ID, e)
 		}
+	}
+	if q.Through != "" && !seen[q.Through] {
+		add("through %q is not the id of a step", q.Through)
 	}
 	return errors.Join(errs...)
 }

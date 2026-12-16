@@ -7305,6 +7305,13 @@ components:
         timeZone:
           type: string
           description: IANA zone for date parts and time grains in formulas. Defaults to the base query's.
+        through:
+          type: string
+          description: |
+            Replay up to and including the step with this id and ignore the
+            steps after it. Lets a client look at any earlier point of an
+            analysis, or branch from it by copying the steps up to there,
+            without editing the list. The id must name a step of this query.
       required: [base]
     GridStep:
       type: object

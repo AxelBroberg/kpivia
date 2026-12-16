@@ -108,6 +108,7 @@ func Compile(base *semantic.Compiled, d semantic.Dialect, q *Query, opts Options
 	if err := q.Validate(); err != nil {
 		return nil, err
 	}
+	q = q.replay()
 	if base == nil || len(base.Columns) == 0 {
 		return nil, errors.New("grid: the base query returns no columns")
 	}
@@ -279,4 +280,20 @@ func bindOffset(d semantic.Dialect, sql string, mine []any, baseArgs []any) (str
 		b.WriteString(d.Placeholder(len(out)))
 		sql = sql[i+1+j+1:]
 	}
+}
+
+// replay returns q cut after its Through step, or q itself.
+func (q *Query) replay() *Query {
+	if q.Through == "" {
+		return q
+	}
+	cp := *q
+	cp.Through = ""
+	for i := range q.Steps {
+		if q.Steps[i].ID == q.Through {
+			cp.Steps = q.Steps[:i+1]
+			break
+		}
+	}
+	return &cp
 }
