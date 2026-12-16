@@ -2,6 +2,7 @@ import { Copy, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
 import { useTranslation } from 'react-i18next'
 import 'react-grid-layout/css/styles.css'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -23,6 +24,8 @@ interface CanvasProps {
   parameters?: readonly DashboardParameter[]
   parameterValues?: ParameterValues
   editable: boolean
+  /** Renders card types the dashboard does not know (data apps); null falls through. */
+  custom?: (card: DashboardCard) => ReactNode
   onLayout: (layout: readonly Placement[]) => void
   onDuplicate: (id: string) => void
   onRemove: (id: string) => void
@@ -37,6 +40,7 @@ export function DashboardCanvas({
   parameters = [],
   parameterValues = {},
   editable,
+  custom,
   onLayout,
   onDuplicate,
   onRemove,
@@ -113,27 +117,31 @@ export function DashboardCanvas({
                   )}
                 </div>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
-                  {card.type === 'text' ? (
-                    <Markdown source={card.markdown ?? ''} />
-                  ) : card.type === 'input_form' ? (
-                    <InputFormCardBody tableId={card.inputTableId ?? ''} readOnly={card.readOnly} />
-                  ) : card.type === 'input_table' ? (
-                    <InputTableCardBody
-                      tableId={card.inputTableId ?? ''}
-                      readOnly={card.readOnly}
-                      label={card.title}
-                    />
-                  ) : (
-                    <QuestionCardBody
-                      questionId={card.questionId ?? ''}
-                      label={card.title}
-                      filters={filters}
-                      values={values}
-                      parameters={parameters}
-                      parameterValues={parameterValues}
-                      height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
-                    />
-                  )}
+                  {custom?.(card) ??
+                    (card.type === 'text' ? (
+                      <Markdown source={card.markdown ?? ''} />
+                    ) : card.type === 'input_form' ? (
+                      <InputFormCardBody
+                        tableId={card.inputTableId ?? ''}
+                        readOnly={card.readOnly}
+                      />
+                    ) : card.type === 'input_table' ? (
+                      <InputTableCardBody
+                        tableId={card.inputTableId ?? ''}
+                        readOnly={card.readOnly}
+                        label={card.title}
+                      />
+                    ) : (
+                      <QuestionCardBody
+                        questionId={card.questionId ?? ''}
+                        label={card.title}
+                        filters={filters}
+                        values={values}
+                        parameters={parameters}
+                        parameterValues={parameterValues}
+                        height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
+                      />
+                    ))}
                 </div>
               </Card>
             </div>

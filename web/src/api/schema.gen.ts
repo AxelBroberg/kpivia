@@ -2832,6 +2832,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/data-apps/{appId}/viewer': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /**
+     * Which roles the caller has in a data app
+     * @description The role keys the caller holds, so the app can show the pages, cards and actions its `visibleTo` lists allow. Display only; the server decides on every action. Needs `view` on the app.
+     */
+    get: operations['getDataAppViewer']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -12230,6 +12252,34 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataAppViewer: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The caller's roles. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            roles: string[]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

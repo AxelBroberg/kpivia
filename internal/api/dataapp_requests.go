@@ -122,3 +122,16 @@ func (s *Server) ListAppRequestEvents(ctx context.Context, r gen.ListAppRequestE
 	}
 	return out, nil
 }
+
+// GetDataAppViewer implements gen.StrictServerInterface.
+func (s *Server) GetDataAppViewer(ctx context.Context, r gen.GetDataAppViewerRequestObject) (gen.GetDataAppViewerResponseObject, error) {
+	svc, err := s.dataApps()
+	if err != nil {
+		return nil, err
+	}
+	roles, err := svc.ViewerRoles(ctx, r.AppId)
+	if err != nil {
+		return nil, dataAppError(err)
+	}
+	return gen.GetDataAppViewer200JSONResponse{Roles: roles}, nil
+}

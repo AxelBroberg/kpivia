@@ -4928,6 +4928,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/viewer:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: getDataAppViewer
+      summary: Which roles the caller has in a data app
+      description: The role keys the caller holds, so the app can show the pages, cards and actions its `visibleTo` lists allow. Display only; the server decides on every action. Needs `view` on the app.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The caller's roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roles:
+                    type: array
+                    items:
+                      type: string
+                required: [roles]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/search:
     get:
       operationId: searchContent

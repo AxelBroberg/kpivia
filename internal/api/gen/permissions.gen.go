@@ -91,6 +91,7 @@ var Operations = map[string]Operation{
 	"GetDashboardVersion":           {Method: "GET", Path: "/api/v1/dashboards/{dashboardId}/versions/{version}", Permission: "content.read"},
 	"GetDataApp":                    {Method: "GET", Path: "/api/v1/data-apps/{appId}", Permission: "content.read"},
 	"GetDataAppVersion":             {Method: "GET", Path: "/api/v1/data-apps/{appId}/versions/{version}", Permission: "content.read"},
+	"GetDataAppViewer":              {Method: "GET", Path: "/api/v1/data-apps/{appId}/viewer", Permission: "content.read"},
 	"GetDataPolicies":               {Method: "GET", Path: "/api/v1/semantic/policies", Permission: "policies.manage"},
 	"GetDataSource":                 {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}", Permission: "datasources.read"},
 	"GetDataSourceCatalog":          {Method: "GET", Path: "/api/v1/datasources/{dataSourceId}/catalog", Permission: "datasources.read"},
