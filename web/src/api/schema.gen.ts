@@ -2576,6 +2576,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/reports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save an report
+     * @description A paginated report is a banded, print-ready design (page setup, parameters, datasets, bands). Only the design is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /** Get an report */
+    get: operations['getReport']
+    /**
+     * Save a new version of an report
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateReport']
+    post?: never
+    /**
+     * Delete an report and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteReport']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move an report to another collection
+     * @description Needs `edit` on the report and on the destination. Moving creates no version.
+     */
+    post: operations['moveReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /** List the version history of an report */
+    get: operations['listReportVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of an report */
+    get: operations['getReportVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreReportVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of an report */
+    get: operations['diffReportVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/reports/{reportId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an report
+     * @description Access also comes from the report's collection. Needs `manage` on the report.
+     */
+    get: operations['listReportAccess']
+    /**
+     * Grant or revoke access to an report
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the report.
+     */
+    put: operations['setReportAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/data-apps': {
     parameters: {
       query?: never
@@ -4752,7 +4928,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard' | 'analysis' | 'app'
+      kind: 'question' | 'dashboard' | 'analysis' | 'app' | 'report'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -4961,6 +5137,97 @@ export interface components {
     }
     AnalysisVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['AnalysisDefinition']
+    }
+    /**
+     * @description A paginated report design (ADR-0028); never data. Page setup,
+     *     parameters, datasets (semantic queries), groups and bands holding
+     *     positioned elements. Running it applies the viewer's own data
+     *     permissions, so sharing a report never shares data. 256 KiB.
+     */
+    ReportDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      page: {
+        /** @enum {string} */
+        size: 'A4' | 'A3' | 'A5' | 'Letter' | 'Legal'
+        /** @enum {string} */
+        orientation: 'portrait' | 'landscape'
+        /** @description Margins in millimetres. */
+        margins?: {
+          top?: number
+          right?: number
+          bottom?: number
+          left?: number
+        }
+      }
+      parameters?: {
+        name: string
+        /** @enum {string} */
+        type: 'string' | 'number' | 'date' | 'boolean'
+        label?: string
+        default?: unknown
+      }[]
+      datasets: {
+        name: string
+        /** @description A semantic query, as for questions. */
+        query: {
+          [key: string]: unknown
+        }
+      }[]
+      /** @description Grouping levels of the main dataset, outermost first. */
+      groups?: {
+        name: string
+        field: string
+        /** @enum {string} */
+        sort?: 'asc' | 'desc'
+        pageBreakBefore?: boolean
+        pageBreakAfter?: boolean
+        keepTogether?: boolean
+        repeatHeader?: boolean
+      }[]
+      bands: {
+        id: string
+        /** @enum {string} */
+        type:
+          | 'reportHeader'
+          | 'pageHeader'
+          | 'groupHeader'
+          | 'detail'
+          | 'groupFooter'
+          | 'pageFooter'
+          | 'reportFooter'
+        /** @description Name of the group, for group headers and footers. */
+        group?: string
+        /** @description Height in millimetres. */
+        height: number
+        canGrow?: boolean
+        elements?: {
+          [key: string]: unknown
+        }[]
+      }[]
+    }
+    Report: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['ReportDefinition']
+    }
+    ReportCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['ReportDefinition']
+      comment?: string
+    }
+    ReportUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['ReportDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    ReportVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['ReportDefinition']
     }
     /**
      * @description A data app: pages of cards with role-based visibility, actions, an
@@ -7558,6 +7825,7 @@ export interface components {
     QuestionId: string
     DashboardId: string
     AnalysisId: string
+    ReportId: string
     AppId: string
     AppRequestId: string
     VersionNumber: number
@@ -10889,7 +11157,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard' | 'analysis' | 'app'
+        kind?: 'question' | 'dashboard' | 'analysis' | 'app' | 'report'
       }
       header?: never
       path?: never
@@ -11892,6 +12160,329 @@ export interface operations {
       header?: never
       path: {
         analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReportCreate']
+      }
+    }
+    responses: {
+      /** @description The saved report (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Report']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Report']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReportUpdate']
+      }
+    }
+    responses: {
+      /** @description The report; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Report']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Report']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listReportVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getReportVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReportVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreReportVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The report, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Report']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffReportVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listReportAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this report itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setReportAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        reportId: components['parameters']['ReportId']
       }
       cookie?: never
     }
