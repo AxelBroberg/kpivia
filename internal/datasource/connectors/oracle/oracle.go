@@ -276,6 +276,12 @@ func databaseType(dataType string, precision, scale sql.NullInt64) string {
 	return dataType
 }
 
+// inScope matches names exactly, or in lower case: Oracle stores unquoted
+// names in upper case, but users type them in lower case.
+func inScope(scope datasource.Scope, schema, table string) bool {
+	return scope.Includes(schema, table) || scope.Includes(strings.ToLower(schema), strings.ToLower(table))
+}
+
 type tableKey struct{ schema, name string }
 
 // userSchemas limits introspection to schemas the database does not
@@ -305,7 +311,7 @@ ORDER BY 1, 2`, func(r *sql.Rows) error {
 		if err := r.Scan(&t.Schema, &t.Name, &typ, &rows, &comments); err != nil {
 			return err
 		}
-		if !scope.Includes(t.Schema, t.Name) {
+		if !inScope(scope, t.Schema, t.Name) {
 			return nil
 		}
 		t.Kind = datasource.KindTable

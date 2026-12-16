@@ -103,9 +103,9 @@ func (Dialect) TruncateTime(expr string, t semantic.DataType, grain semantic.Tim
 func (Dialect) ConvertTimeZone(expr string, from semantic.DataType, tz string) (string, error) {
 	switch from {
 	case semantic.TypeTimestampTZ:
-		return "CAST((" + expr + " AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
+		return "CAST(((" + expr + ") AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
 	case semantic.TypeTimestamp:
-		return "CAST((FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC') AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
+		return "CAST(((FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC')) AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
 	default:
 		return "", fmt.Errorf("oracle: cannot convert time zone of %s", from)
 	}
@@ -199,7 +199,7 @@ var typeNames = map[semantic.DataType]string{
 	semantic.TypeBoolean:     "BOOLEAN", // 23ai
 	semantic.TypeDate:        "DATE",
 	semantic.TypeTimestamp:   "TIMESTAMP(6)",
-	semantic.TypeTimestampTZ: "TIMESTAMP(6) WITH TIME ZONE",
+	semantic.TypeTimestampTZ: "TIMESTAMP WITH TIME ZONE",
 	semantic.TypeJSON:        "JSON", // 21c
 }
 
