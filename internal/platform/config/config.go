@@ -146,20 +146,20 @@ type Config struct {
 	DefaultLanguage string
 	// DocsURL is the base URL of the user guide that in-app help links
 	// point to, without a trailing slash; empty hides the help links.
-	DocsURL string
-	Auth    Auth
-	SMTP            SMTP
-	Audit           Audit
-	Roles           Roles
-	Jobs            Jobs
-	DataSource      DataSource
-	Delivery        Delivery
-	SSO             SSO
-	Schedule        Schedule
-	Lineage         Lineage
-	Embed           Embed
-	QueryCache      QueryCache
-	Extracts        Extracts
+	DocsURL    string
+	Auth       Auth
+	SMTP       SMTP
+	Audit      Audit
+	Roles      Roles
+	Jobs       Jobs
+	DataSource DataSource
+	Delivery   Delivery
+	SSO        SSO
+	Schedule   Schedule
+	Lineage    Lineage
+	Embed      Embed
+	QueryCache QueryCache
+	Extracts   Extracts
 }
 
 // Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
