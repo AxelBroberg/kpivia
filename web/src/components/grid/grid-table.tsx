@@ -3,11 +3,13 @@
 
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown, Copy, MousePointerClick, SquareDashedMousePointer } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { createFormatter, type FormatOptions } from '@/viz/format'
+import { defaultLocale } from '@/viz/i18n'
 import { isNumericType } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
 import { formatCell } from '@/grid/format'
@@ -23,6 +25,8 @@ interface GridTableProps {
   height?: number
   /** Server pivot description: adds a header band with the column keys. */
   pivot?: GridPivotInfo
+  /** Display formats by column name; columns without one keep the default look. */
+  formats?: Record<string, FormatOptions>
   /** Renders the column menu trigger content for a column. */
   columnMenu: (columnIndex: number, trigger: React.ReactNode) => React.ReactNode
 }
@@ -32,7 +36,7 @@ interface GridTableProps {
  * between cells, Shift+arrows extends a rectangular selection, Ctrl/Cmd+C
  * copies it as tab-separated text (pastes straight into a spreadsheet).
  */
-export function GridTable({ result, height = 460, pivot, columnMenu }: GridTableProps) {
+export function GridTable({ result, height = 460, pivot, formats, columnMenu }: GridTableProps) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState({ r: 0, c: 0 })
@@ -44,6 +48,15 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
     globalThis.matchMedia('(pointer: coarse)').matches ? TOUCH_ROW_HEIGHT : ROW_HEIGHT,
   )[0]
   const rows = result.rowCount
+  const locale = defaultLocale()
+  const formatters = useMemo(
+    () =>
+      result.columns.map((col, c) => {
+        const user = formats?.[col.name]
+        return user ? createFormatter(col, locale, user, result.data[c]) : undefined
+      }),
+    [result, formats, locale],
+  )
   const cols = result.columns.length
 
   // Pivot header band: the column key over the first column of each run, the value name below.
@@ -243,7 +256,8 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
                         isActive && 'ring-2 ring-ring ring-inset',
                       )}
                     >
-                      {formatCell(result.data[c]?.[item.index] ?? null, numeric)}
+                      {formatters[c]?.(result.data[c]?.[item.index] ?? null) ??
+                        formatCell(result.data[c]?.[item.index] ?? null, numeric)}
                     </div>
                   )
                 })}

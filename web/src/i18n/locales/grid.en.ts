@@ -53,6 +53,11 @@ export const gridEn = {
     pivot: 'Pivot',
     formula: 'Formula',
   },
+  formatDialog: {
+    title: 'Format {{name}}',
+    hint: 'Changes how the numbers look in this grid. The format is saved with the analysis.',
+    done: 'Done',
+  },
   menu: {
     sortAsc: 'Sort ascending',
     sortDesc: 'Sort descending',
@@ -64,6 +69,7 @@ export const gridEn = {
     topn: 'Top or bottom N…',
     quick: 'Quick calculation',
     hide: 'Hide column',
+    format: 'Number format…',
     formula: 'Add formula column',
   },
   quick: {

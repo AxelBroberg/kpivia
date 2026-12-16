@@ -5,6 +5,7 @@ import i18n from 'i18next'
 
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
+import type { formatEn } from './locales/format.en'
 import type { gridEn } from './locales/grid.en'
 import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from './locales/registry'
 
@@ -20,6 +21,7 @@ import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from '.
 export interface SectionSources {
   documents: typeof documentsEn
   grid: typeof gridEn
+  format: typeof formatEn
 }
 export type SectionName = keyof SectionSources
 /** A complete translation of a section (English-complete locales). */
@@ -40,6 +42,10 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/grid.de')).gridDe,
     fr: async () => (await import('./locales/grid.fr')).gridFr,
     nl: async () => (await import('./locales/grid.nl')).gridNl,
+  },
+  format: {
+    en: async () => (await import('./locales/format.en')).formatEn,
+    sv: async () => (await import('./locales/format.sv')).formatSv,
   },
 }
 
