@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Toaster } from '@/components/ui/sonner'
 import { PageTip } from '@/help/page-tip'
 
+import { AdminAlertNotice } from './admin-alert-notice'
 import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : 'mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10'
             }
           >
+            <AdminAlertNotice />
             <UpdateNotice />
             <PageTip />
             {children}

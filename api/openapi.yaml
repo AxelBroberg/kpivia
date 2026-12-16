@@ -11114,7 +11114,27 @@ components:
         time:
           type: string
           format: date-time
-      required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time]
+        alerts:
+          type: array
+          description: Recent operational problems (last 7 days); empty when all is well.
+          items:
+            $ref: "#/components/schemas/OpsAlert"
+      required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time, alerts]
+    OpsAlert:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [job_failed, delivery_failed]
+        subject:
+          type: string
+          description: The job kind for job_failed; empty otherwise.
+        count:
+          type: integer
+        last:
+          type: string
+          format: date-time
+      required: [code, subject, count, last]
     Diagnostics:
       type: object
       properties:

@@ -65,6 +65,7 @@ export function QuestionCardBody({
       <Visualization
         result={run.data.result}
         type={run.data.type}
+        tableToggle={run.data.type !== 'kpi'}
         settings={settings}
         height={asOf ? Math.max(height - 28, 40) : height}
       />

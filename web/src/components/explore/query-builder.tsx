@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Compass, Filter, Layers, Plus, Save, X } from 'lucide-react'
+import { Compass, Filter, Hash, Layers, Plus, Save, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -38,6 +38,8 @@ import {
 } from '@/lib/query-builder'
 import { createTranslator } from '@/viz/i18n'
 import { withModelFormats } from '@/viz/model-format'
+import { FormatPanel } from '@/components/format/format-panel'
+import type { FormatOptions } from '@/viz/format'
 import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
 import { Visualization } from '@/viz/Visualization'
@@ -53,6 +55,7 @@ export function QueryBuilder() {
   const models = useQuery(modelsQueryOptions)
   const [state, setState] = useState<BuilderState>(EMPTY_STATE)
   const [chartType, setChartType] = useState<VizType | ''>('')
+  const [formats, setFormats] = useState<Record<string, FormatOptions>>({})
 
   const fields = useMemo(() => buildFields(models.data ?? []), [models.data])
   const byRef = useMemo(() => new Map(fields.map((f) => [f.ref, f])), [fields])
@@ -108,6 +111,8 @@ export function QueryBuilder() {
           fields={fields}
           chartType={chartType}
           onChartType={setChartType}
+          formats={formats}
+          onFormats={setFormats}
           onDrill={setState}
         />
       </section>
@@ -501,6 +506,8 @@ function ResultPane({
   fields,
   chartType,
   onChartType,
+  formats,
+  onFormats,
   onDrill,
 }: {
   query: ReturnType<typeof toQuery>
@@ -510,10 +517,13 @@ function ResultPane({
   fields: readonly BuilderField[]
   chartType: VizType | ''
   onChartType: (t: VizType | '') => void
+  formats: Record<string, FormatOptions>
+  onFormats: (f: Record<string, FormatOptions>) => void
   onDrill: (next: BuilderState) => void
 }) {
   const { t, i18n } = useTranslation()
   const vt = createTranslator(i18n.language)
+  const [showFormat, setShowFormat] = useState(false)
   if (!query) {
     return (
       <EmptyState icon={Layers} title={t('builder.emptyTitle')}>
@@ -559,12 +569,46 @@ function ResultPane({
               </option>
             ))}
           </NativeSelect>
-          <SaveQuestion query={query} chartType={chartType} byRef={byRef} />
+          <Button
+            variant="outline"
+            aria-expanded={showFormat}
+            onClick={() => {
+              setShowFormat((v) => !v)
+            }}
+          >
+            <Hash aria-hidden="true" />
+            {t('format.open')}
+          </Button>
+          <SaveQuestion query={query} chartType={chartType} formats={formats} byRef={byRef} />
         </div>
       </div>
       <div className="rounded-lg border bg-card p-3">
-        <Visualization result={data} type={chartType || undefined} height={380} />
+        <Visualization
+          result={data}
+          type={chartType || undefined}
+          settings={{ format: formats }}
+          height={380}
+        />
       </div>
+      {showFormat && (
+        <div className="grid gap-3 md:grid-cols-2" aria-label={t('format.title')} role="group">
+          {data.columns.map((col, i) => (
+            <FormatPanel
+              key={col.name}
+              column={col}
+              sample={data.data[i] ?? []}
+              value={formats[col.name]}
+              locale={i18n.language}
+              onChange={(next) => {
+                const rest = Object.fromEntries(
+                  Object.entries(formats).filter(([k]) => k !== col.name),
+                )
+                onFormats(next ? { ...rest, [col.name]: next } : rest)
+              }}
+            />
+          ))}
+        </div>
+      )}
       <DrillIn state={state} fields={fields} byRef={byRef} data={data} onDrill={onDrill} />
     </div>
   )
@@ -656,10 +700,12 @@ function DrillIn({
 function SaveQuestion({
   query,
   chartType,
+  formats,
   byRef,
 }: {
   query: NonNullable<ReturnType<typeof toQuery>>
   chartType: VizType | ''
+  formats: Record<string, FormatOptions>
   byRef: ReadonlyMap<string, BuilderField>
 }) {
   const { t } = useTranslation()
@@ -675,7 +721,10 @@ function SaveQuestion({
         kind: 'semantic',
         modelId,
         query,
-        visualisation: chartType ? { type: chartType } : {},
+        visualisation: {
+          ...(chartType ? { type: chartType } : {}),
+          ...(Object.keys(formats).length ? { settings: { format: formats } } : {}),
+        },
       })
     },
     onSuccess: () => {
