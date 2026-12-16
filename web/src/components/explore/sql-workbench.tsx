@@ -410,7 +410,7 @@ function HistoryPanel({
   dataSourceId: string
   onPick: (entry: QueryHistoryEntry) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const history = useQuery(queryHistoryQueryOptions(dataSourceId || undefined))
   if (history.isPending) return <Skeleton className="mt-2 h-40 w-full" />
   if (history.isError) {
@@ -438,7 +438,7 @@ function HistoryPanel({
             <span className="line-clamp-2 font-mono text-xs break-all">{entry.sql}</span>
             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               <Clock aria-hidden="true" className="size-3" />
-              {new Date(entry.startedAt).toLocaleString()} ·{' '}
+              {new Date(entry.startedAt).toLocaleString(i18n.language)} ·{' '}
               {t(`sql.history.status.${entry.status}`)}
             </span>
           </button>
