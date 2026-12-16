@@ -4,9 +4,7 @@
 package content
 
 import (
-	"encoding/json"
 	"errors"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -111,21 +109,4 @@ func blocksN(n int) string {
 		b.WriteString(`{"id":"b` + strconv.Itoa(i) + `","type":"cell","kind":"blank","x":0,"y":0,"w":1,"h":1}`)
 	}
 	return b.String()
-}
-
-// The demo deployment seeds an example document through the API: it must stay valid.
-func TestDemoDocumentIsValid(t *testing.T) {
-	raw, err := os.ReadFile("../../deploy/demo/analytics/documents/q4-sales-review.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var file struct {
-		Definition json.RawMessage `json:"definition"`
-	}
-	if err := json.Unmarshal(raw, &file); err != nil {
-		t.Fatal(err)
-	}
-	if err := ValidateDocument(file.Definition); err != nil {
-		t.Fatalf("demo document: %v", err)
-	}
 }

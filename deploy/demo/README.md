@@ -119,7 +119,7 @@ Stop everything: `docker compose down` (add `-v` to delete the database). Remove
 | `bin/snapshot.sh`, `bin/reset.sh` | Save and restore the baseline; reset is scheduled nightly. |
 | `postgres-init/` | Creates the demo database and its read-only role. |
 | `seed/meridian.sql` | Deterministic fictional dataset (480 customers, 12 products, 9,000 orders). |
-| `analytics/` | Semantic model, the Sales overview dashboard and, in `documents/`, the Q4 sales review document (created through the API by `provision.sh`). |
+| `analytics/` | Semantic model and, in `content/`, the Sales questions, overview dashboard and example documents (Q4 sales review, Meridian Tech sales report), pushed by `provision.sh` through content sync. |
 
 ## Sizing
 
