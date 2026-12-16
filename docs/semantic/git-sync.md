@@ -73,3 +73,52 @@ Run `kpivia validate` on pull requests, and `push` only after merging.
 - **Who can run it.** `push` and `pull` connect to the database directly, so they are for operators and CI, not for end users, and they do not check the `models.manage`, `policies.manage` or `query.sql` permissions: whoever holds the database credentials could change the rows anyway. Keep the credentials in your CI's secret store, and use a role that can write only the semantic tables if you want to limit the blast radius.
 - **Two sources of truth.** If people also edit in the UI, run `pull` regularly (or treat the editor as read-only for git-managed models); the next `push` overwrites editor changes to models in the files, as a new version, so nothing is lost from the history.
 - **Concurrent changes.** `push` takes the same lock as the editor and fails if a model was changed while it ran; run it again.
+
+## Questions, dashboards and analyses: `kpivia content`
+
+Content is synced the same way, with its own command and directory ([ADR-0024](../adr/0024-git-sync-of-content.md)). Push the models first: content refers to them by name.
+
+```text
+analytics/
+├── models/ ...
+└── content/                          the root collection
+    ├── grid.analysis.yaml            an item at the root
+    └── sales/                        a collection
+        ├── collection.yaml           its name and description
+        ├── revenue-by-status.question.yaml
+        ├── overview.dashboard.yaml
+        └── emea/                     a nested collection
+            └── collection.yaml
+```
+
+```yaml
+# content/sales/revenue-by-status.question.yaml
+version: 1
+kind: question          # question, dashboard or analysis
+id: 0198b3a2-7f1e-7c3a-9d52-5a1f0c4e8b11
+name: Revenue by status
+description: Orders per status
+definition:             # as in the API; ids of models and data sources are names
+  kind: semantic
+  model: orders         # dataSource: warehouse for a SQL question
+  query:
+    measures: [orders.order_count]
+    dimensions:
+      - field: orders.status
+```
+
+```console
+$ kpivia content push -dry-run analytics/
+would be created: collection: Sales
+would be created: question: Revenue by status
+2 created, 0 updated, 0 moved, 0 unchanged, 0 deleted (dry run)
+$ kpivia content push analytics/
+$ kpivia content pull analytics/
+wrote 1 items in 1 collections to analytics
+```
+
+- **Identity.** Items are matched by `id` and keep it, so a dashboard's `questionId` works wherever the files are pushed. A new file needs a new UUID. Collections are matched by their path of names (case-insensitive). Directory and file names are only slugs; rename them freely, and move a file to another directory to move the item.
+- **Same rules as models.** One transaction; everything validated first (kind, definition, references, and that a dashboard's questions exist); `-dry-run` stores nothing; pushing twice changes nothing; changed items get a new version with the comment "Synced from git"; every change is audited as the system with `"source": "sync"`. Without `-prune` content that is not in the files stays; with it, questions, dashboards and analyses not in the files are deleted, then collections not in the files that are empty.
+- **Names, not ids.** `model:` and `dataSource:` are resolved in the target installation and push fails if there is none of that name. This is what lets the same files go to a test and a production installation.
+- **Not synced.** Access grants (they are per user and group): new collections and items are visible to administrators until shared in the application, and existing grants are untouched. Version history and authors stay in the database. Content of other kinds is ignored.
+- **CI.** Deploy after the merge, after `kpivia models push`: `kpivia content push .` with `KPIVIA_DATABASE_URL`, and `kpivia content push -dry-run .` on pull requests against a staging installation to validate them.

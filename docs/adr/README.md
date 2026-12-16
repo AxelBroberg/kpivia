@@ -26,3 +26,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0020](0020-saml-sso.md) | SAML 2.0 single sign-on | Accepted |
 | [0021](0021-input-tables.md) | Governed input tables (write-back foundation) | Accepted |
 | [0022](0022-microsoft-365-embedding.md) | Microsoft 365 embedding (SharePoint, Teams) | Accepted |
+| [0024](0024-git-sync-of-content.md) | Git sync of content: ids kept, references by name | Accepted |
