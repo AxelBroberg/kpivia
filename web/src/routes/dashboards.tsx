@@ -62,7 +62,7 @@ function DashboardsPage() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.data.map((d) => (
             <li key={d.id}>
-              <Card className="transition-colors hover:bg-muted/40">
+              <Card className="relative transition-colors hover:bg-muted/40">
                 <CardHeader>
                   <CardTitle>
                     <Link

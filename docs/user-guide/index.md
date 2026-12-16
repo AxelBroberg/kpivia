@@ -14,8 +14,9 @@ This guide is for people who use Kpivia every day to look at numbers, answer que
 5. [Ask questions with the query builder](asking-questions.md) and [write SQL](sql-editor.md).
 
 6. [Analyse data like a spreadsheet](spreadsheet-analysis.md), [write formulas](writing-formulas.md) and look up any [function](function-reference.md).
+7. [Build and use dashboards](dashboards.md), [share them](sharing.md) and get [reports, alerts and digests](reports-and-alerts.md).
 
-More chapters are added as features land: dashboards with sharing, subscriptions and alerts, and extracts and performance.
+More chapters are added as features land: extracts and performance.
 
 ## How the guide is written
 
