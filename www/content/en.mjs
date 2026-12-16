@@ -1,7 +1,7 @@
 export default {
   lang: 'en', label: 'English', other: 'sv',
   meta: { tagline: 'Self-hosted business intelligence you fully control' },
-  nav: { features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact' },
+  nav: { features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact', menu: 'Menu', language: 'Language' },
   skip: 'Skip to content',
   draftBanner: 'Working draft: product name, domain, company and prices are not final.',
   home: {

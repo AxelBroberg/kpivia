@@ -8,6 +8,11 @@ import en from './content/en.mjs';
 import sv from './content/sv.mjs';
 
 const langs = { en, sv };
+// Small inline SVG flags (no emoji, which Windows does not render as flags).
+const flags = {
+  en: '<svg viewBox="0 0 60 40" width="24" height="16" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
+  sv: '<svg viewBox="0 0 16 10" width="24" height="15" aria-hidden="true" focusable="false"><rect width="16" height="10" fill="#006AA7"/><path d="M5.5 0v10M0 5h16" stroke="#FECC00" stroke-width="2"/></svg>',
+};
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = config.basePath.replace(/\/?$/, '/');
 const pages = ['index', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms'];
@@ -21,6 +26,7 @@ const csp = `default-src 'none'; img-src 'self'; style-src 'self'; script-src 's
 function layout(t, page, title, body) {
   const url = (l) => href(l, page);
   const link = (p, label) => `<a href="${href(t.lang, p)}"${p === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+  const links = ['features', 'pricing', 'demo', 'contact'].map((p) => link(p, t.nav[p])).join('');
   return `<!doctype html>
 <html lang="${t.lang}">
 <head>
@@ -40,10 +46,15 @@ function layout(t, page, title, body) {
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
 <div class="banner" role="note">${esc(t.draftBanner)}</div>
-<header class="wrap bar">
+<header class="bar">
 <a class="logo" href="${href(t.lang, 'index')}">${config.productName}</a>
-<nav aria-label="Main">${link('features', t.nav.features)}${link('pricing', t.nav.pricing)}${link('demo', t.nav.demo)}${link('contact', t.nav.contact)}
-<a href="${url(t.other)}" hreflang="${t.other}" lang="${t.other}">${esc(t.footer.lang)}</a></nav>
+<nav class="desk" aria-label="Main">${links}</nav>
+<div class="tools">
+<details class="lang"><summary aria-label="${esc(t.nav.language)}: ${esc(t.label)}">${flags[t.lang]}</summary>
+<ul>${Object.entries(langs).map(([k, v]) => `<li><a href="${url(k)}" hreflang="${k}" lang="${k}" aria-label="${esc(v.label)}"${k === t.lang ? ' aria-current="true"' : ''}>${flags[k]}</a></li>`).join('')}</ul></details>
+<details class="menu"><summary aria-label="${esc(t.nav.menu)}"><span class="bars" aria-hidden="true"></span></summary>
+<nav aria-label="${esc(t.nav.menu)}">${links}</nav></details>
+</div>
 </header>
 <main id="main" class="wrap">
 ${body}

@@ -9,3 +9,8 @@ if (form) {
     status.textContent = status.dataset.done;
   });
 }
+
+// Close the open menu or language list on outside click or Escape.
+const closers = [...document.querySelectorAll('.bar details')];
+document.addEventListener('click', (e) => closers.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closers.forEach((d) => { d.open = false; }); });
