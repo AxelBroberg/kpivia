@@ -585,4 +585,100 @@ describe('analysis grid on the server engine', () => {
     expect(pv.columns).toEqual(['region'])
     expect(pv.values).toHaveLength(2)
   })
+
+  it('places pivot fields with a tap, no dragging', async () => {
+    const user = userEvent.setup()
+    const result = {
+      columns: [
+        { name: 'region', type: 'string' },
+        { name: 'revenue', type: 'integer' },
+      ],
+      data: [
+        ['north', 'south'],
+        [10, 20],
+      ],
+      rowCount: 2,
+      truncated: false,
+    }
+    const gridResult = {
+      result,
+      columns: [
+        { name: 'region', type: 'string', origin: 'base' },
+        { name: 'revenue', type: 'integer', origin: 'base' },
+      ],
+      steps: [],
+      totalRows: 2,
+      pivot: {
+        rowColumns: ['region'],
+        cells: [{ column: 'revenue', value: 'Sum revenue', key: [2024] }],
+        truncatedColumns: 3,
+      },
+    }
+    const spy = mockApi({
+      'GET /api/v1/semantic/models': () =>
+        jsonResponse([
+          {
+            id: '01940000-0000-7000-8000-000000000001',
+            version: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+            model: {
+              name: 'orders',
+              label: 'Orders',
+              dimensions: [{ name: 'region', label: 'Region', type: 'string' }],
+              measures: [
+                { name: 'revenue', label: 'Revenue', type: 'decimal', aggregation: 'sum' },
+              ],
+            },
+          },
+        ]),
+      'GET /api/v1/grid/functions': () => jsonResponse({ version: '1', functions: [] }),
+      'POST /api/v1/grid/query': () => jsonResponse(gridResult),
+    })
+    await renderApp('/analysis')
+    await user.click(await screen.findByRole('checkbox', { name: /Region/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Revenue/ }))
+    await user.click(screen.getByRole('button', { name: 'Open in the grid' }))
+    await screen.findByRole('grid', { name: 'Data grid' })
+    await user.click(screen.getByRole('button', { name: 'Pivot' }))
+    const dialog = await screen.findByRole('dialog')
+    const rowsZone = within(dialog).getByRole('group', { name: 'Rows' })
+    expect(rowsZone).toBeDefined()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Move revenue to rows or columns' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Add to Rows' }))
+    expect(
+      within(within(dialog).getByRole('group', { name: 'Rows' })).getByText('revenue', {
+        selector: '[data-field]',
+      }),
+    ).toBeDefined()
+    await user.selectOptions(within(dialog).getByLabelText('Add to Columns'), 'region')
+    await user.click(within(dialog).getByRole('button', { name: 'Add value' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    const queryBodies = async () =>
+      Promise.all(
+        spy.mock.calls
+          .map(([input, init]) =>
+            input instanceof Request ? input : new Request(String(input), init),
+          )
+          .filter((r) => r.url.endsWith('/grid/query'))
+          .map(
+            (r) =>
+              r.clone().json() as Promise<{
+                steps: {
+                  op: string
+                  pivot?: { rows: string[]; columns: string[]; values: unknown[] }
+                }[]
+              }>,
+          ),
+      )
+    await waitFor(async () => {
+      expect((await queryBodies()).at(-1)?.steps[0]?.op).toBe('pivot')
+    })
+    const pv = must((await queryBodies()).at(-1)?.steps[0]?.pivot)
+    expect(pv.rows).toEqual(['revenue'])
+    expect(pv.columns).toEqual(['region'])
+    expect(pv.values).toHaveLength(2)
+  })
 })

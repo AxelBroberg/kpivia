@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { mockApi } from './api-mock'
+import { ids, mockApi } from './api-mock'
 import { SCREENS } from './screens'
 
 /** Visible controls whose tap target is smaller than a finger needs. */
@@ -84,5 +84,28 @@ test.describe('sign-in', () => {
     expect(
       await email.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
     ).toBeGreaterThanOrEqual(16)
+  })
+})
+
+test.describe('screens that need a tap to reach', () => {
+  const overflow = (page: Page) =>
+    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+  test('dashboard editor fits and its controls are finger-sized', async ({ page }) => {
+    await mockApi(page)
+    await page.goto(`/dashboards/${ids.dashboard}`)
+    await page.getByRole('button', { name: 'Edit', exact: true }).tap()
+    await page.getByRole('button', { name: 'Arrange card' }).first().waitFor()
+    expect(await overflow(page)).toBeLessThanOrEqual(0)
+    expect(await smallTargets(page)).toEqual([])
+  })
+
+  test('analysis grid fits and its controls are finger-sized', async ({ page }) => {
+    await mockApi(page)
+    await page.goto('/analysis')
+    await page.getByRole('button', { name: /sample orders/i }).tap()
+    await page.getByRole('grid').waitFor()
+    expect(await overflow(page)).toBeLessThanOrEqual(0)
+    expect(await smallTargets(page)).toEqual([])
   })
 })

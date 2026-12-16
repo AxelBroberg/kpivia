@@ -187,6 +187,9 @@ export const fr: PartialResources = {
     columnMenu: 'Menu de la colonne {{name}}',
     selection: 'Sélection : {{rows}} lignes, somme {{sum}}',
     copied: '{{count}} lignes copiées',
+    extendSelection: 'Étendre la sélection',
+    selectAll: 'Tout sélectionner',
+    copySelection: 'Copier',
     empty: 'Aucune ligne à afficher.',
     tool: {
       filter: 'Filtrer',
@@ -375,6 +378,7 @@ export const fr: PartialResources = {
       pivotFields: 'Champs',
       pivotDropHint: 'Faites glisser un champ ici',
       pivotAddTo: 'Ajouter à {{zone}}',
+      pivotMoveField: 'Déplacer {{name}} vers les lignes ou les colonnes',
       pivotRemove: 'Retirer {{name}}',
       pivotValues: 'Valeurs',
       pivotAddValue: 'Ajouter une valeur',

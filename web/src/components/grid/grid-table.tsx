@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Copy, MousePointerClick, SquareDashedMousePointer } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +12,8 @@ import type { GridPivotInfo } from '@/grid/contract'
 import { at } from '@/grid/util'
 
 const ROW_HEIGHT = 32
+/** Finger-sized rows on touch screens. */
+const TOUCH_ROW_HEIGHT = 44
 
 interface GridTableProps {
   result: QueryResult
@@ -33,6 +35,11 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
   const [active, setActive] = useState({ r: 0, c: 0 })
   const [anchor, setAnchor] = useState({ r: 0, c: 0 })
   const [copied, setCopied] = useState<number | null>(null)
+  // Touch has no Shift key: while this is on, a tap extends the selection.
+  const [extend, setExtend] = useState(false)
+  const rowHeight = useState(() =>
+    globalThis.matchMedia('(pointer: coarse)').matches ? TOUCH_ROW_HEIGHT : ROW_HEIGHT,
+  )[0]
   const rows = result.rowCount
   const cols = result.columns.length
 
@@ -56,7 +63,7 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
   const virtualizer = useVirtualizer({
     count: rows,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: 10,
     initialRect: { width: 900, height },
   })
@@ -105,7 +112,7 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const { r, c } = active
-    const page = Math.max(1, Math.floor(height / ROW_HEIGHT) - 1)
+    const page = Math.max(1, Math.floor(height / rowHeight) - 1)
     const keys: Record<string, [number, number]> = {
       ArrowDown: [r + 1, c],
       ArrowUp: [r - 1, c],
@@ -184,7 +191,7 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 gap-1 px-2 font-medium"
+                        className="h-7 gap-1 px-2 font-medium pointer-coarse:h-11"
                         aria-label={t('grid.columnMenu', { name: col.name })}
                       >
                         {shortName(c) ?? col.name}
@@ -204,7 +211,7 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
                 role="row"
                 className="table-row"
                 aria-rowindex={item.index + 2}
-                style={{ height: ROW_HEIGHT }}
+                style={{ height: rowHeight }}
               >
                 {result.columns.map((col, c) => {
                   const isActive = active.r === item.index && active.c === c
@@ -219,7 +226,12 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
                       aria-selected={selected}
                       tabIndex={isActive ? 0 : -1}
                       onMouseDown={(e) => {
-                        move(item.index, c, e.shiftKey)
+                        move(item.index, c, e.shiftKey || extend)
+                      }}
+                      onPointerEnter={(e) => {
+                        // Drag with a mouse or pen to select a range. A finger
+                        // scrolls instead; use "Extend selection" there.
+                        if (e.buttons === 1 && e.pointerType !== 'touch') move(item.index, c, true)
                       }}
                       className={cn(
                         'table-cell cursor-cell border-b px-3 whitespace-nowrap outline-none',
@@ -238,9 +250,39 @@ export function GridTable({ result, height = 460, pivot, columnMenu }: GridTable
           </div>
         </div>
       </div>
-      <p className="mt-1 h-4 text-xs text-muted-foreground" role="status">
-        {copied !== null ? t('grid.copied', { count: copied }) : ''}
-      </p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={extend}
+          onClick={() => {
+            setExtend((v) => !v)
+          }}
+        >
+          <MousePointerClick aria-hidden="true" />
+          {t('grid.extendSelection')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setAnchor({ r: 0, c: 0 })
+            setActive({ r: rows - 1, c: cols - 1 })
+          }}
+        >
+          <SquareDashedMousePointer aria-hidden="true" />
+          {t('grid.selectAll')}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Copy aria-hidden="true" />
+          {t('grid.copySelection')}
+        </Button>
+        <p className="min-h-4 text-xs text-muted-foreground" role="status">
+          {copied !== null ? t('grid.copied', { count: copied }) : ''}
+        </p>
+      </div>
     </div>
   )
 }

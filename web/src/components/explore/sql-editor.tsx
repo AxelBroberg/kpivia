@@ -67,7 +67,8 @@ const editorTheme = EditorView.theme({
   '&': {
     color: 'var(--foreground)',
     backgroundColor: 'var(--card)',
-    fontSize: '0.8125rem',
+    // 16px on touch screens: Safari zooms the page into smaller fields.
+    fontSize: 'var(--editor-font-size, 0.8125rem)',
     height: '100%',
   },
   '&.cm-focused': { outline: '2px solid var(--ring)', outlineOffset: '-1px' },
@@ -175,7 +176,15 @@ export default function SqlEditor({
           ),
           // Tab is left alone so that keyboard users can move focus on.
           keymap.of([...completionKeymap, ...historyKeymap, ...defaultKeymap]),
-          EditorView.contentAttributes.of({ 'aria-label': ariaLabel, 'aria-multiline': 'true' }),
+          EditorView.contentAttributes.of({
+            'aria-label': ariaLabel,
+            'aria-multiline': 'true',
+            // iPadOS would otherwise capitalise, "correct" and underline SQL.
+            autocapitalize: 'off',
+            autocorrect: 'off',
+            spellcheck: 'false',
+            enterkeyhint: 'enter',
+          }),
           editorTheme,
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callbacks.current.onChange(update.state.doc.toString())

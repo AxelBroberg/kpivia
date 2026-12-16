@@ -35,11 +35,15 @@ import {
   type Placement,
   arrangeCard,
   GRID_COLUMNS,
+  moveInReadingOrder,
+  readingOrder,
 } from './model'
 import { InputFormCardBody, InputTableCardBody } from './input-cards'
 import type { DashboardParameter, ParameterValues } from './parameters'
 import { QuestionCardBody } from './question-card'
 
+/** Below this container width cards stack in one column. */
+const STACK_BELOW = 640
 const ROW_HEIGHT = 56
 const MARGIN = 16
 
@@ -76,8 +80,120 @@ export function DashboardCanvas({
   const { width, containerRef, mounted } = useContainerWidth()
   const layout = cards.map((c) => ({ i: c.id, x: c.x, y: c.y, w: c.w, h: c.h, minW: 2, minH: 2 }))
 
+  const stacked = mounted && width < STACK_BELOW
+
+  const renderCard = (card: DashboardCard) => (
+    <Card className="h-full gap-0 overflow-hidden py-0">
+      <div className="flex min-h-10 items-center gap-1 border-b px-3 py-1">
+        {editable && !stacked && (
+          <span
+            className="dashboard-drag-handle -ml-2 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground pointer-coarse:size-11"
+            title={t('dashboards.dragCard')}
+          >
+            <GripVertical aria-hidden="true" className="size-4" />
+            <span className="sr-only">{t('dashboards.dragCard')}</span>
+          </span>
+        )}
+        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
+          {card.title}
+          {!card.title && <span className="sr-only">{t('dashboards.untitledCard')}</span>}
+        </h2>
+        {editable && (
+          <div role="group" aria-label={t('dashboards.cardActions')} className="flex">
+            <ArrangeMenu
+              stacked={stacked}
+              label={t('dashboards.arrangeCard')}
+              onArrange={(action) => {
+                onLayout(
+                  stacked && (action === 'up' || action === 'down')
+                    ? moveInReadingOrder(layout, card.id, action)
+                    : arrangeCard(layout, card.id, action),
+                )
+              }}
+            />
+            {card.type === 'text' && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('dashboards.editText')}
+                onClick={() => {
+                  onEditText(card.id)
+                }}
+              >
+                <Pencil aria-hidden="true" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('dashboards.duplicate')}
+              onClick={() => {
+                onDuplicate(card.id)
+              }}
+            >
+              <Copy aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('dashboards.remove')}
+              onClick={() => {
+                onRemove(card.id)
+              }}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto p-3">
+        {custom?.(card) ??
+          (card.type === 'text' ? (
+            <Markdown source={card.markdown ?? ''} />
+          ) : card.type === 'input_form' ? (
+            <InputFormCardBody tableId={card.inputTableId ?? ''} readOnly={card.readOnly} />
+          ) : card.type === 'input_table' ? (
+            <InputTableCardBody
+              tableId={card.inputTableId ?? ''}
+              readOnly={card.readOnly}
+              label={card.title}
+            />
+          ) : (
+            <QuestionCardBody
+              questionId={card.questionId ?? ''}
+              label={card.title}
+              filters={filters}
+              values={values}
+              parameters={parameters}
+              parameterValues={parameterValues}
+              height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
+            />
+          ))}
+      </div>
+    </Card>
+  )
+
+  // Phones and narrow Split View: one column in reading order, no free-form grid.
+  if (stacked) {
+    return (
+      <div ref={containerRef} data-testid="dashboard-canvas" data-layout="stacked">
+        <ul className="grid gap-3">
+          {readingOrder(cards).map((card) => (
+            <li
+              key={card.id}
+              style={{ minHeight: Math.max(160, card.h * (ROW_HEIGHT + MARGIN) - MARGIN) }}
+              className="flex *:flex-1"
+            >
+              {renderCard(card)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
   return (
-    <div ref={containerRef} data-testid="dashboard-canvas">
+    <div ref={containerRef} data-testid="dashboard-canvas" data-layout="grid">
       {mounted && (
         <ReactGridLayout
           width={width}
@@ -89,94 +205,7 @@ export function DashboardCanvas({
           onLayoutChange={onLayout}
         >
           {cards.map((card) => (
-            <div key={card.id}>
-              <Card className="h-full gap-0 overflow-hidden py-0">
-                <div className="flex min-h-10 items-center gap-1 border-b px-3 py-1">
-                  {editable && (
-                    <span
-                      className="dashboard-drag-handle -ml-2 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground pointer-coarse:size-11"
-                      title={t('dashboards.dragCard')}
-                    >
-                      <GripVertical aria-hidden="true" className="size-4" />
-                      <span className="sr-only">{t('dashboards.dragCard')}</span>
-                    </span>
-                  )}
-                  <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {card.title}
-                    {!card.title && <span className="sr-only">{t('dashboards.untitledCard')}</span>}
-                  </h2>
-                  {editable && (
-                    <div role="group" aria-label={t('dashboards.cardActions')} className="flex">
-                      <ArrangeMenu
-                        label={t('dashboards.arrangeCard')}
-                        onArrange={(action) => {
-                          onLayout(arrangeCard(layout, card.id, action))
-                        }}
-                      />
-                      {card.type === 'text' && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('dashboards.editText')}
-                          onClick={() => {
-                            onEditText(card.id)
-                          }}
-                        >
-                          <Pencil aria-hidden="true" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('dashboards.duplicate')}
-                        onClick={() => {
-                          onDuplicate(card.id)
-                        }}
-                      >
-                        <Copy aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('dashboards.remove')}
-                        onClick={() => {
-                          onRemove(card.id)
-                        }}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                <div className="min-h-0 flex-1 overflow-auto p-3">
-                  {custom?.(card) ??
-                    (card.type === 'text' ? (
-                      <Markdown source={card.markdown ?? ''} />
-                    ) : card.type === 'input_form' ? (
-                      <InputFormCardBody
-                        tableId={card.inputTableId ?? ''}
-                        readOnly={card.readOnly}
-                      />
-                    ) : card.type === 'input_table' ? (
-                      <InputTableCardBody
-                        tableId={card.inputTableId ?? ''}
-                        readOnly={card.readOnly}
-                        label={card.title}
-                      />
-                    ) : (
-                      <QuestionCardBody
-                        questionId={card.questionId ?? ''}
-                        label={card.title}
-                        filters={filters}
-                        values={values}
-                        parameters={parameters}
-                        parameterValues={parameterValues}
-                        height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
-                      />
-                    ))}
-                </div>
-              </Card>
-            </div>
+            <div key={card.id}>{renderCard(card)}</div>
           ))}
         </ReactGridLayout>
       )}
@@ -201,9 +230,12 @@ const ARRANGE_ACTIONS: readonly { action: ArrangeAction; key: string; icon: Luci
  */
 function ArrangeMenu({
   label,
+  stacked,
   onArrange,
 }: {
   label: string
+  /** One column: only moving up and down means anything. */
+  stacked: boolean
   onArrange: (action: ArrangeAction) => void
 }) {
   const { t } = useTranslation()
@@ -215,7 +247,9 @@ function ArrangeMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {ARRANGE_ACTIONS.map(({ action, key, icon: Icon }) => (
+        {ARRANGE_ACTIONS.filter(
+          ({ action }) => !stacked || action === 'up' || action === 'down',
+        ).map(({ action, key, icon: Icon }) => (
           <DropdownMenuItem
             key={action}
             onSelect={() => {
