@@ -16,3 +16,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0010](0010-extracts.md) | Extracts: scheduled copies of source data in embedded DuckDB | Accepted |
 | [0011](0011-dbt-import-as-conversion.md) | dbt semantic models are imported by conversion, exactly or not at all | Accepted |
 | [0012](0012-multi-factor-authentication.md) | Multi-factor authentication | Accepted |
+| [0013](0013-oidc-sso.md) | OpenID Connect single sign-on | Accepted |
