@@ -300,7 +300,7 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 	}
 	msg := delivery.Message{
 		ID: run.ID.String() + ":" + r.ID.String(), Event: "report.delivered",
-		Subject: "Report: " + sub.Name, Link: s.link(sub.TargetID),
+		Subject: "Report: " + sub.Name, Link: s.linkFor(sub.TargetKind, sub.TargetID),
 	}
 	if subject == nil {
 		// Nobody to evaluate as: no data, only a pointer to the report.
@@ -308,11 +308,19 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 		reason = reasonNotice
 	} else {
 		sctx := s.deps.Directory.As(ctx, *subject)
-		tbl, st, why := s.evaluate(sctx, sub.TargetID, sub.Format != FormatNone)
-		if st != "" {
-			return st, why
+		if sub.TargetKind == TargetReport {
+			text, atts, st, why := s.renderReport(sctx, sub)
+			if st != "" {
+				return st, why
+			}
+			msg.Text, msg.Attachments = text, atts
+		} else {
+			tbl, st, why := s.evaluate(sctx, sub.TargetID, sub.Format != FormatNone)
+			if st != "" {
+				return st, why
+			}
+			msg.Text, msg.Attachments = s.reportBody(sub, tbl)
 		}
-		msg.Text, msg.Attachments = s.reportBody(sub, tbl)
 	}
 	if err := s.deps.Delivery.Deliver(ctx, target, msg); err != nil {
 		var perm *delivery.PermanentError
@@ -356,12 +364,63 @@ func (s *Service) evaluateMax(ctx context.Context, targetID uuid.UUID, needExpor
 	return tbl, "", ""
 }
 
+// renderReport renders the report target as the subject in ctx and returns
+// the message text and the PDF attachment. A non-empty status means the
+// recipient must not get it.
+func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscription) (string, []delivery.Attachment, string, string) {
+	if s.deps.Reports == nil {
+		return "", nil, "skipped", reasonUnsupported
+	}
+	if err := s.deps.Checker.Require(ctx, authz.ContentRead); err != nil {
+		return "", nil, "skipped", reasonNoAccess
+	}
+	if sub.Format != FormatNone {
+		if err := s.deps.Checker.Require(ctx, authz.ExportDownload); err != nil {
+			return "", nil, "skipped", reasonNoAccess
+		}
+	}
+	item, err := s.deps.Content.GetItem(ctx, content.KindReport, sub.TargetID)
+	if err != nil {
+		return "", nil, "skipped", reasonNoAccess
+	}
+	text := "The report \"" + sub.Name + "\" ran."
+	if sub.Message != "" {
+		text = sub.Message + "\n\n" + text
+	}
+	if sub.Format == FormatNone {
+		return text, nil, "", ""
+	}
+	pdf, err := s.deps.Reports.RenderPDF(ctx, item)
+	switch {
+	case errors.Is(err, authz.ErrDenied):
+		return "", nil, "skipped", reasonNoAccess
+	case err != nil:
+		return "", nil, "failed", reasonQueryFailed
+	}
+	if int64(len(pdf)) > s.deps.MaxAttachmentBytes {
+		return text + " The file is too large to attach; open the report in Kpivia.", nil, "", ""
+	}
+	return text + " It is attached as a PDF.", []delivery.Attachment{{
+		Name: fileName(sub.Name, "pdf", s.deps.Now()), ContentType: "application/pdf", Data: pdf,
+	}}, "", ""
+}
+
 func noticeText(sub queries.ReportSubscription) string {
 	t := "The scheduled report \"" + sub.Name + "\" ran. This message contains no data; open the report in Kpivia to view it."
 	if sub.Message != "" {
 		t = sub.Message + "\n\n" + t
 	}
 	return t
+}
+
+func (s *Service) linkFor(kind string, id uuid.UUID) string {
+	if kind == TargetReport {
+		if s.deps.PublicURL == "" {
+			return ""
+		}
+		return strings.TrimRight(s.deps.PublicURL, "/") + "/reports/" + id.String()
+	}
+	return s.link(id)
 }
 
 func (s *Service) link(id uuid.UUID) string {

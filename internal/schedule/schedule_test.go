@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -99,6 +100,19 @@ func (f *fakeRunner) Warm(ctx context.Context, _ content.Item, _ time.Duration) 
 	return nil
 }
 
+// fakeReports renders a fixed PDF and records the items it was asked for.
+type fakeReports struct {
+	mu    sync.Mutex
+	items []uuid.UUID
+}
+
+func (f *fakeReports) RenderPDF(_ context.Context, it content.Item) ([]byte, error) {
+	f.mu.Lock()
+	f.items = append(f.items, it.ID)
+	f.mu.Unlock()
+	return []byte("%PDF-1.4 fake"), nil
+}
+
 type fakeMat struct {
 	mu    sync.Mutex
 	calls []string
@@ -177,6 +191,7 @@ type env struct {
 	content *content.Service
 	az      *authz.Service
 	runner  *fakeRunner
+	reports *fakeReports
 	deliv   *fakeDelivery
 	jobs    *fakeJobs
 	digests *fakeDigests
@@ -205,11 +220,11 @@ func newEnv(t *testing.T, o options) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, digests: &fakeDigests{deny: map[uuid.UUID]bool{}}, mat: &fakeMat{}, rec: rec,
+	e := &env{db: db, content: cs, az: az, runner: &fakeRunner{}, reports: &fakeReports{}, deliv: &fakeDelivery{}, jobs: &fakeJobs{}, digests: &fakeDigests{deny: map[uuid.UUID]bool{}}, mat: &fakeMat{}, rec: rec,
 		now: time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)}
 	dir := schedule.NewDBDirectory(db.Pool, func(ctx context.Context, u schedule.UserRef) context.Context { return as(ctx, u.ID) })
 	e.svc = schedule.New(schedule.Deps{
-		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Digests: e.digests, Materialiser: e.mat, Delivery: e.deliv,
+		DB: db.Pool, Checker: checker, Subject: subject, Content: cs, Directory: dir, Runner: e.runner, Reports: e.reports, Digests: e.digests, Materialiser: e.mat, Delivery: e.deliv,
 		Crypto: crypto.NewService(kr), Audit: rec, PublicURL: "https://bi.example.test",
 		AllowSendAsOwner: o.allowOwner, EmailEnabled: true, Now: func() time.Time { return e.now },
 	})
@@ -540,4 +555,63 @@ func containsToken(b []byte) bool {
 		}
 	}
 	return false
+}
+
+func (e *env) report(ctx context.Context, t *testing.T) content.Item {
+	t.Helper()
+	def := []byte(`{"schemaVersion":1,"page":{"size":"A4","orientation":"portrait","margins":{"top":10,"left":10}},
+"datasets":[{"name":"main","query":{"model":"sales"}}],
+"bands":[{"id":"d","type":"detail","height":6,"elements":[{"type":"field","field":"amount"}]}]}`)
+	col, err := e.content.CreateCollection(ctx, content.CollectionInput{Name: "R" + uuid.NewString()[:8]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := e.content.CreateItem(ctx, content.KindReport, &col.ID, content.ItemInput{Name: "Invoice list", Definition: def})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestIntegrationScheduledReportPDF(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, options{})
+	aliceID, aliceEmail, alice := e.user(t, authz.RoleAnalyst)
+	_, bobEmail, _ := e.user(t, authz.RoleAnalyst) // no grant on the report
+	r := e.report(alice, t)
+
+	in := input(r, userR(aliceID), emailR(bobEmail))
+	in.TargetKind = schedule.TargetReport
+	// CSV is not a report format.
+	if _, err := e.svc.Create(alice, in); err == nil {
+		t.Fatal("csv format accepted for a report")
+	}
+	in.Format = schedule.FormatPDF
+	sub, err := e.svc.Create(alice, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := e.execute(alice, t, sub.ID); status != "succeeded" {
+		t.Errorf("status = %s", status)
+	}
+	got := e.deliv.to(aliceEmail)
+	if len(got) != 1 || len(got[0].msg.Attachments) != 1 {
+		t.Fatalf("alice should get one message with a PDF: %+v", got)
+	}
+	if a := got[0].msg.Attachments[0]; a.ContentType != "application/pdf" || !strings.HasSuffix(a.Name, ".pdf") {
+		t.Errorf("attachment = %s %s", a.Name, a.ContentType)
+	}
+	if want := "/reports/" + r.ID.String(); !strings.Contains(got[0].msg.Link, want) {
+		t.Errorf("link = %s, want %s", got[0].msg.Link, want)
+	}
+	if len(e.deliv.to(bobEmail)) != 0 {
+		t.Error("recipient without access received the report")
+	}
+	// A question cannot be sent as a PDF.
+	q := e.question(alice, t)
+	bad := input(q, userR(aliceID))
+	bad.Format = schedule.FormatPDF
+	if _, err := e.svc.Create(alice, bad); err == nil {
+		t.Error("pdf format accepted for a question")
+	}
 }

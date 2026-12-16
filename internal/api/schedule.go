@@ -66,7 +66,7 @@ func fromAPISubscription(in gen.SubscriptionInput) schedule.Input {
 		enabled = *in.Enabled
 	}
 	return schedule.Input{
-		Name: in.Name, TargetID: in.TargetId, Cron: in.Cron, Timezone: in.Timezone, Format: string(in.Format),
+		Name: in.Name, TargetKind: string(deref(in.TargetKind)), TargetID: in.TargetId, Cron: in.Cron, Timezone: in.Timezone, Format: string(in.Format),
 		Message: deref(in.Message), SendAsOwner: deref(in.SendAsOwner), Enabled: enabled, Recipients: rs,
 	}
 }

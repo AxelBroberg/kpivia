@@ -7386,8 +7386,14 @@ export interface components {
     SubscriptionInput: {
       name: string
       /**
+       * @description What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+       * @default question
+       * @enum {string}
+       */
+      targetKind: 'question' | 'report'
+      /**
        * Format: uuid
-       * @description The saved question. Ignored on update.
+       * @description The saved question or report, by `targetKind`. Ignored on update.
        */
       targetId: string
       /** @description Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart. */
@@ -7398,7 +7404,7 @@ export interface components {
        */
       timezone: string
       /** @enum {string} */
-      format: 'none' | 'csv' | 'xlsx'
+      format: 'none' | 'csv' | 'xlsx' | 'pdf'
       message?: string
       /**
        * @description Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
@@ -7416,13 +7422,13 @@ export interface components {
       ownerId: string
       name: string
       /** @enum {string} */
-      targetKind: 'question'
+      targetKind: 'question' | 'report'
       /** Format: uuid */
       targetId: string
       cron: string
       timezone: string
       /** @enum {string} */
-      format: 'none' | 'csv' | 'xlsx'
+      format: 'none' | 'csv' | 'xlsx' | 'pdf'
       message: string
       sendAsOwner: boolean
       enabled: boolean
