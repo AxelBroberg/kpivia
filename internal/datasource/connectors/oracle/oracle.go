@@ -204,18 +204,14 @@ func (c *conn) Query(ctx context.Context, q datasource.Query) (datasource.Result
 // cancellation the statement was interrupted, so the connection is closed
 // instead of being reused; the server rolls back.
 func (c *conn) release(ctx context.Context, sc *sql.Conn, tx *sql.Tx) error {
-	if ctx.Err() != nil {
-		_ = sc.Raw(func(any) error { return driver.ErrBadConn })
-	}
 	err := tx.Rollback()
 	if errors.Is(err, sql.ErrTxDone) || ctx.Err() != nil {
 		err = nil
 	}
-	cerr := sc.Close()
-	if errors.Is(cerr, sql.ErrConnDone) {
-		cerr = nil
+	if ctx.Err() != nil {
+		return errors.Join(err, sqlexec.Discard(sc))
 	}
-	return errors.Join(err, cerr)
+	return errors.Join(err, sc.Close())
 }
 
 func mapType(ct *sql.ColumnType) sqlexec.ColumnType {
