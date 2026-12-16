@@ -224,7 +224,7 @@ func (q *Queries) DeleteProvider(ctx context.Context, id uuid.UUID) (int64, erro
 }
 
 const getEnabledProviderByIssuer = `-- name: GetEnabledProviderByIssuer :one
-SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at FROM oidc_providers WHERE enabled AND issuer_url = $1 ORDER BY created_at LIMIT 1
+SELECT id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role, email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, created_at, updated_at, trust_email, allow_privileged_linking FROM oidc_providers WHERE enabled AND issuer_url = $1 ORDER BY created_at LIMIT 1
 `
 
 func (q *Queries) GetEnabledProviderByIssuer(ctx context.Context, issuerUrl string) (OidcProvider, error) {
@@ -248,6 +248,8 @@ func (q *Queries) GetEnabledProviderByIssuer(ctx context.Context, issuerUrl stri
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TrustEmail,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }

@@ -183,7 +183,7 @@ func (s *Service) entraIdentity(p Provider, issuer string, audience []string, cl
 			}
 		}
 	}
-	id, err := MapClaims(p.EmailClaim, p.NameClaim, p.GroupsClaim, mapped)
+	id, err := MapClaims(p.EmailClaim, p.NameClaim, p.GroupsClaim, p.TrustEmail, mapped)
 	if err != nil {
 		return Identity{}, embedBadToken
 	}
