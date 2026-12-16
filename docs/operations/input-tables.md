@@ -33,3 +33,13 @@ Every insert, update and delete adds an entry to the table's history (actor, tim
 ## Writing to a data source
 
 Not supported. No code in the input table module can reach a data source. A future feature will need an administrator-created connection with write privileges and a column mapping, and will be off by default.
+
+## On dashboards
+
+Dashboard editors can add an **input form** or **editable table** card for any
+input table they can see, and an **Edit parameters** dialog to add what-if
+sliders bound to parameters that a semantic model declares (see
+`docs/semantic/models.md`). Cards enforce the same permissions as the API:
+viewers with only view access see a read-only table, restricted columns are
+hidden unless you manage the table, and a conflicting edit is rejected with a
+prompt to reload. See ADR-0023.
