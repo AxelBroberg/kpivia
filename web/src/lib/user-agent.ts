@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** A short, readable browser and OS description from a user agent string. */
 export function describeUserAgent(ua: string | undefined): string | undefined {
   if (!ua) return undefined

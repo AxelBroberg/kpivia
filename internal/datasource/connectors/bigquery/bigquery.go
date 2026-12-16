@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package bigquery connects Kpivia to Google BigQuery through its REST API
 // with service account authentication. It does not use the Google Cloud
 // client libraries, so Kpivia gains no cloud SDK dependencies; api.go is a

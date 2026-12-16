@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package oracle implements semantic.Dialect for Oracle Database 19c and
 // later. Notes for model authors: Oracle stores unquoted names in upper
 // case, so a model must quote or match the case Kpivia introspected;

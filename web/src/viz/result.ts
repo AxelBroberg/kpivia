@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { Cell, ColumnType, QueryResult, ResultColumn } from './types'
 
 const NUMERIC: ReadonlySet<ColumnType> = new Set(['integer', 'decimal', 'float'])
@@ -116,4 +119,19 @@ export function distinctValues(values: readonly Cell[]): Cell[] {
     }
   }
   return out
+}
+
+/** Applies per-chart display names over the columns' own labels. */
+export function withLabels(
+  result: QueryResult,
+  labels: Readonly<Record<string, string>> | undefined,
+): QueryResult {
+  if (!labels || !Object.values(labels).some((v) => v.trim())) return result
+  return {
+    ...result,
+    columns: result.columns.map((c) => {
+      const label = labels[c.name]?.trim()
+      return label ? { ...c, label } : c
+    }),
+  }
 }

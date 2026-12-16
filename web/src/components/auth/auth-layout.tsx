@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { LanguageSwitcher } from '@/components/shell/language-switcher'
 import { Logo } from '@/components/shell/logo'
 import { ThemeToggle } from '@/components/shell/theme-toggle'

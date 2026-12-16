@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package content stores the things users create and organise: collections
 // (nested folders) and content items such as saved questions, and later
 // dashboards. Every item belongs to a collection (or sits at the root), has an

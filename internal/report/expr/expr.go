@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package expr is the small, side-effect-free formula language of paginated
 // reports (ADR-0028). It evaluates over the current row, report parameters
 // and group or report aggregates; it cannot reach the file system, the

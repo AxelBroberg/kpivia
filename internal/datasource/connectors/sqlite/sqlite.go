@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sqlite connects Kpivia to SQLite database files through the pure
 // Go modernc.org/sqlite driver (no cgo).
 //

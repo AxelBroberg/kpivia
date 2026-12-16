@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { defaultLocale } from '@/viz/i18n'
 import { toNumber } from '@/viz/result'
 import type { Cell } from '@/viz/types'

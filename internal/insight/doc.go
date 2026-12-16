@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package insight computes automatic insights over semantic-layer metrics:
 // driver analysis (why a metric moved between two periods), anomaly
 // detection on metric time series and the content of metric digests.

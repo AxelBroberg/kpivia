@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Tips that exist in the catalogue under `help.tips`. */
 export const TIP_KEYS = {
   builder: 'help.tips.builder',

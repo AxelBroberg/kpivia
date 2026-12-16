@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Pure helpers of the web part: addresses and settings. No SharePoint imports,
 // so they run under `node --test`.
 

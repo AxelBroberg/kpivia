@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package netguard enforces Kpivia's egress policy for data source
 // connections: it resolves the destination itself, rejects addresses the
 // policy denies (by default link-local ranges, which include cloud metadata

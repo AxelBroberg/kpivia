@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { FormatOptions } from './format'
 import type { StatusRole } from './palette'
 
@@ -118,6 +121,8 @@ export interface VizSettings {
   showLegend?: boolean
   showValues?: boolean
   format?: Record<string, FormatOptions>
+  /** Per-chart display names keyed by column name; win over model labels. */
+  labels?: Record<string, string>
   conditional?: ConditionalRule[]
   annotations?: Annotation[]
 }

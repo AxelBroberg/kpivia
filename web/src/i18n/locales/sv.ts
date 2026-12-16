@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { Resources } from './en'
 
 /** Swedish strings. TypeScript enforces the same keys as English. */
@@ -16,6 +19,22 @@ export const sv: Resources = {
     backup: 'Ta en databassäkerhetskopia först. Migreringar körs automatiskt vid start.',
     releaseNotes: 'Versionsnoteringar',
     dismiss: 'Dölj till nästa version',
+  },
+  setup: {
+    title: 'Slutför installationen av Kpivia',
+    body: 'Några saker som en fungerande installation behöver.',
+    done: 'Klart',
+    todo: 'Inte klart ännu',
+    publicUrl: 'Ange den publika adressen',
+    publicUrlHint:
+      'Ange KPIVIA_PUBLIC_URL så att länkar i e-post, enkel inloggning och passkeys fungerar.',
+    mail: 'Ställ in e-post',
+    mailHint:
+      'Ange KPIVIA_SMTP_HOST och KPIVIA_SMTP_FROM och skicka sedan ett testmejl från Systemstatus.',
+    dataSource: 'Anslut en datakälla',
+    dataSourceHint: 'Kpivia behöver data att analysera.',
+    dashboard: 'Skapa en första instrumentpanel',
+    dashboardHint: 'Bygg en från en fråga eller importera en.',
   },
   status: {
     title: 'Systemstatus',
@@ -44,6 +63,8 @@ export const sv: Resources = {
     alertBanner_one: '1 bakgrundsproblem under de senaste 7 dagarna.',
     alertBanner_other: '{{count}} bakgrundsproblem under de senaste 7 dagarna.',
     alertView: 'Visa detaljer',
+    notices: 'Licenser för öppen källkod',
+    source: 'Källkod',
     diagnostics: 'Diagnostikpaket',
     diagnosticsBody:
       'En JSON-fil med bygge, hälsa, körtidsvärden och icke-hemliga inställningar att bifoga i ett supportärende. Den innehåller inga värdnamn, inloggningsuppgifter eller användardata.',
@@ -493,6 +514,41 @@ export const sv: Resources = {
     },
   },
   format: {
+    rules: {
+      title: 'Villkorsstyrd formatering',
+      empty:
+        'Inga regler än. Regler färgar celler, skuggar kolumner eller ritar staplar utifrån värdena.',
+      add: 'Lägg till regel',
+      remove: 'Ta bort regel',
+      kind: 'Typ',
+      kinds: { threshold: 'Färg efter villkor', scale: 'Färgskala', bar: 'Databalkar' },
+      column: 'Kolumn',
+      operator: 'Villkor',
+      ops: {
+        '>': 'är större än',
+        '>=': 'är minst',
+        '<': 'är mindre än',
+        '<=': 'är högst',
+        '=': 'är lika med',
+        '!=': 'är inte lika med',
+        between: 'ligger mellan',
+        isNull: 'är tomt',
+      },
+      value: 'Värde',
+      value2: 'Och',
+      status: 'Färg',
+      statuses: {
+        good: 'Bra (grön)',
+        warning: 'Varning (gul)',
+        serious: 'Allvarlig (orange)',
+        critical: 'Kritisk (röd)',
+      },
+      wholeRow: 'Färga hela raden',
+      scale: 'Skala',
+      sequential: 'Lågt till högt',
+      diverging: 'Under och över mitten',
+    },
+    names: 'Kolumnnamn',
     title: 'Talformat',
     preset: 'Förinställning',
     decimals: 'Decimaler',

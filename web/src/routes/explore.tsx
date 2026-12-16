@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, BarChart3, Code2, Table2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

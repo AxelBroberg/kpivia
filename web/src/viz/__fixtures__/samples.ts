@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Deterministic sample results used by stories, visual tests and the
  * charts gallery. Values are synthetic.

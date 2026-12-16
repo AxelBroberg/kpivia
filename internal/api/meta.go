@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package api
 
 import (
@@ -9,11 +12,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AxelBroberg/kpivia"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/opsalert"
+	"github.com/AxelBroberg/kpivia/internal/platform/setupstate"
 )
 
 // GetVersion returns build information about the running server.
@@ -70,6 +75,7 @@ func (s *Server) systemStatus(ctx context.Context) gen.SystemStatus {
 		Checks:             checks,
 		Time:               time.Now().UTC(),
 		Alerts:             alerts,
+		Setup:              s.setupChecklist(ctx),
 	}
 }
 
@@ -133,4 +139,25 @@ func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequest
 		Goroutines: runtime.NumGoroutine(), HeapBytes: heap,
 		Settings: settings,
 	}, nil
+}
+
+// GetThirdPartyNotices implements gen.StrictServerInterface.
+func (s *Server) GetThirdPartyNotices(context.Context, gen.GetThirdPartyNoticesRequestObject) (gen.GetThirdPartyNoticesResponseObject, error) {
+	return gen.GetThirdPartyNotices200TextResponse(kpivia.ThirdPartyNotices), nil
+}
+
+// setupChecklist reports the first-run steps; a query error is logged and
+// reads as "not done" so that the status page still loads.
+func (s *Server) setupChecklist(ctx context.Context) gen.SetupChecklist {
+	c := gen.SetupChecklist{PublicUrl: s.deps.PublicURLSet, Mail: s.deps.Mailer != nil}
+	if s.deps.AuditDB == nil {
+		return c
+	}
+	st, err := setupstate.Load(ctx, s.deps.AuditDB)
+	if err != nil {
+		logging.FromContext(ctx).Warn("reading setup state failed", "error", err)
+		return c
+	}
+	c.DataSource, c.Dashboard = st.DataSource, st.Dashboard
+	return c
 }

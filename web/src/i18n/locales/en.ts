@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** English strings; the source of truth for the translation keys. */
 export const en = {
   app: {
@@ -14,6 +17,21 @@ export const en = {
     backup: 'Take a database backup first. Migrations run automatically on start.',
     releaseNotes: 'Release notes',
     dismiss: 'Dismiss until the next release',
+  },
+  setup: {
+    title: 'Finish setting up Kpivia',
+    body: 'A few things a working installation needs.',
+    done: 'Done',
+    todo: 'Not done yet',
+    publicUrl: 'Set the public URL',
+    publicUrlHint: 'Set KPIVIA_PUBLIC_URL so that emailed links, single sign-on and passkeys work.',
+    mail: 'Set up email',
+    mailHint:
+      'Set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM, then send a test email from System status.',
+    dataSource: 'Connect a data source',
+    dataSourceHint: 'Kpivia needs data to analyse.',
+    dashboard: 'Create a first dashboard',
+    dashboardHint: 'Build one from a question, or import one.',
   },
   status: {
     title: 'System status',
@@ -42,6 +60,8 @@ export const en = {
     alertBanner_one: '1 background problem in the last 7 days.',
     alertBanner_other: '{{count}} background problems in the last 7 days.',
     alertView: 'View details',
+    notices: 'Open-source licence notices',
+    source: 'Source code',
     diagnostics: 'Diagnostics bundle',
     diagnosticsBody:
       'A JSON file with build, health, runtime figures and non-secret settings to attach to a support request. It contains no hostnames, credentials or user data.',
@@ -480,6 +500,40 @@ export const en = {
     },
   },
   format: {
+    rules: {
+      title: 'Conditional formatting',
+      empty: 'No rules yet. Rules colour cells, shade columns or draw bars based on the values.',
+      add: 'Add rule',
+      remove: 'Remove rule',
+      kind: 'Type',
+      kinds: { threshold: 'Colour by condition', scale: 'Colour scale', bar: 'Data bars' },
+      column: 'Column',
+      operator: 'Condition',
+      ops: {
+        '>': 'is greater than',
+        '>=': 'is at least',
+        '<': 'is less than',
+        '<=': 'is at most',
+        '=': 'equals',
+        '!=': 'does not equal',
+        between: 'is between',
+        isNull: 'is empty',
+      },
+      value: 'Value',
+      value2: 'And',
+      status: 'Colour',
+      statuses: {
+        good: 'Good (green)',
+        warning: 'Warning (yellow)',
+        serious: 'Serious (orange)',
+        critical: 'Critical (red)',
+      },
+      wholeRow: 'Colour the whole row',
+      scale: 'Scale',
+      sequential: 'Low to high',
+      diverging: 'Below and above the middle',
+    },
+    names: 'Column names',
     title: 'Number format',
     preset: 'Preset',
     decimals: 'Decimals',

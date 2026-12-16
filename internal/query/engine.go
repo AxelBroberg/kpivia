@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package query executes queries against data sources: it enforces
 // per-caller concurrency (fair queuing on top of each source's own limits),
 // tracks running executions so they can be cancelled, streams Arrow results

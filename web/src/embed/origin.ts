@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Origin matching for the embed handshake. The patterns are the host origins
  * the server allows to frame embeds (KPIVIA_EMBED_FRAME_ANCESTORS), where the

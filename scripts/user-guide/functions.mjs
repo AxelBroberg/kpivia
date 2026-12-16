@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Generates the formula function reference of the user guide from the
 // engine's own metadata (GET /api/v1/grid/functions), so it cannot drift from
 // what the engine supports. Swedish descriptions come from the web UI's

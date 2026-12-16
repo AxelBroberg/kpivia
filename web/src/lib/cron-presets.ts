@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 export const CRON_PRESETS = [
   { id: 'daily', cron: '0 8 * * *' },
   { id: 'weekdays', cron: '0 8 * * 1-5' },

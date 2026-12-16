@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package store persists semantic models and data policies in the PostgreSQL metadata
 // database. Every write validates the whole project (all stored models plus
 // the change) inside one transaction, so the stored project is always valid,

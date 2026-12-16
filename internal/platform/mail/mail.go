@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package mail sends transactional email (invites, password resets) over
 // SMTP. Messages are plain text; header values are checked for line breaks
 // so that user-supplied data cannot inject headers.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Activity,
@@ -13,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SetupChecklist } from '@/components/admin/setup-checklist'
 import { PageHeader } from '@/components/shell/page'
 
 export const Route = createFileRoute('/admin')({
@@ -75,6 +79,7 @@ function AdminPage() {
   return (
     <>
       <PageHeader title={t('pages.admin.title')} description={t('pages.admin.description')} />
+      <SetupChecklist />
       <ul className="grid gap-4 sm:grid-cols-2">
         {areas.map(({ to, icon: Icon, title, body }) => (
           <li key={to}>

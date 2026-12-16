@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package schedule runs scheduled report subscriptions: a saved question is
 // evaluated on a cron schedule and delivered by email, Slack, Teams or
 // webhook (internal/delivery).
