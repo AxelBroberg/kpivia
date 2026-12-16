@@ -144,3 +144,10 @@ export const dataSourceDialectsQueryOptions = queryOptions({
   },
   staleTime: 60 * 1000,
 })
+
+export type SemanticQuery = Schemas['SemanticQuery']
+
+/** Runs a semantic query with the caller's data policies; aborts with `signal`. */
+export async function runSemanticQuery(query: SemanticQuery, signal?: AbortSignal) {
+  return unwrap(await api.POST('/api/v1/semantic/query', { body: { query, cache: 'use' }, signal }))
+}
