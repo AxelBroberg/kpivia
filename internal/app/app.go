@@ -396,6 +396,7 @@ func (a *App) routes() (http.Handler, error) {
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
 		UpdateCheck:           a.Config.UpdateCheck,
+		PublicURLSet:          a.Config.PublicURL != "",
 		Settings:              diagnosticSettings(a.Config),
 		Logger:                a.Logger,
 		Readiness:             a.Readiness,

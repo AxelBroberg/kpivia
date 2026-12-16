@@ -6047,6 +6047,14 @@ export interface components {
       time: string
       /** @description Recent operational problems (last 7 days); empty when all is well. */
       alerts: components['schemas']['OpsAlert'][]
+      setup: components['schemas']['SetupChecklist']
+    }
+    /** @description Which first-run steps are done. */
+    SetupChecklist: {
+      publicUrl: boolean
+      mail: boolean
+      dataSource: boolean
+      dashboard: boolean
     }
     OpsAlert: {
       /** @enum {string} */

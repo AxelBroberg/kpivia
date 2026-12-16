@@ -18,6 +18,21 @@ export const en = {
     releaseNotes: 'Release notes',
     dismiss: 'Dismiss until the next release',
   },
+  setup: {
+    title: 'Finish setting up Kpivia',
+    body: 'A few things a working installation needs.',
+    done: 'Done',
+    todo: 'Not done yet',
+    publicUrl: 'Set the public URL',
+    publicUrlHint: 'Set KPIVIA_PUBLIC_URL so that emailed links, single sign-on and passkeys work.',
+    mail: 'Set up email',
+    mailHint:
+      'Set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM, then send a test email from System status.',
+    dataSource: 'Connect a data source',
+    dataSourceHint: 'Kpivia needs data to analyse.',
+    dashboard: 'Create a first dashboard',
+    dashboardHint: 'Build one from a question, or import one.',
+  },
   status: {
     title: 'System status',
     description: 'Version, health and configuration of this Kpivia server.',

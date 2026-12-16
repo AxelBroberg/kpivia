@@ -11139,7 +11139,22 @@ components:
           description: Recent operational problems (last 7 days); empty when all is well.
           items:
             $ref: "#/components/schemas/OpsAlert"
-      required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time, alerts]
+        setup:
+          $ref: "#/components/schemas/SetupChecklist"
+      required: [version, goVersion, roles, database, jobsRunning, mailConfigured, updateCheckEnabled, checks, time, alerts, setup]
+    SetupChecklist:
+      type: object
+      description: Which first-run steps are done.
+      properties:
+        publicUrl:
+          type: boolean
+        mail:
+          type: boolean
+        dataSource:
+          type: boolean
+        dashboard:
+          type: boolean
+      required: [publicUrl, mail, dataSource, dashboard]
     OpsAlert:
       type: object
       properties:

@@ -62,6 +62,8 @@ type Deps struct {
 	Roles string
 	// UpdateCheck is true when the daily release check is on.
 	UpdateCheck bool
+	// PublicURLSet is true when KPIVIA_PUBLIC_URL is configured.
+	PublicURLSet bool
 	// Settings are the non-secret settings shown in the diagnostics bundle.
 	Settings map[string]string
 	// Schedule manages report subscriptions and delivery channels; nil
