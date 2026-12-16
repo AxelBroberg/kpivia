@@ -503,6 +503,369 @@ func (e DirectoryEntryType) Valid() bool {
 	}
 }
 
+// Defines values for GridBucketStepDatePartsPart.
+const (
+	GridBucketStepDatePartsPartDayOfMonth    GridBucketStepDatePartsPart = "dayOfMonth"
+	GridBucketStepDatePartsPartDayOfWeek     GridBucketStepDatePartsPart = "dayOfWeek"
+	GridBucketStepDatePartsPartFiscalMonth   GridBucketStepDatePartsPart = "fiscalMonth"
+	GridBucketStepDatePartsPartFiscalQuarter GridBucketStepDatePartsPart = "fiscalQuarter"
+	GridBucketStepDatePartsPartFiscalYear    GridBucketStepDatePartsPart = "fiscalYear"
+	GridBucketStepDatePartsPartHour          GridBucketStepDatePartsPart = "hour"
+	GridBucketStepDatePartsPartMonth         GridBucketStepDatePartsPart = "month"
+	GridBucketStepDatePartsPartQuarter       GridBucketStepDatePartsPart = "quarter"
+	GridBucketStepDatePartsPartWeek          GridBucketStepDatePartsPart = "week"
+	GridBucketStepDatePartsPartYear          GridBucketStepDatePartsPart = "year"
+)
+
+// Valid indicates whether the value is a known member of the GridBucketStepDatePartsPart enum.
+func (e GridBucketStepDatePartsPart) Valid() bool {
+	switch e {
+	case GridBucketStepDatePartsPartDayOfMonth:
+		return true
+	case GridBucketStepDatePartsPartDayOfWeek:
+		return true
+	case GridBucketStepDatePartsPartFiscalMonth:
+		return true
+	case GridBucketStepDatePartsPartFiscalQuarter:
+		return true
+	case GridBucketStepDatePartsPartFiscalYear:
+		return true
+	case GridBucketStepDatePartsPartHour:
+		return true
+	case GridBucketStepDatePartsPartMonth:
+		return true
+	case GridBucketStepDatePartsPartQuarter:
+		return true
+	case GridBucketStepDatePartsPartWeek:
+		return true
+	case GridBucketStepDatePartsPartYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridBucketStepMethod.
+const (
+	GridBucketStepMethodConditions GridBucketStepMethod = "conditions"
+	GridBucketStepMethodDateParts  GridBucketStepMethod = "dateParts"
+	GridBucketStepMethodEdges      GridBucketStepMethod = "edges"
+	GridBucketStepMethodQuantile   GridBucketStepMethod = "quantile"
+	GridBucketStepMethodTopN       GridBucketStepMethod = "topN"
+	GridBucketStepMethodValues     GridBucketStepMethod = "values"
+	GridBucketStepMethodWidth      GridBucketStepMethod = "width"
+)
+
+// Valid indicates whether the value is a known member of the GridBucketStepMethod enum.
+func (e GridBucketStepMethod) Valid() bool {
+	switch e {
+	case GridBucketStepMethodConditions:
+		return true
+	case GridBucketStepMethodDateParts:
+		return true
+	case GridBucketStepMethodEdges:
+		return true
+	case GridBucketStepMethodQuantile:
+		return true
+	case GridBucketStepMethodTopN:
+		return true
+	case GridBucketStepMethodValues:
+		return true
+	case GridBucketStepMethodWidth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridColumnOrigin.
+const (
+	GridColumnOriginAggregate GridColumnOrigin = "aggregate"
+	GridColumnOriginBase      GridColumnOrigin = "base"
+	GridColumnOriginBucket    GridColumnOrigin = "bucket"
+	GridColumnOriginFormula   GridColumnOrigin = "formula"
+	GridColumnOriginGroup     GridColumnOrigin = "group"
+)
+
+// Valid indicates whether the value is a known member of the GridColumnOrigin enum.
+func (e GridColumnOrigin) Valid() bool {
+	switch e {
+	case GridColumnOriginAggregate:
+		return true
+	case GridColumnOriginBase:
+		return true
+	case GridColumnOriginBucket:
+		return true
+	case GridColumnOriginFormula:
+		return true
+	case GridColumnOriginGroup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridDiagnosticSeverity.
+const (
+	GridDiagnosticSeverityError   GridDiagnosticSeverity = "error"
+	GridDiagnosticSeverityInfo    GridDiagnosticSeverity = "info"
+	GridDiagnosticSeverityWarning GridDiagnosticSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the GridDiagnosticSeverity enum.
+func (e GridDiagnosticSeverity) Valid() bool {
+	switch e {
+	case GridDiagnosticSeverityError:
+		return true
+	case GridDiagnosticSeverityInfo:
+		return true
+	case GridDiagnosticSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridFormulaCheckCompletionsKind.
+const (
+	Column   GridFormulaCheckCompletionsKind = "column"
+	Function GridFormulaCheckCompletionsKind = "function"
+	Keyword  GridFormulaCheckCompletionsKind = "keyword"
+)
+
+// Valid indicates whether the value is a known member of the GridFormulaCheckCompletionsKind enum.
+func (e GridFormulaCheckCompletionsKind) Valid() bool {
+	switch e {
+	case Column:
+		return true
+	case Function:
+		return true
+	case Keyword:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridFormulaCheckKind.
+const (
+	GridFormulaCheckKindAggregate GridFormulaCheckKind = "aggregate"
+	GridFormulaCheckKindRow       GridFormulaCheckKind = "row"
+	GridFormulaCheckKindWindow    GridFormulaCheckKind = "window"
+)
+
+// Valid indicates whether the value is a known member of the GridFormulaCheckKind enum.
+func (e GridFormulaCheckKind) Valid() bool {
+	switch e {
+	case GridFormulaCheckKindAggregate:
+		return true
+	case GridFormulaCheckKindRow:
+		return true
+	case GridFormulaCheckKindWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridFormulaCheckRequestContext.
+const (
+	GridFormulaCheckRequestContextAggregate GridFormulaCheckRequestContext = "aggregate"
+	GridFormulaCheckRequestContextCondition GridFormulaCheckRequestContext = "condition"
+	GridFormulaCheckRequestContextRow       GridFormulaCheckRequestContext = "row"
+)
+
+// Valid indicates whether the value is a known member of the GridFormulaCheckRequestContext enum.
+func (e GridFormulaCheckRequestContext) Valid() bool {
+	switch e {
+	case GridFormulaCheckRequestContextAggregate:
+		return true
+	case GridFormulaCheckRequestContextCondition:
+		return true
+	case GridFormulaCheckRequestContextRow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridFunctionCategory.
+const (
+	GridFunctionCategoryAggregate  GridFunctionCategory = "aggregate"
+	GridFunctionCategoryDate       GridFunctionCategory = "date"
+	GridFunctionCategoryGroup      GridFunctionCategory = "group"
+	GridFunctionCategoryLogical    GridFunctionCategory = "logical"
+	GridFunctionCategoryLookup     GridFunctionCategory = "lookup"
+	GridFunctionCategoryMath       GridFunctionCategory = "math"
+	GridFunctionCategoryStatistics GridFunctionCategory = "statistics"
+	GridFunctionCategoryText       GridFunctionCategory = "text"
+	GridFunctionCategoryWindow     GridFunctionCategory = "window"
+)
+
+// Valid indicates whether the value is a known member of the GridFunctionCategory enum.
+func (e GridFunctionCategory) Valid() bool {
+	switch e {
+	case GridFunctionCategoryAggregate:
+		return true
+	case GridFunctionCategoryDate:
+		return true
+	case GridFunctionCategoryGroup:
+		return true
+	case GridFunctionCategoryLogical:
+		return true
+	case GridFunctionCategoryLookup:
+		return true
+	case GridFunctionCategoryMath:
+		return true
+	case GridFunctionCategoryStatistics:
+		return true
+	case GridFunctionCategoryText:
+		return true
+	case GridFunctionCategoryWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridFunctionKind.
+const (
+	GridFunctionKindAggregate GridFunctionKind = "aggregate"
+	GridFunctionKindRow       GridFunctionKind = "row"
+	GridFunctionKindWindow    GridFunctionKind = "window"
+)
+
+// Valid indicates whether the value is a known member of the GridFunctionKind enum.
+func (e GridFunctionKind) Valid() bool {
+	switch e {
+	case GridFunctionKindAggregate:
+		return true
+	case GridFunctionKindRow:
+		return true
+	case GridFunctionKindWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridPlanExecution.
+const (
+	GridPlanExecutionDatabase GridPlanExecution = "database"
+	GridPlanExecutionDuckdb   GridPlanExecution = "duckdb"
+	GridPlanExecutionMixed    GridPlanExecution = "mixed"
+)
+
+// Valid indicates whether the value is a known member of the GridPlanExecution enum.
+func (e GridPlanExecution) Valid() bool {
+	switch e {
+	case GridPlanExecutionDatabase:
+		return true
+	case GridPlanExecutionDuckdb:
+		return true
+	case GridPlanExecutionMixed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridResultRowKindsKind.
+const (
+	Data       GridResultRowKindsKind = "data"
+	GrandTotal GridResultRowKindsKind = "grandTotal"
+	Subtotal   GridResultRowKindsKind = "subtotal"
+)
+
+// Valid indicates whether the value is a known member of the GridResultRowKindsKind enum.
+func (e GridResultRowKindsKind) Valid() bool {
+	switch e {
+	case Data:
+		return true
+	case GrandTotal:
+		return true
+	case Subtotal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridStepOp.
+const (
+	GridStepOpBucket     GridStepOp = "bucket"
+	GridStepOpFilter     GridStepOp = "filter"
+	GridStepOpFormula    GridStepOp = "formula"
+	GridStepOpGroup      GridStepOp = "group"
+	GridStepOpKeepGroups GridStepOp = "keepGroups"
+	GridStepOpSelect     GridStepOp = "select"
+	GridStepOpTopN       GridStepOp = "topN"
+)
+
+// Valid indicates whether the value is a known member of the GridStepOp enum.
+func (e GridStepOp) Valid() bool {
+	switch e {
+	case GridStepOpBucket:
+		return true
+	case GridStepOpFilter:
+		return true
+	case GridStepOpFormula:
+		return true
+	case GridStepOpGroup:
+		return true
+	case GridStepOpKeepGroups:
+		return true
+	case GridStepOpSelect:
+		return true
+	case GridStepOpTopN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridStepStatusStatus.
+const (
+	GridStepStatusStatusDisabled GridStepStatusStatus = "disabled"
+	GridStepStatusStatusError    GridStepStatusStatus = "error"
+	GridStepStatusStatusOk       GridStepStatusStatus = "ok"
+	GridStepStatusStatusSkipped  GridStepStatusStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the GridStepStatusStatus enum.
+func (e GridStepStatusStatus) Valid() bool {
+	switch e {
+	case GridStepStatusStatusDisabled:
+		return true
+	case GridStepStatusStatusError:
+		return true
+	case GridStepStatusStatusOk:
+		return true
+	case GridStepStatusStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridTopNStepTies.
+const (
+	Rank      GridTopNStepTies = "rank"
+	RowNumber GridTopNStepTies = "rowNumber"
+)
+
+// Valid indicates whether the value is a known member of the GridTopNStepTies enum.
+func (e GridTopNStepTies) Valid() bool {
+	switch e {
+	case Rank:
+		return true
+	case RowNumber:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	LivenessStatusOk LivenessStatus = "ok"
@@ -853,28 +1216,28 @@ func (e SemanticDataType) Valid() bool {
 
 // Defines values for SemanticDialect.
 const (
-	Clickhouse SemanticDialect = "clickhouse"
-	Duckdb     SemanticDialect = "duckdb"
-	Mssql      SemanticDialect = "mssql"
-	Mysql      SemanticDialect = "mysql"
-	Postgres   SemanticDialect = "postgres"
-	Sqlite     SemanticDialect = "sqlite"
+	SemanticDialectClickhouse SemanticDialect = "clickhouse"
+	SemanticDialectDuckdb     SemanticDialect = "duckdb"
+	SemanticDialectMssql      SemanticDialect = "mssql"
+	SemanticDialectMysql      SemanticDialect = "mysql"
+	SemanticDialectPostgres   SemanticDialect = "postgres"
+	SemanticDialectSqlite     SemanticDialect = "sqlite"
 )
 
 // Valid indicates whether the value is a known member of the SemanticDialect enum.
 func (e SemanticDialect) Valid() bool {
 	switch e {
-	case Clickhouse:
+	case SemanticDialectClickhouse:
 		return true
-	case Duckdb:
+	case SemanticDialectDuckdb:
 		return true
-	case Mssql:
+	case SemanticDialectMssql:
 		return true
-	case Mysql:
+	case SemanticDialectMysql:
 		return true
-	case Postgres:
+	case SemanticDialectPostgres:
 		return true
-	case Sqlite:
+	case SemanticDialectSqlite:
 		return true
 	default:
 		return false
@@ -937,16 +1300,16 @@ func (e SemanticFilterOp) Valid() bool {
 
 // Defines values for SemanticIssueSeverity.
 const (
-	Error   SemanticIssueSeverity = "error"
-	Warning SemanticIssueSeverity = "warning"
+	SemanticIssueSeverityError   SemanticIssueSeverity = "error"
+	SemanticIssueSeverityWarning SemanticIssueSeverity = "warning"
 )
 
 // Valid indicates whether the value is a known member of the SemanticIssueSeverity enum.
 func (e SemanticIssueSeverity) Valid() bool {
 	switch e {
-	case Error:
+	case SemanticIssueSeverityError:
 		return true
-	case Warning:
+	case SemanticIssueSeverityWarning:
 		return true
 	default:
 		return false
@@ -1075,34 +1438,34 @@ func (e SemanticPIIKind) Valid() bool {
 
 // Defines values for SemanticTimeGrain.
 const (
-	Day     SemanticTimeGrain = "day"
-	Hour    SemanticTimeGrain = "hour"
-	Minute  SemanticTimeGrain = "minute"
-	Month   SemanticTimeGrain = "month"
-	Quarter SemanticTimeGrain = "quarter"
-	Second  SemanticTimeGrain = "second"
-	Week    SemanticTimeGrain = "week"
-	Year    SemanticTimeGrain = "year"
+	SemanticTimeGrainDay     SemanticTimeGrain = "day"
+	SemanticTimeGrainHour    SemanticTimeGrain = "hour"
+	SemanticTimeGrainMinute  SemanticTimeGrain = "minute"
+	SemanticTimeGrainMonth   SemanticTimeGrain = "month"
+	SemanticTimeGrainQuarter SemanticTimeGrain = "quarter"
+	SemanticTimeGrainSecond  SemanticTimeGrain = "second"
+	SemanticTimeGrainWeek    SemanticTimeGrain = "week"
+	SemanticTimeGrainYear    SemanticTimeGrain = "year"
 )
 
 // Valid indicates whether the value is a known member of the SemanticTimeGrain enum.
 func (e SemanticTimeGrain) Valid() bool {
 	switch e {
-	case Day:
+	case SemanticTimeGrainDay:
 		return true
-	case Hour:
+	case SemanticTimeGrainHour:
 		return true
-	case Minute:
+	case SemanticTimeGrainMinute:
 		return true
-	case Month:
+	case SemanticTimeGrainMonth:
 		return true
-	case Quarter:
+	case SemanticTimeGrainQuarter:
 		return true
-	case Second:
+	case SemanticTimeGrainSecond:
 		return true
-	case Week:
+	case SemanticTimeGrainWeek:
 		return true
-	case Year:
+	case SemanticTimeGrainYear:
 		return true
 	default:
 		return false
@@ -1360,19 +1723,19 @@ func (e UserKind) Valid() bool {
 
 // Defines values for UserStatus.
 const (
-	Active   UserStatus = "active"
-	Disabled UserStatus = "disabled"
-	Invited  UserStatus = "invited"
+	UserStatusActive   UserStatus = "active"
+	UserStatusDisabled UserStatus = "disabled"
+	UserStatusInvited  UserStatus = "invited"
 )
 
 // Valid indicates whether the value is a known member of the UserStatus enum.
 func (e UserStatus) Valid() bool {
 	switch e {
-	case Active:
+	case UserStatusActive:
 		return true
-	case Disabled:
+	case UserStatusDisabled:
 		return true
-	case Invited:
+	case UserStatusInvited:
 		return true
 	default:
 		return false
@@ -2234,6 +2597,426 @@ type DisplayName = string
 
 // Email defines model for Email.
 type Email = openapi_types.Email
+
+// GridBucketStep Creates a group column from another column, by thresholds, ranges,
+// conditions, values, dates or rank. The new column is an ordinary
+// column that later `group`, `keepGroups` and formula steps use, and it
+// can be promoted to a semantic-model dimension.
+type GridBucketStep struct {
+	// Column The column to bucket. Not used by `conditions`.
+	Column *string `json:"column,omitempty"`
+
+	// Conditions First matching tier wins, like IFS.
+	Conditions *struct {
+		// Otherwise Label for rows no tier matches. Without it they get NULL.
+		Otherwise *string `json:"otherwise,omitempty"`
+		Tiers     []struct {
+			Label string `json:"label"`
+			When  string `json:"when"`
+		} `json:"tiers"`
+	} `json:"conditions,omitempty"`
+	DateParts *struct {
+		FiscalYearStartMonth *int                        `json:"fiscalYearStartMonth,omitempty"`
+		Part                 GridBucketStepDatePartsPart `json:"part"`
+	} `json:"dateParts,omitempty"`
+
+	// Edges Custom edges, sorted ascending. Each bin is closed on the left
+	// and open on the right (`[0, 100)`) unless `rightClosed`. Labels
+	// default to readable ranges ("0 to 100", "500 and over") and can be
+	// overridden, one more than there are edges.
+	Edges *struct {
+		Edges       []float32 `json:"edges"`
+		Labels      *[]string `json:"labels,omitempty"`
+		RightClosed *bool     `json:"rightClosed,omitempty"`
+	} `json:"edges,omitempty"`
+	Method GridBucketStepMethod `json:"method"`
+	Name   string               `json:"name"`
+
+	// Quantile Equal-count bins (4 is quartiles, 10 deciles), computed over the rows the step sees.
+	Quantile *struct {
+		Count  int       `json:"count"`
+		Labels *[]string `json:"labels,omitempty"`
+	} `json:"quantile,omitempty"`
+
+	// TopN The N biggest values of `column` (ranked by `by`) keep their name, the rest become `otherLabel`.
+	TopN *struct {
+		Ascending *bool `json:"ascending,omitempty"`
+
+		// By Aggregate formula to rank by, for example `SUM(revenue)`. Defaults to row count.
+		By         *string `json:"by,omitempty"`
+		N          int     `json:"n"`
+		OtherLabel *string `json:"otherLabel,omitempty"`
+	} `json:"topN,omitempty"`
+
+	// Values Manual selection, for example several countries into "Nordics".
+	Values *struct {
+		Groups []struct {
+			Label  string          `json:"label"`
+			Values []SemanticValue `json:"values"`
+		} `json:"groups"`
+		Otherwise *string `json:"otherwise,omitempty"`
+	} `json:"values,omitempty"`
+
+	// Width Equal-width bins, for example 0-100, 100-200.
+	Width *struct {
+		Size float32 `json:"size"`
+
+		// Start Where the first bin starts. Defaults to 0.
+		Start *float32 `json:"start,omitempty"`
+	} `json:"width,omitempty"`
+}
+
+// GridBucketStepDatePartsPart defines model for GridBucketStep.DateParts.Part.
+type GridBucketStepDatePartsPart string
+
+// GridBucketStepMethod defines model for GridBucketStep.Method.
+type GridBucketStepMethod string
+
+// GridColumn defines model for GridColumn.
+type GridColumn struct {
+	// Expression The formula that computes the column, for display and editing. For structured steps the equivalent formula.
+	Expression *string `json:"expression,omitempty"`
+
+	// IsGroup True for columns that define groups (`by` columns and buckets), so the UI can show them as such and offer "save as dimension".
+	IsGroup *bool            `json:"isGroup,omitempty"`
+	Name    string           `json:"name"`
+	Origin  GridColumnOrigin `json:"origin"`
+
+	// StepId The step that made the column. Absent for `base` columns.
+	StepId *string          `json:"stepId,omitempty"`
+	Type   ResultColumnType `json:"type"`
+}
+
+// GridColumnOrigin defines model for GridColumn.Origin.
+type GridColumnOrigin string
+
+// GridDiagnostic defines model for GridDiagnostic.
+type GridDiagnostic struct {
+	// Code Stable machine-readable code such as `unknown_column`, `type_mismatch`, `wrong_arg_count`.
+	Code string `json:"code"`
+	End  *int   `json:"end,omitempty"`
+
+	// Field Which property of the step the diagnostic is about, such as `expression` or `tiers[2].when`.
+	Field *string `json:"field,omitempty"`
+
+	// Message A plain-language explanation that names what was found and what was expected.
+	Message  string                 `json:"message"`
+	Severity GridDiagnosticSeverity `json:"severity"`
+
+	// Start Offset in UTF-16 code units into the formula text, for editor markers.
+	Start *int `json:"start,omitempty"`
+
+	// Suggestion A replacement that would fix it, for example "revenue" for "revnue".
+	Suggestion *string `json:"suggestion,omitempty"`
+}
+
+// GridDiagnosticSeverity defines model for GridDiagnostic.Severity.
+type GridDiagnosticSeverity string
+
+// GridFilterStep Keeps rows for which the boolean formula is true (NULL counts as false). After a `group` step this filters the grouped rows, the HAVING case.
+type GridFilterStep struct {
+	Expression string `json:"expression"`
+}
+
+// GridFormulaCheck defines model for GridFormulaCheck.
+type GridFormulaCheck struct {
+	Completions *[]struct {
+		Detail *string                         `json:"detail,omitempty"`
+		Insert *string                         `json:"insert,omitempty"`
+		Kind   GridFormulaCheckCompletionsKind `json:"kind"`
+		Label  string                          `json:"label"`
+	} `json:"completions,omitempty"`
+	Diagnostics []GridDiagnostic `json:"diagnostics"`
+
+	// Explanation The formula in a plain sentence, for example "Sum of revenue, per region".
+	Explanation *string `json:"explanation,omitempty"`
+
+	// Kind How the formula evaluates, so the UI can say "computed per group".
+	Kind *GridFormulaCheckKind `json:"kind,omitempty"`
+
+	// References Columns the formula reads.
+	References *[]string `json:"references,omitempty"`
+
+	// Type Inferred result type when valid.
+	Type  *ResultColumnType `json:"type,omitempty"`
+	Valid bool              `json:"valid"`
+}
+
+// GridFormulaCheckCompletionsKind defines model for GridFormulaCheck.Completions.Kind.
+type GridFormulaCheckCompletionsKind string
+
+// GridFormulaCheckKind How the formula evaluates, so the UI can say "computed per group".
+type GridFormulaCheckKind string
+
+// GridFormulaCheckRequest defines model for GridFormulaCheckRequest.
+type GridFormulaCheckRequest struct {
+	// Columns Columns in scope at the point the formula is used.
+	Columns []struct {
+		Name string           `json:"name"`
+		Type ResultColumnType `json:"type"`
+	} `json:"columns"`
+
+	// Context `aggregate` is for group aggregates (a bare column then is an error), `condition` expects a boolean.
+	Context *GridFormulaCheckRequestContext `json:"context,omitempty"`
+
+	// Cursor Caret offset (UTF-16 units); when set the result carries completions for it.
+	Cursor     *int   `json:"cursor,omitempty"`
+	Expression string `json:"expression"`
+}
+
+// GridFormulaCheckRequestContext `aggregate` is for group aggregates (a bare column then is an error), `condition` expects a boolean.
+type GridFormulaCheckRequestContext string
+
+// GridFormulaStep Adds (or, with `replace`, overwrites) a column from a formula. The
+// formula may use row-level functions, aggregates over the whole table
+// (`SUM(revenue)`), aggregates within groups (`SUM(revenue BY region)`),
+// and window functions (`RUNNING_SUM(revenue ORDER BY month BY region)`).
+type GridFormulaStep struct {
+	Expression string `json:"expression"`
+	Name       string `json:"name"`
+	Replace    *bool  `json:"replace,omitempty"`
+}
+
+// GridFunction defines model for GridFunction.
+type GridFunction struct {
+	// Aliases Other names that resolve to this function, such as Excel spellings.
+	Aliases *[]string `json:"aliases,omitempty"`
+	Args    *[]struct {
+		Description *string `json:"description,omitempty"`
+		Name        string  `json:"name"`
+		Optional    *bool   `json:"optional,omitempty"`
+
+		// Type A type name or a union such as `number|date`.
+		Type     string `json:"type"`
+		Variadic *bool  `json:"variadic,omitempty"`
+	} `json:"args,omitempty"`
+	Category GridFunctionCategory `json:"category"`
+	Examples *[]struct {
+		Description *string `json:"description,omitempty"`
+		Formula     string  `json:"formula"`
+	} `json:"examples,omitempty"`
+
+	// Fallback Set when some sources compute this in DuckDB instead of pushing it down.
+	Fallback *string          `json:"fallback,omitempty"`
+	Kind     GridFunctionKind `json:"kind"`
+
+	// Name Example: SUMIFS
+	Name    string  `json:"name"`
+	Returns *string `json:"returns,omitempty"`
+
+	// Signature Example: SUMIFS(values, condition1, [condition2, ...])
+	Signature string `json:"signature"`
+	Summary   string `json:"summary"`
+}
+
+// GridFunctionCategory defines model for GridFunction.Category.
+type GridFunctionCategory string
+
+// GridFunctionKind defines model for GridFunction.Kind.
+type GridFunctionKind string
+
+// GridFunctionList defines model for GridFunctionList.
+type GridFunctionList struct {
+	Functions []GridFunction `json:"functions"`
+
+	// Version Changes whenever the library does; clients can use it as a cache key.
+	Version string `json:"version"`
+}
+
+// GridGroupStep Groups by columns (including columns made by `bucket` steps) and
+// aggregates. Replaces the columns with `by` plus the aggregates.
+type GridGroupStep struct {
+	Aggregates *[]struct {
+		// Expression An aggregate formula such as `SUM(revenue)` or `SUMIFS(revenue, status = "won")`.
+		Expression string `json:"expression"`
+		Name       string `json:"name"`
+	} `json:"aggregates,omitempty"`
+	By []string `json:"by"`
+
+	// Subtotals Emit a subtotal row per leading prefix of `by` (see `GridResult.rowKinds`).
+	Subtotals *bool `json:"subtotals,omitempty"`
+}
+
+// GridKeepGroupsStep Keeps only the rows of groups whose aggregate meets a condition, for
+// example "regions with total revenue above 1 000 000". The rows stay
+// ungrouped; follow with a `group` step to aggregate them.
+type GridKeepGroupsStep struct {
+	By []string `json:"by"`
+
+	// Condition Boolean formula over aggregates, such as `SUM(revenue) > 1000000 AND COUNT() >= 5`.
+	Condition string `json:"condition"`
+}
+
+// GridPlan How the query ran. Present when `explain` was set.
+type GridPlan struct {
+	Dialect *string `json:"dialect,omitempty"`
+
+	// Execution Where the steps ran. `database` means one pushed-down statement.
+	Execution GridPlanExecution `json:"execution"`
+
+	// FallbackSteps Steps (and why) that could not be pushed down.
+	FallbackSteps *[]struct {
+		Id     string `json:"id"`
+		Reason string `json:"reason"`
+	} `json:"fallbackSteps,omitempty"`
+
+	// Sql The compiled statement with placeholders; never parameter values.
+	Sql *string `json:"sql,omitempty"`
+}
+
+// GridPlanExecution Where the steps ran. `database` means one pushed-down statement.
+type GridPlanExecution string
+
+// GridQuery A spreadsheet-style analysis. `base` produces the starting columns
+// (policy-enforced by the semantic compiler); each step then runs on the
+// columns the previous step left. A step's `id` is also the name other
+// steps and the UI use to refer to it, so steps can be edited,
+// reordered and replayed. Formulas are Excel-style text
+// (docs/semantic/formulas.md): column names are written bare
+// (`revenue`) or in brackets when they contain spaces (`[Net revenue]`).
+type GridQuery struct {
+	// Base A semantic query (docs/semantic/queries.md); fields are model.field.
+	Base SemanticQuery `json:"base"`
+
+	// Explain Include the compiled SQL and the plan in the result. Requires the same permission, never exposes parameter values.
+	Explain *bool `json:"explain,omitempty"`
+
+	// Limit Page size. The server also applies its own row cap.
+	Limit  *int64 `json:"limit,omitempty"`
+	Offset *int64 `json:"offset,omitempty"`
+
+	// Sort Final ordering by output column. Defaults to the order the steps produce.
+	Sort *[]struct {
+		Column string `json:"column"`
+		Desc   *bool  `json:"desc,omitempty"`
+	} `json:"sort,omitempty"`
+	Steps *[]GridStep `json:"steps,omitempty"`
+
+	// TimeZone IANA zone for date parts and time grains in formulas. Defaults to the base query's.
+	TimeZone *string `json:"timeZone,omitempty"`
+
+	// Totals Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
+	Totals *bool `json:"totals,omitempty"`
+}
+
+// GridResult defines model for GridResult.
+type GridResult struct {
+	// Columns One per column of `result`, in the same order.
+	Columns []GridColumn `json:"columns"`
+
+	// Plan How the query ran. Present when `explain` was set.
+	Plan *GridPlan `json:"plan,omitempty"`
+
+	// Result Columnar query result, the input of every visualisation. Values are
+	// column-major: `data[c][r]` is row `r` of column `c`. Encoding is
+	// lossless: `integer` values outside the IEEE 754 safe range
+	// (±2^53−1) and every `decimal` value are strings; `date` is
+	// `YYYY-MM-DD`, `timestamp` is RFC 3339 with an offset and `time` is
+	// `HH:MM:SS[.fff]`; SQL NULL is `null`.
+	Result QueryResult `json:"result"`
+
+	// RowKinds Per row of `result`, present only with subtotals or totals. `data` rows are ordinary, `subtotal` rows have the grouping columns below `level` empty, `grandTotal` is the last row.
+	RowKinds *[]struct {
+		Kind  GridResultRowKindsKind `json:"kind"`
+		Level *int                   `json:"level,omitempty"`
+	} `json:"rowKinds,omitempty"`
+
+	// Steps Outcome per step of the request, in order. A failing step stops the pipeline; later steps are `skipped`.
+	Steps []GridStepStatus `json:"steps"`
+
+	// TotalRows Rows before paging, when the server could count them without a second full scan.
+	TotalRows *int64 `json:"totalRows,omitempty"`
+}
+
+// GridResultRowKindsKind defines model for GridResult.RowKinds.Kind.
+type GridResultRowKindsKind string
+
+// GridSelectStep Keeps, renames and reorders columns.
+type GridSelectStep struct {
+	Columns []struct {
+		As   *string `json:"as,omitempty"`
+		Name string  `json:"name"`
+	} `json:"columns"`
+}
+
+// GridStep One named step. `op` selects which of the spec properties applies; the
+// server rejects a step whose spec does not match its `op`. Structured
+// specs (`bucket`, `keepGroups`, `topN`) are sugar over formulas, so the
+// UI can offer them without the user writing one; `explain` returns the
+// equivalent formula text for each.
+type GridStep struct {
+	// Bucket Creates a group column from another column, by thresholds, ranges,
+	// conditions, values, dates or rank. The new column is an ordinary
+	// column that later `group`, `keepGroups` and formula steps use, and it
+	// can be promoted to a semantic-model dimension.
+	Bucket *GridBucketStep `json:"bucket,omitempty"`
+
+	// Disabled A disabled step is skipped, which makes "what if I remove this" instant.
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// Filter Keeps rows for which the boolean formula is true (NULL counts as false). After a `group` step this filters the grouped rows, the HAVING case.
+	Filter *GridFilterStep `json:"filter,omitempty"`
+
+	// Formula Adds (or, with `replace`, overwrites) a column from a formula. The
+	// formula may use row-level functions, aggregates over the whole table
+	// (`SUM(revenue)`), aggregates within groups (`SUM(revenue BY region)`),
+	// and window functions (`RUNNING_SUM(revenue ORDER BY month BY region)`).
+	Formula *GridFormulaStep `json:"formula,omitempty"`
+
+	// Group Groups by columns (including columns made by `bucket` steps) and
+	// aggregates. Replaces the columns with `by` plus the aggregates.
+	Group *GridGroupStep `json:"group,omitempty"`
+
+	// Id Unique within the query.
+	Id string `json:"id"`
+
+	// KeepGroups Keeps only the rows of groups whose aggregate meets a condition, for
+	// example "regions with total revenue above 1 000 000". The rows stay
+	// ungrouped; follow with a `group` step to aggregate them.
+	KeepGroups *GridKeepGroupsStep `json:"keepGroups,omitempty"`
+	Label      *string             `json:"label,omitempty"`
+	Op         GridStepOp          `json:"op"`
+
+	// Select Keeps, renames and reorders columns.
+	Select *GridSelectStep `json:"select,omitempty"`
+
+	// TopN Keeps the top (or bottom) N rows, overall or within each group.
+	TopN *GridTopNStep `json:"topN,omitempty"`
+}
+
+// GridStepOp defines model for GridStep.Op.
+type GridStepOp string
+
+// GridStepStatus defines model for GridStepStatus.
+type GridStepStatus struct {
+	Error *GridDiagnostic `json:"error,omitempty"`
+	Id    string          `json:"id"`
+
+	// RowCount Rows after this step, when known.
+	RowCount *int64               `json:"rowCount,omitempty"`
+	Status   GridStepStatusStatus `json:"status"`
+}
+
+// GridStepStatusStatus defines model for GridStepStatus.Status.
+type GridStepStatusStatus string
+
+// GridTopNStep Keeps the top (or bottom) N rows, overall or within each group.
+type GridTopNStep struct {
+	Ascending *bool `json:"ascending,omitempty"`
+
+	// By Rank within each of these groups. Empty means across all rows.
+	By *[]string `json:"by,omitempty"`
+	N  int       `json:"n"`
+
+	// RankBy A formula to rank by, usually a column.
+	RankBy string `json:"rankBy"`
+
+	// Ties `rank` keeps ties (may return more than N); `rowNumber` returns exactly N.
+	Ties *GridTopNStepTies `json:"ties,omitempty"`
+}
+
+// GridTopNStepTies `rank` keeps ties (may return more than N); `rowNumber` returns exactly N.
+type GridTopNStepTies string
 
 // Group defines model for Group.
 type Group struct {
@@ -3548,6 +4331,12 @@ type CreateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 // UpdateDeliveryChannelJSONRequestBody defines body for UpdateDeliveryChannel for application/json ContentType.
 type UpdateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 
+// CheckGridFormulaJSONRequestBody defines body for CheckGridFormula for application/json ContentType.
+type CheckGridFormulaJSONRequestBody = GridFormulaCheckRequest
+
+// RunGridQueryJSONRequestBody defines body for RunGridQuery for application/json ContentType.
+type RunGridQueryJSONRequestBody = GridQuery
+
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupInput
 
@@ -4078,6 +4867,15 @@ type ServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
+	// CheckGridFormula Check a formula as the user types
+	// (POST /api/v1/grid/formulas/check)
+	CheckGridFormula(w http.ResponseWriter, r *http.Request)
+	// ListGridFunctions List the formula functions
+	// (GET /api/v1/grid/functions)
+	ListGridFunctions(w http.ResponseWriter, r *http.Request)
+	// RunGridQuery Run a spreadsheet-style analysis
+	// (POST /api/v1/grid/query)
+	RunGridQuery(w http.ResponseWriter, r *http.Request)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(w http.ResponseWriter, r *http.Request)
@@ -5957,6 +6755,48 @@ func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchDirectory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckGridFormula operation middleware
+func (siw *ServerInterfaceWrapper) CheckGridFormula(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckGridFormula(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListGridFunctions operation middleware
+func (siw *ServerInterfaceWrapper) ListGridFunctions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGridFunctions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunGridQuery operation middleware
+func (siw *ServerInterfaceWrapper) RunGridQuery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunGridQuery(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8058,6 +8898,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.GetRefreshJob)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}", wrapper.UpdateRefreshJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs/{jobId}/run", wrapper.RunRefreshJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/query", wrapper.RunGridQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/formulas/check", wrapper.CheckGridFormula)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/grid/functions", wrapper.ListGridFunctions)
 
 	return m
 }
@@ -13829,6 +14672,296 @@ type SearchDirectorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchDirectorydefaultApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormulaRequestObject struct {
+	Body *CheckGridFormulaJSONRequestBody
+}
+
+type CheckGridFormulaResponseObject interface {
+	VisitCheckGridFormulaResponse(w http.ResponseWriter) error
+}
+
+type CheckGridFormula200JSONResponse GridFormulaCheck
+
+func (response CheckGridFormula200JSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormula400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CheckGridFormula400ApplicationProblemPlusJSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormula401ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckGridFormula401ApplicationProblemPlusJSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormula403ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckGridFormula403ApplicationProblemPlusJSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormula501ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckGridFormula501ApplicationProblemPlusJSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGridFormuladefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CheckGridFormuladefaultApplicationProblemPlusJSONResponse) VisitCheckGridFormulaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGridFunctionsRequestObject struct {
+}
+
+type ListGridFunctionsResponseObject interface {
+	VisitListGridFunctionsResponse(w http.ResponseWriter) error
+}
+
+type ListGridFunctions200JSONResponse GridFunctionList
+
+func (response ListGridFunctions200JSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGridFunctions401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListGridFunctions401ApplicationProblemPlusJSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGridFunctions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListGridFunctions403ApplicationProblemPlusJSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGridFunctions501ApplicationProblemPlusJSONResponse Problem
+
+func (response ListGridFunctions501ApplicationProblemPlusJSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGridFunctionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListGridFunctionsdefaultApplicationProblemPlusJSONResponse) VisitListGridFunctionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQueryRequestObject struct {
+	Body *RunGridQueryJSONRequestBody
+}
+
+type RunGridQueryResponseObject interface {
+	VisitRunGridQueryResponse(w http.ResponseWriter) error
+}
+
+type RunGridQuery200JSONResponse GridResult
+
+func (response RunGridQuery200JSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunGridQuery400ApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuery401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunGridQuery401ApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunGridQuery403ApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunGridQuery422ApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuery501ApplicationProblemPlusJSONResponse Problem
+
+func (response RunGridQuery501ApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunGridQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunGridQuerydefaultApplicationProblemPlusJSONResponse) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -20921,6 +22054,15 @@ type StrictServerInterface interface {
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
+	// CheckGridFormula Check a formula as the user types
+	// (POST /api/v1/grid/formulas/check)
+	CheckGridFormula(ctx context.Context, request CheckGridFormulaRequestObject) (CheckGridFormulaResponseObject, error)
+	// ListGridFunctions List the formula functions
+	// (GET /api/v1/grid/functions)
+	ListGridFunctions(ctx context.Context, request ListGridFunctionsRequestObject) (ListGridFunctionsResponseObject, error)
+	// RunGridQuery Run a spreadsheet-style analysis
+	// (POST /api/v1/grid/query)
+	RunGridQuery(ctx context.Context, request RunGridQueryRequestObject) (RunGridQueryResponseObject, error)
 	// ListGroups List groups
 	// (GET /api/v1/groups)
 	ListGroups(ctx context.Context, request ListGroupsRequestObject) (ListGroupsResponseObject, error)
@@ -23057,6 +24199,92 @@ func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SearchDirectoryResponseObject); ok {
 		if err := validResponse.VisitSearchDirectoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckGridFormula operation middleware
+func (sh *strictHandler) CheckGridFormula(w http.ResponseWriter, r *http.Request) {
+	var request CheckGridFormulaRequestObject
+
+	var body CheckGridFormulaJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckGridFormula(ctx, request.(CheckGridFormulaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckGridFormula")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckGridFormulaResponseObject); ok {
+		if err := validResponse.VisitCheckGridFormulaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListGridFunctions operation middleware
+func (sh *strictHandler) ListGridFunctions(w http.ResponseWriter, r *http.Request) {
+	var request ListGridFunctionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListGridFunctions(ctx, request.(ListGridFunctionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListGridFunctions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListGridFunctionsResponseObject); ok {
+		if err := validResponse.VisitListGridFunctionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunGridQuery operation middleware
+func (sh *strictHandler) RunGridQuery(w http.ResponseWriter, r *http.Request) {
+	var request RunGridQueryRequestObject
+
+	var body RunGridQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunGridQuery(ctx, request.(RunGridQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunGridQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunGridQueryResponseObject); ok {
+		if err := validResponse.VisitRunGridQueryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
