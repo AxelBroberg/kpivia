@@ -313,6 +313,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		if a.Schedule != nil {
 			a.Schedule.UseJobs(jc)
 		}
+		if a.ExtractDefs != nil {
+			a.ExtractDefs.UseJobs(jc)
+		}
 		if a.Catalog != nil {
 			a.Catalog.UseJobs(jc)
 		}

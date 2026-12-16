@@ -2267,6 +2267,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/{extractId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel a running refresh
+     * @description The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+     */
+    post: operations['cancelExtractRefresh']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts/{extractId}/pause': {
     parameters: {
       query?: never
@@ -4937,6 +4959,16 @@ export interface components {
       refreshRequestedAt?: string
       /** Format: date-time */
       lastUsedAt?: string
+      /**
+       * Format: int64
+       * @description Rows loaded so far by a running refresh.
+       */
+      progressRows: number
+      /** @description Refreshes that failed in a row; refreshes are retried with a growing delay. */
+      consecutiveFailures: number
+      /** Format: date-time */
+      refreshStartedAt?: string
+      cancelRequested: boolean
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -9144,6 +9176,35 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  cancelExtractRefresh: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cancellation requested. */
       202: {
         headers: {
           [name: string]: unknown

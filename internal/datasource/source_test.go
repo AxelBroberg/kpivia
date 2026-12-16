@@ -162,3 +162,70 @@ func TestQueryLimits(t *testing.T) {
 		t.Fatalf("cancelled wait: %v", err)
 	}
 }
+
+// rowsConn returns n one-column rows regardless of the query.
+type rowsConn struct{ n int }
+
+func (c rowsConn) Ping(context.Context) error { return nil }
+func (c rowsConn) Introspect(context.Context, datasource.Scope) (*datasource.Schema, error) {
+	return &datasource.Schema{}, nil
+}
+func (c rowsConn) Close() error { return nil }
+func (c rowsConn) Query(_ context.Context, q datasource.Query) (datasource.ResultStream, error) {
+	n := c.n
+	if q.MaxRows > 0 && int64(n) > q.MaxRows {
+		n = int(q.MaxRows)
+	}
+	return &countStream{n: n}, nil
+}
+
+type countStream struct{ n, i int }
+
+func (s *countStream) Schema() *arrow.Schema { return arrow.NewSchema(nil, nil) }
+func (s *countStream) Next() bool            { s.i++; return s.i <= s.n }
+func (s *countStream) RecordBatch() arrow.RecordBatch {
+	return nil
+}
+func (s *countStream) Err() error      { return nil }
+func (s *countStream) Truncated() bool { return false }
+func (s *countStream) Close() error    { return nil }
+
+type rowsConnector struct{ rowsConn }
+
+func (rowsConnector) Info() datasource.Info {
+	return datasource.Info{Kind: "rows", DisplayName: "Rows", Dialect: "fake"}
+}
+func (c rowsConnector) Open(context.Context, datasource.Config, datasource.Env) (datasource.Conn, error) {
+	return c.rowsConn, nil
+}
+
+func TestBulkQueriesAreNotCappedByTheRowLimit(t *testing.T) {
+	ctx := t.Context()
+	cfg := datasource.Config{Limits: datasource.Limits{MaxRows: 5}}
+	src, err := datasource.Open(ctx, rowsConnector{rowsConn{n: 50}}, cfg, datasource.OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer src.Close()
+	count := func(q datasource.Query) int {
+		rs, err := src.Query(ctx, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rs.Close()
+		n := 0
+		for rs.Next() {
+			n++
+		}
+		return n
+	}
+	if got := count(datasource.Query{SQL: "x", MaxRows: 1000}); got != 5 {
+		t.Fatalf("live query is capped by the source limit, got %d rows", got)
+	}
+	if got := count(datasource.Query{SQL: "x", Bulk: true}); got != 50 {
+		t.Fatalf("bulk query must not be capped, got %d rows", got)
+	}
+	if got := count(datasource.Query{SQL: "x", Bulk: true, MaxRows: 20}); got != 20 {
+		t.Fatalf("bulk query keeps its own limit, got %d rows", got)
+	}
+}
