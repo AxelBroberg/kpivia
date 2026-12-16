@@ -2,8 +2,9 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Aggregate, GridStep, PivotView, StepDraft } from '@/grid/contract'
-import { aggExpr, parseAgg, ref, text } from '@/grid/steps'
+import type { Aggregate, GridStep, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
+import { ORDERED_QUICK } from '@/grid/engine'
+import { aggExpr, parseAgg, quickStep, ref, text } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,7 +21,7 @@ import { isNumericType } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
 import { at } from '@/grid/util'
 
-export type DialogKind = 'filter' | 'summarize' | 'bucket' | 'group' | 'topn' | 'pivot'
+export type DialogKind = 'filter' | 'summarize' | 'bucket' | 'group' | 'topn' | 'pivot' | 'quick'
 
 export interface DialogRequest {
   kind: DialogKind
@@ -28,6 +29,8 @@ export interface DialogRequest {
   column?: string
   /** Existing step when editing. */
   editing?: { id: string; step: GridStep }
+  /** Quick calculation to configure. */
+  quick?: QuickCalc
   /** Existing pivot view when editing it. */
   pivot?: PivotView
 }
@@ -121,6 +124,7 @@ export function StepDialog({ request, result, onClose, onSubmit }: Props) {
     group: ['grid.dialog.groupsTitle', 'grid.dialog.groupsDesc'],
     topn: ['grid.dialog.topnTitle', 'grid.dialog.topnDesc'],
     pivot: ['grid.dialog.pivotTitle', 'grid.dialog.pivotDesc'],
+    quick: ['grid.dialog.quickTitle', 'grid.dialog.quickDesc'],
   } as const
   const [title, desc] = titles[request.kind]
   const form = { request, result, onClose, onSubmit }
@@ -142,6 +146,7 @@ export function StepDialog({ request, result, onClose, onSubmit }: Props) {
         {request.kind === 'group' && <GroupForm {...form} />}
         {request.kind === 'topn' && <TopNForm {...form} />}
         {request.kind === 'pivot' && <PivotForm {...form} />}
+        {request.kind === 'quick' && <QuickForm {...form} />}
       </DialogContent>
     </Dialog>
   )
@@ -955,6 +960,73 @@ function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
         {t('grid.dialog.totals')}
       </label>
       <Footer onClose={onClose} editing={!!request.editing} />
+    </form>
+  )
+}
+
+function QuickForm({ request, result, onClose, onSubmit }: FormProps) {
+  const { t } = useTranslation()
+  const id = useId()
+  const calc = request.quick ?? 'running_sum'
+  const column = request.column ?? at(result.columns, 0).name
+  const ordered = ORDERED_QUICK.includes(calc)
+  const orderDefault =
+    result.columns.find((c) => c.type === 'date' || c.type === 'timestamp')?.name ??
+    result.columns.find((c) => !isNumericType(c.type))?.name ??
+    ''
+  const [order, setOrder] = useState(orderDefault)
+  const [by, setBy] = useState('')
+  const [name, setName] = useState(`${t(`grid.quick.${calc}`)} ${column}`)
+  const taken = result.columns.some((c) => c.name === name.trim())
+  const ok = !!name.trim() && !taken && (!ordered || !!order)
+  const others = result.columns.filter((c) => c.name !== column)
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        onSubmit([
+          quickStep(calc, column, name.trim(), {
+            ...(ordered ? { order } : {}),
+            ...(by ? { by } : {}),
+          }),
+        ])
+        onClose()
+      }}
+    >
+      <p className="text-sm">
+        {t(`grid.quick.${calc}`)}: <strong>{column}</strong>
+      </p>
+      {ordered && (
+        <Field id={`${id}-o`} label={t('grid.dialog.orderBy')} hint={t('grid.dialog.orderByHint')}>
+          <ColumnSelect id={`${id}-o`} value={order} onChange={setOrder} columns={others} />
+        </Field>
+      )}
+      <Field id={`${id}-g`} label={t('grid.dialog.perGroup')}>
+        <ColumnSelect
+          id={`${id}-g`}
+          value={by}
+          onChange={setBy}
+          columns={others.filter((c) => c.name !== order)}
+          none={t('grid.dialog.withinNone')}
+        />
+      </Field>
+      <Field
+        id={`${id}-n`}
+        label={t('grid.dialog.name')}
+        error={taken ? t('grid.formula.nameTaken') : undefined}
+      >
+        <Input
+          id={`${id}-n`}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+          }}
+          aria-invalid={taken}
+        />
+      </Field>
+      <Footer onClose={onClose} editing={false} disabled={!ok} />
     </form>
   )
 }

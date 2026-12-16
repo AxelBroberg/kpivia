@@ -340,6 +340,12 @@ export const en = {
       direction: 'Which',
       within: 'Within each',
       withinNone: 'Whole table',
+      quickTitle: 'Quick calculation',
+      quickDesc:
+        'Adds a calculated column. Running and previous-row calculations need to know what orders the rows.',
+      orderBy: 'Order rows by',
+      orderByHint: 'For example a date, so the running total follows time.',
+      perGroup: 'Restart in each',
       pivotTitle: 'Pivot',
       pivotDesc: 'Rows down the side, columns across the top, one summary in the middle.',
       pivotRows: 'Rows',

@@ -343,6 +343,12 @@ export const sv: Resources = {
       direction: 'Vilka',
       within: 'Inom varje',
       withinNone: 'Hela tabellen',
+      quickTitle: 'Snabbberäkning',
+      quickDesc:
+        'Lägger till en beräknad kolumn. Löpande och föregående-beräkningar behöver veta vad som ordnar raderna.',
+      orderBy: 'Ordna rader efter',
+      orderByHint: 'Till exempel ett datum, så att den löpande summan följer tiden.',
+      perGroup: 'Börja om i varje',
       pivotTitle: 'Pivot',
       pivotDesc: 'Rader nedåt, kolumner åt sidan och en sammanfattning i mitten.',
       pivotRows: 'Rader',
