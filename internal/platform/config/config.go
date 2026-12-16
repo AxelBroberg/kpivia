@@ -77,6 +77,10 @@
 //	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
 //	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
 //	KPIVIA_EXTRACTS_EXTENSION_DIR     (unset)           directory of bundled DuckDB extensions (httpfs); the container image sets it
+//	KPIVIA_EXTRACTS_REFRESH_TIMEOUT   2h                bounds one refresh of one extract (also the source statement timeout for it)
+//	KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE 1         refreshes reading one data source at the same time
+//	KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND 0               throttle for reading from a source; 0 is unlimited
+//	KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT 50               fail a refresh whose rows dropped by more than this against the serving generation (100 disables)
 //	KPIVIA_UPLOAD_MAX_MB              1024              largest file accepted for upload into an uploads data source (1 to 102400)
 //	KPIVIA_UPLOAD_TIMEOUT             10m               how long a client may take to send one upload
 //	KPIVIA_AUDIT_EXPORT_WEBHOOK_URL   (unset)           HTTPS URL that receives audit events as signed JSON batches
@@ -191,6 +195,18 @@ type Extracts struct {
 	// ExtensionDir holds the bundled DuckDB extensions (httpfs, for
 	// Encryption "required"). Empty uses DuckDB's default location.
 	ExtensionDir string
+	// RefreshTimeout bounds one refresh of one extract.
+	RefreshTimeout time.Duration
+	// MaxConcurrentPerSource bounds simultaneous refreshes reading one data
+	// source.
+	MaxConcurrentPerSource int
+	// MaxRowsPerSecond throttles reading from a source; 0 is unlimited.
+	MaxRowsPerSecond int
+	// MaxShrinkPercent fails a refresh whose row count dropped by more than
+	// this much against the serving generation (a guard against a broken
+	// source or filter replacing good data with a nearly empty copy); 100
+	// disables the check.
+	MaxShrinkPercent int
 }
 
 // Roles selects what a process does, so that API and background work can
@@ -494,13 +510,14 @@ func Default() Config {
 			MaxEntryMB: 64,
 		},
 		Extracts: Extracts{
-			QuotaMB:       10240,
-			MaxExtractMB:  2048,
-			MemoryLimitMB: 1024,
-			Threads:       4,
-			MinFreeMB:     1024,
-			Grace:         10 * time.Minute,
-			Encryption:    "required",
+			QuotaMB:        10240,
+			MaxExtractMB:   2048,
+			MemoryLimitMB:  1024,
+			Threads:        4,
+			MinFreeMB:      1024,
+			Grace:          10 * time.Minute,
+			Encryption:     "required",
+			RefreshTimeout: 2 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
 		},
 		DataSource: DataSource{
 			UploadMaxMB:   1024,
@@ -597,6 +614,10 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.duration("EXTRACTS_GRACE", &cfg.Extracts.Grace)
 	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
 	p.string("EXTRACTS_EXTENSION_DIR", &cfg.Extracts.ExtensionDir)
+	p.duration("EXTRACTS_REFRESH_TIMEOUT", &cfg.Extracts.RefreshTimeout)
+	p.int("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", &cfg.Extracts.MaxConcurrentPerSource)
+	p.int("EXTRACTS_MAX_ROWS_PER_SECOND", &cfg.Extracts.MaxRowsPerSecond)
+	p.int("EXTRACTS_MAX_SHRINK_PERCENT", &cfg.Extracts.MaxShrinkPercent)
 	p.int("UPLOAD_MAX_MB", &cfg.DataSource.UploadMaxMB)
 	p.duration("UPLOAD_TIMEOUT", &cfg.DataSource.UploadTimeout)
 
@@ -686,6 +707,18 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.ExtensionDir != "" && !filepath.IsAbs(c.Extracts.ExtensionDir) {
 		add("EXTRACTS_EXTENSION_DIR", "must be an absolute path")
+	}
+	if c.Extracts.RefreshTimeout < time.Minute || c.Extracts.RefreshTimeout > 24*time.Hour {
+		add("EXTRACTS_REFRESH_TIMEOUT", "must be between 1m and 24h, got %s", c.Extracts.RefreshTimeout)
+	}
+	if c.Extracts.MaxConcurrentPerSource < 1 || c.Extracts.MaxConcurrentPerSource > 16 {
+		add("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", "must be between 1 and 16, got %d", c.Extracts.MaxConcurrentPerSource)
+	}
+	if c.Extracts.MaxRowsPerSecond < 0 {
+		add("EXTRACTS_MAX_ROWS_PER_SECOND", "must not be negative, got %d", c.Extracts.MaxRowsPerSecond)
+	}
+	if c.Extracts.MaxShrinkPercent < 0 || c.Extracts.MaxShrinkPercent > 100 {
+		add("EXTRACTS_MAX_SHRINK_PERCENT", "must be between 0 and 100, got %d", c.Extracts.MaxShrinkPercent)
 	}
 	switch c.Extracts.Encryption {
 	case "required", "mbedtls", "volume":

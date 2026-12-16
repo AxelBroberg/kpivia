@@ -1,6 +1,6 @@
 # Sign-in and sessions
 
-Kpivia has local accounts with passwords, optional multi-factor authentication (authenticator apps, passkeys and recovery codes), and API tokens. Single sign-on (OIDC) builds on the same sessions and is documented when it lands.
+Kpivia has local accounts with passwords, optional multi-factor authentication (authenticator apps, passkeys and recovery codes), and API tokens. Single sign-on with OpenID Connect (OIDC) builds on the same sessions and MFA policy; see [Single sign-on](#single-sign-on-oidc).
 
 ## First run
 
@@ -117,6 +117,131 @@ API tokens are not subject to the policy: they are created from a full browser s
 
    This is not audited by Kpivia itself; record it in your own change log. If the lockout is the problem rather than the factor, wait for it to expire (at most one hour). Keep recovery codes somewhere other than the device that holds the authenticator app.
 
+## Single sign-on (OIDC)
+
+Kpivia signs people in with any OpenID Connect provider through the
+authorisation code flow with PKCE, `state` and `nonce`. Providers are managed
+in the web UI (Admin, Single sign-on, needs `settings.manage`) or through
+`/api/v1/settings/sso/providers`; no restart is needed.
+
+Requirements on the server:
+
+- `KPIVIA_PUBLIC_URL` is set (the redirect URI derives from it). Without it,
+  SSO is unavailable and the admin page says so.
+- Encryption keys are configured (`docs/operations/encryption.md`): the client
+  secret is stored encrypted and is never shown again (`secretSet: true`).
+- Kpivia can reach the provider's issuer URL over `https`. Plain `http` works
+  only for `localhost`, `127.0.0.1` and `::1`. Link-local addresses (cloud
+  metadata) are always refused, requests have timeouts, and responses are
+  limited to 1 MiB.
+
+### Setting up a provider
+
+1. At the provider, register a confidential OIDC client ("web application")
+   with the **redirect URI** `<KPIVIA_PUBLIC_URL>/api/v1/auth/sso/callback`
+   (shown in Admin, Single sign-on). Kpivia uses PKCE with `S256`.
+2. In Kpivia add the provider: name (shown on the button), issuer URL, client
+   ID and secret, and scopes (`openid email profile` by default; add the groups
+   scope your provider needs). **Test discovery** before saving.
+3. Decide whether people without an account may sign in (**just-in-time
+   provisioning**) and which role they get. Admin cannot be the default role.
+
+Provider notes (the issuer URL is the address whose
+`/.well-known/openid-configuration` lists the endpoints):
+
+| Provider | Issuer URL | Groups |
+|---|---|---|
+| Keycloak | `https://<host>/realms/<realm>` | Add a "Group Membership" mapper to the client (claim `groups`, full path off), or use claim `realm_access.roles` for realm roles |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | Enable group claims in the app's token configuration (ID tokens). The claim holds group object IDs; map those. Large tenants overflow into a link instead of a list, so assign groups to the app or use app roles (claim `roles`) |
+| Okta | `https://<org>.okta.com` (or a custom authorisation server such as `/oauth2/default`) | Add a groups claim to the ID token (for example matching `.*`) and set the claim name `groups` |
+| Google Workspace | `https://accounts.google.com` | Google sends no groups; use default role and manual role assignment, or put people in roles by hand |
+
+### How people are matched
+
+- A person is identified by the provider and the `sub` claim. After the first
+  sign-in only that link counts, so a changed email does not matter.
+- At the first sign-in, an existing Kpivia user is matched by **email, only if
+  the provider says the address is verified** (`email_verified: true`). An
+  unverified address is never linked, and the sign-in fails with "email not
+  verified". Providers that do not send `email_verified` cannot link existing
+  accounts; a new account can still be created when the provider setting
+  *Require a verified email address* is off.
+- Invited users who have not accepted yet are activated by a verified match.
+- Disabled users cannot sign in.
+- Just-in-time provisioning is off by default, per provider. It creates an
+  active user without a password. The first-run administrator rule never
+  applies to them: nobody becomes an administrator by signing in first.
+
+### Group to role mappings
+
+For each provider, map values of the groups claim to roles (the claim name is
+configurable; `realm_access.roles` style paths reach nested claims). At every
+sign-in Kpivia grants the roles of the person's groups and removes roles it
+granted earlier that no longer apply. Roles assigned by hand in Kpivia are
+never removed, also not when a mapping would grant the same role. Role changes
+are audited. Removal of the last administrator is refused; the role stays
+until another administrator exists.
+
+Mapping a group to Admin is possible; treat that group like the admin role.
+
+### MFA with SSO
+
+Sessions from SSO show `oidc` as the sign-in method. If the provider's ID token
+has an `amr` claim containing `mfa`, `otp` or `hwk`, Kpivia treats MFA as done.
+Otherwise the instance's MFA policy applies as for passwords: users with an
+authenticator app or passkey are asked for it after the redirect, and users
+without one must set one up before doing anything else. Configure the provider
+to require MFA and send `amr` if you want to rely on it instead.
+
+### Requiring SSO and break-glass accounts
+
+Turn on **Require single sign-on** (`PUT /api/v1/settings/sso`, setting
+`sso.enforce`) to refuse password sign-in, invite acceptance and passkey
+sign-in with `403 sso_enforced` for everyone. The refusal does not depend on
+whether the account exists. Needs at least one enabled provider.
+
+Always keep **break-glass accounts**: the email addresses in
+`sso.break_glass_emails` (at most 20) are exempt and sign in with their local
+password, so an outage or misconfiguration at the identity provider cannot lock
+you out. Use local administrators with strong passwords and MFA. Every
+break-glass sign-in is audited as `auth.sso.break_glass`; alert on it. The
+sign-in page shows the SSO buttons and hides the password form behind "Local
+administrator sign-in".
+
+If you are locked out with enforcement on and no working break-glass account,
+turn it off in the database:
+`UPDATE auth_settings SET value = 'false' WHERE key = 'sso.enforce';`
+(settings are cached for a few seconds).
+
+### Troubleshooting
+
+The browser only sees a generic message; the audit log has the reason (event
+`auth.sso.login`, outcome `failure`, `details.reason`):
+
+| Message / reason | Usual cause |
+|---|---|
+| `sso_unavailable` | Provider disabled or deleted, discovery failed, or `KPIVIA_PUBLIC_URL` or encryption keys missing. Use **Test connection** |
+| `invalid_state` | Login expired (ten minutes), started in another browser, cookies blocked, or the callback was opened twice |
+| `exchange_failed` | Wrong client secret, redirect URI not registered exactly, provider unreachable from Kpivia |
+| `token_invalid` | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
+| `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it |
+| `no_account` | Provisioning is off and nobody matches the verified email |
+| `account_disabled` | The Kpivia user is disabled |
+| `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
+
+Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
+private network, no extra setting is needed: only link-local addresses are
+refused.
+
+### Audit events
+
+`auth.sso.login` (success and failure, with provider and reason),
+`auth.sso.link`, `auth.sso.provision`, `auth.sso.roles.sync` (added and removed
+roles), `auth.sso.break_glass`, `auth.sso.provider.create|update|delete`,
+`auth.settings.update` (enforcement), and the usual `role.assign` and
+`role.unassign` for synchronised roles. See also
+[ADR-0016](../adr/0016-oidc-sso.md).
+
 ## Email (SMTP)
 
 | Variable | Default | Description |
@@ -129,4 +254,4 @@ API tokens are not subject to the policy: they are created from a full browser s
 
 ## Audit events
 
-Sign-in successes and failures (`auth.login`), multi-factor events (`auth.mfa.enrol`, `auth.mfa.verify` with outcome success or failure and the method, `auth.mfa.recovery_used`, `auth.mfa.recovery_regenerate`, `auth.mfa.remove`, `auth.mfa.reset`, `auth.passkey.add`, `auth.passkey.remove`, `auth.reauth`) and the MFA policy (`auth.settings.update`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords, tokens, one-time codes, recovery codes, authenticator secrets or passkey material; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.
+Single sign-on events are listed in the [Single sign-on](#single-sign-on-oidc) section. Sign-in successes and failures (`auth.login`), multi-factor events (`auth.mfa.enrol`, `auth.mfa.verify` with outcome success or failure and the method, `auth.mfa.recovery_used`, `auth.mfa.recovery_regenerate`, `auth.mfa.remove`, `auth.mfa.reset`, `auth.passkey.add`, `auth.passkey.remove`, `auth.reauth`) and the MFA policy (`auth.settings.update`), sign-out, setup, password changes and resets, session revocation, invites, user changes (`user.invite`, `user.update`, `user.disable`, `user.enable`), and API tokens and service accounts (`auth.token.create`, `auth.token.revoke`, `auth.service_account.create`, `auth.service_account.delete`, and `auth.token.use` at most hourly per token, with the token as actor) are recorded in the audit log. Events never contain passwords, tokens, one-time codes, recovery codes, authenticator secrets or passkey material; the user's email is stored as the actor name, which the audit log pseudonymises on erasure.

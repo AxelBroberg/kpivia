@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -60,6 +61,26 @@ var TrickyIdentifiers = []string{
 	`/*`,
 }
 
+// unrepresentable lists, per dialect name, identifiers from
+// TrickyIdentifiers that the engine cannot represent at all. QuoteIdent must
+// reject them with ErrInvalidIdentifier instead of quoting them. Oracle
+// identifiers cannot contain a double quote.
+var unrepresentable = map[string][]string{
+	"oracle": {`a"b`, `x"; DROP TABLE t; --`},
+}
+
+// quotable returns the identifiers d must quote and round-trip.
+func quotable(d semantic.Dialect) []string {
+	skip := unrepresentable[d.Name()]
+	var out []string
+	for _, n := range TrickyIdentifiers {
+		if !slices.Contains(skip, n) {
+			out = append(out, n)
+		}
+	}
+	return append(out, strings.Repeat("x", d.Capabilities().MaxIdentifierLength))
+}
+
 // Static checks a dialect without a database.
 func Static(t *testing.T, d semantic.Dialect) {
 	t.Helper()
@@ -88,7 +109,12 @@ func Static(t *testing.T, d semantic.Dialect) {
 	})
 	t.Run("QuoteIdentAccepts", func(t *testing.T) {
 		seen := map[string]string{}
-		for _, name := range append(TrickyIdentifiers, strings.Repeat("x", caps.MaxIdentifierLength)) {
+		for _, name := range unrepresentable[d.Name()] {
+			if _, err := d.QuoteIdent(name); !errors.Is(err, semantic.ErrInvalidIdentifier) {
+				t.Errorf("QuoteIdent(%q) = %v, want ErrInvalidIdentifier", name, err)
+			}
+		}
+		for _, name := range quotable(d) {
 			q, err := d.QuoteIdent(name)
 			if err != nil {
 				t.Errorf("QuoteIdent(%q): %v", name, err)
@@ -211,8 +237,7 @@ func Live(t *testing.T, d semantic.Dialect, q Querier) {
 	l := &live{d: d, q: q}
 
 	t.Run("QuoteIdentRoundTrip", func(t *testing.T) {
-		names := append(TrickyIdentifiers, strings.Repeat("x", d.Capabilities().MaxIdentifierLength))
-		for _, name := range names {
+		for _, name := range quotable(d) {
 			qi := must(t)(d.QuoteIdent(name))
 			cols, rows, err := l.query(t.Context(), "SELECT 1 AS "+qi)
 			if err != nil {

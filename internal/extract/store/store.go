@@ -268,6 +268,10 @@ func (m *Manager) Begin(ctx context.Context, extractID uuid.UUID, estimateBytes 
 	return &Staging{Gen: fromRow(row), DB: db, m: m, file: file, key: key, done: done}, nil
 }
 
+// Size returns the current size of the generation file in bytes (checkpoint
+// first for an exact value; the write-ahead log is included).
+func (s *Staging) Size() (int64, error) { return s.m.fileSize(s.file) }
+
 // Promote closes the staging instance, records the file size and row count,
 // verifies the quota against the actual size and atomically makes the
 // generation the serving one. The previously promoted generation is retired

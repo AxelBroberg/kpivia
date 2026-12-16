@@ -48,6 +48,22 @@ type Harness struct {
 	// Expect overrides the expected logical type of kp_types columns for
 	// engines without a native type (for example SQLite has no DECIMAL).
 	Expect map[string]datasource.Type
+	// ExpectValue overrides the expected value of kp_types columns, for
+	// engines whose native type differs (an Oracle DATE has a time of day,
+	// so it comes back as a timestamp).
+	ExpectValue map[string]any
+	// CaseInsensitiveNames makes Introspect checks compare names without
+	// regard to case, for engines that fold unquoted names (Oracle stores
+	// them in upper case).
+	CaseInsensitiveNames bool
+}
+
+// same reports whether two identifiers are the same name for this engine.
+func (h Harness) same(a, b string) bool {
+	if h.CaseInsensitiveNames {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 func (h Harness) table(name string) string { return h.Dialect.Qualifier + name }
@@ -223,6 +239,9 @@ func testTypes(t *testing.T, h Harness, src *datasource.Source) {
 			wantV = 12.34
 		case typ == datasource.TypeInteger && w.typ == datasource.TypeBoolean:
 			wantV = int64(1)
+		}
+		if o, ok := h.ExpectValue[w.col]; ok {
+			wantV = o
 		}
 		if got != wantV {
 			t.Errorf("column %s: value %#v, want %#v", w.col, got, wantV)
@@ -413,7 +432,7 @@ func testIntrospect(t *testing.T, h Harness, src *datasource.Source) {
 	}
 	find := func(name string) *datasource.Table {
 		for i := range sch.Tables {
-			if sch.Tables[i].Name == name && sch.Tables[i].Schema == h.Schema {
+			if h.same(sch.Tables[i].Name, name) && h.same(sch.Tables[i].Schema, h.Schema) {
 				return &sch.Tables[i]
 			}
 		}
@@ -443,7 +462,11 @@ func testIntrospect(t *testing.T, h Harness, src *datasource.Source) {
 		if c.Position != i+1 {
 			t.Errorf("column %s position %d, want %d", c.Name, c.Position, i+1)
 		}
-		if want, ok := wantCols[c.Name]; !ok || c.Type != want {
+		want, ok := wantCols[strings.ToLower(c.Name)]
+		if !h.CaseInsensitiveNames {
+			want, ok = wantCols[c.Name]
+		}
+		if !ok || c.Type != want {
 			t.Errorf("column %s type %s, want %s", c.Name, c.Type, want)
 		}
 		if c.DatabaseType == "" {
@@ -457,7 +480,7 @@ func testIntrospect(t *testing.T, h Harness, src *datasource.Source) {
 		t.Error("kp_orders.amount reported not nullable")
 	}
 	if !h.Dialect.NoConstraints {
-		if len(orders.PrimaryKey) != 1 || orders.PrimaryKey[0] != "id" {
+		if len(orders.PrimaryKey) != 1 || !h.same(orders.PrimaryKey[0], "id") {
 			t.Errorf("primary key = %v, want [id]", orders.PrimaryKey)
 		}
 		if h.Connector.Info().Capabilities.ForeignKeys {
@@ -465,7 +488,7 @@ func testIntrospect(t *testing.T, h Harness, src *datasource.Source) {
 				t.Fatalf("foreign keys = %+v, want one", orders.ForeignKeys)
 			}
 			fk := orders.ForeignKeys[0]
-			if fk.ReferencedTable != TableCustomers || len(fk.Columns) != 1 || fk.Columns[0] != "customer_id" {
+			if !h.same(fk.ReferencedTable, TableCustomers) || len(fk.Columns) != 1 || !h.same(fk.Columns[0], "customer_id") {
 				t.Errorf("foreign key = %+v", fk)
 			}
 		}
@@ -474,7 +497,7 @@ func testIntrospect(t *testing.T, h Harness, src *datasource.Source) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(scoped.Tables) != 1 || scoped.Tables[0].Name != TableCustomers {
+	if len(scoped.Tables) != 1 || !h.same(scoped.Tables[0].Name, TableCustomers) {
 		names := make([]string, 0, len(scoped.Tables))
 		for _, tb := range scoped.Tables {
 			names = append(names, tb.Name)

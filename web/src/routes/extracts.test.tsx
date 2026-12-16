@@ -49,6 +49,9 @@ const orders: Extract = {
   version: 4,
   status: 'idle',
   lastError: '',
+  progressRows: 0,
+  consecutiveFailures: 0,
+  cancelRequested: false,
   storedBytes: 1572864,
   serving: {
     generationId: '01936b2e-0000-7000-8000-0000000000f1',
@@ -68,6 +71,7 @@ const failing: Extract = {
   name: 'Broken copy',
   status: 'failed',
   lastError: 'connection refused',
+  consecutiveFailures: 3,
   serving: undefined,
   storedBytes: 0,
 }
@@ -227,6 +231,58 @@ describe('extracts list', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     expect(await within(dialog).findByText(/cron has 4 fields/)).toBeVisible()
+  })
+
+  it('shows progress while refreshing and cancels the refresh', async () => {
+    let cancelled = false
+    const running = { ...orders, status: 'refreshing' as const, progressRows: 12345 }
+    mockApi(
+      handlers({
+        'GET /api/v1/extracts': () => jsonResponse({ items: [running] }),
+        [`POST /api/v1/extracts/${orders.id}/cancel`]: () => {
+          cancelled = true
+          return jsonResponse({ ...running, cancelRequested: true }, 202)
+        },
+      }),
+    )
+    await renderApp('/extracts')
+    expect(await screen.findByText('Loading... 12,345 rows')).toBeVisible()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Cancel refresh of Orders copy' }))
+    await waitFor(() => {
+      expect(cancelled).toBe(true)
+    })
+  })
+
+  it('shows Cancelling when a cancel is already requested', async () => {
+    const running = { ...orders, status: 'refreshing' as const, cancelRequested: true }
+    mockApi(handlers({ 'GET /api/v1/extracts': () => jsonResponse({ items: [running] }) }))
+    await renderApp('/extracts')
+    const button = await screen.findByRole('button', { name: 'Cancel refresh of Orders copy' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent('Cancelling...')
+  })
+
+  it('explains when no refresh is running to cancel', async () => {
+    const running = { ...orders, status: 'refreshing' as const }
+    mockApi(
+      handlers({
+        'GET /api/v1/extracts': () => jsonResponse({ items: [running] }),
+        [`POST /api/v1/extracts/${orders.id}/cancel`]: () => problemResponse(409, 'Conflict'),
+      }),
+    )
+    await renderApp('/extracts')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Cancel refresh of Orders copy' }))
+    expect(await screen.findByText('No refresh is running.')).toBeVisible()
+  })
+
+  it('shows repeated failures only after more than one', async () => {
+    mockApi(handlers())
+    await renderApp('/extracts')
+    expect(
+      await screen.findByText('Failed 3 times in a row; retrying with a growing delay'),
+    ).toBeVisible()
   })
 
   it('confirms before deleting', async () => {

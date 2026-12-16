@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
+	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
 
 // newExtracts wires extract definitions and, when KPIVIA_EXTRACTS_DIR is
@@ -49,5 +52,20 @@ func (a *App) newExtracts() error {
 		}
 	}
 	a.ExtractDefs = extract.New(deps)
+	if a.Extracts != nil && a.DataSources != nil && a.Semantic != nil {
+		sem := a.Semantic
+		r := extract.NewRefresher(extract.RefresherDeps{
+			DB: a.DB, Audit: a.Audit, Sources: a.DataSources, Generations: a.Extracts,
+			Models: func(ctx context.Context, id uuid.UUID) (*semantic.Model, error) {
+				m, err := sem.Get(ctx, id)
+				return m.Model, err
+			},
+			Config: extract.RefreshConfig{
+				Timeout: c.RefreshTimeout, MaxConcurrentPerSource: c.MaxConcurrentPerSource,
+				RowsPerSecond: c.MaxRowsPerSecond, MaxShrinkPercent: c.MaxShrinkPercent,
+			},
+		})
+		extract.RegisterJobs(a.jobRegistry, r)
+	}
 	return nil
 }
