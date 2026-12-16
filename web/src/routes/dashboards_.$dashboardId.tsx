@@ -20,16 +20,22 @@ import { contentListOptions, dashboardOptions, type Dashboard } from '@/api/dash
 import { useErrorMessage } from '@/components/auth/hooks'
 import { ShareDashboardDialog } from '@/components/share/share-dialog'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
+import { FilterBar } from '@/components/dashboard/filter-bar'
+import { FilterEditorDialog } from '@/components/dashboard/filter-editor'
+import { defaultValues, type FilterValues } from '@/components/dashboard/filters'
 import {
   type DashboardDefinition,
   addCard,
+  addFilter,
   addTab,
   applyLayout,
   duplicateCard,
   removeCard,
+  removeFilter,
   removeTab,
   renameTab,
   updateCard,
+  updateFilter,
 } from '@/components/dashboard/model'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
@@ -95,6 +101,10 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const [textEdit, setTextEdit] = useState<string>()
   const [picking, setPicking] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [editingFilters, setEditingFilters] = useState(false)
+  const [values, setValues] = useState<FilterValues>(() =>
+    defaultValues(dashboard.definition.filters ?? []),
+  )
   const [tv, setTv] = useState(false)
   const [full, setFull] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
@@ -102,6 +112,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const def = editing ? draft : dashboard.definition
   const activeTab = def.tabs.some((x) => x.id === tabId) ? tabId : (def.tabs[0]?.id ?? '')
   const cards = def.cards.filter((c) => c.tab === activeTab)
+  const filters = def.filters ?? []
 
   const save = useMutation({
     mutationFn: async () =>
@@ -251,6 +262,14 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
               <Button
                 variant="outline"
                 onClick={() => {
+                  setEditingFilters(true)
+                }}
+              >
+                {t('dashboards.editFilters')}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
                   setDraft(dashboard.definition)
                   setEditing(false)
                 }}
@@ -334,6 +353,16 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
             </Button>
           </div>
         )}
+        <FilterBar
+          filters={filters}
+          values={values}
+          onChange={(id, v) => {
+            setValues((cur) => ({ ...cur, [id]: v }))
+          }}
+          onClear={() => {
+            setValues({})
+          }}
+        />
         <Tabs value={activeTab} onValueChange={setTabId} className="gap-0">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <TabsList aria-label={t('dashboards.tabs')}>
@@ -369,6 +398,8 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
             ) : (
               <DashboardCanvas
                 cards={cards}
+                filters={filters}
+                values={values}
                 editable={editing}
                 onLayout={(layout) => {
                   if (editing) change((d) => applyLayout(d, activeTab, layout))
@@ -394,6 +425,23 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           onApply={(patch) => {
             change((d) => updateCard(d, textEdit, patch))
             setTextEdit(undefined)
+          }}
+        />
+      )}
+      {editingFilters && (
+        <FilterEditorDialog
+          filters={filters}
+          onAdd={(f) => {
+            change((d) => addFilter(d, f))
+          }}
+          onUpdate={(f) => {
+            change((d) => updateFilter(d, f))
+          }}
+          onRemove={(id) => {
+            change((d) => removeFilter(d, id))
+          }}
+          onClose={() => {
+            setEditingFilters(false)
           }}
         />
       )}

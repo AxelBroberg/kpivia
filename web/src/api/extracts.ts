@@ -81,6 +81,14 @@ export async function refreshExtract(id: string) {
   )
 }
 
+export async function cancelExtractRefresh(id: string) {
+  return unwrap(
+    await api.POST('/api/v1/extracts/{extractId}/cancel', {
+      params: { path: { extractId: id } },
+    }),
+  )
+}
+
 export async function setExtractPaused(id: string, paused: boolean) {
   const params = { params: { path: { extractId: id } } }
   return unwrap(

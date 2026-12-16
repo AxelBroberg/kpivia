@@ -439,6 +439,8 @@ export const en = {
     summary_one: '{{count}} row in {{ms}} ms',
     summary_other: '{{count}} rows in {{ms}} ms',
     cached: 'Cached',
+    extract: 'Extract',
+    extractAsOf: 'Extract, as of {{time}}',
     truncated: 'Row limit reached',
     tabs: { schema: 'Schema', history: 'History', snippets: 'Snippets' },
     params: {
@@ -1079,6 +1081,11 @@ export const en = {
     refreshQueued: 'A refresh of {{name}} was queued.',
     edit: 'Edit {{name}}',
     refreshNow: 'Refresh {{name}} now',
+    cancelRefresh: 'Cancel refresh of {{name}}',
+    cancelling: 'Cancelling...',
+    cancelRequested: 'Cancellation of {{name}} was requested.',
+    loadingRows: 'Loading... {{formatted}} rows',
+    failedInARow: 'Failed {{count}} times in a row; retrying with a growing delay',
     pause: 'Pause {{name}}',
     resume: 'Resume {{name}}',
     delete: 'Delete {{name}}',
@@ -1160,6 +1167,7 @@ export const en = {
       stale:
         'Someone else changed this extract. Close this dialog, open it again and redo your changes.',
       busy: 'A refresh is already queued or running.',
+      notRunning: 'No refresh is running.',
       invalid: 'The server rejected the extract: {{message}}',
       forbidden: 'You need the extracts.manage permission to do this.',
       generic: 'That did not work. Try again.',
@@ -1682,6 +1690,43 @@ export const en = {
     shareUnknown: 'Unknown {{kind}}',
     shareDone: 'Done',
     shareDenied: 'Only people who manage this dashboard can change who has access.',
+    filters: 'Filters',
+    editFilters: 'Edit filters',
+    addFilter: 'Add filter',
+    noFilters: 'No filters yet. Add one to let viewers narrow every card at once.',
+    filterLabel: 'Name',
+    filterType: 'Type',
+    filterOp: 'Matches',
+    filterMappings: 'Applies to',
+    filterMappingsHint:
+      'Pick the field to filter in each model. Cards on a model without a field are not filtered.',
+    addMapping: 'Add model',
+    removeMapping: 'Remove mapping',
+    filterModel: 'Model',
+    filterField: 'Field',
+    filterChoose: 'Choose…',
+    filterRemove: 'Remove filter {{name}}',
+    filterEdit: 'Edit filter {{name}}',
+    filterSave: 'Save filter',
+    filterListHint: 'Separate values with commas',
+    filterPairHint: 'From, to',
+    filterAny: 'Any',
+    filterClear: 'Clear filters',
+    filterTypeText: 'Text',
+    filterTypeNumber: 'Number',
+    filterTypeDate: 'Date',
+    filterTypeBoolean: 'Yes/no',
+    filterOpEq: 'is',
+    filterOpNeq: 'is not',
+    filterOpIn: 'is one of',
+    filterOpNot_in: 'is none of',
+    filterOpGt: 'is greater than',
+    filterOpGte: 'is at least',
+    filterOpLt: 'is less than',
+    filterOpLte: 'is at most',
+    filterOpBetween: 'is between',
+    filterOpContains: 'contains',
+    filterOpStarts_with: 'starts with',
     untitledCard: 'Untitled card',
     cardActions: 'Card actions',
     dragCard: 'Move card',
@@ -1767,3 +1812,12 @@ export const en = {
 type Translations<T> = { [K in keyof T]: T[K] extends string ? string : Translations<T[K]> }
 
 export type Resources = Translations<typeof en>
+
+/**
+ * Machine-translated locales (de, fr, nl) may lag behind English: a missing key
+ * falls back to English at runtime, so new features never wait on three
+ * translations. The catalogue test lists what is missing; unused keys and
+ * placeholder or plural errors still fail.
+ */
+export type PartialResources = DeepPartial<Resources>
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> }

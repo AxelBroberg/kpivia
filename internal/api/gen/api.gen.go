@@ -425,6 +425,75 @@ func (e DashboardDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for DashboardFilterOp.
+const (
+	DashboardFilterOpBetween    DashboardFilterOp = "between"
+	DashboardFilterOpContains   DashboardFilterOp = "contains"
+	DashboardFilterOpEq         DashboardFilterOp = "eq"
+	DashboardFilterOpGt         DashboardFilterOp = "gt"
+	DashboardFilterOpGte        DashboardFilterOp = "gte"
+	DashboardFilterOpIn         DashboardFilterOp = "in"
+	DashboardFilterOpLt         DashboardFilterOp = "lt"
+	DashboardFilterOpLte        DashboardFilterOp = "lte"
+	DashboardFilterOpNeq        DashboardFilterOp = "neq"
+	DashboardFilterOpNotIn      DashboardFilterOp = "not_in"
+	DashboardFilterOpStartsWith DashboardFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the DashboardFilterOp enum.
+func (e DashboardFilterOp) Valid() bool {
+	switch e {
+	case DashboardFilterOpBetween:
+		return true
+	case DashboardFilterOpContains:
+		return true
+	case DashboardFilterOpEq:
+		return true
+	case DashboardFilterOpGt:
+		return true
+	case DashboardFilterOpGte:
+		return true
+	case DashboardFilterOpIn:
+		return true
+	case DashboardFilterOpLt:
+		return true
+	case DashboardFilterOpLte:
+		return true
+	case DashboardFilterOpNeq:
+		return true
+	case DashboardFilterOpNotIn:
+		return true
+	case DashboardFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardFilterType.
+const (
+	DashboardFilterTypeBoolean DashboardFilterType = "boolean"
+	DashboardFilterTypeDate    DashboardFilterType = "date"
+	DashboardFilterTypeNumber  DashboardFilterType = "number"
+	DashboardFilterTypeText    DashboardFilterType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DashboardFilterType enum.
+func (e DashboardFilterType) Valid() bool {
+	switch e {
+	case DashboardFilterTypeBoolean:
+		return true
+	case DashboardFilterTypeDate:
+		return true
+	case DashboardFilterTypeNumber:
+		return true
+	case DashboardFilterTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataPolicyDefinitionColumnPoliciesAction.
 const (
 	Deny DataPolicyDefinitionColumnPoliciesAction = "deny"
@@ -1436,6 +1505,24 @@ func (e ResultColumnType) Valid() bool {
 	case ResultColumnTypeTimestamp:
 		return true
 	case ResultColumnTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResultFreshnessMode.
+const (
+	ResultFreshnessModeExtract ResultFreshnessMode = "extract"
+	ResultFreshnessModeLive    ResultFreshnessMode = "live"
+)
+
+// Valid indicates whether the value is a known member of the ResultFreshnessMode enum.
+func (e ResultFreshnessMode) Valid() bool {
+	switch e {
+	case ResultFreshnessModeExtract:
+		return true
+	case ResultFreshnessModeLive:
 		return true
 	default:
 		return false
@@ -2660,6 +2747,7 @@ type DashboardCreate struct {
 // rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
 type DashboardDefinition struct {
 	Cards                []DashboardCard                  `json:"cards"`
+	Filters              *[]DashboardFilter               `json:"filters,omitempty"`
 	SchemaVersion        DashboardDefinitionSchemaVersion `json:"schemaVersion"`
 	Tabs                 []DashboardTab                   `json:"tabs"`
 	AdditionalProperties map[string]any                   `json:"-"`
@@ -2667,6 +2755,33 @@ type DashboardDefinition struct {
 
 // DashboardDefinitionSchemaVersion defines model for DashboardDefinition.SchemaVersion.
 type DashboardDefinitionSchemaVersion int
+
+// DashboardFilter A filter widget. The viewer's value is not stored. `mappings` give the
+// field to filter in each semantic model, so one widget can filter
+// questions built on different models; questions on a model without a
+// mapping are not filtered.
+type DashboardFilter struct {
+	// Default Value used until the viewer picks one.
+	Default  any                      `json:"default,omitempty"`
+	Id       string                   `json:"id"`
+	Label    string                   `json:"label"`
+	Mappings []DashboardFilterMapping `json:"mappings"`
+	Op       DashboardFilterOp        `json:"op"`
+	Type     DashboardFilterType      `json:"type"`
+}
+
+// DashboardFilterOp defines model for DashboardFilter.Op.
+type DashboardFilterOp string
+
+// DashboardFilterType defines model for DashboardFilter.Type.
+type DashboardFilterType string
+
+// DashboardFilterMapping defines model for DashboardFilterMapping.
+type DashboardFilterMapping struct {
+	// Field The field as `model.field`, as in a semantic query.
+	Field   string             `json:"field"`
+	ModelId openapi_types.UUID `json:"modelId"`
+}
 
 // DashboardTab defines model for DashboardTab.
 type DashboardTab struct {
@@ -2963,9 +3078,14 @@ type Email = openapi_types.Email
 
 // Extract defines model for Extract.
 type Extract struct {
+	CancelRequested bool `json:"cancelRequested"`
+
 	// Columns Empty means all columns except those denied for everyone.
-	Columns   *[]string `json:"columns,omitempty"`
-	CreatedAt time.Time `json:"createdAt"`
+	Columns *[]string `json:"columns,omitempty"`
+
+	// ConsecutiveFailures Refreshes that failed in a row; refreshes are retried with a growing delay.
+	ConsecutiveFailures int       `json:"consecutiveFailures"`
+	CreatedAt           time.Time `json:"createdAt"`
 
 	// Cron Five-field cron expression evaluated in `timezone`.
 	Cron         string             `json:"cron"`
@@ -2993,12 +3113,16 @@ type Extract struct {
 	ModelId             *openapi_types.UUID `json:"modelId,omitempty"`
 	Name                string              `json:"name"`
 	NextRefreshAt       *time.Time          `json:"nextRefreshAt,omitempty"`
-	RefreshRequestedAt  *time.Time          `json:"refreshRequestedAt,omitempty"`
-	Serving             *ExtractServing     `json:"serving,omitempty"`
-	SourceKind          ExtractSourceKind   `json:"sourceKind"`
-	SourceSchema        *string             `json:"sourceSchema,omitempty"`
-	SourceTable         *string             `json:"sourceTable,omitempty"`
-	Status              ExtractStatus       `json:"status"`
+
+	// ProgressRows Rows loaded so far by a running refresh.
+	ProgressRows       int64             `json:"progressRows"`
+	RefreshRequestedAt *time.Time        `json:"refreshRequestedAt,omitempty"`
+	RefreshStartedAt   *time.Time        `json:"refreshStartedAt,omitempty"`
+	Serving            *ExtractServing   `json:"serving,omitempty"`
+	SourceKind         ExtractSourceKind `json:"sourceKind"`
+	SourceSchema       *string           `json:"sourceSchema,omitempty"`
+	SourceTable        *string           `json:"sourceTable,omitempty"`
+	Status             ExtractStatus     `json:"status"`
 
 	// StoredBytes Disk used by all live generations.
 	StoredBytes int64            `json:"storedBytes"`
@@ -3976,6 +4100,11 @@ type QueryResult struct {
 	// DurationMs Execution time on the server in milliseconds.
 	DurationMs *int64 `json:"durationMs,omitempty"`
 
+	// Freshness Where the rows came from and how old they are. Present only when the
+	// query was answered from an extract (ADR-0010); absent means the live
+	// source answered.
+	Freshness *ResultFreshness `json:"freshness,omitempty"`
+
 	// QueryId Identifier of the execution, for cancellation, cache and audit display.
 	QueryId  *string `json:"queryId,omitempty"`
 	RowCount int64   `json:"rowCount"`
@@ -4219,6 +4348,28 @@ type ResultColumn struct {
 
 // ResultColumnType defines model for ResultColumnType.
 type ResultColumnType string
+
+// ResultFreshness Where the rows came from and how old they are. Present only when the
+// query was answered from an extract (ADR-0010); absent means the live
+// source answered.
+type ResultFreshness struct {
+	ExtractId *openapi_types.UUID `json:"extractId,omitempty"`
+
+	// Generation Sequence number of the generation that answered.
+	Generation *int64 `json:"generation,omitempty"`
+
+	// MaxStalenessSeconds The staleness the data source accepts; 0 means no limit.
+	MaxStalenessSeconds *int64 `json:"maxStalenessSeconds,omitempty"`
+
+	// Mode `extract` when a promoted extract served the query.
+	Mode ResultFreshnessMode `json:"mode"`
+
+	// RefreshedAt When the extract generation was loaded from the source.
+	RefreshedAt *time.Time `json:"refreshedAt,omitempty"`
+}
+
+// ResultFreshnessMode `extract` when a promoted extract served the query.
+type ResultFreshnessMode string
 
 // Role defines model for Role.
 type Role struct {
@@ -5457,6 +5608,14 @@ func (a *DashboardDefinition) UnmarshalJSON(b []byte) error {
 		delete(object, "cards")
 	}
 
+	if raw, found := object["filters"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Filters)
+		if err != nil {
+			return fmt.Errorf("error reading 'filters': %w", err)
+		}
+		delete(object, "filters")
+	}
+
 	if raw, found := object["schemaVersion"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.SchemaVersion)
 		if err != nil {
@@ -5496,6 +5655,13 @@ func (a DashboardDefinition) MarshalJSON() ([]byte, error) {
 		object["cards"], err = runtime.JSONMarshal(a.Cards)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'cards': %w", err)
+		}
+	}
+
+	if a.Filters != nil {
+		object["filters"], err = runtime.JSONMarshal(a.Filters)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'filters': %w", err)
 		}
 	}
 
@@ -6016,6 +6182,9 @@ type ServerInterface interface {
 	// UpdateExtract Replace an extract's definition
 	// (PUT /api/v1/extracts/{extractId})
 	UpdateExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// CancelExtractRefresh Cancel a running refresh
+	// (POST /api/v1/extracts/{extractId}/cancel)
+	CancelExtractRefresh(w http.ResponseWriter, r *http.Request, extractId ExtractId)
 	// ListExtractGenerations List an extract's generations
 	// (GET /api/v1/extracts/{extractId}/generations)
 	ListExtractGenerations(w http.ResponseWriter, r *http.Request, extractId ExtractId)
@@ -8525,6 +8694,32 @@ func (siw *ServerInterfaceWrapper) UpdateExtract(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelExtractRefresh operation middleware
+func (siw *ServerInterfaceWrapper) CancelExtractRefresh(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelExtractRefresh(w, r, extractId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11075,6 +11270,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.GetExtract)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.UpdateExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/refresh", wrapper.RefreshExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/cancel", wrapper.CancelExtractRefresh)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/pause", wrapper.PauseExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/resume", wrapper.ResumeExtract)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}/generations", wrapper.ListExtractGenerations)
@@ -19321,6 +19517,131 @@ type UpdateExtractdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateExtractdefaultApplicationProblemPlusJSONResponse) VisitUpdateExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefreshRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type CancelExtractRefreshResponseObject interface {
+	VisitCancelExtractRefreshResponse(w http.ResponseWriter) error
+}
+
+type CancelExtractRefresh202JSONResponse Extract
+
+func (response CancelExtractRefresh202JSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CancelExtractRefresh400ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh401ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelExtractRefresh401ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh403ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelExtractRefresh403ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh404ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelExtractRefresh404ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh409ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelExtractRefresh409ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefresh422ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelExtractRefresh422ApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelExtractRefreshdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CancelExtractRefreshdefaultApplicationProblemPlusJSONResponse) VisitCancelExtractRefreshResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -28731,6 +29052,9 @@ type StrictServerInterface interface {
 	// UpdateExtract Replace an extract's definition
 	// (PUT /api/v1/extracts/{extractId})
 	UpdateExtract(ctx context.Context, request UpdateExtractRequestObject) (UpdateExtractResponseObject, error)
+	// CancelExtractRefresh Cancel a running refresh
+	// (POST /api/v1/extracts/{extractId}/cancel)
+	CancelExtractRefresh(ctx context.Context, request CancelExtractRefreshRequestObject) (CancelExtractRefreshResponseObject, error)
 	// ListExtractGenerations List an extract's generations
 	// (GET /api/v1/extracts/{extractId}/generations)
 	ListExtractGenerations(ctx context.Context, request ListExtractGenerationsRequestObject) (ListExtractGenerationsResponseObject, error)
@@ -31656,6 +31980,32 @@ func (sh *strictHandler) UpdateExtract(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateExtractResponseObject); ok {
 		if err := validResponse.VisitUpdateExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelExtractRefresh operation middleware
+func (sh *strictHandler) CancelExtractRefresh(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request CancelExtractRefreshRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelExtractRefresh(ctx, request.(CancelExtractRefreshRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelExtractRefresh")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelExtractRefreshResponseObject); ok {
+		if err := validResponse.VisitCancelExtractRefreshResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

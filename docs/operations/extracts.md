@@ -15,7 +15,27 @@ An extract definition names a source table (`schema.table`, optional column list
 
 Both the permission and the matching access to the data source are required. Extracts of data sources you cannot view are invisible (404). Every change creates a new definition version (`extract_definition_versions`) and an audit event (`extract.create`, `.update`, `.pause`, `.resume`, `.refresh.request`, `.delete`, `.mode.set`). A table extract's filter is raw source SQL that runs read-only at refresh, which is why only managers of the data source can set it.
 
-Each data source and each semantic model has a **mode**: `live` (default, always query the source), `extract` (only use a fresh extract) or `auto` (use an extract when it is fresh enough and covers the query, otherwise go live). Raw SQL always runs live. Query routing arrives with #137; until then the mode is stored only. "Refresh now" queues a request that the refresh pipeline (#135) picks up.
+Each data source and each semantic model has a **mode**: `live` (default, always query the source), `extract` (only use a fresh extract) or `auto` (use an extract when it is fresh enough and covers the query, otherwise go live). Raw SQL always runs live. Query routing arrives with #137; until then the mode is stored only. "Refresh now" queues a refresh job (see below).
+
+## Refresh
+
+A periodic job (every minute, on the worker role) finds extracts whose schedule is due and enqueues one refresh job per extract on the shared River queue; "Refresh now" does the same immediately. A refresh:
+
+1. reads the extract query from the data source through its connector, as Arrow batches, with the connector's read-only session (`SELECT <columns> FROM <table> [WHERE (<filter>)]`, or the model's table or SQL) and loads it into a **staging** generation (every identifier is quoted through the source's dialect);
+2. validates it: the column list matches, the row limit and byte limit hold, and the row count did not shrink by more than `KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT` against the serving generation (a broken filter or an emptied source must not replace good data);
+3. promotes it atomically. A failed, cancelled or timed-out refresh discards the staging generation and the previous generation keeps serving.
+
+Failures are recorded on the extract (status `failed`, a short safe reason, the number of consecutive failures; the details are in the server log) and retried with a growing delay (5 minutes, doubling, at most 6 hours). A refresh whose worker died is marked failed after 10 minutes and retried.
+
+**Source protection.** Refreshes use the source's own connection pool and concurrency limit, so they queue behind and compete fairly with live queries. At most `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` (default 1) refreshes read one data source at a time across all processes; others wait and retry. `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` throttles reading. The source's *live* row limit and statement timeout do not apply to the bulk read, but `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` does. A maintenance window (daily, local `HH:MM` to `HH:MM`, may wrap midnight) delays scheduled refreshes until it opens; a manual refresh ignores it. Refresh times are spread by a small per-extract jitter.
+
+**Cancellation and progress.** `POST /api/v1/extracts/{id}/cancel` (or the Cancel button) stops a running refresh within a few seconds. `progressRows` on the extract shows rows loaded so far while it runs.
+
+Column types: integers become `BIGINT`, floats `DOUBLE`, decimals `DECIMAL(p,s)`, timestamps `TIMESTAMP` (the UTC wall clock), dates `DATE`, times `TIME`, binary `BLOB`, everything else (text, JSON) `VARCHAR`. The data lives in one table, `data`, per generation.
+
+Extracts of semantic models copy the model's source relation (its table, or its SQL, which already needed the raw SQL permission to save).
+
+Audit events: `extract.refresh.request`, `.success`, `.fail` (reason code only), `.cancel.request`, `.cancel`.
 
 ## Storage
 
@@ -34,6 +54,10 @@ The directory must be on a local volume (single replica) or a shared ReadWriteMa
 | `KPIVIA_EXTRACTS_THREADS` | `4` | DuckDB threads per instance. |
 | `KPIVIA_EXTRACTS_MIN_FREE_MB` | `1024` | Free disk space that must remain after a reservation. |
 | `KPIVIA_EXTRACTS_GRACE` | `10m` | How long a retired generation stays readable. |
+| `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` | `2h` | Bounds one refresh (also replaces the source's statement timeout for the bulk read). |
+| `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` | `1` | Refreshes reading one data source at the same time, across all processes. |
+| `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` | `0` | Throttle for reading from a source. `0` is unlimited. |
+| `KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT` | `50` | Fail a refresh whose rows dropped by more than this against the serving generation. `100` disables the check. |
 | `KPIVIA_EXTRACTS_ENCRYPTION` | `required` | `required`, `mbedtls` or `volume`; see below. |
 | `KPIVIA_EXTRACTS_EXTENSION_DIR` | unset (image: `/usr/local/lib/kpivia/duckdb-extensions`) | Directory of bundled DuckDB extensions. Nothing is downloaded at runtime. |
 

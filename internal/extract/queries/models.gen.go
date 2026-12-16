@@ -43,6 +43,10 @@ type ExtractDefinition struct {
 	CreatedBy           *uuid.UUID
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	ConsecutiveFailures int32
+	RefreshStartedAt    pgtype.Timestamptz
+	ProgressRows        int64
+	CancelRequested     bool
 }
 
 type ExtractDefinitionVersion struct {

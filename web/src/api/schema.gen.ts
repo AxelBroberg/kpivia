@@ -2315,6 +2315,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/{extractId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel a running refresh
+     * @description The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+     */
+    post: operations['cancelExtractRefresh']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts/{extractId}/pause': {
     parameters: {
       query?: never
@@ -3558,12 +3580,47 @@ export interface components {
       schemaVersion: 1
       tabs: components['schemas']['DashboardTab'][]
       cards: components['schemas']['DashboardCard'][]
+      filters?: components['schemas']['DashboardFilter'][]
     } & {
       [key: string]: unknown
     }
     DashboardTab: {
       id: string
       name: string
+    }
+    /**
+     * @description A filter widget. The viewer's value is not stored. `mappings` give the
+     *     field to filter in each semantic model, so one widget can filter
+     *     questions built on different models; questions on a model without a
+     *     mapping are not filtered.
+     */
+    DashboardFilter: {
+      id: string
+      label: string
+      /** @enum {string} */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      /** @enum {string} */
+      op:
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'contains'
+        | 'starts_with'
+      /** @description Value used until the viewer picks one. */
+      default?: unknown
+      mappings: components['schemas']['DashboardFilterMapping'][]
+    }
+    DashboardFilterMapping: {
+      /** Format: uuid */
+      modelId: string
+      /** @description The field as `model.field`, as in a semantic query. */
+      field: string
     }
     DashboardCard: {
       id: string
@@ -3741,6 +3798,36 @@ export interface components {
        * @description When a cached result was produced at the data source.
        */
       cachedAt?: string
+      freshness?: components['schemas']['ResultFreshness']
+    }
+    /**
+     * @description Where the rows came from and how old they are. Present only when the
+     *     query was answered from an extract (ADR-0010); absent means the live
+     *     source answered.
+     */
+    ResultFreshness: {
+      /**
+       * @description `extract` when a promoted extract served the query.
+       * @enum {string}
+       */
+      mode: 'extract' | 'live'
+      /** Format: uuid */
+      extractId?: string
+      /**
+       * Format: date-time
+       * @description When the extract generation was loaded from the source.
+       */
+      refreshedAt?: string
+      /**
+       * Format: int64
+       * @description Sequence number of the generation that answered.
+       */
+      generation?: number
+      /**
+       * Format: int64
+       * @description The staleness the data source accepts; 0 means no limit.
+       */
+      maxStalenessSeconds?: number
     }
     /** @description One value; see QueryResult for the encoding per column type. */
     ResultCell: string | number | boolean | null
@@ -5019,6 +5106,16 @@ export interface components {
       refreshRequestedAt?: string
       /** Format: date-time */
       lastUsedAt?: string
+      /**
+       * Format: int64
+       * @description Rows loaded so far by a running refresh.
+       */
+      progressRows: number
+      /** @description Refreshes that failed in a row; refreshes are retried with a growing delay. */
+      consecutiveFailures: number
+      /** Format: date-time */
+      refreshStartedAt?: string
+      cancelRequested: boolean
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -9324,6 +9421,35 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  cancelExtractRefresh: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Cancellation requested. */
       202: {
         headers: {
           [name: string]: unknown

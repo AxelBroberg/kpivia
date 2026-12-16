@@ -2,7 +2,14 @@ import { queryOptions } from '@tanstack/react-query'
 
 import type { QueryResult, VizSettings, VizType } from '@/viz'
 
+import {
+  type DashboardFilter,
+  type FilterValues,
+  semanticFiltersFor,
+} from '@/components/dashboard/filters'
+
 import { api, unwrap } from './client'
+import { runSemanticQuery, type SemanticQuery } from './semantic'
 import type { components } from './schema.gen'
 
 export type ContentItem = components['schemas']['ContentItem']
@@ -67,28 +74,44 @@ export interface QuestionRun {
 }
 
 /**
- * Runs a saved question for the viewer. Identical questions share one query
- * key, so a dashboard that shows the same question twice runs it once.
- * Today only SQL questions run; semantic ones wait for the semantic query
- * endpoint.
+ * Runs a saved question for the viewer. SQL questions run as written. Semantic
+ * questions run through the semantic query endpoint (the viewer's own row and
+ * column policies apply) with the dashboard filters that map a field of the
+ * question's model added. The query key holds the filters that apply, so
+ * identical questions with identical filters run and cache once.
  */
-export const questionRunOptions = (id: string) =>
+export const questionRunOptions = (
+  id: string,
+  filters: readonly DashboardFilter[] = [],
+  values: FilterValues = {},
+) =>
   queryOptions({
-    queryKey: ['question-run', id],
+    queryKey: [
+      'question-run',
+      id,
+      filters.map((f) => [f.id, f.op, f.mappings, values[f.id] ?? '']),
+    ],
     queryFn: async ({ signal, client }): Promise<QuestionRun> => {
       const q = await client.query(questionOptions(id))
       const def = q.definition
-      if (def.kind !== 'sql' || !def.dataSourceId || !def.sql) {
+      const viz = def.visualisation as { type?: VizType; settings?: VizSettings } | undefined
+      let result: unknown
+      if (def.kind === 'sql' && def.dataSourceId && def.sql) {
+        result = unwrap(
+          await api.POST('/api/v1/queries', {
+            body: { dataSourceId: def.dataSourceId, sql: def.sql, cache: 'use' },
+            signal,
+          }),
+        )
+      } else if (def.kind === 'semantic' && def.modelId && def.query) {
+        const base = def.query as SemanticQuery
+        const extra = semanticFiltersFor(filters, values, def.modelId)
+        const query: SemanticQuery = { ...base, filters: [...(base.filters ?? []), ...extra] }
+        result = await runSemanticQuery(query, signal)
+      } else {
         throw new Error('unsupported-question')
       }
-      const result = unwrap(
-        await api.POST('/api/v1/queries', {
-          body: { dataSourceId: def.dataSourceId, sql: def.sql, cache: 'use' },
-          signal,
-        }),
-      )
-      const viz = def.visualisation as { type?: VizType; settings?: VizSettings } | undefined
-      return { result: result as unknown as QueryResult, type: viz?.type, settings: viz?.settings }
+      return { result: result as QueryResult, type: viz?.type, settings: viz?.settings }
     },
     staleTime: 60_000,
   })

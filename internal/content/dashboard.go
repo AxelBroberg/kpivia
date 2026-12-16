@@ -28,9 +28,27 @@ const (
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 type dashboardDefinition struct {
-	SchemaVersion int             `json:"schemaVersion"`
-	Tabs          []dashboardTab  `json:"tabs"`
-	Cards         []dashboardCard `json:"cards"`
+	SchemaVersion int               `json:"schemaVersion"`
+	Tabs          []dashboardTab    `json:"tabs"`
+	Cards         []dashboardCard   `json:"cards"`
+	Filters       []dashboardFilter `json:"filters"`
+}
+
+// dashboardFilter is a filter widget. Its value is chosen by the viewer and is
+// never stored; `mappings` say which field of each semantic model it filters,
+// so one widget can filter questions built on different models.
+type dashboardFilter struct {
+	ID       string          `json:"id"`
+	Label    string          `json:"label"`
+	Type     string          `json:"type"`
+	Op       string          `json:"op"`
+	Default  json.RawMessage `json:"default"`
+	Mappings []filterMapping `json:"mappings"`
+}
+
+type filterMapping struct {
+	ModelID string `json:"modelId"`
+	Field   string `json:"field"`
 }
 
 type dashboardTab struct {
@@ -84,6 +102,9 @@ func ValidateDashboard(definition json.RawMessage) error {
 			return fmt.Errorf("%w: a tab name needs 1 to %d characters", ErrInvalid, maxDashboardNameLen)
 		}
 	}
+	if err := validateFilters(d.Filters); err != nil {
+		return err
+	}
 	cards := make(map[string]bool, len(d.Cards))
 	for _, c := range d.Cards {
 		if err := validateCard(c, tabs); err != nil {
@@ -128,6 +149,64 @@ func validateCard(c dashboardCard, tabs map[string]bool) error {
 func checkDashboardID(id, what string) error {
 	if n := len(id); n < 1 || n > maxDashboardIDLen {
 		return fmt.Errorf("%w: %s needs 1 to %d characters", ErrInvalid, what, maxDashboardIDLen)
+	}
+	return nil
+}
+
+// Limits and vocabularies of dashboard filters.
+const (
+	MaxDashboardFilters = 20
+	maxFilterMappings   = 50
+	maxFieldLen         = 200
+)
+
+var (
+	filterTypes = map[string]bool{"text": true, "number": true, "date": true, "boolean": true}
+	// Operators a filter widget may use; a subset of the semantic query's.
+	filterOps = map[string]bool{
+		"eq": true, "neq": true, "in": true, "not_in": true, "gt": true, "gte": true,
+		"lt": true, "lte": true, "between": true, "contains": true, "starts_with": true,
+	}
+)
+
+func validateFilters(filters []dashboardFilter) error {
+	if len(filters) > MaxDashboardFilters {
+		return fmt.Errorf("%w: a dashboard has at most %d filters", ErrInvalid, MaxDashboardFilters)
+	}
+	seen := make(map[string]bool, len(filters))
+	for _, f := range filters {
+		if err := checkDashboardID(f.ID, "filter id"); err != nil {
+			return err
+		}
+		if seen[f.ID] {
+			return fmt.Errorf("%w: duplicate filter id", ErrInvalid)
+		}
+		seen[f.ID] = true
+		if n := utf8.RuneCountInString(f.Label); n < 1 || n > maxDashboardNameLen {
+			return fmt.Errorf("%w: a filter label needs 1 to %d characters", ErrInvalid, maxDashboardNameLen)
+		}
+		if !filterTypes[f.Type] {
+			return fmt.Errorf("%w: filter type must be text, number, date or boolean", ErrInvalid)
+		}
+		if !filterOps[f.Op] {
+			return fmt.Errorf("%w: filter operator is not supported", ErrInvalid)
+		}
+		if len(f.Default) > 0 && len(f.Default) > 4096 {
+			return fmt.Errorf("%w: a filter default is too large", ErrInvalid)
+		}
+		if len(f.Mappings) > maxFilterMappings {
+			return fmt.Errorf("%w: a filter maps at most %d models", ErrInvalid, maxFilterMappings)
+		}
+		models := make(map[string]bool, len(f.Mappings))
+		for _, m := range f.Mappings {
+			if !uuidPattern.MatchString(m.ModelID) || m.Field == "" || utf8.RuneCountInString(m.Field) > maxFieldLen {
+				return fmt.Errorf("%w: a filter mapping needs a modelId and a field", ErrInvalid)
+			}
+			if models[m.ModelID] {
+				return fmt.Errorf("%w: a filter maps a model twice", ErrInvalid)
+			}
+			models[m.ModelID] = true
+		}
 	}
 	return nil
 }

@@ -123,6 +123,14 @@ type Query struct {
 	// BatchSize is the preferred number of rows per record batch; zero
 	// means DefaultBatchSize.
 	BatchSize int
+	// Bulk marks a deliberate full read by trusted server code (extract
+	// refresh): the source's row limit does not cap MaxRows, and Timeout
+	// replaces the statement timeout. The concurrency limit still applies,
+	// so a bulk read competes with live queries for the same slots.
+	Bulk bool
+	// Timeout bounds a Bulk query including streaming; zero keeps the
+	// statement timeout.
+	Timeout time.Duration
 }
 
 // DefaultBatchSize is the number of rows per record batch when a query does

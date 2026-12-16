@@ -4037,6 +4037,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: cancelExtractRefresh
+      summary: Cancel a running refresh
+      description: The refresh stops within a few seconds and the serving generation is left untouched. 409 when no refresh is running.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "202":
+          description: Cancellation requested.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts/{extractId}/pause:
     parameters:
       - $ref: "#/components/parameters/ExtractId"
@@ -6471,6 +6501,11 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/DashboardCard"
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardFilter"
       required: [schemaVersion, tabs, cards]
       additionalProperties: true
     DashboardTab:
@@ -6485,6 +6520,48 @@ components:
           minLength: 1
           maxLength: 100
       required: [id, name]
+    DashboardFilter:
+      type: object
+      description: |
+        A filter widget. The viewer's value is not stored. `mappings` give the
+        field to filter in each semantic model, so one widget can filter
+        questions built on different models; questions on a model without a
+        mapping are not filtered.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, starts_with]
+        default:
+          description: Value used until the viewer picks one.
+        mappings:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/DashboardFilterMapping"
+      required: [id, label, type, op, mappings]
+    DashboardFilterMapping:
+      type: object
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The field as `model.field`, as in a semantic query.
+      required: [modelId, field]
     DashboardCard:
       type: object
       properties:
@@ -6774,7 +6851,38 @@ components:
           type: string
           format: date-time
           description: When a cached result was produced at the data source.
+        freshness:
+          $ref: "#/components/schemas/ResultFreshness"
       required: [columns, data, rowCount, truncated]
+    ResultFreshness:
+      type: object
+      description: |
+        Where the rows came from and how old they are. Present only when the
+        query was answered from an extract (ADR-0010); absent means the live
+        source answered.
+      properties:
+        mode:
+          type: string
+          enum: [extract, live]
+          description: "`extract` when a promoted extract served the query."
+        extractId:
+          type: string
+          format: uuid
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the extract generation was loaded from the source.
+        generation:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Sequence number of the generation that answered.
+        maxStalenessSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The staleness the data source accepts; 0 means no limit.
+      required: [mode]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
       type: [string, number, boolean, "null"]
@@ -9074,13 +9182,25 @@ components:
             lastUsedAt:
               type: string
               format: date-time
+            progressRows:
+              type: integer
+              format: int64
+              description: Rows loaded so far by a running refresh.
+            consecutiveFailures:
+              type: integer
+              description: Refreshes that failed in a row; refreshes are retried with a growing delay.
+            refreshStartedAt:
+              type: string
+              format: date-time
+            cancelRequested:
+              type: boolean
             createdAt:
               type: string
               format: date-time
             updatedAt:
               type: string
               format: date-time
-          required: [id, dataSourceId, version, status, lastError, storedBytes, createdAt, updatedAt]
+          required: [id, dataSourceId, version, status, lastError, storedBytes, progressRows, consecutiveFailures, cancelRequested, createdAt, updatedAt]
     ExtractGeneration:
       type: object
       properties:

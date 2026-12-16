@@ -79,3 +79,74 @@ SELECT id FROM data_sources WHERE lower(name) = lower($1);
 
 -- name: DataSourceExists :one
 SELECT EXISTS (SELECT 1 FROM data_sources WHERE id = $1);
+
+-- name: ClaimDueExtracts :many
+-- Enabled extracts whose schedule is due and that are not already queued or
+-- running, plus manual requests (status queued without a job yet).
+SELECT * FROM extract_definitions
+WHERE enabled AND status IN ('idle', 'failed')
+  AND next_refresh_at IS NOT NULL AND next_refresh_at <= sqlc.arg(now)::timestamptz
+ORDER BY next_refresh_at
+LIMIT sqlc.arg(max_rows)::int
+FOR UPDATE SKIP LOCKED;
+
+-- name: QueueExtract :exec
+UPDATE extract_definitions SET status = 'queued', refresh_requested_at = sqlc.arg(now)::timestamptz, updated_at = now()
+WHERE id = $1;
+
+-- name: RescheduleExtract :exec
+UPDATE extract_definitions SET next_refresh_at = sqlc.narg(next_refresh_at)::timestamptz, updated_at = now()
+WHERE id = $1;
+
+-- name: ListStaleQueued :many
+-- Queued refreshes whose job seems lost (never started within the time).
+SELECT * FROM extract_definitions
+WHERE status = 'queued' AND refresh_requested_at < $1
+ORDER BY refresh_requested_at
+LIMIT 50
+FOR UPDATE SKIP LOCKED;
+
+-- name: StartRefresh :one
+UPDATE extract_definitions
+SET status = 'refreshing', refresh_started_at = sqlc.arg(now)::timestamptz, progress_rows = 0, cancel_requested = false, updated_at = now()
+WHERE id = $1 AND status IN ('queued', 'idle', 'failed')
+RETURNING *;
+
+-- name: RequeueRefresh :exec
+UPDATE extract_definitions SET status = 'queued', updated_at = now() WHERE id = $1 AND status = 'refreshing';
+
+-- name: UpdateProgress :one
+UPDATE extract_definitions SET progress_rows = $2, updated_at = now() WHERE id = $1 AND status = 'refreshing'
+RETURNING cancel_requested;
+
+-- name: RequestCancel :one
+UPDATE extract_definitions SET cancel_requested = true, updated_at = now()
+WHERE id = $1 AND status = 'refreshing'
+RETURNING *;
+
+-- name: FinishRefreshOK :one
+UPDATE extract_definitions
+SET status = 'idle', last_error = '', consecutive_failures = 0, last_refresh_at = sqlc.arg(now)::timestamptz,
+    next_refresh_at = sqlc.narg(next_refresh_at)::timestamptz, cancel_requested = false, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: FinishRefreshFailed :one
+UPDATE extract_definitions
+SET status = 'failed', last_error = sqlc.arg(last_error), consecutive_failures = consecutive_failures + 1,
+    next_refresh_at = sqlc.narg(next_refresh_at)::timestamptz, cancel_requested = false, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: FinishRefreshCancelled :exec
+UPDATE extract_definitions
+SET status = 'idle', last_error = 'The refresh was cancelled.', cancel_requested = false, updated_at = now()
+WHERE id = $1;
+
+-- name: RecoverStuckRefreshes :many
+-- Refreshes whose worker died (no progress update for a long time).
+UPDATE extract_definitions
+SET status = 'failed', last_error = 'The refresh did not finish (the worker stopped); it will be retried.',
+    consecutive_failures = consecutive_failures + 1, next_refresh_at = sqlc.arg(retry_at)::timestamptz, updated_at = now()
+WHERE status = 'refreshing' AND updated_at < sqlc.arg(stale_before)::timestamptz
+RETURNING id;
