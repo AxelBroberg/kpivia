@@ -1,6 +1,6 @@
 -- Governed input tables (write-back foundation): table definitions, rows and
 -- an immutable change history. Owned by internal/input.
--- See docs/adr/0020-input-tables.md.
+-- See docs/adr/0021-input-tables.md.
 
 -- +goose Up
 CREATE TABLE input_tables (

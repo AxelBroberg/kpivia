@@ -11,6 +11,9 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/lineage"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
+	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
 
 var errNoLineage = clientError(http.StatusServiceUnavailable, "Lineage needs the metadata database.")
@@ -87,7 +90,7 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 		return in, err
 	}
 	for _, it := range items {
-		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition}
+		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy)}
 		if it.Kind == content.KindDashboard {
 			in.Dashboards = append(in.Dashboards, c)
 		} else {
@@ -131,14 +134,14 @@ func (s *Server) lineageInputs(ctx context.Context) (lineage.Inputs, error) {
 				return in, scheduleError(err)
 			}
 			for _, a := range alerts {
-				in.Alerts = append(in.Alerts, lineage.Scheduled{ID: a.ID.String(), Name: a.Name, TargetKind: a.TargetKind, TargetID: a.TargetID.String()})
+				in.Alerts = append(in.Alerts, lineage.Scheduled{ID: a.ID.String(), Owner: a.OwnerID.String(), Name: a.Name, TargetKind: a.TargetKind, TargetID: a.TargetID.String()})
 			}
 			subs, err := s.deps.Schedule.List(ctx, admin)
 			if err != nil {
 				return in, scheduleError(err)
 			}
 			for _, x := range subs {
-				in.Subscriptions = append(in.Subscriptions, lineage.Scheduled{ID: x.ID.String(), Name: x.Name, TargetKind: x.TargetKind, TargetID: x.TargetID.String()})
+				in.Subscriptions = append(in.Subscriptions, lineage.Scheduled{ID: x.ID.String(), Owner: x.OwnerID.String(), Name: x.Name, TargetKind: x.TargetKind, TargetID: x.TargetID.String()})
 			}
 		}
 	}
@@ -156,8 +159,23 @@ func checkNodeID(id string) error {
 	return nil
 }
 
-func toAPILineageNode(n lineage.Node) gen.LineageNode {
+// ownerID returns s when it is a user ID, else "".
+func ownerID(s string) string {
+	if _, err := uuid.Parse(s); err != nil {
+		return ""
+	}
+	return s
+}
+
+// toAPILineageNode converts a node. names maps owner IDs to display names; a
+// node's owner is shown only when its name is known.
+func toAPILineageNode(n lineage.Node, names map[uuid.UUID]string) gen.LineageNode {
 	out := gen.LineageNode{Id: n.ID, Kind: gen.LineageKind(n.Kind), Name: n.Name}
+	if id, err := uuid.Parse(n.Owner); err == nil {
+		if name, ok := names[id]; ok && name != "" {
+			out.Owner = &name
+		}
+	}
 	if n.Ref != "" {
 		out.Ref = &n.Ref
 	}
@@ -201,7 +219,7 @@ func (s *Server) GetLineage(ctx context.Context, req gen.GetLineageRequestObject
 	out.Truncated = v.Truncated
 	out.Nodes = make([]gen.LineageNode, len(v.Nodes))
 	for i, n := range v.Nodes {
-		out.Nodes[i] = toAPILineageNode(n)
+		out.Nodes[i] = toAPILineageNode(n, nil)
 	}
 	out.Edges = make([]gen.LineageEdge, len(v.Edges))
 	for i, e := range v.Edges {
@@ -227,13 +245,14 @@ func (s *Server) GetLineageImpact(ctx context.Context, req gen.GetLineageImpactR
 		return nil, errNotFound
 	}
 	out := gen.LineageImpact{
-		Root:     toAPILineageNode(imp.Root),
+		Root:     toAPILineageNode(imp.Root, nil),
 		Affected: make([]gen.LineageAffected, len(imp.Affected)),
 		Counts:   make(map[string]int, len(imp.Counts)),
 	}
+	names := s.ownerNames(ctx, imp.Affected)
 	for i, a := range imp.Affected {
 		out.Affected[i] = gen.LineageAffected{
-			Node: toAPILineageNode(a.Node), Distance: a.Distance,
+			Node: toAPILineageNode(a.Node, names), Distance: a.Distance,
 			Confidence: gen.LineageAffectedConfidence(a.Confidence), Score: a.Score,
 		}
 	}
@@ -241,4 +260,159 @@ func (s *Server) GetLineageImpact(ctx context.Context, req gen.GetLineageImpactR
 		out.Counts[string(k)] = n
 	}
 	return gen.GetLineageImpact200JSONResponse(out), nil
+}
+
+// ownerNames resolves the owners of the affected objects to display names.
+func (s *Server) ownerNames(ctx context.Context, affected []lineage.Affected) map[uuid.UUID]string {
+	if s.deps.Schedule == nil {
+		return nil
+	}
+	seen := map[uuid.UUID]bool{}
+	var ids []uuid.UUID
+	for _, a := range affected {
+		if id, err := uuid.Parse(a.Node.Owner); err == nil && !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return s.deps.Schedule.UserNames(ctx, ids)
+}
+
+// lineageInputsAll loads every object without checking access. It is only for
+// telling owners about a change that affects them: what it produces is turned
+// into messages to each owner about their own objects, never shown as it is.
+func (s *Server) lineageInputsAll(ctx context.Context) (lineage.Inputs, error) {
+	var in lineage.Inputs
+	if s.deps.Semantic == nil || s.deps.Content == nil {
+		return in, errNoLineage
+	}
+	ms, err := s.deps.Semantic.List(ctx)
+	if err != nil {
+		return in, err
+	}
+	for _, m := range ms {
+		in.Models = append(in.Models, lineage.Model{ID: m.ID.String(), Model: m.Model})
+	}
+	items, err := s.deps.Content.ListAllDefinitions(ctx, content.KindQuestion, content.KindDashboard)
+	if err != nil {
+		return in, err
+	}
+	for _, it := range items {
+		c := lineage.Content{ID: it.ID.String(), Name: it.Name, Definition: it.Definition, Owner: ownerID(it.CreatedBy)}
+		if it.Kind == content.KindDashboard {
+			in.Dashboards = append(in.Dashboards, c)
+		} else {
+			in.Questions = append(in.Questions, c)
+		}
+	}
+	if s.deps.Schedule != nil {
+		alerts, subs, err := s.deps.Schedule.ListAllOwned(ctx)
+		if err != nil {
+			return in, err
+		}
+		for _, a := range alerts {
+			in.Alerts = append(in.Alerts, lineage.Scheduled{ID: a.ID.String(), Owner: a.OwnerID.String(), Name: a.Name, TargetKind: a.TargetKind, TargetID: a.TargetID.String()})
+		}
+		for _, x := range subs {
+			in.Subscriptions = append(in.Subscriptions, lineage.Scheduled{ID: x.ID.String(), Owner: x.OwnerID.String(), Name: x.Name, TargetKind: x.TargetKind, TargetID: x.TargetID.String()})
+		}
+	}
+	return in, nil
+}
+
+// PreviewLineageChange implements gen.StrictServerInterface.
+func (s *Server) PreviewLineageChange(ctx context.Context, req gen.PreviewLineageChangeRequestObject) (gen.PreviewLineageChangeResponseObject, error) {
+	st, err := s.semanticStore()
+	if err != nil {
+		return nil, err
+	}
+	stored, err := st.Get(ctx, req.Body.ModelId)
+	if err != nil {
+		return nil, err
+	}
+	next, err := modelFromAPI(&req.Body.Model)
+	if err != nil {
+		return nil, err
+	}
+	changes := lineage.DiffModel(req.Body.ModelId.String(), stored.Model, next)
+	in, err := s.lineageInputs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p := lineage.Build(in).PreviewChanges(changes)
+	names := s.ownerNames(ctx, p.Affected)
+	out := gen.LineagePreview{
+		Changes:   make([]gen.LineageChange, len(p.Changes)),
+		Affected:  make([]gen.LineageAffected, len(p.Affected)),
+		Counts:    map[string]int{},
+		Certified: stored.Model.Certified,
+		Blocked:   s.blocksChange(stored.Model, next, changes),
+	}
+	for i, c := range p.Changes {
+		out.Changes[i] = gen.LineageChange{Node: c.Node, Kind: gen.LineageKind(c.Kind), Name: c.Name, Change: gen.LineageChangeChange(c.Change)}
+	}
+	for i, a := range p.Affected {
+		out.Affected[i] = gen.LineageAffected{
+			Node: toAPILineageNode(a.Node, names), Distance: a.Distance,
+			Confidence: gen.LineageAffectedConfidence(a.Confidence), Score: a.Score,
+		}
+		out.Counts[string(a.Node.Kind)]++
+	}
+	return gen.PreviewLineageChange200JSONResponse(out), nil
+}
+
+// blocksChange reports whether the instance refuses this save: breaking
+// changes to a certified model, unless the same save removes the
+// certification.
+func (s *Server) blocksChange(old, next *semantic.Model, changes []lineage.FieldChange) bool {
+	return s.deps.LineageBlockCertified && old.Certified && next.Certified && len(changes) > 0
+}
+
+// notifyOwners tells the owners of content affected by a saved breaking
+// change, best effort: a failure is logged and never fails the save. Each
+// owner learns only about their own objects.
+func (s *Server) notifyOwners(ctx context.Context, modelID uuid.UUID, modelName string, changes []lineage.FieldChange, actor *uuid.UUID) {
+	if s.deps.Schedule == nil || len(changes) == 0 {
+		return
+	}
+	in, err := s.lineageInputsAll(ctx)
+	if err != nil {
+		logging.FromContext(ctx).WarnContext(ctx, "lineage: load for owner notice", "error", err)
+		return
+	}
+	p := lineage.Build(in).PreviewChanges(changes)
+	byOwner := map[uuid.UUID][]lineage.Node{}
+	for _, a := range p.Affected {
+		id, err := uuid.Parse(a.Node.Owner)
+		if err != nil || (actor != nil && id == *actor) {
+			continue
+		}
+		switch a.Node.Kind {
+		case lineage.KindQuestion, lineage.KindDashboard, lineage.KindAlert, lineage.KindSubscription:
+			byOwner[id] = append(byOwner[id], a.Node)
+		}
+	}
+	if len(byOwner) == 0 {
+		return
+	}
+	owners := make([]uuid.UUID, 0, len(byOwner))
+	for id := range byOwner {
+		owners = append(owners, id)
+	}
+	fields := make([]string, len(changes))
+	for i, c := range changes {
+		fields[i] = c.Name + " (" + strings.ReplaceAll(c.Change, "_", " ") + ")"
+	}
+	s.deps.Schedule.NotifyUsers(ctx, owners, schedule.Notice{
+		Event: "model.changed", Subject: "A change to the model " + modelName + " may affect your content",
+		Link: "/lineage?focus=model:" + modelID.String(), TargetType: "semantic_model", TargetID: modelID.String(),
+		Text: func(user uuid.UUID) string {
+			var b strings.Builder
+			b.WriteString("The model " + modelName + " was changed in a way that can affect content you own.\n\nChanged: " + strings.Join(fields, ", ") + "\n\nYour content that depends on it:\n")
+			for _, n := range byOwner[user] {
+				b.WriteString("- " + string(n.Kind) + ": " + n.Name + "\n")
+			}
+			return b.String()
+		},
+	})
 }

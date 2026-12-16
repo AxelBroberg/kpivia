@@ -63,6 +63,7 @@
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
+//	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
 //	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
 //	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
@@ -146,8 +147,16 @@ type Config struct {
 	DataSource      DataSource
 	Delivery        Delivery
 	Schedule        Schedule
+	Lineage         Lineage
 	QueryCache      QueryCache
 	Extracts        Extracts
+}
+
+// Lineage configures lineage and impact analysis (internal/lineage).
+type Lineage struct {
+	// BlockCertified refuses breaking changes to certified models. Off by
+	// default: changes go through and the owners of affected content are told.
+	BlockCertified bool
 }
 
 // Schedule configures scheduled reports and alerts (internal/schedule).
@@ -611,6 +620,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
+	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)

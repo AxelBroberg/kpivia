@@ -49,7 +49,7 @@ An extract is a scheduled copy of a source table or semantic model in an embedde
 - **Administrators can bypass policies on the source** (the `Unrestricted` principal). They cannot read a column from an extract that was never extracted, so such queries run on the source, as they always did.
 - **Backups of the extracts volume** keep encrypted files; destroying the key is what makes them unreadable, and the keys live in PostgreSQL. Back up and restore PostgreSQL and the volume consistently, and treat a restore as bringing old generations back (see the GDPR runbook).
 
-## Input tables (ADR-0020)
+## Input tables (ADR-0021)
 
 Input tables are the first place where Kpivia users write data. The rows live in Kpivia's database and may hold personal data typed in by users.
 

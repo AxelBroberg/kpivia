@@ -1,4 +1,4 @@
-# ADR-0020: Governed input tables (write-back foundation)
+# ADR-0021: Governed input tables (write-back foundation)
 
 - Status: Accepted
 - Date: 2026-12-16

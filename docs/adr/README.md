@@ -23,4 +23,5 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0017](0017-insights.md) | Insights: driver analysis, anomaly detection and metric digests | Accepted |
 | [0018](0018-lineage.md) | Lineage and impact analysis | Accepted |
 | [0019](0019-scim-provisioning.md) | SCIM 2.0 provisioning | Accepted |
-| [0020](0020-input-tables.md) | Governed input tables (write-back foundation) | Accepted |
+| [0020](0020-saml-sso.md) | SAML 2.0 single sign-on | Accepted |
+| [0021](0021-input-tables.md) | Governed input tables (write-back foundation) | Accepted |

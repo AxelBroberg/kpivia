@@ -295,7 +295,7 @@ func TestIntegrationSSOProviderAdmin(t *testing.T) {
 	code, body = anon.do("GET", "/api/v1/auth/sso/providers", nil)
 	expect(t, "public list", code, 200, body)
 	items := body["items"].([]any)
-	if len(items) != 1 || items[0].(map[string]any)["name"] != "Renamed" || len(items[0].(map[string]any)) != 2 || body["enforced"] != false {
+	if len(items) != 1 || items[0].(map[string]any)["name"] != "Renamed" || len(items[0].(map[string]any)) != 3 || items[0].(map[string]any)["kind"] != "oidc" || body["enforced"] != false {
 		t.Fatalf("public list %v", body)
 	}
 

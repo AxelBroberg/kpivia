@@ -134,4 +134,72 @@ describe('model editor', () => {
     expect(await screen.findByText('dimensions[1].type')).toBeVisible()
     expect(screen.getByText('unknown type')).toBeVisible()
   })
+  it('previews the impact before saving and saves after confirming', async () => {
+    const preview = {
+      changes: [
+        {
+          node: `measure:${orders.id}.revenue`,
+          kind: 'measure',
+          name: 'revenue',
+          change: 'removed',
+        },
+      ],
+      affected: [
+        {
+          node: {
+            id: 'question:q1',
+            kind: 'question',
+            name: 'Revenue by status',
+            owner: 'Ada Lovelace',
+          },
+          distance: 1,
+          confidence: 'exact',
+          score: 1,
+        },
+      ],
+      counts: { question: 1 },
+      certified: false,
+      blocked: false,
+    }
+    const fetchMock = mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([orders]),
+      [`GET /api/v1/semantic/models/${orders.id}`]: () => jsonResponse(orders),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+      'POST /api/v1/lineage/preview': () => jsonResponse(preview),
+      [`PUT /api/v1/semantic/models/${orders.id}`]: () => jsonResponse(orders),
+    })
+    await renderApp(`/models/${orders.id}`)
+    const user = userEvent.setup()
+    await screen.findByRole('heading', { level: 1, name: 'Orders' })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'This change affects other content' })
+    expect(within(dialog).getByText('Revenue by status')).toBeVisible()
+    expect(within(dialog).getByText('owned by Ada Lovelace')).toBeVisible()
+    expect(fetchMock.mock.calls.some(([r]) => (r as Request).method === 'PUT')).toBe(false)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save anyway' }))
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([r]) => (r as Request).method === 'PUT')).toBe(true)
+    })
+  })
+
+  it('does not allow saving when the instance blocks the change', async () => {
+    mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([orders]),
+      [`GET /api/v1/semantic/models/${orders.id}`]: () => jsonResponse(orders),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+      'POST /api/v1/lineage/preview': () =>
+        jsonResponse({ changes: [], affected: [], counts: {}, certified: true, blocked: true }),
+    })
+    await renderApp(`/models/${orders.id}`)
+    const user = userEvent.setup()
+    await screen.findByRole('heading', { level: 1, name: 'Orders' })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/does not allow breaking changes/)).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Save anyway' })).toBeDisabled()
+  })
 })

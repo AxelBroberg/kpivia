@@ -1,6 +1,7 @@
 // Package sso signs people in with OpenID Connect (authorisation code flow
-// with PKCE, state and nonce) against identity providers that administrators
-// configure at runtime. See docs/adr/0013-oidc-sso.md.
+// with PKCE, state and nonce) and SAML 2.0 (SP-initiated Web Browser SSO)
+// against identity providers that administrators configure at runtime. See
+// docs/adr/0016-oidc-sso.md and docs/adr/0020-saml-sso.md.
 //
 // The flow:
 //
@@ -20,4 +21,14 @@
 // size-limited, never logged and never stored beyond what mapping needs.
 // Tokens, authorisation codes and client secrets never reach logs or audit
 // events.
+//
+// SAML (saml*.go) shares identity linking, just-in-time provisioning, group
+// to role synchronisation, the MFA interaction and the audit events with
+// OpenID Connect (completeSignIn). Start sends an AuthnRequest by the
+// HTTP-Redirect binding and stores its ID with a hashed RelayState; ACS
+// consumes that state once and verifies the response with
+// github.com/crewjam/saml against the certificates stored for the provider
+// only: a signature by those certificates, issuer, audience, destination,
+// recipient, validity, InResponseTo equal to the stored request ID, and an
+// assertion ID that has not been seen before.
 package sso

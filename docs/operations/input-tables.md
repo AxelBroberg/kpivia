@@ -1,6 +1,6 @@
 # Input tables
 
-Input tables let people enter and change data in Kpivia: a forecast, a budget assumption, an approval flag. The rows live in Kpivia's own database, never in a data source (ADR-0020). Dashboard widgets that use them arrive with #158.
+Input tables let people enter and change data in Kpivia: a forecast, a budget assumption, an approval flag. The rows live in Kpivia's own database, never in a data source (ADR-0021). Dashboard widgets that use them arrive with #158.
 
 ## Permissions and access
 

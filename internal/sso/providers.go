@@ -97,16 +97,22 @@ func toProvider(r queries.OidcProvider) Provider {
 	if r.DefaultRole != nil {
 		p.DefaultRole = *r.DefaultRole
 	}
-	var raw []struct {
+	p.GroupRoleMappings = parseMappings(r.GroupRoleMappings)
+	return p
+}
+
+// parseMappings reads the stored JSON of group-to-role mappings.
+func parseMappings(raw []byte) []GroupRole {
+	var list []struct {
 		Group string `json:"group"`
 		Role  string `json:"role"`
 	}
-	_ = json.Unmarshal(r.GroupRoleMappings, &raw)
-	p.GroupRoleMappings = make([]GroupRole, len(raw))
-	for i, m := range raw {
-		p.GroupRoleMappings[i] = GroupRole{Group: m.Group, Role: m.Role}
+	_ = json.Unmarshal(raw, &list)
+	out := make([]GroupRole, len(list))
+	for i, m := range list {
+		out[i] = GroupRole{Group: m.Group, Role: m.Role}
 	}
-	return p
+	return out
 }
 
 func cleanText(s string, maxRunes int) (string, bool) {
@@ -190,30 +196,41 @@ func (s *Service) validate(ctx context.Context, in ProviderInput) (validated, er
 			return v, invalid("the %s claim name must be 1 to 100 characters", c.what)
 		}
 	}
-	if len(in.GroupRoleMappings) > 200 {
-		return v, invalid("at most 200 group mappings")
+	var err error
+	if in.GroupRoleMappings, in.DefaultRole, v.mappings, err = s.checkPolicy(ctx, in.GroupRoleMappings, in.DefaultRole); err != nil {
+		return v, err
 	}
-	maps := make([]GroupRole, 0, len(in.GroupRoleMappings))
-	for _, m := range in.GroupRoleMappings {
+	v.in = in
+	return v, nil
+}
+
+// checkPolicy validates the group-to-role mappings and the default role of
+// a provider of either kind, and returns them cleaned together with the
+// mappings as stored JSON.
+func (s *Service) checkPolicy(ctx context.Context, in []GroupRole, defaultRole string) ([]GroupRole, string, []byte, error) {
+	if len(in) > 200 {
+		return nil, "", nil, invalid("at most 200 group mappings")
+	}
+	maps := make([]GroupRole, 0, len(in))
+	for _, m := range in {
 		g, ok := cleanText(m.Group, maxGroupBytes)
 		if !ok || len(g) > maxGroupBytes {
-			return v, invalid("group names must be 1 to 256 characters")
+			return nil, "", nil, invalid("group names must be 1 to 256 characters")
 		}
 		m = GroupRole{Group: g, Role: strings.TrimSpace(m.Role)}
 		if err := s.checkRole(ctx, m.Role); err != nil {
-			return v, err
+			return nil, "", nil, err
 		}
 		if !slices.Contains(maps, m) {
 			maps = append(maps, m)
 		}
 	}
-	in.GroupRoleMappings = maps
-	if in.DefaultRole = strings.TrimSpace(in.DefaultRole); in.DefaultRole != "" {
-		if in.DefaultRole == authz.RoleAdmin {
-			return v, invalid("the default role must not be Admin; map an identity provider group to Admin instead")
+	if defaultRole = strings.TrimSpace(defaultRole); defaultRole != "" {
+		if defaultRole == authz.RoleAdmin {
+			return nil, "", nil, invalid("the default role must not be Admin; map an identity provider group to Admin instead")
 		}
-		if err := s.checkRole(ctx, in.DefaultRole); err != nil {
-			return v, err
+		if err := s.checkRole(ctx, defaultRole); err != nil {
+			return nil, "", nil, err
 		}
 	}
 	type mj struct {
@@ -224,12 +241,11 @@ func (s *Service) validate(ctx context.Context, in ProviderInput) (validated, er
 	for i, m := range maps {
 		raw[i] = mj(m)
 	}
-	var err error
-	if v.mappings, err = json.Marshal(raw); err != nil {
-		return v, err
+	enc, err := json.Marshal(raw)
+	if err != nil {
+		return nil, "", nil, err
 	}
-	v.in = in
-	return v, nil
+	return maps, defaultRole, enc, nil
 }
 
 func (s *Service) checkRole(ctx context.Context, key string) error {
@@ -298,6 +314,9 @@ func (s *Service) Create(ctx context.Context, in ProviderInput) (Provider, error
 			by = &u.ID
 		}
 		var err error
+		if err = q.RegisterProvider(ctx, queries.RegisterProviderParams{ID: id, Kind: "oidc"}); err != nil {
+			return err
+		}
 		created, err = q.CreateProvider(ctx, queries.CreateProviderParams{
 			ID: id, Name: in.Name, IssuerUrl: in.IssuerURL, ClientID: in.ClientID, ClientSecret: secret, Scopes: in.Scopes,
 			Enabled: in.Enabled, JitProvisioning: in.JITProvisioning, DefaultRole: nilIfEmpty(in.DefaultRole),
@@ -425,21 +444,32 @@ func (s *Service) forget(uuid.UUID) {
 type PublicProvider struct {
 	ID   uuid.UUID
 	Name string
+	// Kind is KindOIDC or KindSAML.
+	Kind string
 }
 
-// ListPublic returns the providers people can sign in with now. It is empty
-// when SSO is not configured.
+// ListPublic returns the providers people can sign in with now, OpenID
+// Connect before SAML, each sorted by name. It is empty when SSO is not
+// configured.
 func (s *Service) ListPublic(ctx context.Context) ([]PublicProvider, error) {
-	if !s.Configured() {
-		return []PublicProvider{}, nil
+	out := []PublicProvider{}
+	if s.Configured() {
+		rows, err := s.q.ListEnabledProviders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			out = append(out, PublicProvider{ID: r.ID, Name: r.Name, Kind: KindOIDC})
+		}
 	}
-	rows, err := s.q.ListEnabledProviders(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]PublicProvider, len(rows))
-	for i, r := range rows {
-		out[i] = PublicProvider{ID: r.ID, Name: r.Name}
+	if s.SAMLConfigured() {
+		rows, err := s.q.ListEnabledSAMLProviders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			out = append(out, PublicProvider{ID: r.ID, Name: r.Name, Kind: KindSAML})
+		}
 	}
 	return out, nil
 }

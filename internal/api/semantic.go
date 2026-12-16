@@ -14,6 +14,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/lineage"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect"
@@ -204,9 +205,26 @@ func (s *Server) UpdateSemanticModel(ctx context.Context, r gen.UpdateSemanticMo
 	if err := s.requireRawSQL(ctx, m); err != nil {
 		return nil, err
 	}
+	// Breaking changes: refuse them for certified models when the instance
+	// says so, and tell the owners of affected content after a save.
+	var changes []lineage.FieldChange
+	if before, err := st.Get(ctx, r.ModelId); err == nil {
+		changes = lineage.DiffModel(r.ModelId.String(), before.Model, m)
+		if s.blocksChange(before.Model, m, changes) {
+			return nil, clientError(http.StatusConflict, "This model is certified and the change would break content that depends on it. Remove the certification first, or avoid the breaking change (see the lineage preview).")
+		}
+	}
 	stored, warnings, err := st.Update(ctx, r.ModelId, int(r.Body.Version), m, actorID(ctx))
 	if err != nil {
 		return nil, err
+	}
+	if len(changes) > 0 {
+		detached := context.WithoutCancel(ctx)
+		go func() {
+			nctx, cancel := context.WithTimeout(detached, 2*time.Minute)
+			defer cancel()
+			s.notifyOwners(nctx, r.ModelId, m.Name, changes, actorID(ctx))
+		}()
 	}
 	out, err := toAPIModel(stored, warnings)
 	return gen.UpdateSemanticModel200JSONResponse(out), err

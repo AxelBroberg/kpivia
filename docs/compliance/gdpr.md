@@ -50,7 +50,7 @@ Personal data inside your data sources is not copied except in the result cache,
 
 ## Runbook: erasing a data subject from input tables
 
-Input tables (ADR-0020) hold what people typed in, so they may hold personal data, in the current rows and in the history of changes. Mark every column that can contain personal data as `personal` when you create the table.
+Input tables (ADR-0021) hold what people typed in, so they may hold personal data, in the current rows and in the history of changes. Mark every column that can contain personal data as `personal` when you create the table.
 
 1. For each input table that may hold the person's data, call the erasure endpoint with manage rights on the table:
 

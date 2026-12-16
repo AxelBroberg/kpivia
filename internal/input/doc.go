@@ -1,5 +1,5 @@
 // Package input implements governed input tables, the write-back foundation
-// (issue #157, docs/adr/0020-input-tables.md): Kpivia-managed tables with
+// (issue #157, docs/adr/0021-input-tables.md): Kpivia-managed tables with
 // typed, validated columns that people fill in from dashboards and apps.
 //
 // Rows live in Kpivia's own metadata database, never in a customer's data
