@@ -10,11 +10,14 @@ import { Visualization } from '@/viz'
 /** The body of a question card: runs the question as the viewer and draws it. */
 export function QuestionCardBody({
   questionId,
+  label,
   height,
   filters,
   values,
 }: {
   questionId: string
+  /** The card's title; names a table for assistive technology. */
+  label?: string
   height: number
   filters: readonly DashboardFilter[]
   values: FilterValues
@@ -39,11 +42,16 @@ export function QuestionCardBody({
       </p>
     )
   }
+  // Several tables on one page need distinct names (a landmark rule).
+  const settings =
+    run.data.type === 'table' && label
+      ? { ...run.data.settings, title: run.data.settings?.title ?? label }
+      : run.data.settings
   return (
     <Visualization
       result={run.data.result}
       type={run.data.type}
-      settings={run.data.settings}
+      settings={settings}
       height={height}
     />
   )

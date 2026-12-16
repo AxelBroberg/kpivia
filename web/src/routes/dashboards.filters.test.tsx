@@ -27,8 +27,28 @@ const dashboard = {
     schemaVersion: 1,
     tabs: [{ id: 't1', name: 'Overview' }],
     cards: [
-      { id: 'c1', tab: 't1', type: 'question', questionId: q1, x: 0, y: 0, w: 6, h: 4 },
-      { id: 'c2', tab: 't1', type: 'question', questionId: q2, x: 6, y: 0, w: 6, h: 4 },
+      {
+        id: 'c1',
+        tab: 't1',
+        type: 'question',
+        title: 'Revenue',
+        questionId: q1,
+        x: 0,
+        y: 0,
+        w: 6,
+        h: 4,
+      },
+      {
+        id: 'c2',
+        tab: 't1',
+        type: 'question',
+        title: 'Customers',
+        questionId: q2,
+        x: 6,
+        y: 0,
+        w: 6,
+        h: 4,
+      },
     ],
     filters: [
       {

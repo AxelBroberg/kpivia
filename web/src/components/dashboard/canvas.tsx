@@ -112,6 +112,7 @@ export function DashboardCanvas({
                   ) : (
                     <QuestionCardBody
                       questionId={card.questionId ?? ''}
+                      label={card.title}
                       filters={filters}
                       values={values}
                       height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
