@@ -1,6 +1,7 @@
 package scim
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -29,7 +30,7 @@ func TestEveryOperationRequiresToken(t *testing.T) {
 		for _, hdr := range []map[string]string{
 			nil,
 			{"Cookie": "__Host-kpivia_session=abc; kpivia_session=abc"},
-			{"Authorization": "Basic YWRhOnB3"},
+			{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte("user:"+"pass"))},
 			{"Authorization": "Bearer"},
 		} {
 			req := httptest.NewRequest(method, path, strings.NewReader(`{}`))

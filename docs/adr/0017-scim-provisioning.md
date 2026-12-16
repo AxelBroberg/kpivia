@@ -102,6 +102,10 @@ limits what it can do as much as the protocol allows.
   state in memory.
 - `givenName` and `familyName` are not stored: they compose the display name
   when no display name is sent. Other attributes are accepted and ignored.
+- The token can read the name and email of every person in Kpivia (the
+  identity provider has to find existing people before it adopts them), not
+  only of those it provisioned; it cannot read service accounts or groups made
+  in Kpivia.
 - Passwords of SCIM users do not exist; they cannot use the local sign-in.
 - Changing a person's email through SCIM changes the address people match on,
   but not their OIDC identity link, which keeps working.
