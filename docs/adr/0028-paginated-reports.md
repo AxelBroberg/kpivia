@@ -55,6 +55,12 @@ file format or branding.
 - **Scheduling:** subscriptions (internal/schedule) get a report target and
   a PDF/XLSX/CSV format. Recipients are evaluated as today, including the
   external-address rules of send-as-owner and the domain allow-list.
+- **Subreports:** a `subreport` element embeds another report below its
+  row. The embedded report runs as the viewer (view access on it and the
+  viewer's data policies apply), receives one parameter from a field of the
+  parent row, and is laid out as bands that flow across pages. They do not
+  nest; at most 1,000 subreport runs per report, 10,000 rows each, and runs
+  with the same link value are shared.
 - **Limits:** maximum definition size, element count, pages and rows per run,
   and a render timeout, all configurable with secure defaults. Images are
   embedded from uploads only; no remote URLs, so a report cannot make the
