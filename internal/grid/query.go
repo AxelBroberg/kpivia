@@ -474,7 +474,7 @@ func checkName(s string) error {
 
 func checkName2(where, s string) []error {
 	if err := checkName(s); err != nil {
-		return []error{fmt.Errorf("%s %v", where, err)}
+		return []error{fmt.Errorf("%s %w", where, err)}
 	}
 	return nil
 }
