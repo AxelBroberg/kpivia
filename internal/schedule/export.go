@@ -11,6 +11,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
+	"github.com/AxelBroberg/kpivia/internal/platform/numfmt"
 	"github.com/AxelBroberg/kpivia/internal/query"
 )
 
@@ -28,6 +29,14 @@ func (t *Table) rowCount() int {
 		return 0
 	}
 	return len(t.Data[0])
+}
+
+// header is the column's display label, falling back to its name.
+func header(c query.Column) string {
+	if c.Label != "" {
+		return c.Label
+	}
+	return c.Name
 }
 
 // csvSafe neutralises spreadsheet formulas in text cells (CSV injection).
@@ -55,7 +64,7 @@ func (t *Table) CSV() ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	head := make([]string, len(t.Columns))
 	for i, c := range t.Columns {
-		head[i] = csvSafe(c.Name)
+		head[i] = csvSafe(header(c))
 	}
 	if err := w.Write(head); err != nil {
 		return nil, err
@@ -84,14 +93,31 @@ func (t *Table) XLSX() ([]byte, error) {
 	}
 	row := make([]any, len(t.Columns))
 	for i, c := range t.Columns {
-		row[i] = c.Name
+		row[i] = header(c)
 	}
 	if err := sw.SetRow("A1", row); err != nil {
 		return nil, err
 	}
+	// Number patterns are Excel's own syntax, so a column's pattern becomes
+	// the cell's number format and the file shows what the screen shows.
+	styles := make([]int, len(t.Columns))
+	for i, c := range t.Columns {
+		if _, ok := numfmt.Compile(c.Format); ok && c.Format != "" {
+			code := c.Format
+			id, err := f.NewStyle(&excelize.Style{CustomNumFmt: &code})
+			if err != nil {
+				return nil, err
+			}
+			styles[i] = id
+		}
+	}
 	for r := 0; r < t.rowCount(); r++ {
 		for c := range t.Columns {
-			row[c] = t.Data[c][r]
+			if styles[c] != 0 && isNumber(t.Data[c][r]) {
+				row[c] = excelize.Cell{StyleID: styles[c], Value: t.Data[c][r]}
+			} else {
+				row[c] = t.Data[c][r]
+			}
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, r+2)
 		if err := sw.SetRow(cell, row); err != nil {
@@ -135,4 +161,12 @@ func (t *Table) rawCSV() ([]byte, error) {
 	}
 	w.Flush()
 	return buf.Bytes(), w.Error()
+}
+
+func isNumber(v any) bool {
+	switch v.(type) {
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+		return true
+	}
+	return false
 }
