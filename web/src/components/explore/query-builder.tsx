@@ -39,6 +39,8 @@ import {
 import { createTranslator } from '@/viz/i18n'
 import { withModelFormats } from '@/viz/model-format'
 import { ColumnNames, FormatPanel } from '@/components/format/format-panel'
+import { FormatPanel } from '@/components/format/format-panel'
+>>>>>>> feat/format-panel
 import type { FormatOptions } from '@/viz/format'
 import { VIZ_TYPES } from '@/viz/registry'
 import type { VizType } from '@/viz/settings'
