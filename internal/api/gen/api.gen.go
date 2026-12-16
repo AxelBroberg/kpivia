@@ -1442,6 +1442,24 @@ func (e ResultColumnType) Valid() bool {
 	}
 }
 
+// Defines values for ResultFreshnessMode.
+const (
+	ResultFreshnessModeExtract ResultFreshnessMode = "extract"
+	ResultFreshnessModeLive    ResultFreshnessMode = "live"
+)
+
+// Valid indicates whether the value is a known member of the ResultFreshnessMode enum.
+func (e ResultFreshnessMode) Valid() bool {
+	switch e {
+	case ResultFreshnessModeExtract:
+		return true
+	case ResultFreshnessModeLive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RunSemanticQueryRequestCache.
 const (
 	RunSemanticQueryRequestCacheBypass  RunSemanticQueryRequestCache = "bypass"
@@ -3985,6 +4003,11 @@ type QueryResult struct {
 	// DurationMs Execution time on the server in milliseconds.
 	DurationMs *int64 `json:"durationMs,omitempty"`
 
+	// Freshness Where the rows came from and how old they are. Present only when the
+	// query was answered from an extract (ADR-0010); absent means the live
+	// source answered.
+	Freshness *ResultFreshness `json:"freshness,omitempty"`
+
 	// QueryId Identifier of the execution, for cancellation, cache and audit display.
 	QueryId  *string `json:"queryId,omitempty"`
 	RowCount int64   `json:"rowCount"`
@@ -4228,6 +4251,28 @@ type ResultColumn struct {
 
 // ResultColumnType defines model for ResultColumnType.
 type ResultColumnType string
+
+// ResultFreshness Where the rows came from and how old they are. Present only when the
+// query was answered from an extract (ADR-0010); absent means the live
+// source answered.
+type ResultFreshness struct {
+	ExtractId *openapi_types.UUID `json:"extractId,omitempty"`
+
+	// Generation Sequence number of the generation that answered.
+	Generation *int64 `json:"generation,omitempty"`
+
+	// MaxStalenessSeconds The staleness the data source accepts; 0 means no limit.
+	MaxStalenessSeconds *int64 `json:"maxStalenessSeconds,omitempty"`
+
+	// Mode `extract` when a promoted extract served the query.
+	Mode ResultFreshnessMode `json:"mode"`
+
+	// RefreshedAt When the extract generation was loaded from the source.
+	RefreshedAt *time.Time `json:"refreshedAt,omitempty"`
+}
+
+// ResultFreshnessMode `extract` when a promoted extract served the query.
+type ResultFreshnessMode string
 
 // Role defines model for Role.
 type Role struct {

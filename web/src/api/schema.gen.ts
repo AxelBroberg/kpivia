@@ -3715,6 +3715,36 @@ export interface components {
        * @description When a cached result was produced at the data source.
        */
       cachedAt?: string
+      freshness?: components['schemas']['ResultFreshness']
+    }
+    /**
+     * @description Where the rows came from and how old they are. Present only when the
+     *     query was answered from an extract (ADR-0010); absent means the live
+     *     source answered.
+     */
+    ResultFreshness: {
+      /**
+       * @description `extract` when a promoted extract served the query.
+       * @enum {string}
+       */
+      mode: 'extract' | 'live'
+      /** Format: uuid */
+      extractId?: string
+      /**
+       * Format: date-time
+       * @description When the extract generation was loaded from the source.
+       */
+      refreshedAt?: string
+      /**
+       * Format: int64
+       * @description Sequence number of the generation that answered.
+       */
+      generation?: number
+      /**
+       * Format: int64
+       * @description The staleness the data source accepts; 0 means no limit.
+       */
+      maxStalenessSeconds?: number
     }
     /** @description One value; see QueryResult for the encoding per column type. */
     ResultCell: string | number | boolean | null
