@@ -4762,6 +4762,94 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/reports/{reportId}/csv:
+    parameters:
+      - $ref: "#/components/parameters/ReportId"
+    get:
+      operationId: renderReportCsv
+      summary: Run a report and download its rows as CSV
+      description: |
+        Runs the report's first dataset as the caller (data policies apply)
+        and returns the rows as CSV, without the page layout. A result
+        over the row cap (100,000) is refused with 422. Needs `export.download`
+        and view access on the report.
+      tags: [reports]
+      x-kpivia-permission: export.download
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: A report parameter as `name=value`, repeated for several.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              maxLength: 600
+      responses:
+        "200":
+          description: The file.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/reports/{reportId}/xlsx:
+    parameters:
+      - $ref: "#/components/parameters/ReportId"
+    get:
+      operationId: renderReportXlsx
+      summary: Run a report and download its rows as an Excel workbook
+      description: |
+        Runs the report's first dataset as the caller (data policies apply)
+        and returns the rows as an Excel workbook, without the page layout. A result
+        over the row cap (100,000) is refused with 422. Needs `export.download`
+        and view access on the report.
+      tags: [reports]
+      x-kpivia-permission: export.download
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: A report parameter as `name=value`, repeated for several.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              maxLength: 600
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/reports/{reportId}/versions:
     parameters:
       - $ref: "#/components/parameters/ReportId"
