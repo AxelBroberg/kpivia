@@ -3619,6 +3619,33 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/grid/groups/dimension': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a group as a semantic-model dimension
+     * @description Turns a `bucket` step (width, edges, conditions, values or date parts)
+     *     into a dimension of a semantic model, so everyone can group by it.
+     *     The dimension is a raw SQL expression over the model's columns, so
+     *     saving needs both `models.manage` and the raw SQL permission. The
+     *     group may only use plain columns of the model. Quantile and top-N
+     *     groups depend on the data and cannot be saved. The model is replaced
+     *     as a new version if it is still at `version` (409 otherwise), and the
+     *     change is audited like any model update.
+     */
+    post: operations['saveGridGroupAsDimension']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/input-tables': {
     parameters: {
       query?: never
@@ -3905,6 +3932,19 @@ export interface components {
        * @default false
        */
       subtotals: boolean
+    }
+    GridSaveDimensionRequest: {
+      /** @description Name of the semantic model to add the dimension to. */
+      model: string
+      /** @description The model version the client last saw. */
+      version: number
+      bucket: components['schemas']['GridBucketStep']
+      dimension: {
+        /** @description Name of the new dimension (lower-case letters, digits and underscores). */
+        name: string
+        label?: string
+        description?: string
+      }
     }
     /**
      * @description Creates a group column from another column, by thresholds, ranges,
@@ -13149,6 +13189,38 @@ export interface operations {
       }
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  saveGridGroupAsDimension: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GridSaveDimensionRequest']
+      }
+    }
+    responses: {
+      /** @description The updated model. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SemanticModel']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
       501: components['responses']['Problem']
       default: components['responses']['Problem']
     }

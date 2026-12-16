@@ -205,6 +205,7 @@ var Operations = map[string]Operation{
 	"RunSemanticQuery":              {Method: "POST", Path: "/api/v1/semantic/query", Permission: "query.builder"},
 	"RunSubscription":               {Method: "POST", Path: "/api/v1/subscriptions/{subscriptionId}/run", Permission: "schedules.manage"},
 	"SaveDataPolicies":              {Method: "PUT", Path: "/api/v1/semantic/policies", Permission: "policies.manage"},
+	"SaveGridGroupAsDimension":      {Method: "POST", Path: "/api/v1/grid/groups/dimension", Permission: "models.manage"},
 	"SearchContent":                 {Method: "GET", Path: "/api/v1/search", Permission: "content.read"},
 	"SearchDirectory":               {Method: "GET", Path: "/api/v1/directory", Permission: "content.share"},
 	"SendFollowNow":                 {Method: "POST", Path: "/api/v1/follows/{followId}/send", Permission: "schedules.manage"},
