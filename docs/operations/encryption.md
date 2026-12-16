@@ -43,4 +43,4 @@ Rotation re-wraps the per-value DEKs; the data itself is not re-encrypted, so it
 3. Run `kpivia keys rotate` (with the same `KPIVIA_DATABASE_URL` and keyring). Use `-dry-run` to see how many values would change. The command is idempotent and can be re-run after an interruption; it updates each value with a compare-and-swap so concurrent writes are never lost.
 4. Remove the old entry from the keyring and restart again.
 
-If a key may have been compromised, rotate immediately and also rotate the secrets it protected (data source passwords, OIDC client secrets), since an attacker with an old database copy and the old key can still read them.
+If a key may have been compromised, rotate immediately and also rotate the secrets it protected (data source passwords, OIDC client secrets; for TOTP seeds, users remove and set up their authenticator app again), since an attacker with an old database copy and the old key can still read them.

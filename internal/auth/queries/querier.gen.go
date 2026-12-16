@@ -12,41 +12,72 @@ import (
 
 type Querier interface {
 	ActivateInvitedUser(ctx context.Context, arg ActivateInvitedUserParams) error
+	AdvanceTOTPStep(ctx context.Context, arg AdvanceTOTPStepParams) (int64, error)
+	BumpChallengeAttempts(ctx context.Context, id uuid.UUID) (int32, error)
+	ConfirmTOTP(ctx context.Context, arg ConfirmTOTPParams) (int64, error)
 	// Marks a valid token used and returns it; no row if unknown, expired or used.
 	ConsumeUserToken(ctx context.Context, arg ConsumeUserTokenParams) (UserToken, error)
+	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int32, error)
+	CountUserMFAMethods(ctx context.Context, userID uuid.UUID) (CountUserMFAMethodsRow, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (ApiToken, error)
+	CreateChallenge(ctx context.Context, arg CreateChallengeParams) error
+	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) error
+	CreateRecoveryCode(ctx context.Context, arg CreateRecoveryCodeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateUserToken(ctx context.Context, arg CreateUserTokenParams) error
+	DeleteChallenge(ctx context.Context, id uuid.UUID) error
+	DeleteExpiredChallenges(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, idleSeconds float64) (int64, error)
 	DeleteOtherUserSessions(ctx context.Context, arg DeleteOtherUserSessionsParams) (int64, error)
+	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
 	DeleteStaleUserTokens(ctx context.Context) (int64, error)
 	DeleteUser(ctx context.Context, arg DeleteUserParams) (int64, error)
+	DeleteUserChallenges(ctx context.Context, userID *uuid.UUID) error
+	DeleteUserPasskeys(ctx context.Context, userID uuid.UUID) (int64, error)
+	DeleteUserRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
 	DeleteUserSession(ctx context.Context, arg DeleteUserSessionParams) (int64, error)
 	DeleteUserSessions(ctx context.Context, userID uuid.UUID) (int64, error)
+	DeleteUserTOTP(ctx context.Context, userID uuid.UUID) (int64, error)
 	GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, error)
 	GetAPITokenByHash(ctx context.Context, tokenHash []byte) (GetAPITokenByHashRow, error)
+	GetAuthSetting(ctx context.Context, key string) (string, error)
+	GetChallengeForUpdate(ctx context.Context, arg GetChallengeForUpdateParams) (AuthChallenge, error)
+	GetPasskeyByCredentialID(ctx context.Context, credentialID []byte) (UserPasskey, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetSessionByTokenHashRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetUserTOTP(ctx context.Context, userID uuid.UUID) (UserTotp, error)
+	GetUserTOTPForUpdate(ctx context.Context, userID uuid.UUID) (UserTotp, error)
+	HasAnyRecoveryCode(ctx context.Context, userID uuid.UUID) (bool, error)
 	InvalidateUserTokens(ctx context.Context, arg InvalidateUserTokensParams) error
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ApiToken, error)
+	ListMFAUserIDs(ctx context.Context) ([]uuid.UUID, error)
 	ListServiceAccounts(ctx context.Context) ([]User, error)
+	ListUserPasskeys(ctx context.Context, userID uuid.UUID) ([]UserPasskey, error)
 	ListUserSessions(ctx context.Context, userID uuid.UUID) ([]Session, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	PeekUserToken(ctx context.Context, arg PeekUserTokenParams) (PeekUserTokenRow, error)
 	PurgeAPITokens(ctx context.Context) (int64, error)
 	RecordLoginFailure(ctx context.Context, arg RecordLoginFailureParams) (RecordLoginFailureRow, error)
 	RecordLoginSuccess(ctx context.Context, id uuid.UUID) error
+	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (int64, error)
 	RevokeAPIToken(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeUserAPITokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	SetAuthSetting(ctx context.Context, arg SetAuthSettingParams) error
+	SetChallengeSessionData(ctx context.Context, arg SetChallengeSessionDataParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error)
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
+	TouchSessionAuthenticated(ctx context.Context, id uuid.UUID) error
+	UpdatePasskeyCredential(ctx context.Context, arg UpdatePasskeyCredentialParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
+	UpgradeSessionToMFA(ctx context.Context, id uuid.UUID) error
+	UpsertPendingTOTP(ctx context.Context, arg UpsertPendingTOTPParams) error
+	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

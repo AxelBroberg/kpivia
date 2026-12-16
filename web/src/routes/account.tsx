@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Laptop, LogOut } from 'lucide-react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { Laptop, LogOut, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -39,12 +39,35 @@ function AccountPage() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <ChangePasswordCard />
+        <SecurityCard />
         <SessionsCard />
         <div className="lg:col-span-2">
           <TokensCard owner={ME} description={t('tokens.mineDescription')} />
         </div>
       </div>
     </>
+  )
+}
+
+function SecurityCard() {
+  const { t } = useTranslation()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('mfa.security.accountCard')}</h2>
+        </CardTitle>
+        <CardDescription>{t('mfa.security.accountCardBody')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline" asChild>
+          <Link to="/account/security">
+            <ShieldCheck aria-hidden="true" />
+            {t('mfa.security.manage')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
 

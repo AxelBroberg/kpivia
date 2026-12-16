@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
@@ -40,7 +41,15 @@ func newAuthApp(t *testing.T, mutate func(*config.Config)) (*App, *httptest.Serv
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	a, err := New(cfg, logger, WithDatabase(pool),
+	entry, err := crypto.GenerateKeyEntry("k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, err := crypto.ParseKeyring(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(cfg, logger, WithDatabase(pool), WithCrypto(crypto.NewService(ring)),
 		WithPasswordHasher(passwords.NewHasher(passwords.Params{Memory: 64, Time: 1, Threads: 1, KeyLen: 32, SaltLen: 16}, 4)))
 	if err != nil {
 		t.Fatal(err)

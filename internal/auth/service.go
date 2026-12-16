@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -42,6 +43,12 @@ type Config struct {
 	// TokenMaxLifetime caps every token's lifetime.
 	TokenDefaultLifetime time.Duration
 	TokenMaxLifetime     time.Duration
+	// MFAChallengeTTL is how long a pending second-factor step or WebAuthn
+	// ceremony stays valid.
+	MFAChallengeTTL time.Duration
+	// ReauthWindow is how recently a password must have been confirmed for
+	// sensitive operations (removing a second factor, new recovery codes).
+	ReauthWindow time.Duration
 }
 
 // DefaultConfig returns secure defaults.
@@ -58,6 +65,9 @@ func DefaultConfig() Config {
 
 		TokenDefaultLifetime: 90 * 24 * time.Hour,
 		TokenMaxLifetime:     365 * 24 * time.Hour,
+
+		MFAChallengeTTL: 5 * time.Minute,
+		ReauthWindow:    10 * time.Minute,
 	}
 }
 
@@ -77,6 +87,13 @@ type Service struct {
 	firstUser FirstUserHook
 	onDelete  UserDeleteHook
 	logger    *slog.Logger
+
+	cipher     Cipher
+	privileged PrivilegedFunc
+	wa         *webauthn.WebAuthn
+	mfaPolicy  policyCache
+	// Per user: attempts at confirming a second factor while enrolling.
+	userLimit *limiter
 
 	// Per client IP: sign-in, setup and token redemption attempts.
 	ipLimit *limiter
@@ -125,10 +142,13 @@ func NewService(pool *pgxpool.Pool, cfg Config, opts ...Option) *Service {
 		logger:    slog.New(slog.DiscardHandler),
 		ipLimit:   newLimiter(20, 10, time.Now),
 		mailLimit: newLimiter(2, 3, time.Now),
+
+		userLimit: newLimiter(10, 10, time.Now),
 	}
 	for _, o := range opts {
 		o(s)
 	}
+	s.wa = newWebAuthn(s.cfg)
 	return s
 }
 

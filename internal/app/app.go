@@ -160,6 +160,7 @@ func WithCrypto(svc *crypto.Service) Option {
 func EncryptedFields() []crypto.Field {
 	return []crypto.Field{
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
+		{Table: "user_totp", Column: "secret", IDColumn: "user_id"},
 		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
 	}
 }

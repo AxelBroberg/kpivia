@@ -71,6 +71,22 @@ func authProblem(err error) (p problem.Details, ok bool) {
 		return mk(http.StatusUnprocessableEntity, "invalid_expiry", "Choose an expiry in the future and within the maximum token lifetime.")
 	case errors.Is(err, auth.ErrSessionRequired):
 		return mk(http.StatusForbidden, "session_required", "Sign in with a browser to do this; API tokens cannot.")
+	case errors.Is(err, auth.ErrInvalidMFA):
+		return mk(http.StatusUnauthorized, "invalid_mfa", "The code is incorrect or the sign-in has expired. Try again, or sign in again.")
+	case errors.Is(err, auth.ErrInvalidCode):
+		return mk(http.StatusUnprocessableEntity, "invalid_code", "The code or response is incorrect. Check it and try again.")
+	case errors.Is(err, auth.ErrReauthRequired):
+		return mk(http.StatusForbidden, "reauth_required", "Confirm your password to do this.")
+	case errors.Is(err, auth.ErrMFAUnavailable):
+		return mk(http.StatusServiceUnavailable, "mfa_unavailable", "This method is not available on this server. Ask an administrator (encryption keys and KPIVIA_PUBLIC_URL must be set).")
+	case errors.Is(err, auth.ErrMFAAlreadyEnrolled):
+		return mk(http.StatusConflict, "mfa_already_enrolled", "An authenticator app is already set up. Remove it first to set up another.")
+	case errors.Is(err, auth.ErrMFANotEnrolled):
+		return mk(http.StatusConflict, "mfa_not_enrolled", "Set up an authenticator app or a passkey first.")
+	case errors.Is(err, auth.ErrInvalidMFAPolicy):
+		return mk(http.StatusUnprocessableEntity, "invalid_mfa_policy", "The policy must be off, all or privileged.")
+	case errors.Is(err, auth.ErrMFAEnrolmentRequired):
+		return mk(http.StatusForbidden, "mfa_enrolment_required", "Set up multi-factor authentication in Account > Security before you continue.")
 	case errors.Is(err, auth.ErrInvalidScope):
 		return mk(http.StatusUnprocessableEntity, "invalid_scope", "One of the scopes is not a known permission.")
 	}
@@ -94,6 +110,7 @@ func toAPIUser(u auth.User) gen.User {
 		DisplayName: u.DisplayName,
 		Status:      gen.UserStatus(u.Status),
 		HasPassword: u.HasPassword,
+		MfaEnabled:  &u.MFAEnabled,
 		LastLoginAt: u.LastLoginAt,
 		CreatedAt:   u.CreatedAt,
 	}
@@ -101,12 +118,15 @@ func toAPIUser(u auth.User) gen.User {
 
 func toAPISession(p *auth.Principal) gen.Session {
 	return gen.Session{
-		User:            toAPIUser(p.User),
-		CsrfToken:       p.CSRFToken,
-		AuthMethod:      gen.SessionAuthMethod(p.Method),
-		AuthenticatedAt: p.AuthenticatedAt,
+		User:                 toAPIUser(p.User),
+		CsrfToken:            p.CSRFToken,
+		AuthMethod:           gen.SessionAuthMethod(p.Method),
+		AuthenticatedAt:      p.AuthenticatedAt,
+		MfaEnrolmentRequired: boolPtr(p.MFAEnrolmentRequired),
 	}
 }
+
+func boolPtr(b bool) *bool { return &b }
 
 func (s *Server) sessionCreated(ctx context.Context, ns *auth.NewSession) gen.SessionCreatedJSONResponse {
 	auth.SetSessionCookie(ctx, s.deps.Cookies, ns)
@@ -123,7 +143,7 @@ func (s *Server) GetSetupStatus(ctx context.Context, _ gen.GetSetupStatusRequest
 	if err != nil {
 		return nil, err
 	}
-	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength()}, nil
+	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength(), PasskeyLogin: boolPtr(a.PasskeysAvailable())}, nil
 }
 
 // CompleteSetup creates the first administrator.
@@ -145,11 +165,27 @@ func (s *Server) Login(ctx context.Context, r gen.LoginRequestObject) (gen.Login
 	if err != nil {
 		return nil, err
 	}
-	ns, err := a.Login(ctx, r.Body.Email, r.Body.Password)
+	res, err := a.Login(ctx, r.Body.Email, r.Body.Password)
 	if err != nil {
 		return nil, err
 	}
-	return gen.Login200JSONResponse{SessionCreatedJSONResponse: s.sessionCreated(ctx, ns)}, nil
+	var body gen.Login200JSONResponseBody
+	if res.MFA != nil {
+		methods := make([]gen.MfaRequiredMethods, len(res.MFA.Methods))
+		for i, m := range res.MFA.Methods {
+			methods[i] = gen.MfaRequiredMethods(m)
+		}
+		err = body.FromMfaRequired(gen.MfaRequired{
+			MfaRequired: true, Methods: methods, ChallengeToken: res.MFA.Token, ExpiresAt: res.MFA.ExpiresAt,
+		})
+	} else {
+		auth.SetSessionCookie(ctx, s.deps.Cookies, res.Session)
+		err = body.FromSession(toAPISession(res.Session.Principal))
+	}
+	if err != nil {
+		return nil, err
+	}
+	return gen.Login200JSONResponse{Body: body}, nil
 }
 
 // Logout ends the current session.
