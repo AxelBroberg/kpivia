@@ -279,3 +279,19 @@ func (a *Authorizer) Has(ctx context.Context, p Permission) (bool, error) {
 	}
 	return g.perms[p] && s.scoped(p), nil
 }
+
+// PrivilegedPermissions are the permissions that make a user "privileged"
+// for the MFA policy: whoever holds one can create access for others.
+func PrivilegedPermissions() []Permission {
+	return []Permission{UsersManage, RolesManage, SettingsManage, TokensManage}
+}
+
+// HoldsAny reports whether the user holds at least one of perms through a
+// role (directly or through a group). Token scopes are not considered.
+func (a *Authorizer) HoldsAny(ctx context.Context, userID uuid.UUID, perms ...Permission) (bool, error) {
+	g, err := a.load(ctx, Subject{UserID: userID, Kind: KindUser})
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(perms, func(p Permission) bool { return g.perms[p] }), nil
+}

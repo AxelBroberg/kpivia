@@ -53,6 +53,8 @@ type User struct {
 	DisplayName string
 	Status      Status
 	HasPassword bool
+	// MFAEnabled is set by ListUsers and GetUser.
+	MFAEnabled  bool
 	LastLoginAt *time.Time
 	CreatedAt   time.Time
 }
@@ -63,6 +65,9 @@ type Method string
 // Authentication methods.
 const (
 	MethodPassword Method = "password"
+	// MethodMFA is a password plus a second factor (TOTP, recovery code or
+	// passkey as second factor).
+	MethodMFA      Method = "mfa"
 	MethodOIDC     Method = "oidc"
 	MethodPasskey  Method = "passkey"
 	MethodAPIToken Method = "api_token"
@@ -83,6 +88,10 @@ type Principal struct {
 	TokenName string
 	// Scopes, when non-nil, limits an API token to these permissions.
 	Scopes []string
+	// MFAEnrolmentRequired is set for sessions of users whom the instance's
+	// MFA policy requires to enrol a second factor but who have not yet
+	// done so. Such sessions may only use the enrolment operations.
+	MFAEnrolmentRequired bool
 }
 
 type principalKey struct{}
@@ -134,4 +143,22 @@ var (
 	ErrSessionRequired = errors.New("auth: a signed-in browser session is required")
 	// ErrInvalidScope: an API token scope is not a known permission.
 	ErrInvalidScope = errors.New("auth: unknown token scope")
+	// ErrInvalidMFA covers every failure of the second step of a sign-in
+	// (wrong or reused code, expired or unknown challenge, locked account).
+	ErrInvalidMFA = errors.New("auth: invalid verification code")
+	// ErrInvalidCode: a second-factor code or WebAuthn response given while
+	// enrolling was wrong (a client error, unlike ErrInvalidMFA at sign-in).
+	ErrInvalidCode = errors.New("auth: invalid code")
+	// ErrReauthRequired: the operation needs a recent password confirmation.
+	ErrReauthRequired = errors.New("auth: recent re-authentication required")
+	// ErrMFAUnavailable: stored-secret encryption or WebAuthn is not configured.
+	ErrMFAUnavailable = errors.New("auth: this authentication method is not available")
+	// ErrMFAAlreadyEnrolled: the user already has an active authenticator app.
+	ErrMFAAlreadyEnrolled = errors.New("auth: authenticator app already set up")
+	// ErrMFANotEnrolled: the operation needs a second factor the user lacks.
+	ErrMFANotEnrolled = errors.New("auth: no second factor is set up")
+	// ErrInvalidMFAPolicy: unknown value for the MFA policy.
+	ErrInvalidMFAPolicy = errors.New("auth: unknown MFA policy")
+	// ErrMFAEnrolmentRequired: the session may only enrol a second factor.
+	ErrMFAEnrolmentRequired = errors.New("auth: multi-factor authentication must be set up first")
 )

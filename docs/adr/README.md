@@ -18,3 +18,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0012](0012-git-sync-through-the-cli.md) | Git sync of models is a CLI the operator runs, not an integration | Accepted |
 | [0013](0013-spreadsheet-engine.md) | Spreadsheet engine: formulas and steps compiled over the semantic compiler | Accepted |
 | [0014](0014-embedding-and-export-renderer.md) | Signed embeds and the export renderer sidecar | Accepted |
+| [0015](0015-multi-factor-authentication.md) | Multi-factor authentication | Accepted |

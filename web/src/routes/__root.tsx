@@ -35,7 +35,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
     if (isPublicPath(location.pathname)) return
     const session = await context.queryClient.query({ ...sessionQueryOptions, staleTime: 'static' })
-    if (session) return
+    if (session) {
+      // The MFA policy requires this user to enrol: nothing else works yet.
+      if (session.mfaEnrolmentRequired && location.pathname !== '/account/security') {
+        redirect({ to: '/account/security', throw: true })
+      }
+      return
+    }
     const setup = await context.queryClient.query(setupStatusQueryOptions)
     if (setup.required) redirect({ to: '/setup', throw: true })
     redirect({ to: '/login', search: { redirect: location.href }, throw: true })
