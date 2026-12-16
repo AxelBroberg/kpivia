@@ -1,4 +1,4 @@
-# ADR-0013: Signed embeds and the export renderer
+# ADR-0014: Signed embeds and the export renderer
 
 - Status: Accepted
 - Date: 2026-12-16
