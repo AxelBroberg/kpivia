@@ -28,3 +28,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0022](0022-microsoft-365-embedding.md) | Microsoft 365 embedding (SharePoint, Teams) | Accepted |
 | [0023](0023-dashboard-inputs-and-parameters.md) | Dashboard input widgets and what-if parameters | Accepted |
 | [0024](0024-data-apps.md) | Data apps with actions, approvals and webhooks | Accepted |
+| [0025](0025-git-sync-of-content.md) | Git sync of content: ids kept, references by name | Accepted |
