@@ -1,0 +1,32 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { statusQueryOptions } from '@/api/status'
+import { Button } from '@/components/ui/button'
+
+/**
+ * Tells administrators that background jobs or scheduled deliveries failed
+ * recently. People without the settings permission get a 403 and see nothing.
+ */
+export function AdminAlertNotice() {
+  const { t } = useTranslation()
+  const status = useQuery({ ...statusQueryOptions, retry: false })
+  const alerts = status.data?.alerts
+  if (!alerts || alerts.length === 0) return null
+  return (
+    <section
+      aria-label={t('status.alertRegion')}
+      className="mb-6 flex items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/5 p-4"
+    >
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+      <p className="flex-1 pt-0.5 text-sm">
+        {t('status.alertBanner', { count: alerts.reduce((n, a) => n + a.count, 0) })}
+      </p>
+      <Button asChild variant="outline" size="sm">
+        <Link to="/admin/status">{t('status.alertView')}</Link>
+      </Button>
+    </section>
+  )
+}

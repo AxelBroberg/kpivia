@@ -2940,6 +2940,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/documents': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a document
+     * @description A document is the single authoring unit for querying and presenting (ADR-0029): queries, reports with tabs, variables and input controls. Only the design is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createDocument']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /** Get a document */
+    get: operations['getDocument']
+    /**
+     * Save a new version of a document
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateDocument']
+    post?: never
+    /**
+     * Delete a document and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteDocument']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move a document to another collection
+     * @description Needs `edit` on the document and on the destination. Moving creates no version.
+     */
+    post: operations['moveDocument']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /** List the version history of a document */
+    get: operations['listDocumentVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of a document */
+    get: operations['getDocumentVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreDocumentVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of a document */
+    get: operations['diffDocumentVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a document
+     * @description Access also comes from the document's collection. Needs `manage` on the document.
+     */
+    get: operations['listDocumentAccess']
+    /**
+     * Grant or revoke access to a document
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the document.
+     */
+    put: operations['setDocumentAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/data-apps': {
     parameters: {
       query?: never
@@ -5116,7 +5292,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard' | 'analysis' | 'app' | 'report'
+      kind: 'question' | 'dashboard' | 'analysis' | 'app' | 'report' | 'document'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -5440,6 +5616,113 @@ export interface components {
       definition: components['schemas']['ReportDefinition']
     }
     /**
+     * @description A document design (ADR-0029); never data. Queries (semantic query or
+     *     SQL), shared-dimension merge keys, input controls, variables and one or
+     *     more reports (canvas or print layout). Running it applies the viewer's
+     *     own data permissions, so sharing a document never shares data.
+     *     Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+     *     50 controls, 256 KiB.
+     */
+    DocumentDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      queries: {
+        id: string
+        name: string
+        /** @description A semantic query or SQL object, compiled when the document runs. */
+        query: {
+          [key: string]: unknown
+        }
+        refreshOnOpen?: boolean
+      }[]
+      /** @description Shared dimensions that merge queries at run time. */
+      mergeKeys?: {
+        name: string
+        fields: components['schemas']['DocumentFieldRef'][]
+      }[]
+      controls?: {
+        id: string
+        label: string
+        type: string
+        op?: string
+        default?: unknown
+        mappings?: components['schemas']['DocumentFieldRef'][]
+      }[]
+      variables?: {
+        id: string
+        name: string
+        formula: string
+      }[]
+      reports: {
+        id: string
+        name: string
+        /** @enum {string} */
+        layout: 'canvas' | 'print'
+        filters?: {
+          [key: string]: unknown
+        }[]
+        sections?: {
+          id: string
+          dimension: string
+          break?: boolean
+          sort?: string
+        }[]
+        blocks: {
+          id: string
+          /** @enum {string} */
+          type: 'table' | 'chart' | 'cell'
+          /** @description table: vertical, horizontal, cross, form. chart: column, line, bar, area, combined, scatter, waterfall, pie. cell: blank, number, formula. */
+          kind: string
+          queryId?: string
+          x: number
+          y: number
+          w: number
+          h: number
+          assignment?: {
+            [key: string]: unknown
+          }
+          /** @description Shared format model (viz FormatOptions). */
+          format?: {
+            [key: string]: unknown
+          }
+          formula?: string
+          text?: string
+          z?: number
+        }[]
+        /** @description The paginated report definition of ADR-0028, embedded unchanged. */
+        print?: {
+          [key: string]: unknown
+        }
+      }[]
+    }
+    DocumentFieldRef: {
+      queryId: string
+      field: string
+    }
+    Document: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['DocumentDefinition']
+    }
+    DocumentCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['DocumentDefinition']
+      comment?: string
+    }
+    DocumentUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['DocumentDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    DocumentVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['DocumentDefinition']
+    }
+    /**
      * @description A data app: pages of cards with role-based visibility, actions, an
      *     optional approval flow and outbound webhooks (ADR-0024). `visibleTo`
      *     lists only narrow what the interface shows; they never grant access,
@@ -5741,6 +6024,17 @@ export interface components {
       checks: components['schemas']['CheckResult'][]
       /** Format: date-time */
       time: string
+      /** @description Recent operational problems (last 7 days); empty when all is well. */
+      alerts: components['schemas']['OpsAlert'][]
+    }
+    OpsAlert: {
+      /** @enum {string} */
+      code: 'job_failed' | 'delivery_failed'
+      /** @description The job kind for job_failed; empty otherwise. */
+      subject: string
+      count: number
+      /** Format: date-time */
+      last: string
     }
     Diagnostics: {
       /** Format: date-time */
@@ -8095,6 +8389,7 @@ export interface components {
     DashboardId: string
     AnalysisId: string
     ReportId: string
+    DocumentId: string
     AppId: string
     AppRequestId: string
     VersionNumber: number
@@ -11520,7 +11815,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard' | 'analysis' | 'app' | 'report'
+        kind?: 'question' | 'dashboard' | 'analysis' | 'app' | 'report' | 'document'
       }
       header?: never
       path?: never
@@ -12979,6 +13274,329 @@ export interface operations {
       header?: never
       path: {
         reportId: components['parameters']['ReportId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DocumentCreate']
+      }
+    }
+    responses: {
+      /** @description The saved document (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Document']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Document']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DocumentUpdate']
+      }
+    }
+    responses: {
+      /** @description The document; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Document']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Document']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDocumentVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DocumentVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreDocumentVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The document, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Document']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffDocumentVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this document itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDocumentAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
       }
       cookie?: never
     }

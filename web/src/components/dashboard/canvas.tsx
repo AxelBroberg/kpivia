@@ -185,7 +185,7 @@ export function DashboardCanvas({
               values={values}
               parameters={parameters}
               parameterValues={parameterValues}
-              height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
+              height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 136)}
             />
           ))}
       </div>
