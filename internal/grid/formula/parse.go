@@ -2,6 +2,7 @@ package formula
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -215,11 +216,11 @@ func describe(t token) string {
 	case tEOF:
 		return "end of formula"
 	case tStr:
-		return "text \"" + t.text + "\""
+		return "text " + strconv.Quote(t.text)
 	case tBrack:
 		return "[" + t.text + "]"
 	}
-	return "'" + t.text + "'"
+	return strconv.Quote(t.text)
 }
 
 func (p *parser) cur() token { return p.toks[p.i] }
