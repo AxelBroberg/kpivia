@@ -32,15 +32,18 @@ func (c Cookies) Name() string {
 }
 
 func (c Cookies) cookie(value string, expires time.Time) *http.Cookie {
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+	ck := &http.Cookie{
 		Name:     c.Name(),
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   c.Secure,
+		Secure:   true,
 		// Lax: the cookie accompanies top-level navigation from other sites
 		// (links in emails), never cross-site subresource or POST requests.
 		SameSite: http.SameSiteLaxMode,
+	}
+	if !c.Secure {
+		ck.Secure = false // local plain-HTTP development only
 	}
 	if value == "" {
 		ck.MaxAge = -1
@@ -84,7 +87,7 @@ func SetSSOCookie(ctx context.Context, c Cookies, value string, ttl time.Duratio
 	if !ok {
 		return
 	}
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+	ck := &http.Cookie{
 		Name: c.SSOCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure, SameSite: http.SameSiteLaxMode,
 	}
 	if value == "" {
@@ -116,7 +119,7 @@ func SetSAMLCookie(ctx context.Context, c Cookies, value string, ttl time.Durati
 	if !ok {
 		return
 	}
-	ck := &http.Cookie{ //nolint:gosec // Secure is false only for local plain-HTTP development (KPIVIA_AUTH_COOKIE_SECURE)
+	ck := &http.Cookie{
 		Name: c.SAMLCookieName(), Value: value, Path: "/", HttpOnly: true, Secure: c.Secure,
 	}
 	if c.Secure {
