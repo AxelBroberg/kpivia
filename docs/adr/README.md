@@ -17,4 +17,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0011](0011-dbt-import-as-conversion.md) | dbt semantic models are imported by conversion, exactly or not at all | Accepted |
 | [0012](0012-git-sync-through-the-cli.md) | Git sync of models is a CLI the operator runs, not an integration | Accepted |
 | [0013](0013-multi-factor-authentication.md) | Multi-factor authentication | Accepted |
-| [0014](0014-oidc-sso.md) | OpenID Connect single sign-on | Accepted |
+| [0016](0016-oidc-sso.md) | OpenID Connect single sign-on | Accepted |

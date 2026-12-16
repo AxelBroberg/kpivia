@@ -240,7 +240,7 @@ refused.
 roles), `auth.sso.break_glass`, `auth.sso.provider.create|update|delete`,
 `auth.settings.update` (enforcement), and the usual `role.assign` and
 `role.unassign` for synchronised roles. See also
-[ADR-0014](../adr/0014-oidc-sso.md).
+[ADR-0016](../adr/0016-oidc-sso.md).
 
 ## Email (SMTP)
 
