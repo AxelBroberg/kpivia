@@ -65,7 +65,7 @@ type builder struct {
 }
 
 func (b *builder) ctx(m mode) *ectx {
-	return &ectx{d: b.d, sc: b.sc, mode: m, args: &b.args}
+	return &ectx{d: b.d, sc: b.sc, mode: m, args: &b.args, from: b.prev}
 }
 
 func (b *builder) qi(name string) (string, *Diagnostic) {

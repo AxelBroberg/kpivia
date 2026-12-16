@@ -51,6 +51,9 @@ type ectx struct {
 	mode  mode
 	group map[string]bool // modeAgg: columns that are grouped by
 	args  *[]any
+	// from is the relation the step reads; qual, when set, qualifies column
+	// references with it (correlated lookups).
+	from, qual string
 	// implicitBy partitions every aggregate by these columns (keepGroups).
 	implicitBy []string
 	// hoist, when set, collects window expressions as hidden columns; set
@@ -273,6 +276,9 @@ func (c *ectx) ref(n *formula.Ref) (*ex, *Diagnostic) {
 	if d != nil {
 		d.Start, d.End = n.P.Start, n.P.End
 		return nil, d
+	}
+	if c.qual != "" {
+		q = c.qual + "." + q
 	}
 	e := &ex{sql: q, typ: col.Type}
 	if col.Type == semantic.TypeBoolean {
