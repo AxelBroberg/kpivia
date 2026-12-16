@@ -122,3 +122,28 @@ wrote 1 items in 1 collections to analytics
 - **Names, not ids.** `model:` and `dataSource:` are resolved in the target installation and push fails if there is none of that name. This is what lets the same files go to a test and a production installation.
 - **Not synced.** Access grants (they are per user and group): new collections and items are visible to administrators until shared in the application, and existing grants are untouched. Version history and authors stay in the database. Content of other kinds is ignored.
 - **CI.** Deploy after the merge, after `kpivia models push`: `kpivia content push .` with `KPIVIA_DATABASE_URL`, and `kpivia content push -dry-run .` on pull requests against a staging installation to validate them.
+
+## Promoting between installations and rolling back
+
+To move reviewed content from one installation to the next (test to production), pull from the first, review the files in git, and run `promote` against the second ([ADR-0026](../adr/0026-promotion-between-installations.md)). Push the models first.
+
+```console
+$ kpivia content promote analytics/
+--- updated question: Revenue by status 0198b3a2-...
+  in: Sales
+  name: Revenue by status
+- description: Orders per status
++ description: Edited in git
+  ...
+1 created, 1 updated, 0 moved, 4 unchanged, 0 deleted (dry run)
+plan digest: 5b0c...e41f
+$ kpivia content promote -approve 5b0c...e41f -approved-by "Ada Lovelace" analytics/
+$ kpivia content promotions
+0198b4...  2026-12-17 09:12  2 changes, approved by Ada Lovelace
+$ kpivia content rollback 0198b4...
+```
+
+- `promote` shows the diff and a digest, and stores nothing, until it is run again with `-approve` and `-approved-by`. The digest covers the changes themselves: if the files or the target changed in between, the push is refused and the new plan has to be approved.
+- Every push that changes something (`push` too) is recorded as a promotion with the state of each item before and after, in the same transaction. `push -diff` shows the diff for a direct push.
+- `rollback` undoes one promotion: what it created is deleted, what it changed gets its earlier content back as a new version (the history stays), what it deleted is recreated with the same id. It is one transaction and works once. If an item was changed after the promotion it refuses; roll back the newer changes first, or pass `-force` to overwrite them. Access grants are not restored.
+- The approver name is recorded as given; it is not an authenticated identity. For a gate with real identities, run `promote -approve` in a CI environment with required reviewers.
