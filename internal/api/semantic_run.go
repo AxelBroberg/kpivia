@@ -53,6 +53,16 @@ func (s *Server) RunSemanticQuery(ctx context.Context, r gen.RunSemanticQueryReq
 // source with the data policies of the user in ctx, after checking that the
 // user may view the data source.
 func (s *Server) semanticRequest(ctx context.Context, in gen.SemanticQuery) (query.Request, error) {
+	q, err := queryFromAPI(in)
+	if err != nil {
+		return query.Request{}, err
+	}
+	return s.semanticRequestFor(ctx, q)
+}
+
+// semanticRequestFor is semanticRequest for a query that is already in the
+// semantic layer's own form.
+func (s *Server) semanticRequestFor(ctx context.Context, q *semantic.Query) (query.Request, error) {
 	st, err := s.semanticStore()
 	if err != nil {
 		return query.Request{}, err
@@ -62,10 +72,6 @@ func (s *Server) semanticRequest(ctx context.Context, in gen.SemanticQuery) (que
 	}
 	if s.deps.DataSources == nil || s.deps.AuthzService == nil {
 		return query.Request{}, errNoSemantic
-	}
-	q, err := queryFromAPI(in)
-	if err != nil {
-		return query.Request{}, err
 	}
 	p, err := st.Project(ctx)
 	if err != nil {

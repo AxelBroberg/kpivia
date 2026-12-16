@@ -2479,6 +2479,35 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/semantic/drivers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Explain why a metric moved between two periods
+     * @description Ranks the dimension values that contributed most to the change of a
+     *     measure or ratio metric between two periods. A sum or count splits
+     *     into one change per value; a ratio splits into a rate effect and a
+     *     mix effect per value. The contributions of all values (with `other`)
+     *     add up to the total change exactly. Every query runs as the caller
+     *     through the semantic compiler, so row and column policies apply and a
+     *     dimension the caller may not read is an error. Dimensions with more
+     *     values than `maxValues` are skipped and reported. Personal data
+     *     dimensions are never analysed. The caller needs a view grant on the
+     *     data source.
+     */
+    post: operations['analyseMetricDrivers']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/semantic/policies': {
     parameters: {
       query?: never
@@ -4495,6 +4524,104 @@ export interface components {
        * @enum {string}
        */
       cache: 'use' | 'refresh' | 'bypass'
+    }
+    /** @description A half-open time range, from inclusive and to exclusive. */
+    DriverPeriod: {
+      /** Format: date-time */
+      from: string
+      /** Format: date-time */
+      to: string
+    }
+    DriverAnalysisRequest: {
+      /** @description `model.name` of a sum or count measure, or of a ratio metric over such measures. */
+      measure: string
+      /** @description `model.name` of the date or timestamp dimension the periods apply to. */
+      timeDimension: string
+      current: components['schemas']['DriverPeriod']
+      previous: components['schemas']['DriverPeriod']
+      /** @description Dimensions to analyse; empty means the model's visible string and boolean dimensions. */
+      dimensions?: string[]
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      timeZone?: string
+      /** @description Values listed per dimension; the rest are summed as other. Default 5. */
+      topValues?: number
+      /** @description Dimensions analysed at most. Default 6. */
+      maxDimensions?: number
+      /** @description Distinct values a dimension may have before it is skipped. Default 500. */
+      maxValues?: number
+    }
+    Driver: {
+      value: string
+      /**
+       * Format: double
+       * @description The value's own metric in the previous period; null without data.
+       */
+      previous: number | null
+      /** Format: double */
+      current: number | null
+      /**
+       * Format: double
+       * @description Contribution to the total change.
+       */
+      change: number
+      /**
+       * Format: double
+       * @description Part of the change caused by the value's own rate (ratios only).
+       */
+      rate: number
+      /**
+       * Format: double
+       * @description Part of the change caused by its weight shifting (ratios only).
+       */
+      mix: number
+      /**
+       * Format: double
+       * @description Change divided by the total change; 0 when that is 0.
+       */
+      share: number
+    }
+    DimensionDrivers: {
+      dimension: string
+      label: string
+      /** @description Distinct values found in either period. */
+      values: number
+      drivers: components['schemas']['Driver'][]
+      other?: components['schemas']['Driver']
+      /**
+       * Format: double
+       * @description Share of all absolute movement the listed drivers account for.
+       */
+      concentration: number
+    }
+    DriverAnalysis: {
+      measure: string
+      label: string
+      /** @enum {string} */
+      kind: 'additive' | 'ratio'
+      /** Format: double */
+      previous: number
+      /** Format: double */
+      current: number
+      /** Format: double */
+      change: number
+      /**
+       * Format: double
+       * @description Relative change in percent; absent when the previous value is 0.
+       */
+      changePercent?: number
+      /** @description Ranked by concentration, most explanatory first. */
+      dimensions: components['schemas']['DimensionDrivers'][]
+      skipped: {
+        dimension: string
+        reason: string
+      }[]
+      /** @description Plain-language account in English. */
+      summary: string
     }
     CompiledSemanticQuery: {
       sql: string
@@ -9299,6 +9426,38 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  analyseMetricDrivers: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DriverAnalysisRequest']
+      }
+    }
+    responses: {
+      /** @description The ranked drivers. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DriverAnalysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
