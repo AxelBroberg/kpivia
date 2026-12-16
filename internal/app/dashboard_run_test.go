@@ -120,19 +120,19 @@ func TestIntegrationDashboardCardRun(t *testing.T) {
 	if code, _ := do(viewer, http.MethodPost, run("cs"), ""); code != http.StatusNotFound && code != http.StatusForbidden {
 		t.Errorf("viewer without dashboard access = %d, want 403 or 404", code)
 	}
-	share := func(kind, id string) {
+	share := func(actor uuid.UUID, kind, id string) {
 		t.Helper()
-		if code, _ := do(editor, http.MethodPut, "/api/v1/"+kind+"/"+id+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		if code, _ := do(actor, http.MethodPut, "/api/v1/"+kind+"/"+id+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
 			t.Fatalf("share %s = %d", kind, code)
 		}
 	}
-	share("dashboards", dashID)
+	share(editor, "dashboards", dashID)
 	// A dashboard grant does not open its questions (as in the UI today).
 	if code, _ := do(viewer, http.MethodPost, run("cs"), ""); code != http.StatusNotFound && code != http.StatusForbidden {
 		t.Errorf("viewer without question access = %d, want 403 or 404", code)
 	}
-	share("questions", semID)
-	share("questions", sqlID)
+	share(analyst, "questions", semID)
+	share(editor, "questions", sqlID)
 	// Without a view grant on the data source the viewer still gets nothing.
 	if code, _ := do(viewer, http.MethodPost, run("cs"), ""); code != http.StatusForbidden {
 		t.Errorf("viewer without data source access (semantic) = %d, want 403", code)
