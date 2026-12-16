@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Code2 } from 'lucide-react'
+import { ArrowRight, BarChart3, Code2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/shell/page'
@@ -16,6 +16,23 @@ function ExplorePage() {
     <>
       <PageHeader title={t('pages.explore.title')} description={t('pages.explore.description')} />
       <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 aria-hidden="true" className="size-4" />
+              {t('builder.title')}
+            </CardTitle>
+            <CardDescription>{t('pages.explore.builderBody')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/explore/builder">
+                {t('pages.explore.builderAction')}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

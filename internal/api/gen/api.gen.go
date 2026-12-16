@@ -970,19 +970,19 @@ func (e QueryHistoryEntryStatus) Valid() bool {
 
 // Defines values for QueryRequestCache.
 const (
-	Bypass  QueryRequestCache = "bypass"
-	Refresh QueryRequestCache = "refresh"
-	Use     QueryRequestCache = "use"
+	QueryRequestCacheBypass  QueryRequestCache = "bypass"
+	QueryRequestCacheRefresh QueryRequestCache = "refresh"
+	QueryRequestCacheUse     QueryRequestCache = "use"
 )
 
 // Valid indicates whether the value is a known member of the QueryRequestCache enum.
 func (e QueryRequestCache) Valid() bool {
 	switch e {
-	case Bypass:
+	case QueryRequestCacheBypass:
 		return true
-	case Refresh:
+	case QueryRequestCacheRefresh:
 		return true
-	case Use:
+	case QueryRequestCacheUse:
 		return true
 	default:
 		return false
@@ -1166,6 +1166,27 @@ func (e ResultColumnType) Valid() bool {
 	case ResultColumnTypeTimestamp:
 		return true
 	case ResultColumnTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunSemanticQueryRequestCache.
+const (
+	RunSemanticQueryRequestCacheBypass  RunSemanticQueryRequestCache = "bypass"
+	RunSemanticQueryRequestCacheRefresh RunSemanticQueryRequestCache = "refresh"
+	RunSemanticQueryRequestCacheUse     RunSemanticQueryRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunSemanticQueryRequestCache enum.
+func (e RunSemanticQueryRequestCache) Valid() bool {
+	switch e {
+	case RunSemanticQueryRequestCacheBypass:
+		return true
+	case RunSemanticQueryRequestCacheRefresh:
+		return true
+	case RunSemanticQueryRequestCacheUse:
 		return true
 	default:
 		return false
@@ -3661,6 +3682,20 @@ type RunQueued struct {
 	RunId openapi_types.UUID `json:"runId"`
 }
 
+// RunSemanticQueryRequest defines model for RunSemanticQueryRequest.
+type RunSemanticQueryRequest struct {
+	Cache *RunSemanticQueryRequestCache `json:"cache,omitempty"`
+
+	// Query A semantic query (docs/semantic/queries.md); fields are model.field.
+	Query SemanticQuery `json:"query"`
+
+	// QueryId Client-chosen ID, so the query can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunSemanticQueryRequestCache defines model for RunSemanticQueryRequest.Cache.
+type RunSemanticQueryRequestCache string
+
 // SaveDataPoliciesRequest defines model for SaveDataPoliciesRequest.
 type SaveDataPoliciesRequest struct {
 	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
@@ -4567,6 +4602,9 @@ type UpdateSemanticModelJSONRequestBody = UpdateSemanticModelRequest
 // SaveDataPoliciesJSONRequestBody defines body for SaveDataPolicies for application/json ContentType.
 type SaveDataPoliciesJSONRequestBody = SaveDataPoliciesRequest
 
+// RunSemanticQueryJSONRequestBody defines body for RunSemanticQuery for application/json ContentType.
+type RunSemanticQueryJSONRequestBody = RunSemanticQueryRequest
+
 // ValidateSemanticModelJSONRequestBody defines body for ValidateSemanticModel for application/json ContentType.
 type ValidateSemanticModelJSONRequestBody = ValidateSemanticModelRequest
 
@@ -5300,6 +5338,9 @@ type ServerInterface interface {
 	// SaveDataPolicies Replace the data policies
 	// (PUT /api/v1/semantic/policies)
 	SaveDataPolicies(w http.ResponseWriter, r *http.Request)
+	// RunSemanticQuery Run a semantic query
+	// (POST /api/v1/semantic/query)
+	RunSemanticQuery(w http.ResponseWriter, r *http.Request)
 	// ValidateSemanticModel Validate a draft model
 	// (POST /api/v1/semantic/validate)
 	ValidateSemanticModel(w http.ResponseWriter, r *http.Request)
@@ -8453,6 +8494,20 @@ func (siw *ServerInterfaceWrapper) SaveDataPolicies(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// RunSemanticQuery operation middleware
+func (siw *ServerInterfaceWrapper) RunSemanticQuery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunSemanticQuery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ValidateSemanticModel operation middleware
 func (siw *ServerInterfaceWrapper) ValidateSemanticModel(w http.ResponseWriter, r *http.Request) {
 
@@ -9439,6 +9494,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/models/{modelId}/versions", wrapper.ListSemanticModelVersions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/validate", wrapper.ValidateSemanticModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/query", wrapper.RunSemanticQuery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
@@ -20887,6 +20943,159 @@ func (response SaveDataPoliciesdefaultApplicationProblemPlusJSONResponse) VisitS
 	return err
 }
 
+type RunSemanticQueryRequestObject struct {
+	Body *RunSemanticQueryJSONRequestBody
+}
+
+type RunSemanticQueryResponseObject interface {
+	VisitRunSemanticQueryResponse(w http.ResponseWriter) error
+}
+
+type RunSemanticQuery200JSONResponse QueryResult
+
+func (response RunSemanticQuery200JSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunSemanticQuery400ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery401ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery403ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery404ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery409ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery422ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery429ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuery504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunSemanticQuery504ApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunSemanticQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunSemanticQuerydefaultApplicationProblemPlusJSONResponse) VisitRunSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ValidateSemanticModelRequestObject struct {
 	Body *ValidateSemanticModelJSONRequestBody
 }
@@ -24172,6 +24381,9 @@ type StrictServerInterface interface {
 	// SaveDataPolicies Replace the data policies
 	// (PUT /api/v1/semantic/policies)
 	SaveDataPolicies(ctx context.Context, request SaveDataPoliciesRequestObject) (SaveDataPoliciesResponseObject, error)
+	// RunSemanticQuery Run a semantic query
+	// (POST /api/v1/semantic/query)
+	RunSemanticQuery(ctx context.Context, request RunSemanticQueryRequestObject) (RunSemanticQueryResponseObject, error)
 	// ValidateSemanticModel Validate a draft model
 	// (POST /api/v1/semantic/validate)
 	ValidateSemanticModel(ctx context.Context, request ValidateSemanticModelRequestObject) (ValidateSemanticModelResponseObject, error)
@@ -27917,6 +28129,37 @@ func (sh *strictHandler) SaveDataPolicies(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveDataPoliciesResponseObject); ok {
 		if err := validResponse.VisitSaveDataPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunSemanticQuery operation middleware
+func (sh *strictHandler) RunSemanticQuery(w http.ResponseWriter, r *http.Request) {
+	var request RunSemanticQueryRequestObject
+
+	var body RunSemanticQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunSemanticQuery(ctx, request.(RunSemanticQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunSemanticQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunSemanticQueryResponseObject); ok {
+		if err := validResponse.VisitRunSemanticQueryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
