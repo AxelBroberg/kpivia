@@ -40,8 +40,9 @@ var fixture = conformance.Dialect{
 	DatePrefix: "DATE ", TimestampPrefix: "TIMESTAMP ",
 }
 
-// sleepQuery sleeps in PL/SQL on the server (WITH FUNCTION, Oracle 12.1+).
-const sleepQuery = `WITH FUNCTION slp RETURN NUMBER IS BEGIN DBMS_SESSION.SLEEP(30); RETURN 1; END; SELECT /* kpivia-conformance-sleep */ slp FROM dual`
+// sleepQuery burns CPU on the server for far longer than 30 seconds
+// (10^10 joined rows).
+const sleepQuery = `SELECT /* kpivia-conformance-sleep */ COUNT(*) FROM (SELECT LEVEL a FROM dual CONNECT BY LEVEL <= 100000) x CROSS JOIN (SELECT LEVEL b FROM dual CONNECT BY LEVEL <= 100000) y`
 
 func TestConformance(t *testing.T) {
 	addr := server.Addr(t)
@@ -83,7 +84,7 @@ func TestConformance(t *testing.T) {
 		// TRANSACTION READ WRITE would be refused too.
 		SessionEscapes:       []string{"SET TRANSACTION READ WRITE", "COMMIT"},
 		Expect:               map[string]datasource.Type{"b": datasource.TypeInteger, "dt": datasource.TypeTimestamp},
-		ExpectValue:          map[string]any{"dt": "2024-02-29T00:00:00Z"},
+		ExpectValue:          map[string]any{"dt": "2024-02-29T00:00:00.000Z"},
 		CaseInsensitiveNames: true,
 		RunningQueries: func(ctx context.Context) (int, error) {
 			var n int

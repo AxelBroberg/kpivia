@@ -327,7 +327,7 @@ ORDER BY 1, 2`, func(r *sql.Rows) error {
 	err = each(ctx, c.db, `
 SELECT c.owner, c.table_name, c.column_id, c.column_name, c.data_type, c.data_precision, c.data_scale,
        CASE c.nullable WHEN 'Y' THEN 1 ELSE 0 END, cc.comments
-FROM all_tab_columns c
+FROM all_tab_cols c
 LEFT JOIN all_col_comments cc ON cc.owner = c.owner AND cc.table_name = c.table_name AND cc.column_name = c.column_name
 WHERE c.owner IN `+userSchemas+` AND c.hidden_column = 'NO'
 ORDER BY c.owner, c.table_name, c.column_id`, func(r *sql.Rows) error {

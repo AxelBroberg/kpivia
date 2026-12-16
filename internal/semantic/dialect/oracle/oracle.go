@@ -21,6 +21,7 @@ type Dialect struct{ postgres.Dialect }
 var (
 	_ semantic.Dialect         = Dialect{}
 	_ semantic.NullSafeEqualer = Dialect{}
+	_ semantic.LikeEscaper     = Dialect{}
 )
 
 // New returns the Oracle dialect.
@@ -102,9 +103,9 @@ func (Dialect) TruncateTime(expr string, t semantic.DataType, grain semantic.Tim
 func (Dialect) ConvertTimeZone(expr string, from semantic.DataType, tz string) (string, error) {
 	switch from {
 	case semantic.TypeTimestampTZ:
-		return "CAST(" + expr + " AT TIME ZONE " + tz + " AS TIMESTAMP)", nil
+		return "CAST((" + expr + " AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
 	case semantic.TypeTimestamp:
-		return "CAST(FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC') AT TIME ZONE " + tz + " AS TIMESTAMP)", nil
+		return "CAST((FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC') AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
 	default:
 		return "", fmt.Errorf("oracle: cannot convert time zone of %s", from)
 	}
@@ -219,6 +220,20 @@ func (Dialect) SafeDivide(num, den string) string {
 // ContainsInsensitive implements semantic.Dialect. Oracle has no ILIKE.
 func (Dialect) ContainsInsensitive(expr, pattern string) string {
 	return "(LOWER(" + expr + ") LIKE LOWER(" + pattern + `) ESCAPE '\')`
+}
+
+// EscapeLike implements semantic.LikeEscaper. Oracle accepts the escape
+// character only before %, _ and itself (anything else is ORA-01424).
+func (Dialect) EscapeLike(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if r == '\\' || r == '%' || r == '_' {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // NullSafeEqual implements semantic.NullSafeEqualer. DECODE treats two NULLs
