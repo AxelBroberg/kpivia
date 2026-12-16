@@ -32,6 +32,10 @@ export const en = {
     updateCheck: 'Update check enabled',
     yes: 'Yes',
     no: 'No',
+    diagnostics: 'Diagnostics bundle',
+    diagnosticsBody:
+      'A JSON file with build, health, runtime figures and non-secret settings to attach to a support request. It contains no hostnames, credentials or user data.',
+    diagnosticsDownload: 'Download diagnostics',
     testMail: 'Send a test email',
     testMailBody: 'Check that outgoing email works with the configured SMTP settings.',
     testMailTo: 'Send to',
