@@ -190,6 +190,9 @@ export const de: PartialResources = {
     columnMenu: 'Spaltenmenü für {{name}}',
     selection: 'Ausgewählt: {{rows}} Zeilen, Summe {{sum}}',
     copied: '{{count}} Zeilen kopiert',
+    extendSelection: 'Auswahl erweitern',
+    selectAll: 'Alles auswählen',
+    copySelection: 'Kopieren',
     empty: 'Keine Zeilen zum Anzeigen.',
     tool: {
       filter: 'Filtern',
@@ -377,6 +380,7 @@ export const de: PartialResources = {
       pivotFields: 'Felder',
       pivotDropHint: 'Ziehen Sie ein Feld hierher',
       pivotAddTo: 'Zu {{zone}} hinzufügen',
+      pivotMoveField: '{{name}} zu Zeilen oder Spalten verschieben',
       pivotRemove: '{{name}} entfernen',
       pivotValues: 'Werte',
       pivotAddValue: 'Wert hinzufügen',

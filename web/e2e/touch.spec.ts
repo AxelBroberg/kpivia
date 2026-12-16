@@ -57,6 +57,8 @@ test('dialogs stay inside the visible viewport', async ({ page }) => {
 
 test.describe('dashboard editing with touch', () => {
   test.beforeEach(async ({ page }) => {
+    // Below 640px the grid gives way to one stacked column (touch-tools.spec.ts).
+    test.skip((page.viewportSize()?.width ?? 0) < 640, 'stacked layout has no free-form grid')
     await page.goto(`/dashboards/${ids.dashboard}`)
     await page.getByRole('button', { name: 'Edit', exact: true }).tap()
   })

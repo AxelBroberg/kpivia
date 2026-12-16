@@ -222,3 +222,39 @@ export function arrangeCard(
   }
   return cards.map((c) => placed.find((p) => p.i === c.i) ?? c)
 }
+
+/** Cards in reading order: top to bottom, then left to right. */
+export function readingOrder<T extends { x: number; y: number }>(cards: readonly T[]): T[] {
+  return [...cards].sort((a, b) => a.y - b.y || a.x - b.x)
+}
+
+/**
+ * Swaps a card with its neighbour in reading order, which is the order a
+ * narrow screen stacks them in, and packs the grid again.
+ */
+export function moveInReadingOrder(
+  cards: readonly Placement[],
+  id: string,
+  direction: 'up' | 'down',
+): Placement[] {
+  const order = readingOrder(cards)
+  const i = order.findIndex((c) => c.i === id)
+  const j = direction === 'up' ? i - 1 : i + 1
+  const a = order[i]
+  const b = order[j]
+  if (!a || !b) return [...cards]
+  const moved = cards.map((c) =>
+    c.i === a.i ? { ...c, x: b.x, y: b.y } : c.i === b.i ? { ...c, x: a.x, y: a.y } : c,
+  )
+  // Pack: each card drops to the lowest row it fits, in reading order.
+  const placed: Placement[] = []
+  for (const card of readingOrder(moved)) {
+    let y = 0
+    for (const other of placed) {
+      if (card.x < other.x + other.w && other.x < card.x + card.w)
+        y = Math.max(y, other.y + other.h)
+    }
+    placed.push({ ...card, y })
+  }
+  return cards.map((c) => placed.find((p) => p.i === c.i) ?? c)
+}

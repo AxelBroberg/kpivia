@@ -244,6 +244,9 @@ export const sv: Resources = {
     columnMenu: 'Kolumnmeny för {{name}}',
     selection: 'Markerat: {{rows}} rader, summa {{sum}}',
     copied: 'Kopierade {{count}} rader',
+    extendSelection: 'Utöka markering',
+    selectAll: 'Markera allt',
+    copySelection: 'Kopiera',
     empty: 'Inga rader att visa.',
     tool: {
       filter: 'Filtrera',
@@ -436,6 +439,7 @@ export const sv: Resources = {
       pivotFields: 'Fält',
       pivotDropHint: 'Dra ett fält hit',
       pivotAddTo: 'Lägg till i {{zone}}',
+      pivotMoveField: 'Flytta {{name}} till rader eller kolumner',
       pivotRemove: 'Ta bort {{name}}',
       pivotValues: 'Värden',
       pivotAddValue: 'Lägg till värde',

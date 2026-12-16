@@ -241,6 +241,9 @@ export const en = {
     columnMenu: 'Column menu for {{name}}',
     selection: 'Selected: {{rows}} rows, sum {{sum}}',
     copied: 'Copied {{count}} rows',
+    extendSelection: 'Extend selection',
+    selectAll: 'Select all',
+    copySelection: 'Copy',
     empty: 'No rows to show.',
     tool: {
       filter: 'Filter',
@@ -424,6 +427,7 @@ export const en = {
       pivotFields: 'Fields',
       pivotDropHint: 'Drag a field here',
       pivotAddTo: 'Add to {{zone}}',
+      pivotMoveField: 'Move {{name}} to rows or columns',
       pivotRemove: 'Remove {{name}}',
       pivotValues: 'Values',
       pivotAddValue: 'Add value',

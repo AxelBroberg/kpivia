@@ -182,6 +182,9 @@ export const nl: PartialResources = {
     columnMenu: 'Kolommenu voor {{name}}',
     selection: 'Geselecteerd: {{rows}} rijen, som {{sum}}',
     copied: '{{count}} rijen gekopieerd',
+    extendSelection: 'Selectie uitbreiden',
+    selectAll: 'Alles selecteren',
+    copySelection: 'Kopiëren',
     empty: 'Geen rijen om te tonen.',
     tool: {
       filter: 'Filteren',
@@ -369,6 +372,7 @@ export const nl: PartialResources = {
       pivotFields: 'Velden',
       pivotDropHint: 'Sleep een veld hierheen',
       pivotAddTo: 'Toevoegen aan {{zone}}',
+      pivotMoveField: '{{name}} naar rijen of kolommen verplaatsen',
       pivotRemove: '{{name}} verwijderen',
       pivotValues: 'Waarden',
       pivotAddValue: 'Waarde toevoegen',

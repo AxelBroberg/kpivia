@@ -1,8 +1,14 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { NativeSelect } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import type { Aggregate } from '@/grid/contract'
@@ -89,6 +95,35 @@ export function PivotBuilder({ fields, layout, onChange }: Props) {
       data-field={name}
     >
       {name}
+      {!remove && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="rounded-sm p-0.5 hover:bg-muted pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:p-3"
+              aria-label={t('grid.dialog.pivotMoveField', { name })}
+            >
+              <ChevronDown aria-hidden="true" className="size-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem
+              onSelect={() => {
+                place(name, 'rows')
+              }}
+            >
+              {t('grid.dialog.pivotAddTo', { zone: t('grid.dialog.pivotRows') })}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                place(name, 'columns')
+              }}
+            >
+              {t('grid.dialog.pivotAddTo', { zone: t('grid.dialog.pivotColumns') })}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {remove && (
         <button
           type="button"

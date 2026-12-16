@@ -8,6 +8,8 @@ import {
   addTab,
   applyLayout,
   arrangeCard,
+  moveInReadingOrder,
+  readingOrder,
   duplicateCard,
   emptyDefinition,
   MAX_TABS,
@@ -122,5 +124,23 @@ describe('arrangeCard', () => {
 
   it('ignores an unknown card', () => {
     expect(arrangeCard(grid, 'zzz', 'up')).toEqual(grid)
+  })
+})
+
+describe('reading order', () => {
+  const grid = [
+    { i: 'a', x: 0, y: 0, w: 12, h: 3 },
+    { i: 'c', x: 6, y: 3, w: 6, h: 4 },
+    { i: 'b', x: 0, y: 3, w: 6, h: 4 },
+  ]
+
+  it('sorts top to bottom, then left to right', () => {
+    expect(readingOrder(grid).map((c) => c.i)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('moves a card past its neighbour in the stacked order', () => {
+    const out = moveInReadingOrder(grid, 'c', 'up')
+    expect(readingOrder(out).map((c) => c.i)).toEqual(['a', 'c', 'b'])
+    expect(moveInReadingOrder(grid, 'a', 'up')).toEqual(grid)
   })
 })
