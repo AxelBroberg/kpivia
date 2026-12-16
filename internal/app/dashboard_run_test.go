@@ -103,7 +103,7 @@ func TestIntegrationDashboardCardRun(t *testing.T) {
 	// Saving SQL needs query.sql, because viewers run it later.
 	mk(analyst, "/api/v1/questions", sqlQ, http.StatusForbidden)
 	sqlID := mk(editor, "/api/v1/questions", sqlQ, http.StatusCreated)
-	semID := mk(analyst, "/api/v1/questions", semQ, http.StatusCreated)
+	semID := mk(editor, "/api/v1/questions", semQ, http.StatusCreated)
 
 	dash := fmt.Sprintf(`{"name":"Board","definition":{"schemaVersion":1,"tabs":[{"id":"t1","name":"Main"}],
 "cards":[
@@ -131,7 +131,7 @@ func TestIntegrationDashboardCardRun(t *testing.T) {
 	if code, _ := do(viewer, http.MethodPost, run("cs"), ""); code != http.StatusNotFound && code != http.StatusForbidden {
 		t.Errorf("viewer without question access = %d, want 403 or 404", code)
 	}
-	share(analyst, "questions", semID)
+	share(editor, "questions", semID)
 	share(editor, "questions", sqlID)
 	// Without a view grant on the data source the viewer still gets nothing.
 	if code, _ := do(viewer, http.MethodPost, run("cs"), ""); code != http.StatusForbidden {
