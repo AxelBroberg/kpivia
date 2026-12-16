@@ -55,13 +55,20 @@ export async function saveReport(input: {
   )
 }
 
-/** Runs the report as the signed-in user and returns the PDF. */
-export async function renderReportPdf(reportId: string, params: Record<string, string> = {}) {
-  const { data, error, response } = await api.GET('/api/v1/reports/{reportId}/pdf', {
-    params: {
-      path: { reportId },
-      query: { param: Object.entries(params).map(([k, v]) => `${k}=${v}`) },
-    },
+export type ReportFileFormat = 'pdf' | 'csv' | 'xlsx'
+
+const toParams = (params: Record<string, string>) =>
+  Object.entries(params).map(([k, v]) => `${k}=${v}`)
+
+/** Runs the report as the signed-in user and returns the file (PDF, or its rows as CSV or Excel). */
+export async function renderReportFile(
+  reportId: string,
+  format: ReportFileFormat,
+  params: Record<string, string> = {},
+) {
+  const path = `/api/v1/reports/{reportId}/${format}` as const
+  const { data, error, response } = await api.GET(path, {
+    params: { path: { reportId }, query: { param: toParams(params) } },
     parseAs: 'blob',
   })
   if (data === undefined || !response.ok) {
@@ -71,9 +78,19 @@ export async function renderReportPdf(reportId: string, params: Record<string, s
   return data
 }
 
+export const renderReportPdf = (reportId: string, params: Record<string, string> = {}) =>
+  renderReportFile(reportId, 'pdf', params)
+
 export type ReportPreview = components['schemas']['ReportPreview']
 
 /** Lays out an unsaved design with the caller's real data (capped at 500 rows). */
-export async function previewReport(definition: ReportDefinition) {
-  return unwrap(await api.POST('/api/v1/reports/preview', { body: { definition } }))
+export async function previewReport(input: {
+  definition: ReportDefinition
+  params?: Record<string, string>
+}) {
+  return unwrap(
+    await api.POST('/api/v1/reports/preview', {
+      body: { definition: input.definition, params: toParams(input.params ?? {}) },
+    }),
+  )
 }

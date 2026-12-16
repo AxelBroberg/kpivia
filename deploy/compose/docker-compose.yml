@@ -82,7 +82,7 @@ services:
     stop_grace_period: 30s
 
   postgres:
-    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    image: &postgres-image postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-kpivia}
@@ -111,6 +111,61 @@ services:
       - /var/run/postgresql:size=8m
     shm_size: 256m
     stop_grace_period: 60s
+
+  # Backup and restore with the PostgreSQL client tools of the pinned
+  # PostgreSQL image (the Kpivia image is distroless and has none). Not started
+  # by `docker compose up`; run on demand, as yourself so that the files are
+  # yours (see docs/operations/install.md):
+  #
+  #   docker compose run --rm --user "$(id -u):$(id -g)" backup
+  #   docker compose stop kpivia
+  #   docker compose run --rm --user "$(id -u):$(id -g)" restore /backups/kpivia-<time>.dump
+  backup:
+    image: *postgres-image
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-kpivia}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-kpivia}
+    entrypoint:
+      - sh
+      - -ec
+      - umask 077 && f=/backups/kpivia-$$(date -u +%Y%m%dT%H%M%SZ).dump && pg_dump --format=custom --no-owner --file "$$f" && echo "wrote $$f"
+    volumes:
+      - ./backups:/backups
+    networks: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  restore:
+    image: *postgres-image
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-kpivia}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-kpivia}
+    # Replaces the objects in the dump; stop kpivia first. The argument is
+    # the dump file inside /backups.
+    entrypoint:
+      - sh
+      - -ec
+      - 'pg_restore --clean --if-exists --no-owner --exit-on-error --dbname "$$PGDATABASE" "$$@" && echo "restored, now run: docker compose run --rm migrate"'
+      - "--"
+    volumes:
+      - ./backups:/backups:ro
+    networks: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
 volumes:
   postgres-data:

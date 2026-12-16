@@ -393,6 +393,7 @@ func (a *App) routes() (http.Handler, error) {
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
 		UpdateCheck:           a.Config.UpdateCheck,
+		Settings:              diagnosticSettings(a.Config),
 		Logger:                a.Logger,
 		Readiness:             a.Readiness,
 		Auth:                  a.Auth,
