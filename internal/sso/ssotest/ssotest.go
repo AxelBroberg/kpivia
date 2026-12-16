@@ -64,6 +64,8 @@ type Provider struct {
 	other *rsa.PrivateKey
 	// Requests counts calls to the token endpoint.
 	tokenCalls int
+	// redirects are the registered redirect URIs, as at a real provider.
+	redirects map[string]bool
 }
 
 type pending struct {
@@ -83,7 +85,7 @@ func New(t testing.TB) *Provider {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &Provider{ClientID: "kpivia-test", Secret: rand.Text(), codes: map[string]pending{}, key: key, other: other}
+	p := &Provider{ClientID: "kpivia-test", Secret: rand.Text(), codes: map[string]pending{}, redirects: map[string]bool{}, key: key, other: other}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", p.discovery)
 	mux.HandleFunc("GET /jwks", p.jwks)
@@ -93,6 +95,14 @@ func New(t testing.TB) *Provider {
 	p.URL = p.srv.URL
 	t.Cleanup(p.srv.Close)
 	return p
+}
+
+// RegisterRedirect registers a redirect URI the provider may send users back
+// to; authorisation requests for any other URI are refused.
+func (p *Provider) RegisterRedirect(uri string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.redirects[uri] = true
 }
 
 // SetUser sets who signs in next.
@@ -145,20 +155,32 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad authorisation request", http.StatusBadRequest)
 		return
 	}
-	code := randomString()
+	redirect := ""
 	p.mu.Lock()
-	p.codes[code] = pending{nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirect: q.Get("redirect_uri"), user: p.user, fault: p.fault}
+	for registered := range p.redirects {
+		if registered == q.Get("redirect_uri") {
+			redirect = registered
+		}
+	}
 	p.mu.Unlock()
-	u, err := url.Parse(q.Get("redirect_uri"))
+	if redirect == "" {
+		http.Error(w, "unregistered redirect_uri", http.StatusBadRequest)
+		return
+	}
+	u, err := url.Parse(redirect)
 	if err != nil {
 		http.Error(w, "bad redirect", http.StatusBadRequest)
 		return
 	}
+	code := randomString()
+	p.mu.Lock()
+	p.codes[code] = pending{nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirect: redirect, user: p.user, fault: p.fault}
+	p.mu.Unlock()
 	v := u.Query()
 	v.Set("code", code)
 	v.Set("state", q.Get("state"))
 	u.RawQuery = v.Encode()
-	http.Redirect(w, r, u.String(), http.StatusFound) //nolint:gosec // test provider: the redirect URI is checked by the code under test
+	http.Redirect(w, r, u.String(), http.StatusFound)
 }
 
 func (p *Provider) token(w http.ResponseWriter, r *http.Request) {

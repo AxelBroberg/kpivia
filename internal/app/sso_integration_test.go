@@ -114,6 +114,7 @@ func newSSOEnv(t *testing.T) *ssoEnv {
 	t.Helper()
 	a, srv := newAuthApp(t, nil)
 	idp := ssotest.New(t)
+	idp.RegisterRedirect(publicBase + "/api/v1/auth/sso/callback")
 	admin := newClient(t, srv)
 	code, body := admin.do("POST", "/api/v1/auth/setup", map[string]any{"email": "ada@example.com", "displayName": "Ada", "password": ssoPW})
 	expect(t, "setup", code, 201, body)
