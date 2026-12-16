@@ -6703,7 +6703,38 @@ components:
           type: string
           format: date-time
           description: When a cached result was produced at the data source.
+        freshness:
+          $ref: "#/components/schemas/ResultFreshness"
       required: [columns, data, rowCount, truncated]
+    ResultFreshness:
+      type: object
+      description: |
+        Where the rows came from and how old they are. Present only when the
+        query was answered from an extract (ADR-0010); absent means the live
+        source answered.
+      properties:
+        mode:
+          type: string
+          enum: [extract, live]
+          description: "`extract` when a promoted extract served the query."
+        extractId:
+          type: string
+          format: uuid
+        refreshedAt:
+          type: string
+          format: date-time
+          description: When the extract generation was loaded from the source.
+        generation:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Sequence number of the generation that answered.
+        maxStalenessSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The staleness the data source accepts; 0 means no limit.
+      required: [mode]
     ResultCell:
       description: One value; see QueryResult for the encoding per column type.
       type: [string, number, boolean, "null"]
