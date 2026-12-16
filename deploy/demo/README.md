@@ -92,7 +92,7 @@ Also under **Security**, **Settings**, set **Security level** to Medium and turn
 
 ### 5. Check
 
-Open https://demo.kpivia.com and sign in as `viewer@demo.kpivia.com` or `analyst@demo.kpivia.com` (password `meridian-demo-2026`), then merge the "Try the demo" website change (see below).
+Open https://demo.kpivia.com and sign in as `viewer@demo.kpivia.com`, `analyst@demo.kpivia.com` or `analyst2@demo.kpivia.com` (a second Analyst, so two visitors can build side by side; password `meridian-demo-2026`), then merge the "Try the demo" website change (see below).
 
 ## Operating it
 

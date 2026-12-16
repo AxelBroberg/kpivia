@@ -103,5 +103,5 @@ systemctl enable --now kpivia-demo-reset.timer >/dev/null
 echo
 echo "Done. Containers:"; docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo "Administrator login (keep private): admin@kpivia.com / $(grep ^DEMO_ADMIN_PASSWORD .env | cut -d= -f2)"
-echo "Public demo logins are on the login page: viewer@demo.kpivia.com and analyst@demo.kpivia.com."
+echo "Public demo logins are on the login page: viewer@demo.kpivia.com, analyst@demo.kpivia.com and analyst2@demo.kpivia.com."
 echo "Next: in Cloudflare add the public hostname demo.kpivia.com -> http://kpivia:8080 to the tunnel (README step 3)."
