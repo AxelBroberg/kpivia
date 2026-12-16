@@ -112,6 +112,7 @@ func (e AlertConditionDirection) Valid() bool {
 
 // Defines values for AlertConditionKind.
 const (
+	Anomaly   AlertConditionKind = "anomaly"
 	Change    AlertConditionKind = "change"
 	Missing   AlertConditionKind = "missing"
 	Threshold AlertConditionKind = "threshold"
@@ -120,6 +121,8 @@ const (
 // Valid indicates whether the value is a known member of the AlertConditionKind enum.
 func (e AlertConditionKind) Valid() bool {
 	switch e {
+	case Anomaly:
+		return true
 	case Change:
 		return true
 	case Missing:
@@ -155,6 +158,48 @@ func (e AlertConditionOp) Valid() bool {
 	case AlertConditionOpLte:
 		return true
 	case AlertConditionOpNeq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionSeason.
+const (
+	AlertConditionSeasonDayOfWeek AlertConditionSeason = "day_of_week"
+	AlertConditionSeasonHourOfDay AlertConditionSeason = "hour_of_day"
+	AlertConditionSeasonNone      AlertConditionSeason = "none"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionSeason enum.
+func (e AlertConditionSeason) Valid() bool {
+	switch e {
+	case AlertConditionSeasonDayOfWeek:
+		return true
+	case AlertConditionSeasonHourOfDay:
+		return true
+	case AlertConditionSeasonNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionSensitivity.
+const (
+	High   AlertConditionSensitivity = "high"
+	Low    AlertConditionSensitivity = "low"
+	Medium AlertConditionSensitivity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionSensitivity enum.
+func (e AlertConditionSensitivity) Valid() bool {
+	switch e {
+	case High:
+		return true
+	case Low:
+		return true
+	case Medium:
 		return true
 	default:
 		return false
@@ -566,6 +611,24 @@ func (e DirectoryEntryType) Valid() bool {
 	case DirectoryEntryTypeGroup:
 		return true
 	case DirectoryEntryTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DriverAnalysisKind.
+const (
+	DriverAnalysisKindAdditive DriverAnalysisKind = "additive"
+	DriverAnalysisKindRatio    DriverAnalysisKind = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the DriverAnalysisKind enum.
+func (e DriverAnalysisKind) Valid() bool {
+	switch e {
+	case DriverAnalysisKindAdditive:
+		return true
+	case DriverAnalysisKindRatio:
 		return true
 	default:
 		return false
@@ -2393,7 +2456,7 @@ type AcceptInviteRequest struct {
 
 // Alert defines model for Alert.
 type Alert struct {
-	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 	Condition        AlertCondition          `json:"condition"`
 	CreatedAt        time.Time               `json:"createdAt"`
 	Cron             string                  `json:"cron"`
@@ -2423,15 +2486,41 @@ type AlertState string
 // AlertTargetKind defines model for Alert.TargetKind.
 type AlertTargetKind string
 
-// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 type AlertCondition struct {
 	Aggregate *AlertConditionAggregate `json:"aggregate,omitempty"`
 	Column    *string                  `json:"column,omitempty"`
-	Direction *AlertConditionDirection `json:"direction,omitempty"`
-	Kind      AlertConditionKind       `json:"kind"`
-	Op        *AlertConditionOp        `json:"op,omitempty"`
-	Percent   *float64                 `json:"percent,omitempty"`
-	Value     *float64                 `json:"value,omitempty"`
+
+	// Consecutive Anomaly only. How many latest points must all be anomalous; default 1.
+	Consecutive *int                     `json:"consecutive,omitempty"`
+	Direction   *AlertConditionDirection `json:"direction,omitempty"`
+	Kind        AlertConditionKind       `json:"kind"`
+
+	// MinHistory Anomaly only. Points needed before anything is flagged; default 14.
+	MinHistory *int              `json:"minHistory,omitempty"`
+	Op         *AlertConditionOp `json:"op,omitempty"`
+	Percent    *float64          `json:"percent,omitempty"`
+
+	// Season Anomaly only. Defaults to the pattern the spacing of the points suggests.
+	Season *AlertConditionSeason `json:"season,omitempty"`
+
+	// Sensitivity Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+	Sensitivity *AlertConditionSensitivity `json:"sensitivity,omitempty"`
+
+	// SkipLast Anomaly only. Leave out the newest period, which is still in progress.
+	SkipLast *bool `json:"skipLast,omitempty"`
+
+	// Suppress Anomaly only. Annotations of known causes, which are neither learned from nor flagged.
+	Suppress *[]struct {
+		// From A date (the whole day) or an RFC 3339 timestamp.
+		From  string  `json:"from"`
+		Label *string `json:"label,omitempty"`
+		To    string  `json:"to"`
+	} `json:"suppress,omitempty"`
+
+	// TimeColumn Anomaly only. The date or timestamp column of the series.
+	TimeColumn *string  `json:"timeColumn,omitempty"`
+	Value      *float64 `json:"value,omitempty"`
 }
 
 // AlertConditionAggregate defines model for AlertCondition.Aggregate.
@@ -2445,6 +2534,12 @@ type AlertConditionKind string
 
 // AlertConditionOp defines model for AlertCondition.Op.
 type AlertConditionOp string
+
+// AlertConditionSeason Anomaly only. Defaults to the pattern the spacing of the points suggests.
+type AlertConditionSeason string
+
+// AlertConditionSensitivity Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+type AlertConditionSensitivity string
 
 // AlertEvent defines model for AlertEvent.
 type AlertEvent struct {
@@ -2466,7 +2561,7 @@ type AlertEventNotice string
 
 // AlertInput defines model for AlertInput.
 type AlertInput struct {
-	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 	Condition AlertCondition `json:"condition"`
 
 	// Cron Five-field cron expression; evaluations must be at least 5 minutes apart.
@@ -3171,6 +3266,19 @@ type DeliveryChannelInput struct {
 // DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
 type DeliveryChannelInputKind string
 
+// DimensionDrivers defines model for DimensionDrivers.
+type DimensionDrivers struct {
+	// Concentration Share of all absolute movement the listed drivers account for.
+	Concentration float64  `json:"concentration"`
+	Dimension     string   `json:"dimension"`
+	Drivers       []Driver `json:"drivers"`
+	Label         string   `json:"label"`
+	Other         *Driver  `json:"other,omitempty"`
+
+	// Values Distinct values found in either period.
+	Values int `json:"values"`
+}
+
 // DirectoryEntry defines model for DirectoryEntry.
 type DirectoryEntry struct {
 	DisplayName string `json:"displayName"`
@@ -3186,6 +3294,92 @@ type DirectoryEntryType string
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
+
+// Driver defines model for Driver.
+type Driver struct {
+	// Change Contribution to the total change.
+	Change  float64  `json:"change"`
+	Current *float64 `json:"current"`
+
+	// Mix Part of the change caused by its weight shifting (ratios only).
+	Mix float64 `json:"mix"`
+
+	// Previous The value's own metric in the previous period; null without data.
+	Previous *float64 `json:"previous"`
+
+	// Rate Part of the change caused by the value's own rate (ratios only).
+	Rate float64 `json:"rate"`
+
+	// Share Change divided by the total change; 0 when that is 0.
+	Share float64 `json:"share"`
+	Value string  `json:"value"`
+}
+
+// DriverAnalysis defines model for DriverAnalysis.
+type DriverAnalysis struct {
+	Change float64 `json:"change"`
+
+	// ChangePercent Relative change in percent; absent when the previous value is 0.
+	ChangePercent *float64 `json:"changePercent,omitempty"`
+	Current       float64  `json:"current"`
+
+	// Dimensions Ranked by concentration, most explanatory first.
+	Dimensions []DimensionDrivers `json:"dimensions"`
+	Kind       DriverAnalysisKind `json:"kind"`
+	Label      string             `json:"label"`
+	Measure    string             `json:"measure"`
+	Previous   float64            `json:"previous"`
+	Skipped    []struct {
+		Dimension string `json:"dimension"`
+		Reason    string `json:"reason"`
+	} `json:"skipped"`
+
+	// Summary Plain-language account in English.
+	Summary string `json:"summary"`
+}
+
+// DriverAnalysisKind defines model for DriverAnalysis.Kind.
+type DriverAnalysisKind string
+
+// DriverAnalysisRequest defines model for DriverAnalysisRequest.
+type DriverAnalysisRequest struct {
+	// Current A half-open time range, from inclusive and to exclusive.
+	Current DriverPeriod `json:"current"`
+
+	// Dimensions Dimensions to analyse; empty means the model's visible string and boolean dimensions.
+	Dimensions *[]string `json:"dimensions,omitempty"`
+	Filters    *[]struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters,omitempty"`
+
+	// MaxDimensions Dimensions analysed at most. Default 6.
+	MaxDimensions *int `json:"maxDimensions,omitempty"`
+
+	// MaxValues Distinct values a dimension may have before it is skipped. Default 500.
+	MaxValues *int `json:"maxValues,omitempty"`
+
+	// Measure `model.name` of a sum or count measure, or of a ratio metric over such measures.
+	Measure string `json:"measure"`
+
+	// Previous A half-open time range, from inclusive and to exclusive.
+	Previous DriverPeriod `json:"previous"`
+	Segments *[]string    `json:"segments,omitempty"`
+
+	// TimeDimension `model.name` of the date or timestamp dimension the periods apply to.
+	TimeDimension string  `json:"timeDimension"`
+	TimeZone      *string `json:"timeZone,omitempty"`
+
+	// TopValues Values listed per dimension; the rest are summed as other. Default 5.
+	TopValues *int `json:"topValues,omitempty"`
+}
+
+// DriverPeriod A half-open time range, from inclusive and to exclusive.
+type DriverPeriod struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+}
 
 // Email defines model for Email.
 type Email = openapi_types.Email
@@ -3261,6 +3455,22 @@ type ExtractStatus string
 
 // ExtractStrategy defines model for Extract.Strategy.
 type ExtractStrategy string
+
+// ExtractEraseRequest defines model for ExtractEraseRequest.
+type ExtractEraseRequest struct {
+	DataSourceId openapi_types.UUID `json:"dataSourceId"`
+
+	// Schema Limits the erasure to one source table together with `table`; optional.
+	Schema *string `json:"schema,omitempty"`
+
+	// Table Source table the data was erased from. Empty means every extract of the data source.
+	Table *string `json:"table,omitempty"`
+}
+
+// ExtractEraseResult defines model for ExtractEraseResult.
+type ExtractEraseResult struct {
+	ExtractIds []openapi_types.UUID `json:"extractIds"`
+}
 
 // ExtractGeneration defines model for ExtractGeneration.
 type ExtractGeneration struct {
@@ -4951,6 +5161,9 @@ type SetupRequest struct {
 
 // SetupStatus defines model for SetupStatus.
 type SetupStatus struct {
+	// DefaultLanguage The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins.
+	DefaultLanguage *string `json:"defaultLanguage,omitempty"`
+
 	// PasskeyLogin Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
 	PasskeyLogin *bool `json:"passkeyLogin,omitempty"`
 
@@ -5672,6 +5885,9 @@ type SetExtractModeJSONRequestBody = ExtractModeInput
 // CreateExtractJSONRequestBody defines body for CreateExtract for application/json ContentType.
 type CreateExtractJSONRequestBody = ExtractInput
 
+// EraseExtractDataJSONRequestBody defines body for EraseExtractData for application/json ContentType.
+type EraseExtractDataJSONRequestBody = ExtractEraseRequest
+
 // UpdateExtractJSONRequestBody defines body for UpdateExtract for application/json ContentType.
 type UpdateExtractJSONRequestBody = ExtractInput
 
@@ -5719,6 +5935,9 @@ type AssignRoleJSONRequestBody = Principal
 
 // CompileSemanticQueryJSONRequestBody defines body for CompileSemanticQuery for application/json ContentType.
 type CompileSemanticQueryJSONRequestBody = CompileSemanticQueryRequest
+
+// AnalyseMetricDriversJSONRequestBody defines body for AnalyseMetricDrivers for application/json ContentType.
+type AnalyseMetricDriversJSONRequestBody = DriverAnalysisRequest
 
 // CreateSemanticModelJSONRequestBody defines body for CreateSemanticModel for application/json ContentType.
 type CreateSemanticModelJSONRequestBody = SemanticModelDefinition
@@ -6390,6 +6609,9 @@ type ServerInterface interface {
 	// CreateExtract Create an extract
 	// (POST /api/v1/extracts)
 	CreateExtract(w http.ResponseWriter, r *http.Request)
+	// EraseExtractData Propagate an erasure at the source to extracts
+	// (POST /api/v1/extracts/erase)
+	EraseExtractData(w http.ResponseWriter, r *http.Request)
 	// GetExtractSettings Extract capabilities
 	// (GET /api/v1/extracts/settings)
 	GetExtractSettings(w http.ResponseWriter, r *http.Request)
@@ -6411,6 +6633,9 @@ type ServerInterface interface {
 	// PauseExtract Pause scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/pause)
 	PauseExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// PurgeExtractData Destroy an extract's stored data
+	// (POST /api/v1/extracts/{extractId}/purge)
+	PurgeExtractData(w http.ResponseWriter, r *http.Request, extractId ExtractId)
 	// RefreshExtract Refresh an extract now
 	// (POST /api/v1/extracts/{extractId}/refresh)
 	RefreshExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
@@ -6537,6 +6762,9 @@ type ServerInterface interface {
 	// CompileSemanticQuery Preview the SQL of a semantic query
 	// (POST /api/v1/semantic/compile)
 	CompileSemanticQuery(w http.ResponseWriter, r *http.Request)
+	// AnalyseMetricDrivers Explain why a metric moved between two periods
+	// (POST /api/v1/semantic/drivers)
+	AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request)
 	// ListSemanticModels List semantic models
 	// (GET /api/v1/semantic/models)
 	ListSemanticModels(w http.ResponseWriter, r *http.Request)
@@ -8907,6 +9135,20 @@ func (siw *ServerInterfaceWrapper) CreateExtract(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// EraseExtractData operation middleware
+func (siw *ServerInterfaceWrapper) EraseExtractData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseExtractData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetExtractSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -9068,6 +9310,32 @@ func (siw *ServerInterfaceWrapper) PauseExtract(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PauseExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeExtractData operation middleware
+func (siw *ServerInterfaceWrapper) PurgeExtractData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeExtractData(w, r, extractId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10147,6 +10415,20 @@ func (siw *ServerInterfaceWrapper) CompileSemanticQuery(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompileSemanticQuery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AnalyseMetricDrivers operation middleware
+func (siw *ServerInterfaceWrapper) AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnalyseMetricDrivers(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11635,6 +11917,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.GetExtract)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.UpdateExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/refresh", wrapper.RefreshExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/erase", wrapper.EraseExtractData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/purge", wrapper.PurgeExtractData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/cancel", wrapper.CancelExtractRefresh)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/pause", wrapper.PauseExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/resume", wrapper.ResumeExtract)
@@ -11662,6 +11946,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/validate", wrapper.ValidateSemanticModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/query", wrapper.RunSemanticQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/drivers", wrapper.AnalyseMetricDrivers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
@@ -19606,6 +19891,117 @@ func (response CreateExtractdefaultApplicationProblemPlusJSONResponse) VisitCrea
 	return err
 }
 
+type EraseExtractDataRequestObject struct {
+	Body *EraseExtractDataJSONRequestBody
+}
+
+type EraseExtractDataResponseObject interface {
+	VisitEraseExtractDataResponse(w http.ResponseWriter) error
+}
+
+type EraseExtractData202JSONResponse ExtractEraseResult
+
+func (response EraseExtractData202JSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EraseExtractData400ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData401ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData401ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData403ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData403ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData404ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData404ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData422ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData422ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EraseExtractDatadefaultApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetExtractSettingsRequestObject struct {
 }
 
@@ -20466,6 +20862,117 @@ type PauseExtractdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PauseExtractdefaultApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractDataRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type PurgeExtractDataResponseObject interface {
+	VisitPurgeExtractDataResponse(w http.ResponseWriter) error
+}
+
+type PurgeExtractData200JSONResponse Extract
+
+func (response PurgeExtractData200JSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeExtractData400ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData401ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData401ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData403ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData403ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData404ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData404ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData409ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData409ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PurgeExtractDatadefaultApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -24516,6 +25023,145 @@ type CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse) VisitCompileSemanticQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDriversRequestObject struct {
+	Body *AnalyseMetricDriversJSONRequestBody
+}
+
+type AnalyseMetricDriversResponseObject interface {
+	VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error
+}
+
+type AnalyseMetricDrivers200JSONResponse DriverAnalysis
+
+func (response AnalyseMetricDrivers200JSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AnalyseMetricDrivers400ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers401ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers401ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers403ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers403ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers404ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers404ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers422ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers422ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers429ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers429ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers504ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers504ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDriversdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AnalyseMetricDriversdefaultApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -29818,6 +30464,9 @@ type StrictServerInterface interface {
 	// CreateExtract Create an extract
 	// (POST /api/v1/extracts)
 	CreateExtract(ctx context.Context, request CreateExtractRequestObject) (CreateExtractResponseObject, error)
+	// EraseExtractData Propagate an erasure at the source to extracts
+	// (POST /api/v1/extracts/erase)
+	EraseExtractData(ctx context.Context, request EraseExtractDataRequestObject) (EraseExtractDataResponseObject, error)
 	// GetExtractSettings Extract capabilities
 	// (GET /api/v1/extracts/settings)
 	GetExtractSettings(ctx context.Context, request GetExtractSettingsRequestObject) (GetExtractSettingsResponseObject, error)
@@ -29839,6 +30488,9 @@ type StrictServerInterface interface {
 	// PauseExtract Pause scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/pause)
 	PauseExtract(ctx context.Context, request PauseExtractRequestObject) (PauseExtractResponseObject, error)
+	// PurgeExtractData Destroy an extract's stored data
+	// (POST /api/v1/extracts/{extractId}/purge)
+	PurgeExtractData(ctx context.Context, request PurgeExtractDataRequestObject) (PurgeExtractDataResponseObject, error)
 	// RefreshExtract Refresh an extract now
 	// (POST /api/v1/extracts/{extractId}/refresh)
 	RefreshExtract(ctx context.Context, request RefreshExtractRequestObject) (RefreshExtractResponseObject, error)
@@ -29965,6 +30617,9 @@ type StrictServerInterface interface {
 	// CompileSemanticQuery Preview the SQL of a semantic query
 	// (POST /api/v1/semantic/compile)
 	CompileSemanticQuery(ctx context.Context, request CompileSemanticQueryRequestObject) (CompileSemanticQueryResponseObject, error)
+	// AnalyseMetricDrivers Explain why a metric moved between two periods
+	// (POST /api/v1/semantic/drivers)
+	AnalyseMetricDrivers(ctx context.Context, request AnalyseMetricDriversRequestObject) (AnalyseMetricDriversResponseObject, error)
 	// ListSemanticModels List semantic models
 	// (GET /api/v1/semantic/models)
 	ListSemanticModels(ctx context.Context, request ListSemanticModelsRequestObject) (ListSemanticModelsResponseObject, error)
@@ -32748,6 +33403,37 @@ func (sh *strictHandler) CreateExtract(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// EraseExtractData operation middleware
+func (sh *strictHandler) EraseExtractData(w http.ResponseWriter, r *http.Request) {
+	var request EraseExtractDataRequestObject
+
+	var body EraseExtractDataJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseExtractData(ctx, request.(EraseExtractDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseExtractData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseExtractDataResponseObject); ok {
+		if err := validResponse.VisitEraseExtractDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetExtractSettings operation middleware
 func (sh *strictHandler) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetExtractSettingsRequestObject
@@ -32928,6 +33614,32 @@ func (sh *strictHandler) PauseExtract(w http.ResponseWriter, r *http.Request, ex
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PauseExtractResponseObject); ok {
 		if err := validResponse.VisitPauseExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeExtractData operation middleware
+func (sh *strictHandler) PurgeExtractData(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request PurgeExtractDataRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PurgeExtractData(ctx, request.(PurgeExtractDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeExtractData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeExtractDataResponseObject); ok {
+		if err := validResponse.VisitPurgeExtractDataResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -34106,6 +34818,37 @@ func (sh *strictHandler) CompileSemanticQuery(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompileSemanticQueryResponseObject); ok {
 		if err := validResponse.VisitCompileSemanticQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AnalyseMetricDrivers operation middleware
+func (sh *strictHandler) AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request) {
+	var request AnalyseMetricDriversRequestObject
+
+	var body AnalyseMetricDriversJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AnalyseMetricDrivers(ctx, request.(AnalyseMetricDriversRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AnalyseMetricDrivers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AnalyseMetricDriversResponseObject); ok {
+		if err := validResponse.VisitAnalyseMetricDriversResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

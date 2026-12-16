@@ -130,6 +130,27 @@ type Request struct {
 	Cache CacheMode
 	// CacheTTL overrides the cache's default time to live when positive.
 	CacheTTL time.Duration
+	// Route, if set, answers the statement from an extract generation
+	// instead of the data source. The statement must already be compiled
+	// for the extract (see package internal/extract/route).
+	Route *Route
+}
+
+// Route is an extract generation that serves a query (ADR-0010).
+type Route struct {
+	ExtractID    uuid.UUID
+	GenerationID uuid.UUID
+	// Generation numbers the extract's generations from 1.
+	Generation int64
+	// RefreshedAt is when the generation was read from the source.
+	RefreshedAt time.Time
+	// MaxStaleness is the staleness the extract accepts; 0 means no limit.
+	MaxStaleness time.Duration
+	// Open runs q on the generation, read-only. Closing the stream
+	// releases the generation.
+	Open func(ctx context.Context, q datasource.Query) (datasource.ResultStream, error)
+	// Used, if set, is called once when the route serves a query.
+	Used func(ctx context.Context)
 }
 
 // CacheMode selects how an execution uses the result cache.
@@ -172,7 +193,9 @@ type Execution struct {
 	// it was produced at the source.
 	Cached   bool
 	CachedAt time.Time
-	tee      *teeStream // nil: the result is not stored
+	// Route is set when an extract answered the query.
+	Route *Route
+	tee   *teeStream // nil: the result is not stored
 
 	closeOnce sync.Once
 	closeErr  error
@@ -219,14 +242,30 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 		e.finish(context.WithoutCancel(ctx), p, req, started, x.status(err), 0, false, false, err)
 		return nil, err
 	}
-	src, releaseSrc, err := e.sources.Open(qctx, req.DataSourceID)
-	if err != nil {
-		return fail(err)
-	}
-	rs, err := src.Query(qctx, datasource.Query{SQL: req.SQL, Args: req.Args, MaxRows: req.MaxRows})
-	if err != nil {
-		releaseSrc()
-		return fail(err)
+	var (
+		rs         datasource.ResultStream
+		releaseSrc = func() {}
+	)
+	if req.Route != nil {
+		x.Route = req.Route
+		rs, err = req.Route.Open(qctx, datasource.Query{SQL: req.SQL, Args: req.Args, MaxRows: req.MaxRows})
+		if err != nil {
+			return fail(err)
+		}
+		if req.Route.Used != nil {
+			req.Route.Used(context.WithoutCancel(ctx))
+		}
+	} else {
+		var src *datasource.Source
+		src, releaseSrc, err = e.sources.Open(qctx, req.DataSourceID)
+		if err != nil {
+			return fail(err)
+		}
+		rs, err = src.Query(qctx, datasource.Query{SQL: req.SQL, Args: req.Args, MaxRows: req.MaxRows})
+		if err != nil {
+			releaseSrc()
+			return fail(err)
+		}
 	}
 	if cacheable {
 		x.tee = newTee(rs, e.opts.Cache.MaxEntryBytes(), key)
@@ -401,6 +440,12 @@ func (e *Engine) finish(ctx context.Context, p Principal, req Request, started t
 	details := map[string]any{
 		"queryId": req.ID.String(), "queryHash": hash, "status": string(st),
 		"rows": rows, "truncated": truncated, "durationMs": dur.Milliseconds(), "cached": cached,
+		"servedFrom": "source",
+	}
+	if req.Route != nil {
+		details["servedFrom"] = "extract"
+		details["extractId"] = req.Route.ExtractID.String()
+		details["generationId"] = req.Route.GenerationID.String()
 	}
 	if err := e.audit.Record(ctx, audit.Event{
 		Actor: p.Actor, Action: "query.execute",

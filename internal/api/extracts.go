@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/extract"
@@ -282,4 +284,35 @@ func (s *Server) SetExtractMode(ctx context.Context, req gen.SetExtractModeReque
 		return nil, extractError(err)
 	}
 	return gen.SetExtractMode200JSONResponse{ScopeKind: gen.ExtractModeScopeKind(m.ScopeKind), ScopeId: m.ScopeID, Mode: gen.ExtractModeMode(m.Mode)}, nil
+}
+
+// PurgeExtractData implements gen.StrictServerInterface.
+func (s *Server) PurgeExtractData(ctx context.Context, req gen.PurgeExtractDataRequestObject) (gen.PurgeExtractDataResponseObject, error) {
+	svc, err := s.extracts()
+	if err != nil {
+		return nil, err
+	}
+	e, err := svc.PurgeData(ctx, req.ExtractId)
+	if err != nil {
+		return nil, extractError(err)
+	}
+	return gen.PurgeExtractData200JSONResponse(toAPIExtract(e)), nil
+}
+
+// EraseExtractData implements gen.StrictServerInterface.
+func (s *Server) EraseExtractData(ctx context.Context, req gen.EraseExtractDataRequestObject) (gen.EraseExtractDataResponseObject, error) {
+	svc, err := s.extracts()
+	if err != nil {
+		return nil, err
+	}
+	ids, err := svc.Erase(ctx, extract.EraseScope{
+		DataSourceID: req.Body.DataSourceId, Schema: deref(req.Body.Schema), Table: deref(req.Body.Table),
+	})
+	if err != nil {
+		return nil, extractError(err)
+	}
+	if ids == nil {
+		ids = []uuid.UUID{}
+	}
+	return gen.EraseExtractData202JSONResponse(gen.ExtractEraseResult{ExtractIds: ids}), nil
 }

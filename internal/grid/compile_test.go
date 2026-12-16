@@ -102,7 +102,7 @@ func TestPositionsPointAtTheProblem(t *testing.T) {
 func TestFunctionLibraryIsDocumented(t *testing.T) {
 	seen := map[string]bool{}
 	for _, f := range grid.Functions() {
-		if f.Name == "" || f.Summary == "" || f.Signature == "" || f.Category == "" || (f.Kind != "row" && f.Kind != "aggregate") {
+		if f.Name == "" || f.Summary == "" || f.Signature == "" || f.Category == "" || (f.Kind != "row" && f.Kind != "aggregate" && f.Kind != "window") {
 			t.Errorf("incomplete metadata: %+v", f)
 		}
 		if seen[f.Name] {
@@ -112,5 +112,39 @@ func TestFunctionLibraryIsDocumented(t *testing.T) {
 	}
 	if len(seen) < 40 {
 		t.Fatalf("only %d functions", len(seen))
+	}
+}
+
+func TestCheck(t *testing.T) {
+	d, _ := dialect.ByName("postgres")
+	cols := []grid.Column{{Name: "revenue", Type: semantic.TypeFloat}, {Name: "region", Type: semantic.TypeString}}
+
+	r := grid.Check(d, grid.CheckInput{Expression: "revenue / SUM(revenue BY region)", Columns: cols, Cursor: -1})
+	if !r.Valid || r.Type != semantic.TypeFloat || r.Kind != "window" || len(r.References) != 2 {
+		t.Fatalf("%+v", r)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "SUM(revenue BY region)", Columns: cols, Cursor: -1})
+	if r.Explanation != "Total of the values, computed per region." {
+		t.Fatalf("explanation = %q", r.Explanation)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "revnue * 2", Columns: cols, Cursor: -1})
+	if r.Valid || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "unknown_column" || r.Diagnostics[0].Start != 0 {
+		t.Fatalf("%+v", r)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "revenue", Columns: cols, Context: "condition", Cursor: -1})
+	if r.Valid {
+		t.Fatalf("a number is not a condition: %+v", r)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "revenue", Columns: cols, Context: "aggregate", Cursor: -1})
+	if r.Valid || r.Diagnostics[0].Code != "column_outside_aggregate" {
+		t.Fatalf("%+v", r)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "1 + SU", Columns: cols, Cursor: 6})
+	if len(r.Completions) == 0 || r.Completions[0].Label != "SUBSTITUTE" && r.Completions[0].Label != "SUM" && r.Completions[0].Label != "SUMIFS" {
+		t.Fatalf("completions: %+v", r.Completions)
+	}
+	r = grid.Check(d, grid.CheckInput{Expression: "re", Columns: cols, Cursor: 2})
+	if len(r.Completions) < 2 || r.Completions[0].Label != "revenue" || r.Completions[1].Label != "region" {
+		t.Fatalf("columns come first: %+v", r.Completions)
 	}
 }

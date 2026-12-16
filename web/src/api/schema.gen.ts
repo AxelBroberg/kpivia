@@ -2417,6 +2417,53 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/extracts/erase': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Propagate an erasure at the source to extracts
+     * @description Call after personal data was erased at the source (GDPR). Every
+     *     affected extract stops serving at once (queries run on the source),
+     *     a full refresh is queued, and when it has replaced the data the old
+     *     generations are destroyed without a grace period. Extracts of
+     *     semantic models are always included. Needs manage access to the data
+     *     source.
+     */
+    post: operations['eraseExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extracts/{extractId}/purge': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Destroy an extract's stored data
+     * @description Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+     */
+    post: operations['purgeExtractData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts/{extractId}/cancel': {
     parameters: {
       query?: never
@@ -2834,6 +2881,35 @@ export interface paths {
      *     the data source. Results are cached per caller like raw SQL.
      */
     post: operations['runSemanticQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/semantic/drivers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Explain why a metric moved between two periods
+     * @description Ranks the dimension values that contributed most to the change of a
+     *     measure or ratio metric between two periods. A sum or count splits
+     *     into one change per value; a ratio splits into a rate effect and a
+     *     mix effect per value. The contributions of all values (with `other`)
+     *     add up to the total change exactly. Every query runs as the caller
+     *     through the semantic compiler, so row and column policies apply and a
+     *     dimension the caller may not read is an error. Dimensions with more
+     *     values than `maxValues` are skipped and reported. Personal data
+     *     dimensions are never analysed. The caller needs a view grant on the
+     *     data source.
+     */
+    post: operations['analyseMetricDrivers']
     delete?: never
     options?: never
     head?: never
@@ -3983,6 +4059,8 @@ export interface components {
       passwordMinLength: number
       /** @description Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them. */
       passkeyLogin?: boolean
+      /** @description The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins. */
+      defaultLanguage?: string
     }
     /** Format: email */
     Email: string
@@ -5123,6 +5201,104 @@ export interface components {
        */
       cache: 'use' | 'refresh' | 'bypass'
     }
+    /** @description A half-open time range, from inclusive and to exclusive. */
+    DriverPeriod: {
+      /** Format: date-time */
+      from: string
+      /** Format: date-time */
+      to: string
+    }
+    DriverAnalysisRequest: {
+      /** @description `model.name` of a sum or count measure, or of a ratio metric over such measures. */
+      measure: string
+      /** @description `model.name` of the date or timestamp dimension the periods apply to. */
+      timeDimension: string
+      current: components['schemas']['DriverPeriod']
+      previous: components['schemas']['DriverPeriod']
+      /** @description Dimensions to analyse; empty means the model's visible string and boolean dimensions. */
+      dimensions?: string[]
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      timeZone?: string
+      /** @description Values listed per dimension; the rest are summed as other. Default 5. */
+      topValues?: number
+      /** @description Dimensions analysed at most. Default 6. */
+      maxDimensions?: number
+      /** @description Distinct values a dimension may have before it is skipped. Default 500. */
+      maxValues?: number
+    }
+    Driver: {
+      value: string
+      /**
+       * Format: double
+       * @description The value's own metric in the previous period; null without data.
+       */
+      previous: number | null
+      /** Format: double */
+      current: number | null
+      /**
+       * Format: double
+       * @description Contribution to the total change.
+       */
+      change: number
+      /**
+       * Format: double
+       * @description Part of the change caused by the value's own rate (ratios only).
+       */
+      rate: number
+      /**
+       * Format: double
+       * @description Part of the change caused by its weight shifting (ratios only).
+       */
+      mix: number
+      /**
+       * Format: double
+       * @description Change divided by the total change; 0 when that is 0.
+       */
+      share: number
+    }
+    DimensionDrivers: {
+      dimension: string
+      label: string
+      /** @description Distinct values found in either period. */
+      values: number
+      drivers: components['schemas']['Driver'][]
+      other?: components['schemas']['Driver']
+      /**
+       * Format: double
+       * @description Share of all absolute movement the listed drivers account for.
+       */
+      concentration: number
+    }
+    DriverAnalysis: {
+      measure: string
+      label: string
+      /** @enum {string} */
+      kind: 'additive' | 'ratio'
+      /** Format: double */
+      previous: number
+      /** Format: double */
+      current: number
+      /** Format: double */
+      change: number
+      /**
+       * Format: double
+       * @description Relative change in percent; absent when the previous value is 0.
+       */
+      changePercent?: number
+      /** @description Ranked by concentration, most explanatory first. */
+      dimensions: components['schemas']['DimensionDrivers'][]
+      skipped: {
+        dimension: string
+        reason: string
+      }[]
+      /** @description Plain-language account in English. */
+      summary: string
+    }
     CompiledSemanticQuery: {
       sql: string
       /** @description Bound parameter values in order, encoded as in QueryResult. */
@@ -5187,6 +5363,17 @@ export interface components {
     }
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]
+    }
+    ExtractEraseRequest: {
+      /** Format: uuid */
+      dataSourceId: string
+      /** @description Limits the erasure to one source table together with `table`; optional. */
+      schema?: string
+      /** @description Source table the data was erased from. Empty means every extract of the data source. */
+      table?: string
+    }
+    ExtractEraseResult: {
+      extractIds: string[]
     }
     ExtractSettings: {
       /** @description Whether extract storage (KPIVIA_EXTRACTS_DIR) is configured and this build can use DuckDB. */
@@ -5443,10 +5630,10 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
-    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind. */
+    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind. */
     AlertCondition: {
       /** @enum {string} */
-      kind: 'threshold' | 'change' | 'missing'
+      kind: 'threshold' | 'change' | 'missing' | 'anomaly'
       column?: string
       /**
        * @default first
@@ -5461,6 +5648,31 @@ export interface components {
       direction?: 'increase' | 'decrease' | 'any'
       /** Format: double */
       percent?: number
+      /** @description Anomaly only. The date or timestamp column of the series. */
+      timeColumn?: string
+      /**
+       * @description Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+       * @enum {string}
+       */
+      sensitivity?: 'low' | 'medium' | 'high'
+      /**
+       * @description Anomaly only. Defaults to the pattern the spacing of the points suggests.
+       * @enum {string}
+       */
+      season?: 'none' | 'day_of_week' | 'hour_of_day'
+      /** @description Anomaly only. Points needed before anything is flagged; default 14. */
+      minHistory?: number
+      /** @description Anomaly only. How many latest points must all be anomalous; default 1. */
+      consecutive?: number
+      /** @description Anomaly only. Leave out the newest period, which is still in progress. */
+      skipLast?: boolean
+      /** @description Anomaly only. Annotations of known causes, which are neither learned from nor flagged. */
+      suppress?: {
+        /** @description A date (the whole day) or an RFC 3339 timestamp. */
+        from: string
+        to: string
+        label?: string
+      }[]
     }
     AlertInput: {
       name: string
@@ -9757,6 +9969,64 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  eraseExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtractEraseRequest']
+      }
+    }
+    responses: {
+      /** @description The extracts that were queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExtractEraseResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  purgeExtractData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        extractId: components['parameters']['ExtractId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The paused extract. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Extract']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   cancelExtractRefresh: {
     parameters: {
       query?: never
@@ -10532,6 +10802,38 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  analyseMetricDrivers: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DriverAnalysisRequest']
+      }
+    }
+    responses: {
+      /** @description The ranked drivers. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DriverAnalysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']

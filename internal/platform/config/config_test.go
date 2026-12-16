@@ -151,6 +151,7 @@ func TestLoadInvalid(t *testing.T) {
 		{"bad metrics addr", map[string]string{"KPIVIA_METRICS_ADDR": "9464"}, []string{"KPIVIA_METRICS_ADDR"}},
 		{"metrics on public port", map[string]string{"KPIVIA_METRICS_ADDR": "127.0.0.1:8080"}, []string{"KPIVIA_METRICS_ADDR: must differ"}},
 		{"both encryption keys", map[string]string{"KPIVIA_ENCRYPTION_KEYS": "a:x", "KPIVIA_ENCRYPTION_KEYS_FILE": "/k"}, []string{"KPIVIA_ENCRYPTION_KEYS: set only one"}},
+		{"bad default language", map[string]string{"KPIVIA_DEFAULT_LANGUAGE": "klingon"}, []string{"KPIVIA_DEFAULT_LANGUAGE"}},
 		{"public url scheme", map[string]string{"KPIVIA_PUBLIC_URL": "ftp://x"}, []string{"KPIVIA_PUBLIC_URL"}},
 		{"public url http with secure cookies", map[string]string{"KPIVIA_PUBLIC_URL": "http://bi.example.com"}, []string{"KPIVIA_PUBLIC_URL: uses http"}},
 		{"bad proxies", map[string]string{"KPIVIA_HTTP_TRUSTED_PROXIES": "10.0.0.0/8,nope"}, []string{"KPIVIA_HTTP_TRUSTED_PROXIES"}},
@@ -309,7 +310,7 @@ func TestExtractsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := cfg.Extracts; c.Dir != "" || c.QuotaMB != 10240 || c.Encryption != "required" || c.Grace != 10*time.Minute || c.RefreshTimeout != 2*time.Hour || c.MaxConcurrentPerSource != 1 || c.MaxShrinkPercent != 50 {
+	if c := cfg.Extracts; c.Dir != "" || c.QuotaMB != 10240 || c.Encryption != "required" || c.Grace != 10*time.Minute || c.RefreshTimeout != 2*time.Hour || c.MaxAge != 90*24*time.Hour || c.MaxConcurrentPerSource != 1 || c.MaxShrinkPercent != 50 {
 		t.Fatalf("defaults: %+v", c)
 	}
 	cfg, err = Load(env(map[string]string{"KPIVIA_EXTRACTS_DIR": "/var/lib/kpivia/extracts", "KPIVIA_EXTRACTS_ENCRYPTION": "volume", "KPIVIA_EXTRACTS_QUOTA_MB": "500", "KPIVIA_EXTRACTS_MAX_EXTRACT_MB": "100"}))
@@ -327,6 +328,7 @@ func TestExtractsConfig(t *testing.T) {
 		{"KPIVIA_EXTRACTS_THREADS": "0"},
 		{"KPIVIA_EXTRACTS_GRACE": "48h"},
 		{"KPIVIA_EXTRACTS_REFRESH_TIMEOUT": "1s"},
+		{"KPIVIA_EXTRACTS_MAX_AGE": "5m"},
 		{"KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE": "0"},
 		{"KPIVIA_EXTRACTS_MAX_SHRINK_PERCENT": "101"},
 		{"KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND": "-1"},

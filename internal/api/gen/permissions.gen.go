@@ -16,6 +16,7 @@ type Operation struct {
 var Operations = map[string]Operation{
 	"AcceptInvite":                  {Method: "POST", Path: "/api/v1/auth/invite/accept", Permission: "public"},
 	"AddGroupMember":                {Method: "PUT", Path: "/api/v1/groups/{groupId}/members/{userId}", Permission: "groups.manage"},
+	"AnalyseMetricDrivers":          {Method: "POST", Path: "/api/v1/semantic/drivers", Permission: "query.builder"},
 	"AssignRole":                    {Method: "POST", Path: "/api/v1/roles/{roleKey}/assignments", Permission: "roles.manage"},
 	"CancelExtractRefresh":          {Method: "POST", Path: "/api/v1/extracts/{extractId}/cancel", Permission: "extracts.manage"},
 	"CancelQuery":                   {Method: "POST", Path: "/api/v1/queries/{queryId}/cancel", Permission: "query.sql"},
@@ -64,6 +65,7 @@ var Operations = map[string]Operation{
 	"DiffDashboardVersions":         {Method: "GET", Path: "/api/v1/dashboards/{dashboardId}/diff", Permission: "content.read"},
 	"DiffQuestionVersions":          {Method: "GET", Path: "/api/v1/questions/{questionId}/diff", Permission: "content.read"},
 	"DropUpload":                    {Method: "DELETE", Path: "/api/v1/datasources/{dataSourceId}/uploads/{table}", Permission: "datasources.manage"},
+	"EraseExtractData":              {Method: "POST", Path: "/api/v1/extracts/erase", Permission: "extracts.manage"},
 	"EvaluateAlert":                 {Method: "POST", Path: "/api/v1/alerts/{alertId}/evaluate", Permission: "schedules.manage"},
 	"GetAlert":                      {Method: "GET", Path: "/api/v1/alerts/{alertId}", Permission: "schedules.manage"},
 	"GetCollection":                 {Method: "GET", Path: "/api/v1/collections/{collectionId}", Permission: "content.read"},
@@ -149,6 +151,7 @@ var Operations = map[string]Operation{
 	"MoveQuestion":                  {Method: "POST", Path: "/api/v1/questions/{questionId}/move", Permission: "content.create"},
 	"PauseExtract":                  {Method: "POST", Path: "/api/v1/extracts/{extractId}/pause", Permission: "extracts.manage"},
 	"PreviewUpload":                 {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/uploads/preview", Permission: "datasources.manage"},
+	"PurgeExtractData":              {Method: "POST", Path: "/api/v1/extracts/{extractId}/purge", Permission: "extracts.manage"},
 	"PurgeQueryCache":               {Method: "DELETE", Path: "/api/v1/admin/query-cache", Permission: "datasources.manage"},
 	"Reauthenticate":                {Method: "POST", Path: "/api/v1/auth/reauthenticate", Permission: "authenticated"},
 	"RefreshExtract":                {Method: "POST", Path: "/api/v1/extracts/{extractId}/refresh", Permission: "extracts.manage"},

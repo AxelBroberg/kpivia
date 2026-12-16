@@ -2,6 +2,7 @@ package grid_test
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -276,5 +277,77 @@ func TestStringsAreBoundNotInterpolated(t *testing.T) {
 	}
 	if _, err := db.Query(res.SQL, res.Args...); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func formula(id, name, expr string) grid.Step {
+	return grid.Step{ID: id, Op: grid.OpFormula, Formula: &grid.FormulaStep{Name: name, Expression: expr}}
+}
+
+func sel(id string, cols ...string) grid.Step {
+	var cs []grid.SelectColumn
+	for _, c := range cols {
+		cs = append(cs, grid.SelectColumn{Name: c})
+	}
+	return grid.Step{ID: id, Op: grid.OpSelect, Select: &grid.SelectStep{Columns: cs}}
+}
+
+func TestWindowFunctions(t *testing.T) {
+	db := openSales(t)
+	nonNull := grid.Step{ID: "nn", Op: grid.OpFilter, Filter: &grid.FilterStep{Expression: "NOT ISBLANK(revenue)"}}
+
+	_, rows := run(t, db, steps(nonNull,
+		formula("run", "Running", "RUNNING_SUM(revenue ORDER BY day BY region)"),
+		formula("prev", "Prev", "LAG(revenue ORDER BY day BY region)"),
+		formula("chg", "Change", "CHANGE(revenue ORDER BY day BY region)"),
+		sel("s", "region", "revenue", "Running", "Prev", "Change"),
+		grid.Step{ID: "f", Op: grid.OpFilter, Filter: &grid.FilterStep{Expression: `region = "North"`}},
+	))
+	// Default order is by every column, so compare as a set.
+	expect(t, rows, "North|50|50|NULL|NULL", "North|150|200|50|100", "North|600|800|150|450")
+
+	_, rows = run(t, db, steps(nonNull,
+		formula("rk", "Rank", "RANK(revenue BY region)"),
+		formula("sh", "Share", "ROUND(PERCENT_OF_TOTAL(revenue BY region), 2)"),
+		grid.Step{ID: "f", Op: grid.OpFilter, Filter: &grid.FilterStep{Expression: "Rank <= 1"}},
+		sel("s", "region", "revenue", "Rank", "Share"),
+	))
+	expect(t, rows, "East|1000|1|0.98", "North|600|1|0.75", "South|400|1|0.82", "West|10|1|1")
+
+	// A window function straight in a filter is computed first, then filtered.
+	_, rows = run(t, db, steps(nonNull,
+		grid.Step{ID: "f", Op: grid.OpFilter, Filter: &grid.FilterStep{Expression: "RANK(revenue BY region) = 2"}},
+		sel("s", "region", "revenue"),
+	))
+	expect(t, rows, "East|20", "North|150", "South|90")
+
+	_, rows = run(t, db, steps(nonNull,
+		formula("ma", "MA", "MOVING_AVG(revenue, 2 ORDER BY day)"),
+		formula("q", "Quartile", "NTILE(revenue, 4)"),
+		sel("s", "revenue", "MA", "Quartile"),
+	))
+	expect(t, rows, "10|15|1", "20|510|1", "50|50|2", "90|70|2", "150|120|3", "400|275|3", "600|500|4", "1000|800|4")
+}
+
+func TestWindowRules(t *testing.T) {
+	db := openSales(t)
+	_ = db
+	for expr, code := range map[string]string{
+		"RUNNING_SUM(revenue)":                   "order_needed",
+		"LAG(revenue, 0 ORDER BY day)":           "unsupported",
+		"MOVING_AVG(revenue, qty ORDER BY day)":  "unsupported",
+		"SUM(RUNNING_SUM(revenue ORDER BY day))": "nested_aggregate",
+	} {
+		_, err := grid.Compile(baseQuery(), sqlitedialect.New(), steps(formula("f", "x", expr)), grid.Options{})
+		var se *grid.StepError
+		if !errors.As(err, &se) || se.Diag.Code != code {
+			t.Errorf("%s: got %v, want %s", expr, err, code)
+		}
+	}
+	g := group("g", []string{"region"}, agg("x", "RANK(revenue)"))
+	_, err := grid.Compile(baseQuery(), sqlitedialect.New(), steps(g), grid.Options{})
+	var se *grid.StepError
+	if !errors.As(err, &se) || se.Diag.Code != "window_in_group" {
+		t.Errorf("window in group: %v", err)
 	}
 }
