@@ -284,6 +284,17 @@ export const nl: PartialResources = {
       max: 'Maximum',
       median: 'Mediaan',
     },
+    page: {
+      range: 'Rijen {{from}}–{{to}} van {{count}}',
+      prev: 'Vorige pagina',
+      next: 'Volgende pagina',
+    },
+    sql: {
+      show: 'SQL tonen',
+      hide: 'SQL verbergen',
+      title: 'Gecompileerde SQL',
+      ran: 'Uitgevoerd in: {{where}}',
+    },
     pivotTotal: 'Totaal',
     pivotTruncated:
       '{{count}} extra draaitabelkolommen worden niet getoond. Beperk de gegevens of kies een kolom met minder waarden.',

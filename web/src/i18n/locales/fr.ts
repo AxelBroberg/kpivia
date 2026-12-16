@@ -289,6 +289,17 @@ export const fr: PartialResources = {
       max: 'Maximum',
       median: 'Médiane',
     },
+    page: {
+      range: 'Lignes {{from}}–{{to}} sur {{count}}',
+      prev: 'Page précédente',
+      next: 'Page suivante',
+    },
+    sql: {
+      show: 'Afficher le SQL',
+      hide: 'Masquer le SQL',
+      title: 'SQL compilé',
+      ran: 'Exécuté dans : {{where}}',
+    },
     pivotTotal: 'Total',
     pivotTruncated:
       '{{count}} colonnes de tableau croisé supplémentaires ne sont pas affichées. Restreignez les données ou choisissez une colonne avec moins de valeurs.',

@@ -307,6 +307,17 @@ export const sv: Resources = {
       max: 'Maximum',
       median: 'Median',
     },
+    page: {
+      range: 'Rader {{from}}–{{to}} av {{count}}',
+      prev: 'Föregående sida',
+      next: 'Nästa sida',
+    },
+    sql: {
+      show: 'Visa SQL',
+      hide: 'Dölj SQL',
+      title: 'Kompilerad SQL',
+      ran: 'Kördes i: {{where}}',
+    },
     pivotTotal: 'Totalt',
     pivotTruncated:
       '{{count}} pivotkolumner till visas inte. Begränsa data eller välj en kolumn med färre värden.',

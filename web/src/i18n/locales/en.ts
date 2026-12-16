@@ -304,6 +304,8 @@ export const en = {
       max: 'Maximum',
       median: 'Median',
     },
+    page: { range: 'Rows {{from}}–{{to}} of {{count}}', prev: 'Previous page', next: 'Next page' },
+    sql: { show: 'Show SQL', hide: 'Hide SQL', title: 'Compiled SQL', ran: 'Ran in: {{where}}' },
     pivotTotal: 'Total',
     pivotTruncated:
       '{{count}} more pivot columns are not shown. Narrow the data or pick a column with fewer values.',
