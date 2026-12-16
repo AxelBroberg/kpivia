@@ -91,6 +91,30 @@ export interface CardRef {
 }
 
 /**
+ * Runs a saved question as the viewer through its own endpoint, which needs
+ * only the right to read it (no `query.builder` or `query.sql`); the server
+ * reads the stored query. No dashboard filters apply.
+ */
+export const questionViewOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['question-view', id],
+    queryFn: async ({ signal, client }): Promise<QuestionRun> => {
+      const q = await client.query(questionOptions(id))
+      const viz = q.definition.visualisation as
+        { type?: VizType; settings?: VizSettings } | undefined
+      const result = unwrap(
+        await api.POST('/api/v1/questions/{questionId}/run', {
+          params: { path: { questionId: id } },
+          body: { cache: 'use' },
+          signal,
+        }),
+      )
+      return { result: result, type: viz?.type, settings: viz?.settings }
+    },
+    staleTime: 60_000,
+  })
+
+/**
  * Runs the question of a card of the saved dashboard on the server
  * (`POST /dashboards/{id}/cards/{id}/run`, permission `content.read`). Only the
  * values the viewer chose go over the wire, as filter and parameter IDs; the
@@ -129,7 +153,7 @@ async function runCard(
 /**
  * Runs a saved question for the viewer. With `card` (a question card of a
  * saved dashboard) the server runs it, see `runCard`. Without it, for the
- * dashboard editor's preview of unsaved changes and standalone questions, SQL questions run as written. Semantic
+ * dashboard editor's preview of unsaved changes, SQL questions run as written. Semantic
  * questions run through the semantic query endpoint (the viewer's own row and
  * column policies apply) with the dashboard filters that map a field of the
  * question's model added. The query key holds the filters that apply, so

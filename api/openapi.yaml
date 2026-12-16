@@ -5337,6 +5337,56 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/run:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    post:
+      operationId: runQuestion
+      summary: Run a saved question
+      description: |
+        Runs the saved question as the caller, so a viewer who may read it
+        sees its data without the `query.builder` or `query.sql` permissions.
+        The query is always read from the stored definition on the server; the
+        request cannot supply a query, and unknown body fields are ignored.
+        Only the caller's own access applies: a view grant on the question
+        and on its data source, and for semantic questions the row and column
+        policies of ADR-0007. Stored SQL runs as written; saving SQL into a
+        question needs `query.sql`, so only authors who could run it
+        themselves can store it. Results are cached per caller and every
+        execution is audited.
+      tags: [questions]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunQuestionRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/documents/{documentId}/move:
     parameters:
       - $ref: "#/components/parameters/DocumentId"
@@ -13956,6 +14006,18 @@ components:
                 items:
                   $ref: "#/components/schemas/SemanticValue"
             required: [id, values]
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+    RunQuestionRequest:
+      type: object
+      description: Only how to run the stored question; it never carries a query.
+      properties:
         queryId:
           type: string
           format: uuid

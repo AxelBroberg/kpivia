@@ -1627,6 +1627,7 @@ export const en = {
     deleteQuestionConfirm: 'Delete this question and its history? This cannot be undone.',
     definition: 'Definition',
     sqlOn: 'SQL',
+    result: 'Result',
     semanticOn: 'Semantic query',
     history: 'Version history',
     versionLabel: 'Version {{version}}',

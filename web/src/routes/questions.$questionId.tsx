@@ -19,6 +19,7 @@ import {
   versionsQueryOptions,
 } from '@/api/content'
 import { QueryError } from '@/components/admin/common'
+import { QuestionCardBody } from '@/components/dashboard/question-card'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
@@ -110,12 +111,29 @@ function QuestionPage() {
         }
       />
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <section aria-labelledby="definition">
-          <h2 id="definition" className="mb-3 text-sm font-medium text-muted-foreground">
-            {t('content.definition')}
-          </h2>
-          <Definition question={q} />
-        </section>
+        <div className="grid content-start gap-8">
+          <section aria-labelledby="result" className="h-80">
+            <h2 id="result" className="mb-3 text-sm font-medium text-muted-foreground">
+              {t('content.result')}
+            </h2>
+            <div className="h-[calc(100%-2rem)]">
+              <QuestionCardBody
+                questionId={q.id}
+                label={q.name}
+                height={288}
+                filters={[]}
+                values={{}}
+                stored
+              />
+            </div>
+          </section>
+          <section aria-labelledby="definition">
+            <h2 id="definition" className="mb-3 text-sm font-medium text-muted-foreground">
+              {t('content.definition')}
+            </h2>
+            <Definition question={q} />
+          </section>
+        </div>
         <History question={q} />
       </div>
     </>
