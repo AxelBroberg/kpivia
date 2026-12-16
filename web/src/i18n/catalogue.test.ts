@@ -44,15 +44,11 @@ describe.each(LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
   it('has exactly the keys of English (plural forms excepted) with matching placeholders', async () => {
     const target = flatten(await loadLocale(language))
     const rules = new Intl.PluralRules(language)
-<<<<<<< HEAD
     // French `many` only applies to round millions ("1 million de lignes");
     // i18next falls back to `other`, and the type of Resources has no `_many`.
     const wanted = new Set(
       rules.resolvedOptions().pluralCategories.filter((c) => !(language === 'fr' && c === 'many')),
     )
-=======
-    const wanted = new Set(rules.resolvedOptions().pluralCategories)
->>>>>>> origin/main
 
     const isPlural = (k: string) => pluralParts(k) !== null
     const sourceSingles = [...source.keys()].filter((k) => !isPlural(k)).sort()

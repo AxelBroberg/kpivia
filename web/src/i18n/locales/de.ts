@@ -155,6 +155,19 @@ export const de: Resources = {
         'Wählen Sie ein Ablaufdatum in der Zukunft und innerhalb der maximalen Token-Lebensdauer.',
       session_required: 'Melden Sie sich dafür im Browser an; API-Token genügen nicht.',
       invalid_scope: 'Eine der gewählten Berechtigungen ist diesem Server nicht bekannt.',
+      invalid_mfa:
+        'Der Code ist falsch oder die Anmeldung ist abgelaufen. Versuchen Sie es erneut oder melden Sie sich neu an.',
+      invalid_code:
+        'Der Code oder die Antwort ist falsch. Prüfen Sie sie und versuchen Sie es erneut.',
+      reauth_required: 'Bestätigen Sie dafür Ihr Passwort.',
+      mfa_unavailable:
+        'Diese Methode ist auf diesem Server nicht verfügbar. Fragen Sie einen Administrator (Verschlüsselungsschlüssel und KPIVIA_PUBLIC_URL müssen gesetzt sein).',
+      mfa_already_enrolled:
+        'Eine Authentifizierungs-App ist bereits eingerichtet. Entfernen Sie sie zuerst, um eine andere einzurichten.',
+      mfa_not_enrolled: 'Richten Sie zuerst eine Authentifizierungs-App oder einen Passkey ein.',
+      invalid_mfa_policy: 'Die Richtlinie muss „off“, „all“ oder „privileged“ sein.',
+      mfa_enrolment_required:
+        'Richten Sie die Zwei-Faktor-Authentifizierung ein, bevor Sie fortfahren.',
       generic: 'Etwas ist schiefgelaufen: {{message}}',
     },
   },
@@ -352,6 +365,142 @@ export const de: Resources = {
     empty: 'Noch keine Benutzer.',
     forbidden: 'Sie benötigen die Berechtigung users.read, um Benutzer zu sehen.',
   },
+  mfa: {
+    login: {
+      title: 'Zwei-Faktor-Authentifizierung',
+      totpDescription: 'Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App ein.',
+      recoveryDescription:
+        'Geben Sie einen Ihrer Wiederherstellungscodes ein. Jeder Code funktioniert nur einmal.',
+      passkeyDescription:
+        'Verwenden Sie einen Passkey oder Sicherheitsschlüssel, um die Anmeldung abzuschließen.',
+      code: 'Authentifizierungscode',
+      recoveryCode: 'Wiederherstellungscode',
+      submit: 'Bestätigen',
+      useTotp: 'Authentifizierungscode verwenden',
+      useRecovery: 'Wiederherstellungscode verwenden',
+      usePasskey: 'Passkey verwenden',
+      passkeyButton: 'Mit Passkey bestätigen',
+      cancelled:
+        'Die Passkey-Abfrage wurde abgebrochen. Versuchen Sie es erneut oder verwenden Sie eine andere Methode.',
+      startOver: 'Neu beginnen',
+      withPasskey: 'Mit einem Passkey anmelden',
+      or: 'oder',
+    },
+    qr: {
+      alt: 'QR-Code für die Authentifizierungs-App',
+      loading: 'QR-Code wird vorbereitet…',
+    },
+    codes: {
+      title: 'Wiederherstellungscodes speichern',
+      description:
+        'Jeder Code funktioniert einmal, falls Sie den Zugriff auf Ihre Authentifizierungs-App oder Ihren Passkey verlieren. Sie werden nur jetzt angezeigt: Bewahren Sie sie sicher auf.',
+      copy: 'Codes kopieren',
+      copied: 'Kopiert',
+      download: 'Herunterladen',
+      saved: 'Ich habe meine Codes gespeichert',
+      fileName: 'kpivia-wiederherstellungscodes.txt',
+      fileHeader: 'Kpivia-Wiederherstellungscodes. Jeder Code funktioniert einmal.',
+    },
+    reauth: {
+      title: 'Passwort bestätigen',
+      description: 'Bestätigen Sie Ihr Passwort, um mit dieser sensiblen Änderung fortzufahren.',
+      submit: 'Bestätigen',
+    },
+    security: {
+      title: 'Sicherheit',
+      description:
+        'Zwei-Faktor-Authentifizierung, Passkeys und Wiederherstellungscodes für Ihr Konto.',
+      back: 'Zurück zu Ihrem Konto',
+      requiredTitle: 'Richten Sie die Zwei-Faktor-Authentifizierung ein, um fortzufahren',
+      requiredBody:
+        'Ihr Administrator verlangt die Zwei-Faktor-Authentifizierung. Bis Sie eine Authentifizierungs-App oder einen Passkey eingerichtet haben, können Sie nur diese Seite verwenden.',
+      accountCard: 'Zwei-Faktor-Authentifizierung',
+      accountCardBody:
+        'Schützen Sie Ihr Konto mit einer Authentifizierungs-App, Passkeys und Wiederherstellungscodes.',
+      manage: 'Sicherheit verwalten',
+      totp: {
+        title: 'Authentifizierungs-App',
+        description:
+          'Verwenden Sie eine App wie Aegis, 2FAS oder Google Authenticator, um Anmeldecodes zu erzeugen.',
+        enabled: 'An',
+        disabled: 'Aus',
+        unavailable:
+          'Authentifizierungs-Apps sind auf diesem Server nicht verfügbar, weil keine Verschlüsselungsschlüssel konfiguriert sind.',
+        setup: 'Authentifizierungs-App einrichten',
+        remove: 'Entfernen',
+        removed: 'Authentifizierungs-App entfernt.',
+        dialogTitle: 'Authentifizierungs-App einrichten',
+        scan: 'Scannen Sie diesen QR-Code mit Ihrer Authentifizierungs-App und geben Sie dann den angezeigten 6-stelligen Code ein.',
+        manual: 'Scannen nicht möglich? Geben Sie stattdessen diesen Schlüssel in Ihrer App ein:',
+        uri: 'Einrichtungslink',
+        code: 'Code aus der App',
+        confirm: 'Aktivieren',
+        enrolled: 'Authentifizierungs-App aktiviert.',
+      },
+      passkeys: {
+        title: 'Passkeys',
+        description:
+          'Melden Sie sich mit Fingerabdruck, Gesicht, Bildschirmsperre oder einem Sicherheitsschlüssel an. Passkeys können auch Ihr zweiter Faktor sein.',
+        empty: 'Noch keine Passkeys.',
+        add: 'Passkey hinzufügen',
+        addTitle: 'Passkey hinzufügen',
+        name: 'Name',
+        namePlaceholder: 'Zum Beispiel: Arbeitslaptop',
+        defaultName: 'Passkey',
+        create: 'Weiter',
+        added: 'Passkey hinzugefügt.',
+        rename: 'Umbenennen',
+        renameTitle: 'Passkey umbenennen',
+        renamed: 'Passkey umbenannt.',
+        remove: 'Entfernen',
+        removed: 'Passkey entfernt.',
+        lastUsed: 'Zuletzt verwendet {{time}}',
+        neverUsed: 'Noch nicht verwendet',
+        save: 'Speichern',
+        unsupported: 'Dieser Browser unterstützt keine Passkeys.',
+        unavailable:
+          'Passkeys sind auf diesem Server nicht verfügbar (KPIVIA_PUBLIC_URL ist nicht gesetzt).',
+        cancelled: 'Die Passkey-Abfrage wurde abgebrochen.',
+      },
+      recovery: {
+        title: 'Wiederherstellungscodes',
+        description:
+          'Einmalcodes für den Fall, dass Sie Ihre Authentifizierungs-App oder Ihren Passkey nicht verwenden können.',
+        remaining_other: '{{count}} ungenutzte Codes übrig',
+        remaining_one: '{{count}} ungenutzter Code übrig',
+        none: 'Richten Sie zuerst eine Authentifizierungs-App oder einen Passkey ein. Die Wiederherstellungscodes werden dabei erstellt.',
+        regenerate: 'Neue Codes erzeugen',
+        regenerateNote: 'Neue Codes ersetzen alle vorhandenen.',
+      },
+    },
+    admin: {
+      title: 'Sicherheitseinstellungen',
+      description: 'Verlangen Sie die Zwei-Faktor-Authentifizierung für Ihre Instanz.',
+      policyTitle: 'Richtlinie zur Zwei-Faktor-Authentifizierung',
+      policyDescription:
+        'Benutzer, die die Zwei-Faktor-Authentifizierung einrichten müssen, es aber noch nicht getan haben, können bis dahin nur ihre Sicherheitsseite verwenden.',
+      off: 'Optional',
+      offBody: 'Jeder darf die Zwei-Faktor-Authentifizierung einrichten; niemand muss.',
+      privileged: 'Für Administratoren erforderlich',
+      privilegedBody:
+        'Benutzer mit einer Rolle, die Benutzer, Rollen, Einstellungen oder API-Token verwalten darf, müssen sie verwenden.',
+      all: 'Für alle erforderlich',
+      allBody: 'Jeder Benutzer muss sie verwenden.',
+      save: 'Richtlinie speichern',
+      saved: 'Richtlinie gespeichert.',
+      forbidden:
+        'Sie benötigen die Berechtigung für Einstellungen, um Sicherheitseinstellungen zu ändern.',
+    },
+    users: {
+      badge: 'MFA',
+      reset: 'Zwei-Faktor-Authentifizierung zurücksetzen',
+      resetTitle: 'Zwei-Faktor-Authentifizierung für {{name}} zurücksetzen?',
+      resetBody:
+        'Dadurch werden die Authentifizierungs-App, die Passkeys und die Wiederherstellungscodes entfernt und die Person wird überall abgemeldet. Sie meldet sich mit dem Passwort an und richtet alles bei Bedarf neu ein.',
+      resetConfirm: 'Zurücksetzen',
+      resetDone: 'Zwei-Faktor-Authentifizierung für {{name}} zurückgesetzt.',
+    },
+  },
   models: {
     title: 'Modelle',
     description:
@@ -499,6 +648,7 @@ export const de: Resources = {
     roles: 'Was jede Rolle darf und wer sie innehat.',
     groups: 'Teams von Benutzern, die Rollen und Zugriff teilen.',
     audit: 'Wer wann was getan hat. Manipulationssicher.',
+    security: 'Zwei-Faktor-Authentifizierung verlangen.',
   },
   access: {
     forbidden: 'Sie benötigen die Berechtigung {{permission}}, um dies zu sehen.',

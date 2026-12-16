@@ -155,6 +155,16 @@ export const fr: Resources = {
       session_required:
         'Connectez-vous avec un navigateur pour faire cela ; les jetons d’API ne le permettent pas.',
       invalid_scope: 'L’une des autorisations sélectionnées n’est pas connue de ce serveur.',
+      invalid_mfa: 'Le code est incorrect ou la connexion a expiré. Réessayez ou reconnectez-vous.',
+      invalid_code: 'Le code ou la réponse est incorrect. Vérifiez et réessayez.',
+      reauth_required: 'Confirmez votre mot de passe pour faire cela.',
+      mfa_unavailable:
+        'Cette méthode n’est pas disponible sur ce serveur. Contactez un administrateur (les clés de chiffrement et KPIVIA_PUBLIC_URL doivent être définies).',
+      mfa_already_enrolled:
+        'Une application d’authentification est déjà configurée. Supprimez-la d’abord pour en configurer une autre.',
+      mfa_not_enrolled: 'Configurez d’abord une application d’authentification ou une clé d’accès.',
+      invalid_mfa_policy: 'La politique doit être désactivée, tous ou privilégiés.',
+      mfa_enrolment_required: 'Configurez la vérification en deux étapes avant de continuer.',
       generic: 'Une erreur est survenue : {{message}}',
     },
   },
@@ -354,6 +364,142 @@ export const fr: Resources = {
     empty: 'Aucun utilisateur pour le moment.',
     forbidden: 'L’autorisation users.read est requise pour voir les utilisateurs.',
   },
+  mfa: {
+    login: {
+      title: 'Vérification en deux étapes',
+      totpDescription: 'Saisissez le code à 6 chiffres de votre application d’authentification.',
+      recoveryDescription:
+        'Saisissez l’un de vos codes de récupération. Chaque code ne fonctionne qu’une fois.',
+      passkeyDescription:
+        'Utilisez une clé d’accès ou une clé de sécurité pour terminer la connexion.',
+      code: 'Code d’authentification',
+      recoveryCode: 'Code de récupération',
+      submit: 'Vérifier',
+      useTotp: 'Utiliser un code d’authentification',
+      useRecovery: 'Utiliser un code de récupération',
+      usePasskey: 'Utiliser une clé d’accès',
+      passkeyButton: 'Vérifier avec une clé d’accès',
+      cancelled:
+        'La demande de clé d’accès a été annulée. Réessayez ou utilisez une autre méthode.',
+      startOver: 'Recommencer',
+      withPasskey: 'Se connecter avec une clé d’accès',
+      or: 'ou',
+    },
+    qr: {
+      alt: 'QR code pour l’application d’authentification',
+      loading: 'Préparation du QR code…',
+    },
+    codes: {
+      title: 'Enregistrez vos codes de récupération',
+      description:
+        'Chaque code ne fonctionne qu’une fois si vous perdez l’accès à votre application d’authentification ou à votre clé d’accès. Ils ne sont affichés que maintenant : conservez-les en lieu sûr.',
+      copy: 'Copier les codes',
+      copied: 'Copié',
+      download: 'Télécharger',
+      saved: 'J’ai enregistré mes codes',
+      fileName: 'kpivia-recovery-codes.txt',
+      fileHeader: 'Codes de récupération Kpivia. Chacun ne fonctionne qu’une fois.',
+    },
+    reauth: {
+      title: 'Confirmez votre mot de passe',
+      description: 'Confirmez votre mot de passe pour poursuivre cette modification sensible.',
+      submit: 'Confirmer',
+    },
+    security: {
+      title: 'Sécurité',
+      description:
+        'Vérification en deux étapes, clés d’accès et codes de récupération pour votre compte.',
+      back: 'Retour à votre compte',
+      requiredTitle: 'Configurez la vérification en deux étapes pour continuer',
+      requiredBody:
+        'Votre administrateur exige la vérification en deux étapes. Tant que vous n’avez pas configuré une application d’authentification ou une clé d’accès, vous ne pouvez utiliser que cette page.',
+      accountCard: 'Vérification en deux étapes',
+      accountCardBody:
+        'Protégez votre compte avec une application d’authentification, des clés d’accès et des codes de récupération.',
+      manage: 'Gérer la sécurité',
+      totp: {
+        title: 'Application d’authentification',
+        description:
+          'Utilisez une application telle qu’Aegis, 2FAS ou Google Authenticator pour générer des codes de connexion.',
+        enabled: 'Activée',
+        disabled: 'Désactivée',
+        unavailable:
+          'Les applications d’authentification ne sont pas disponibles sur ce serveur, car aucune clé de chiffrement n’est configurée.',
+        setup: 'Configurer l’application d’authentification',
+        remove: 'Supprimer',
+        removed: 'Application d’authentification supprimée.',
+        dialogTitle: 'Configurer l’application d’authentification',
+        scan: 'Scannez ce QR code avec votre application d’authentification, puis saisissez le code à 6 chiffres qu’elle affiche.',
+        manual: 'Impossible de scanner ? Saisissez plutôt cette clé dans votre application :',
+        uri: 'Lien de configuration',
+        code: 'Code de l’application',
+        confirm: 'Activer',
+        enrolled: 'Application d’authentification activée.',
+      },
+      passkeys: {
+        title: 'Clés d’accès',
+        description:
+          'Connectez-vous avec votre empreinte digitale, votre visage, le verrouillage de l’écran ou une clé de sécurité. Les clés d’accès peuvent aussi servir de seconde étape.',
+        empty: 'Aucune clé d’accès pour le moment.',
+        add: 'Ajouter une clé d’accès',
+        addTitle: 'Ajouter une clé d’accès',
+        name: 'Nom',
+        namePlaceholder: 'Par exemple : ordinateur du bureau',
+        defaultName: 'Clé d’accès',
+        create: 'Continuer',
+        added: 'Clé d’accès ajoutée.',
+        rename: 'Renommer',
+        renameTitle: 'Renommer la clé d’accès',
+        renamed: 'Clé d’accès renommée.',
+        remove: 'Supprimer',
+        removed: 'Clé d’accès supprimée.',
+        lastUsed: 'Dernière utilisation : {{time}}',
+        neverUsed: 'Pas encore utilisée',
+        save: 'Enregistrer',
+        unsupported: 'Ce navigateur ne prend pas en charge les clés d’accès.',
+        unavailable:
+          'Les clés d’accès ne sont pas disponibles sur ce serveur (KPIVIA_PUBLIC_URL n’est pas défini).',
+        cancelled: 'La demande de clé d’accès a été annulée.',
+      },
+      recovery: {
+        title: 'Codes de récupération',
+        description:
+          'Codes à usage unique pour les cas où vous ne pouvez pas utiliser votre application d’authentification ou votre clé d’accès.',
+        remaining_other: '{{count}} codes inutilisés restants',
+        remaining_one: '{{count}} code inutilisé restant',
+        none: 'Configurez d’abord une application d’authentification ou une clé d’accès. Les codes de récupération sont créés avec elle.',
+        regenerate: 'Générer de nouveaux codes',
+        regenerateNote: 'Les nouveaux codes remplacent tous les codes existants.',
+      },
+    },
+    admin: {
+      title: 'Paramètres de sécurité',
+      description: 'Exigez la vérification en deux étapes pour votre instance.',
+      policyTitle: 'Politique de vérification en deux étapes',
+      policyDescription:
+        'Les utilisateurs qui doivent configurer la vérification en deux étapes sans l’avoir fait ne peuvent utiliser que leur page de sécurité tant qu’ils ne l’ont pas fait.',
+      off: 'Facultative',
+      offBody: 'Chacun peut configurer la vérification en deux étapes ; personne n’y est obligé.',
+      privileged: 'Obligatoire pour les administrateurs',
+      privilegedBody:
+        'Les utilisateurs ayant un rôle qui peut gérer les utilisateurs, les rôles, les paramètres ou les jetons d’API doivent l’utiliser.',
+      all: 'Obligatoire pour tous',
+      allBody: 'Chaque utilisateur doit l’utiliser.',
+      save: 'Enregistrer la politique',
+      saved: 'Politique enregistrée.',
+      forbidden:
+        'Vous avez besoin de l’autorisation sur les paramètres pour modifier les paramètres de sécurité.',
+    },
+    users: {
+      badge: 'MFA',
+      reset: 'Réinitialiser la vérification en deux étapes',
+      resetTitle: 'Réinitialiser la vérification en deux étapes de {{name}} ?',
+      resetBody:
+        'Cela supprime son application d’authentification, ses clés d’accès et ses codes de récupération, et la ou le déconnecte partout. Cette personne se connecte avec son mot de passe et reconfigure la vérification si nécessaire.',
+      resetConfirm: 'Réinitialiser',
+      resetDone: 'Vérification en deux étapes réinitialisée pour {{name}}.',
+    },
+  },
   models: {
     title: 'Modèles',
     description:
@@ -502,6 +648,7 @@ export const fr: Resources = {
     roles: 'Ce que chaque rôle permet de faire, et qui le détient.',
     groups: 'Équipes d’utilisateurs qui partagent des rôles et des accès.',
     audit: 'Qui a fait quoi, et quand. Infalsifiable.',
+    security: 'Exigez la vérification en deux étapes.',
   },
   access: {
     forbidden: 'L’autorisation {{permission}} est requise pour voir ceci.',
