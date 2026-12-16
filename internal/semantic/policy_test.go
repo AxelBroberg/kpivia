@@ -284,3 +284,27 @@ func TestValidatePolicies(t *testing.T) {
 		t.Error("unknown field accepted")
 	}
 }
+
+func TestDeniedForEveryone(t *testing.T) {
+	m := &semantic.Model{Name: "sales", Dimensions: []*semantic.Dimension{
+		{Name: "id", Type: semantic.TypeInteger},
+		{Name: "secret", Type: semantic.TypeString, Column: "Secret_Col"},
+		{Name: "email", Type: semantic.TypeString, PII: semantic.PIIEmail},
+		{Name: "note", Type: semantic.TypeString, Expr: "upper(${Secret_Col})"},
+	}}
+	ps := &semantic.PolicySet{Columns: []*semantic.ColumnPolicy{
+		{Name: "all", Model: "sales", Dimensions: []string{"secret"}, Action: semantic.ColumnDeny},
+		{Name: "pii", PII: []semantic.PIIKind{semantic.PIIEmail}, Action: semantic.ColumnDeny},
+		{Name: "masked", Model: "sales", Dimensions: []string{"id"}, Action: semantic.ColumnMask},
+		{Name: "some", Model: "sales", Dimensions: []string{"id"}, Action: semantic.ColumnDeny, Groups: []string{"interns"}},
+		{Name: "exempt", Model: "sales", Dimensions: []string{"id"}, Action: semantic.ColumnDeny, ExemptGroups: []string{"admins"}},
+		{Name: "other", Model: "other", Dimensions: []string{"id"}, Action: semantic.ColumnDeny},
+	}}
+	got := semantic.DeniedForEveryone(ps, m)
+	if len(got) != 2 || got[0] != "Secret_Col" || got[1] != "email" {
+		t.Fatalf("denied for everyone: %v", got)
+	}
+	if semantic.DeniedForEveryone(nil, m) != nil || semantic.DeniedForEveryone(ps, nil) != nil {
+		t.Fatal("nil inputs")
+	}
+}

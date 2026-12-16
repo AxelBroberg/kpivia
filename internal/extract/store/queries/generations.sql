@@ -35,7 +35,8 @@ RETURNING *;
 
 -- name: PromoteGeneration :one
 UPDATE extract_generations
-SET state = 'promoted', promoted_at = sqlc.arg(now)::timestamptz, size_bytes = sqlc.arg(size_bytes), row_count = sqlc.arg(row_count)
+SET state = 'promoted', promoted_at = sqlc.arg(now)::timestamptz, size_bytes = sqlc.arg(size_bytes), row_count = sqlc.arg(row_count),
+    stored_columns = sqlc.arg(stored_columns)::text[]
 WHERE id = sqlc.arg(id) AND state = 'staging'
 RETURNING *;
 
@@ -64,3 +65,9 @@ WHERE id = $1;
 
 -- name: ListLiveFiles :many
 SELECT id, file_name FROM extract_generations WHERE state <> 'destroyed';
+
+-- name: RetireRetiredNow :many
+-- Makes every retired generation of an extract destroyable right away.
+UPDATE extract_generations SET destroy_after = sqlc.arg(now)::timestamptz
+WHERE extract_id = $1 AND state = 'retired'
+RETURNING *;

@@ -156,14 +156,14 @@ RETURNING id;
 -- the model they were built from (if any). Used by query routing.
 SELECT d.id, d.source_kind, d.source_schema, d.source_table, d.model_id, d.columns, d.filter,
        d.max_staleness_seconds,
-       g.id AS generation_id, g.created_at AS refreshed_at,
+       g.id AS generation_id, g.created_at AS refreshed_at, g.stored_columns,
        (SELECT count(*) FROM extract_generations x
          WHERE x.extract_id = g.extract_id AND x.created_at <= g.created_at)::bigint AS generation_seq,
        m.name AS model_name
 FROM extract_definitions d
 JOIN extract_generations g ON g.extract_id = d.id AND g.state = 'promoted'
 LEFT JOIN semantic_models m ON m.id = d.model_id
-WHERE d.data_source_id = $1 AND d.enabled
+WHERE d.data_source_id = $1 AND d.enabled AND d.erase_requested_at IS NULL
 ORDER BY d.created_at, d.id;
 
 -- name: ListModeScopes :many
@@ -178,3 +178,47 @@ WHERE (e.scope_kind = 'data_source' AND e.scope_id = $1)
 -- Records use for idle retention, at most once a minute per extract.
 UPDATE extract_definitions SET last_used_at = now()
 WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');
+
+-- name: RequestErase :many
+-- Marks the extracts of a data source (or of one table) as holding data that
+-- was erased at the source, and queues a refresh of each.
+UPDATE extract_definitions SET
+    erase_requested_at = sqlc.arg(now)::timestamptz,
+    status = CASE WHEN status IN ('queued', 'refreshing') THEN status ELSE 'queued' END,
+    refresh_requested_at = COALESCE(refresh_requested_at, sqlc.arg(now)::timestamptz),
+    updated_at = now()
+WHERE data_source_id = sqlc.arg(data_source_id)
+  AND (sqlc.arg(source_table)::text = ''
+       OR (source_kind = 'table' AND lower(source_table) = lower(sqlc.arg(source_table)::text)
+           AND (sqlc.arg(source_schema)::text = '' OR lower(source_schema) = lower(sqlc.arg(source_schema)::text)))
+       OR source_kind = 'model')
+RETURNING id;
+
+-- name: ClearEraseIfFresh :one
+-- Clears the erasure marker when the refresh that just finished began after
+-- it was set. Returns the extract id when cleared.
+UPDATE extract_definitions SET erase_requested_at = NULL
+WHERE id = $1 AND erase_requested_at IS NOT NULL AND erase_requested_at < sqlc.arg(began)::timestamptz
+RETURNING id;
+
+-- name: ErasePending :one
+SELECT (erase_requested_at IS NOT NULL)::boolean AS pending FROM extract_definitions WHERE id = $1;
+
+-- name: ListIdleServing :many
+-- Extracts whose serving generation was not used for their idle retention.
+SELECT d.id, d.idle_retention_days
+FROM extract_definitions d
+JOIN extract_generations g ON g.extract_id = d.id AND g.state = 'promoted'
+WHERE d.idle_retention_days > 0
+  AND COALESCE(d.last_used_at, g.created_at) < sqlc.arg(now)::timestamptz - make_interval(days => d.idle_retention_days);
+
+-- name: ListExpiredServing :many
+-- Extracts whose serving generation is older than the absolute retention.
+SELECT d.id FROM extract_definitions d
+JOIN extract_generations g ON g.extract_id = d.id AND g.state = 'promoted'
+WHERE g.created_at < sqlc.arg(cutoff)::timestamptz;
+
+-- name: DisableDefinition :exec
+UPDATE extract_definitions SET enabled = false, next_refresh_at = NULL, status = 'idle',
+    last_error = sqlc.arg(last_error)::text, version = version + 1, updated_at = now()
+WHERE id = $1;

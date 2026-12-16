@@ -38,6 +38,9 @@ type fakeSource struct {
 	// each batch waits for gate (when set) before it is returned
 	gate   chan struct{}
 	failAt int // fail with an error after this many batches (0: never)
+	// honourColumns makes the source return only the columns a
+	// SELECT "a", "b" FROM list names, as a real database does.
+	honourColumns bool
 }
 
 func (f *fakeSource) Info() datasource.Info {
@@ -58,7 +61,35 @@ func (f *fakeSource) Query(_ context.Context, q datasource.Query) (datasource.Re
 	f.sqls = append(f.sqls, q.SQL)
 	f.mu.Unlock()
 	b := f.batches()
+	if f.honourColumns {
+		b = project(b, q.SQL)
+	}
 	return &fakeStream{b: b, f: f, schema: b[0].Schema()}, nil
+}
+
+// project keeps the columns named in a SELECT "a", "b" FROM ... statement.
+func project(batches []arrow.RecordBatch, sql string) []arrow.RecordBatch {
+	list, _, ok := strings.Cut(strings.TrimPrefix(sql, "SELECT "), " FROM ")
+	if !ok || list == "*" {
+		return batches
+	}
+	var idx []int
+	var fields []arrow.Field
+	sch := batches[0].Schema()
+	for _, name := range strings.Split(list, ", ") {
+		i := sch.FieldIndices(strings.Trim(name, `"`))
+		idx = append(idx, i[0])
+		fields = append(fields, sch.Field(i[0]))
+	}
+	out := make([]arrow.RecordBatch, len(batches))
+	for n, b := range batches {
+		cols := make([]arrow.Array, len(idx))
+		for j, i := range idx {
+			cols[j] = b.Column(i)
+		}
+		out[n] = array.NewRecordBatch(arrow.NewSchema(fields, nil), cols, b.NumRows())
+	}
+	return out
 }
 
 func (f *fakeSource) lastSQL() string {
@@ -131,6 +162,7 @@ func orders(n int) []arrow.RecordBatch {
 
 type refreshEnv struct {
 	*env
+	dir string
 	src *fakeSource
 	st  *store.Manager
 	ref *extract.Refresher
@@ -151,8 +183,9 @@ func newRefreshEnv(t *testing.T, mod func(*extract.RefresherDeps)) *refreshEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dir := filepath.Join(t.TempDir(), "extracts")
 	m, err := store.New(store.Config{
-		Dir: filepath.Join(t.TempDir(), "extracts"), QuotaBytes: 1 << 30, MaxExtractBytes: 1 << 30, MemoryLimitMB: 256, Threads: 2,
+		Dir: dir, QuotaBytes: 1 << 30, MaxExtractBytes: 1 << 30, MemoryLimitMB: 256, Threads: 2,
 		Grace: time.Minute, Encryption: store.EncryptionMbedTLS,
 	}, e.db.Pool, crypto.NewService(kr), audit.Nop{})
 	if err != nil {
@@ -177,7 +210,7 @@ func newRefreshEnv(t *testing.T, mod func(*extract.RefresherDeps)) *refreshEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &refreshEnv{env: e, src: src, st: m, ref: extract.NewRefresher(deps), rec: rec, id: x.ID}
+	return &refreshEnv{env: e, dir: dir, src: src, st: m, ref: extract.NewRefresher(deps), rec: rec, id: x.ID}
 }
 
 func (e *refreshEnv) get(t *testing.T) extract.Extract {

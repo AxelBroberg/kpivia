@@ -77,6 +77,7 @@
 //	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
 //	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
 //	KPIVIA_EXTRACTS_EXTENSION_DIR     (unset)           directory of bundled DuckDB extensions (httpfs); the container image sets it
+//	KPIVIA_EXTRACTS_MAX_AGE           2160h             retires a generation older than this even if refreshes fail (0 = never)
 //	KPIVIA_EXTRACTS_REFRESH_TIMEOUT   2h                bounds one refresh of one extract (also the source statement timeout for it)
 //	KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE 1         refreshes reading one data source at the same time
 //	KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND 0               throttle for reading from a source; 0 is unlimited
@@ -197,6 +198,8 @@ type Extracts struct {
 	ExtensionDir string
 	// RefreshTimeout bounds one refresh of one extract.
 	RefreshTimeout time.Duration
+	// MaxAge retires a generation older than this; 0 disables the limit.
+	MaxAge time.Duration
 	// MaxConcurrentPerSource bounds simultaneous refreshes reading one data
 	// source.
 	MaxConcurrentPerSource int
@@ -517,7 +520,7 @@ func Default() Config {
 			MinFreeMB:      1024,
 			Grace:          10 * time.Minute,
 			Encryption:     "required",
-			RefreshTimeout: 2 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
+			RefreshTimeout: 2 * time.Hour, MaxAge: 90 * 24 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
 		},
 		DataSource: DataSource{
 			UploadMaxMB:   1024,
@@ -615,6 +618,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
 	p.string("EXTRACTS_EXTENSION_DIR", &cfg.Extracts.ExtensionDir)
 	p.duration("EXTRACTS_REFRESH_TIMEOUT", &cfg.Extracts.RefreshTimeout)
+	p.duration("EXTRACTS_MAX_AGE", &cfg.Extracts.MaxAge)
 	p.int("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", &cfg.Extracts.MaxConcurrentPerSource)
 	p.int("EXTRACTS_MAX_ROWS_PER_SECOND", &cfg.Extracts.MaxRowsPerSecond)
 	p.int("EXTRACTS_MAX_SHRINK_PERCENT", &cfg.Extracts.MaxShrinkPercent)
@@ -707,6 +711,9 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.ExtensionDir != "" && !filepath.IsAbs(c.Extracts.ExtensionDir) {
 		add("EXTRACTS_EXTENSION_DIR", "must be an absolute path")
+	}
+	if c.Extracts.MaxAge < 0 || (c.Extracts.MaxAge > 0 && c.Extracts.MaxAge < time.Hour) {
+		add("EXTRACTS_MAX_AGE", "must be 0 or at least 1h, got %s", c.Extracts.MaxAge)
 	}
 	if c.Extracts.RefreshTimeout < time.Minute || c.Extracts.RefreshTimeout > 24*time.Hour {
 		add("EXTRACTS_REFRESH_TIMEOUT", "must be between 1m and 24h, got %s", c.Extracts.RefreshTimeout)

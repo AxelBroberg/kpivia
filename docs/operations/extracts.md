@@ -51,6 +51,13 @@ The planner compiles the query for DuckDB with the caller's row and column polic
 
 Known differences from a live PostgreSQL source, checked by the differential tests in `internal/extract/route`: the average of a decimal column is a float (DuckDB) instead of a decimal, and sums of integers may be decimals. Values are equal; only the column type differs.
 
+## Security, retention and erasure
+
+- **Policies.** An extract holds unfiltered rows; row policies, column masks and denials are applied by the compiler when a query is answered, so changing a policy takes effect immediately without a refresh. A column that a deny policy without groups and exemptions covers is never extracted (the audit log records `extract.refresh.columns_excluded`); administrators can still read it on the source because their queries run there.
+- **Retention.** `idleRetentionDays` on an extract destroys its data and pauses it when no query used it for that long. `KPIVIA_EXTRACTS_MAX_AGE` (default 90 days) retires any generation that old, even in use, so an extract whose refreshes keep failing does not serve stale personal data forever; the next successful refresh creates a new one. Retired generations are destroyed after `KPIVIA_EXTRACTS_GRACE`.
+- **Purge.** `POST /api/v1/extracts/{extractId}/purge` destroys all generations immediately and pauses the extract.
+- **Erasure.** `POST /api/v1/extracts/erase` propagates an erasure at the source; see the runbook in [gdpr.md](../compliance/gdpr.md). The threat model is in [threat-model.md](../threat-model.md).
+
 ## Storage
 
 Each refresh builds a new generation, a single DuckDB file `<uuid>.duckdb` in `KPIVIA_EXTRACTS_DIR` (directory mode `0700`, files `0600`, opened through `os.Root`). A generation becomes visible only when it is promoted, which is one atomic Postgres update, and it is never modified afterwards. The previous generation is retired and destroyed after `KPIVIA_EXTRACTS_GRACE`: first its wrapped key is deleted (cryptographic erasure), then the files. A periodic sweep also abandons staging generations nobody promoted and removes orphaned files.
@@ -68,6 +75,7 @@ The directory must be on a local volume (single replica) or a shared ReadWriteMa
 | `KPIVIA_EXTRACTS_THREADS` | `4` | DuckDB threads per instance. |
 | `KPIVIA_EXTRACTS_MIN_FREE_MB` | `1024` | Free disk space that must remain after a reservation. |
 | `KPIVIA_EXTRACTS_GRACE` | `10m` | How long a retired generation stays readable. |
+| `KPIVIA_EXTRACTS_MAX_AGE` | `2160h` | Retires a generation older than this even while it is used, so stale personal data does not serve forever when refreshes keep failing (0 disables). |
 | `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` | `2h` | Bounds one refresh (also replaces the source's statement timeout for the bulk read). |
 | `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` | `1` | Refreshes reading one data source at the same time, across all processes. |
 | `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND` | `0` | Throttle for reading from a source. `0` is unlimited. |

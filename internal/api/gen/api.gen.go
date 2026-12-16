@@ -3148,6 +3148,22 @@ type ExtractStatus string
 // ExtractStrategy defines model for Extract.Strategy.
 type ExtractStrategy string
 
+// ExtractEraseRequest defines model for ExtractEraseRequest.
+type ExtractEraseRequest struct {
+	DataSourceId openapi_types.UUID `json:"dataSourceId"`
+
+	// Schema Limits the erasure to one source table together with `table`; optional.
+	Schema *string `json:"schema,omitempty"`
+
+	// Table Source table the data was erased from. Empty means every extract of the data source.
+	Table *string `json:"table,omitempty"`
+}
+
+// ExtractEraseResult defines model for ExtractEraseResult.
+type ExtractEraseResult struct {
+	ExtractIds []openapi_types.UUID `json:"extractIds"`
+}
+
 // ExtractGeneration defines model for ExtractGeneration.
 type ExtractGeneration struct {
 	CreatedAt  time.Time              `json:"createdAt"`
@@ -5429,6 +5445,9 @@ type SetExtractModeJSONRequestBody = ExtractModeInput
 // CreateExtractJSONRequestBody defines body for CreateExtract for application/json ContentType.
 type CreateExtractJSONRequestBody = ExtractInput
 
+// EraseExtractDataJSONRequestBody defines body for EraseExtractData for application/json ContentType.
+type EraseExtractDataJSONRequestBody = ExtractEraseRequest
+
 // UpdateExtractJSONRequestBody defines body for UpdateExtract for application/json ContentType.
 type UpdateExtractJSONRequestBody = ExtractInput
 
@@ -6129,6 +6148,9 @@ type ServerInterface interface {
 	// CreateExtract Create an extract
 	// (POST /api/v1/extracts)
 	CreateExtract(w http.ResponseWriter, r *http.Request)
+	// EraseExtractData Propagate an erasure at the source to extracts
+	// (POST /api/v1/extracts/erase)
+	EraseExtractData(w http.ResponseWriter, r *http.Request)
 	// GetExtractSettings Extract capabilities
 	// (GET /api/v1/extracts/settings)
 	GetExtractSettings(w http.ResponseWriter, r *http.Request)
@@ -6150,6 +6172,9 @@ type ServerInterface interface {
 	// PauseExtract Pause scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/pause)
 	PauseExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// PurgeExtractData Destroy an extract's stored data
+	// (POST /api/v1/extracts/{extractId}/purge)
+	PurgeExtractData(w http.ResponseWriter, r *http.Request, extractId ExtractId)
 	// RefreshExtract Refresh an extract now
 	// (POST /api/v1/extracts/{extractId}/refresh)
 	RefreshExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
@@ -8558,6 +8583,20 @@ func (siw *ServerInterfaceWrapper) CreateExtract(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// EraseExtractData operation middleware
+func (siw *ServerInterfaceWrapper) EraseExtractData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseExtractData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetExtractSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -8719,6 +8758,32 @@ func (siw *ServerInterfaceWrapper) PauseExtract(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PauseExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeExtractData operation middleware
+func (siw *ServerInterfaceWrapper) PurgeExtractData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "extractId" -------------
+	var extractId ExtractId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "extractId", r.PathValue("extractId"), &extractId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "extractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeExtractData(w, r, extractId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11157,6 +11222,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.GetExtract)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.UpdateExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/refresh", wrapper.RefreshExtract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/erase", wrapper.EraseExtractData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/purge", wrapper.PurgeExtractData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/cancel", wrapper.CancelExtractRefresh)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/pause", wrapper.PauseExtract)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts/{extractId}/resume", wrapper.ResumeExtract)
@@ -18921,6 +18988,117 @@ func (response CreateExtractdefaultApplicationProblemPlusJSONResponse) VisitCrea
 	return err
 }
 
+type EraseExtractDataRequestObject struct {
+	Body *EraseExtractDataJSONRequestBody
+}
+
+type EraseExtractDataResponseObject interface {
+	VisitEraseExtractDataResponse(w http.ResponseWriter) error
+}
+
+type EraseExtractData202JSONResponse ExtractEraseResult
+
+func (response EraseExtractData202JSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EraseExtractData400ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData401ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData401ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData403ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData403ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData404ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData404ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractData422ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseExtractData422ApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseExtractDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EraseExtractDatadefaultApplicationProblemPlusJSONResponse) VisitEraseExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetExtractSettingsRequestObject struct {
 }
 
@@ -19781,6 +19959,117 @@ type PauseExtractdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PauseExtractdefaultApplicationProblemPlusJSONResponse) VisitPauseExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractDataRequestObject struct {
+	ExtractId ExtractId `json:"extractId"`
+}
+
+type PurgeExtractDataResponseObject interface {
+	VisitPurgeExtractDataResponse(w http.ResponseWriter) error
+}
+
+type PurgeExtractData200JSONResponse Extract
+
+func (response PurgeExtractData200JSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeExtractData400ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData401ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData401ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData403ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData403ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData404ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData404ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractData409ApplicationProblemPlusJSONResponse Problem
+
+func (response PurgeExtractData409ApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeExtractDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PurgeExtractDatadefaultApplicationProblemPlusJSONResponse) VisitPurgeExtractDataResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -28616,6 +28905,9 @@ type StrictServerInterface interface {
 	// CreateExtract Create an extract
 	// (POST /api/v1/extracts)
 	CreateExtract(ctx context.Context, request CreateExtractRequestObject) (CreateExtractResponseObject, error)
+	// EraseExtractData Propagate an erasure at the source to extracts
+	// (POST /api/v1/extracts/erase)
+	EraseExtractData(ctx context.Context, request EraseExtractDataRequestObject) (EraseExtractDataResponseObject, error)
 	// GetExtractSettings Extract capabilities
 	// (GET /api/v1/extracts/settings)
 	GetExtractSettings(ctx context.Context, request GetExtractSettingsRequestObject) (GetExtractSettingsResponseObject, error)
@@ -28637,6 +28929,9 @@ type StrictServerInterface interface {
 	// PauseExtract Pause scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/pause)
 	PauseExtract(ctx context.Context, request PauseExtractRequestObject) (PauseExtractResponseObject, error)
+	// PurgeExtractData Destroy an extract's stored data
+	// (POST /api/v1/extracts/{extractId}/purge)
+	PurgeExtractData(ctx context.Context, request PurgeExtractDataRequestObject) (PurgeExtractDataResponseObject, error)
 	// RefreshExtract Refresh an extract now
 	// (POST /api/v1/extracts/{extractId}/refresh)
 	RefreshExtract(ctx context.Context, request RefreshExtractRequestObject) (RefreshExtractResponseObject, error)
@@ -31442,6 +31737,37 @@ func (sh *strictHandler) CreateExtract(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// EraseExtractData operation middleware
+func (sh *strictHandler) EraseExtractData(w http.ResponseWriter, r *http.Request) {
+	var request EraseExtractDataRequestObject
+
+	var body EraseExtractDataJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseExtractData(ctx, request.(EraseExtractDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseExtractData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseExtractDataResponseObject); ok {
+		if err := validResponse.VisitEraseExtractDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetExtractSettings operation middleware
 func (sh *strictHandler) GetExtractSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetExtractSettingsRequestObject
@@ -31622,6 +31948,32 @@ func (sh *strictHandler) PauseExtract(w http.ResponseWriter, r *http.Request, ex
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PauseExtractResponseObject); ok {
 		if err := validResponse.VisitPauseExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeExtractData operation middleware
+func (sh *strictHandler) PurgeExtractData(w http.ResponseWriter, r *http.Request, extractId ExtractId) {
+	var request PurgeExtractDataRequestObject
+
+	request.ExtractId = extractId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PurgeExtractData(ctx, request.(PurgeExtractDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeExtractData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeExtractDataResponseObject); ok {
+		if err := validResponse.VisitPurgeExtractDataResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
