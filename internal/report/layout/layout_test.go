@@ -156,3 +156,71 @@ func TestExpressionsRunningTotalsParametersAndSuppress(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
 }
+
+const parentSub = `{"schemaVersion":1,"page":{"size":"A4","orientation":"portrait","margins":{"top":10,"right":10,"bottom":10,"left":10}},
+"bands":[
+{"id":"d","type":"detail","height":8,"elements":[{"type":"field","field":"customer","x":0,"y":0,"w":50,"h":5,"bold":true},
+{"type":"subreport","reportId":"orders","linkField":"customer","linkParam":"who","x":0,"y":8,"w":100,"h":0}]}
+]}`
+
+const childSub = `{"schemaVersion":1,"page":{"size":"A4","orientation":"portrait"},
+"bands":[
+{"id":"d","type":"detail","height":6,"elements":[{"type":"field","field":"order","x":5,"y":0,"w":40,"h":5}]},
+{"id":"rf","type":"reportFooter","height":6,"elements":[{"type":"summary","fn":"count","scope":"report","x":5,"y":0,"w":30,"h":5}]}
+]}`
+
+func TestSubreportFollowsItsRowAndGetsTheLinkValue(t *testing.T) {
+	var asked []string
+	sub := func(id, param string, link any) (SubReport, error) {
+		asked = append(asked, fmt.Sprintf("%s/%s=%v", id, param, link))
+		return SubReport{Def: []byte(childSub), Rows: []Row{{"order": "o-" + str(link) + "-1"}, {"order": "o-" + str(link) + "-2"}}}, nil
+	}
+	pages, err := WithSub([]byte(parentSub), []Row{{"customer": "A"}, {"customer": "B"}, {"customer": "A"}}, nil, sub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(texts(pages[0]), "|")
+	want := "A|o-A-1|o-A-2|2|B|o-B-1|o-B-2|2|A|o-A-1|o-A-2|2"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	// The repeated link value is run once.
+	if strings.Join(asked, ",") != "orders/who=A,orders/who=B" {
+		t.Errorf("asked = %v", asked)
+	}
+	// Each subreport block starts below its parent band, at the parent's left margin.
+	if y := pages[0].Items[1].Y; y != 18 {
+		t.Errorf("first child row at y=%v, want 18", y)
+	}
+	if x := pages[0].Items[1].X; x != 15 {
+		t.Errorf("child x = %v, want 15", x)
+	}
+}
+
+func TestSubreportBreaksPagesAndReportsErrors(t *testing.T) {
+	many := make([]Row, 120)
+	for i := range many {
+		many[i] = Row{"order": i}
+	}
+	sub := func(string, string, any) (SubReport, error) {
+		return SubReport{Def: []byte(childSub), Rows: many}, nil
+	}
+	pages, err := WithSub([]byte(parentSub), []Row{{"customer": "A"}}, nil, sub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pages) < 2 {
+		t.Fatalf("pages = %d, want the subreport to continue on a second page", len(pages))
+	}
+	boom := errors.New("no access")
+	_, err = WithSub([]byte(parentSub), []Row{{"customer": "A"}}, nil, func(string, string, any) (SubReport, error) {
+		return SubReport{}, boom
+	})
+	if !errors.Is(err, boom) {
+		t.Fatalf("err = %v", err)
+	}
+	// Without a resolver the element draws nothing.
+	if _, err := Layout([]byte(parentSub), []Row{{"customer": "A"}}); err != nil {
+		t.Fatal(err)
+	}
+}
