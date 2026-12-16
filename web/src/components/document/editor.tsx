@@ -1,6 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PanelRight, PanelRightClose, PanelRightOpen, Database, Redo2, Save, Share2, Undo2, ListFilter } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  Database,
+  ListFilter,
+  PanelRight,
+  PanelRightClose,
+  PanelRightOpen,
+  Pencil,
+  Redo2,
+  RefreshCw,
+  Save,
+  Share2,
+  Undo2,
+} from 'lucide-react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -12,6 +24,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { useDocumentTitle } from '@/lib/use-document-title'
 
 import { DocumentCanvas } from './canvas'
+import type { DroppedField } from './drag'
 import {
   canRedo,
   canUndo,
@@ -28,10 +41,12 @@ import {
   addBlock,
   addReport,
   addSection,
+  assignField,
   bringToFront,
   documentTree,
   duplicateBlock,
   findBlock,
+  findQuery,
   findReport,
   moveBlock,
   pasteBlock,
@@ -45,14 +60,20 @@ import {
   snap,
   toggleSectionBreak,
   turnInto,
+  unassignField,
   type BlockSpec,
   type DocumentBlock,
   type DocumentDefinition,
 } from './model'
+import { objectsOf, type DataObject } from './objects'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
 import { Ribbon, type RibbonActions } from './ribbon'
+import { refreshAll, RunsPausedContext, useQueryResult } from './use-results'
 import { useWide } from './use-wide'
+
+// The builder and the SQL editor are large: they load when the query panel first opens.
+const QueryPanel = lazy(() => import('./query-panel').then((m) => ({ default: m.QueryPanel })))
 
 type Mode = 'design' | 'reading'
 type SheetName = 'properties' | 'objects' | null
@@ -79,6 +100,8 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   // Side panels beside the page (from 1280 px); below that they are in the bottom sheet.
   const [propertiesOpen, setPropertiesOpen] = useState(true)
   const [objectsOpen, setObjectsOpen] = useState(true)
+  const [queriesOpen, setQueriesOpen] = useState(false)
+  const [queryId, setQueryId] = useState<string | undefined>(definition.queries[0]?.id)
 
   useDocumentTitle(name || t('documents.defaultName'))
 
@@ -87,6 +110,13 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   const block = blockId ? findBlock(definition, activeReportId, blockId) : undefined
   const tree = useMemo(() => documentTree(definition, activeReportId), [definition, activeReportId])
   const readOnly = mode === 'reading'
+  const selectedQuery = findQuery(definition, queryId ?? '') ?? definition.queries[0]
+  const queryResult = useQueryResult(selectedQuery, queriesOpen)
+  const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
+  const labelOf = (field: string) => objects.find((o) => o.name === field)?.label ?? field
+  const refreshing = useIsFetching({
+    predicate: (q) => q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql',
+  })
   const dirty = name !== doc.name || JSON.stringify(definition) !== JSON.stringify(doc.definition)
 
   const save = useMutation({
@@ -117,6 +147,25 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
     const r = addBlock(definition, activeReportId, spec)
     apply(r.definition)
     select(r.id)
+  }
+  const openQueries = () => {
+    setHistory(checkpoint)
+    setQueriesOpen(true)
+  }
+  const assign = (id: string, queryOf: string, field: string) => {
+    apply(assignField(definition, activeReportId, id, queryOf, field))
+  }
+  const addObject = (o: DataObject) => {
+    if (!selectedQuery) return
+    if (!block || block.type === 'cell') {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    assign(block.id, selectedQuery.id, o.name)
+  }
+  const dropField = (id: string, f: DroppedField) => {
+    assign(id, f.queryId, f.field)
+    select(id)
   }
   const withBlock = (fn: (id: string) => DocumentDefinition) => () => {
     if (blockId) apply(fn(blockId))
@@ -240,6 +289,37 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
       onSelectReport={() => {
         select(undefined)
       }}
+      objectLabel={labelOf}
+      onRemoveField={(field) => {
+        if (blockId) apply(unassignField(definition, activeReportId, blockId, field))
+      }}
+      onAddData={() => {
+        if (wide) setObjectsOpen(true)
+        else setSheet('objects')
+      }}
+    />
+  )
+
+  const objectsPanel = (
+    <ObjectsPanel
+      queries={definition.queries}
+      queryId={selectedQuery?.id}
+      objects={objects}
+      status={
+        !selectedQuery
+          ? 'idle'
+          : queryResult.isError
+            ? 'error'
+            : queryResult.data
+              ? 'ready'
+              : queryResult.fetchStatus === 'fetching'
+                ? 'loading'
+                : 'idle'
+      }
+      readOnly={readOnly}
+      onSelectQuery={setQueryId}
+      onAdd={addObject}
+      onEditQueries={openQueries}
     />
   )
 
@@ -307,6 +387,24 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
               </Button>
             ))}
           </div>
+          {readOnly ? null : (
+            <Button variant="outline" className={toolbarButton} onClick={openQueries}>
+              <Pencil aria-hidden="true" />
+              {t('documents.editor.editQueries')}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            className={toolbarButton}
+            disabled={definition.queries.length === 0}
+            aria-busy={refreshing > 0}
+            onClick={() => {
+              void refreshAll(queryClient)
+            }}
+          >
+            <RefreshCw aria-hidden="true" className={refreshing > 0 ? 'animate-spin' : undefined} />
+            {t('documents.editor.refresh')}
+          </Button>
           <Button
             className={toolbarButton}
             disabled={!dirty || save.isPending}
@@ -438,22 +536,25 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
             )}
           </div>
           {report && (
-            <DocumentCanvas
-              definition={definition}
-              report={report}
-              selectedId={blockId}
-              readOnly={readOnly}
-              onSelect={select}
-              onGestureStart={() => {
-                setHistory(checkpoint)
-              }}
-              onChange={(d) => {
-                setHistory((h) => replace(h, d))
-              }}
-              onGestureEnd={() => {
-                setHistory(dropIdleCheckpoint)
-              }}
-            />
+            <RunsPausedContext.Provider value={queriesOpen}>
+              <DocumentCanvas
+                definition={definition}
+                report={report}
+                selectedId={blockId}
+                readOnly={readOnly}
+                onSelect={select}
+                onGestureStart={() => {
+                  setHistory(checkpoint)
+                }}
+                onChange={(d) => {
+                  setHistory((h) => replace(h, d))
+                }}
+                onGestureEnd={() => {
+                  setHistory(dropIdleCheckpoint)
+                }}
+                onDropField={dropField}
+              />
+            </RunsPausedContext.Provider>
           )}
           <p className="text-xs text-muted-foreground">
             {readOnly ? t('documents.editor.readingHint') : t('documents.editor.canvasHint')}
@@ -474,7 +575,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
             aria-label={t('documents.editor.openObjects')}
             className="flex w-40 shrink-0 flex-col overflow-y-auto border-l"
           >
-            <ObjectsPanel />
+            {objectsPanel}
           </aside>
         )}
       </div>
@@ -521,10 +622,30 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
             </SheetTitle>
             <SheetDescription className="sr-only">{t('documents.editor.panels')}</SheetDescription>
             <div className="min-h-0 overflow-y-auto">
-              {sheet === 'objects' ? <ObjectsPanel /> : inspector}
+              {sheet === 'objects' ? objectsPanel : inspector}
             </div>
           </SheetContent>
         </Sheet>
+      )}
+      {queriesOpen && (
+        <Suspense fallback={null}>
+          <QueryPanel
+            open
+            onOpenChange={(open) => {
+              if (!open) {
+                setQueriesOpen(false)
+                setHistory(dropIdleCheckpoint)
+              }
+            }}
+            definition={definition}
+            queryId={selectedQuery?.id}
+            onSelect={setQueryId}
+            onCommit={apply}
+            onEdit={(fn) => {
+              setHistory((h) => replace(h, fn(h.present)))
+            }}
+          />
+        </Suspense>
       )}
     </div>
   )

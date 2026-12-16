@@ -2,6 +2,20 @@ import { describe, expect, it } from 'vitest'
 
 import {
   addBlock,
+  addQuery,
+  assignField,
+  assignedFields,
+  duplicateQuery,
+  emptySql,
+  isRunnable,
+  MAX_QUERIES,
+  parseQuery,
+  removeQuery,
+  renameQuery,
+  semanticBody,
+  setQuery,
+  setRefreshOnOpen,
+  unassignField,
   addReport,
   addSection,
   bringToFront,
@@ -335,5 +349,84 @@ describe('validator parity', () => {
     const ids = d.reports.flatMap((r) => [r.id, ...r.blocks.map((b) => b.id)])
     for (const id of ids) expect(id).toMatch(/^[a-zA-Z0-9_-]{1,64}$/)
     expect(new Set(d.reports[0]?.blocks.map((b) => b.id)).size).toBe(20)
+  })
+})
+
+describe('queries', () => {
+  const withBlock = () => {
+    const q = addQuery(emptyDocument(), 'Sales')
+    const b = addBlock(q.definition, 'r1', { type: 'table', kind: 'vertical' })
+    return { d: b.definition, q: q.id ?? '', b: b.id ?? '' }
+  }
+
+  it('adds, renames, duplicates and limits queries', () => {
+    let d = emptyDocument()
+    const a = addQuery(d)
+    d = a.definition
+    expect(d.queries[0]).toMatchObject({ id: 'q1', name: 'Query 1' })
+    expect(parseQuery(d.queries[0]?.query ?? {})).toMatchObject({ kind: 'semantic' })
+    d = renameQuery(d, 'q1', '  Revenue  ')
+    expect(d.queries[0]?.name).toBe('Revenue')
+    expect(renameQuery(d, 'q1', '   ')).toBe(d)
+    const copy = duplicateQuery(d, 'q1')
+    expect(copy.definition.queries.map((q) => q.name)).toEqual(['Revenue', 'Revenue (copy)'])
+    expect(copy.id).toBe('q2')
+    let full = emptyDocument()
+    for (let i = 0; i < MAX_QUERIES + 3; i++) full = addQuery(full).definition
+    expect(full.queries).toHaveLength(MAX_QUERIES)
+    expect(duplicateQuery(full, 'q1').definition).toBe(full)
+  })
+
+  it('stores the typed union as an opaque object and reads it back', () => {
+    let d = addQuery(emptyDocument()).definition
+    d = setQuery(d, 'q1', { kind: 'sql', dataSourceId: 'ds', sql: 'select 1' })
+    expect(d.queries[0]?.query).toEqual({ kind: 'sql', dataSourceId: 'ds', sql: 'select 1' })
+    const sql = parseQuery(d.queries[0]?.query ?? {})
+    expect(sql && isRunnable(sql)).toBe(true)
+    expect(isRunnable(emptySql('ds'))).toBe(false)
+    d = setQuery(d, 'q1', { kind: 'semantic', measures: ['m.a'], dimensions: [], limit: 5 })
+    const sem = parseQuery(d.queries[0]?.query ?? {})
+    expect(sem?.kind).toBe('semantic')
+    if (sem?.kind === 'semantic')
+      expect(semanticBody(sem)).toEqual({ measures: ['m.a'], dimensions: [], limit: 5 })
+    // A stored query without the discriminator is a semantic query.
+    expect(parseQuery({ measures: ['m.a'] })?.kind).toBe('semantic')
+    expect(parseQuery({ kind: 'other' })).toBeUndefined()
+    expect(setRefreshOnOpen(d, 'q1', true).queries[0]?.refreshOnOpen).toBe(true)
+  })
+
+  it('assigns objects to a block and starts over for another query', () => {
+    const { d, q, b } = withBlock()
+    let next = assignField(d, 'r1', b, q, 'status')
+    next = assignField(next, 'r1', b, q, 'revenue')
+    next = assignField(next, 'r1', b, q, 'status')
+    const block = findBlock(next, 'r1', b)
+    expect(block?.queryId).toBe(q)
+    expect(assignedFields(block ?? { assignment: undefined })).toEqual(['status', 'revenue'])
+
+    const other = addQuery(next, 'Other')
+    const switched = assignField(other.definition, 'r1', b, other.id ?? '', 'x')
+    expect(assignedFields(findBlock(switched, 'r1', b) ?? {})).toEqual(['x'])
+    expect(assignField(d, 'r1', b, 'missing', 'x')).toBe(d)
+
+    const removed = unassignField(unassignField(next, 'r1', b, 'status'), 'r1', b, 'revenue')
+    expect(findBlock(removed, 'r1', b)?.queryId).toBeUndefined()
+    expect(findBlock(removed, 'r1', b)?.assignment).toBeUndefined()
+  })
+
+  it('does not assign data to cells', () => {
+    const q = addQuery(emptyDocument())
+    const c = addBlock(q.definition, 'r1', { type: 'cell', kind: 'number' })
+    expect(assignField(c.definition, 'r1', c.id ?? '', 'q1', 'a')).toBe(c.definition)
+  })
+
+  it('deleting a query clears what referred to it', () => {
+    const { d, q, b } = withBlock()
+    const assigned = assignField(d, 'r1', b, q, 'status')
+    const gone = removeQuery(assigned, q)
+    expect(gone.queries).toEqual([])
+    const block = findBlock(gone, 'r1', b)
+    expect(block?.queryId).toBeUndefined()
+    expect(block?.assignment).toBeUndefined()
   })
 })
