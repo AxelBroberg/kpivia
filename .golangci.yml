@@ -60,6 +60,8 @@ linters:
         - sanitize
         # Excel's name for the average-if function.
         - averageifs
+        # River's river_job.finalized_at column (internal/platform/opsalert).
+        - finalized
     revive:
       rules:
         - name: blank-imports
