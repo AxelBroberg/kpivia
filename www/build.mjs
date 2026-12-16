@@ -58,6 +58,15 @@ ${body}
 
 const cards = (items) => `<div class="grid">${items.map(([h, p]) => `<section class="card"><h3>${esc(h)}</h3><p>${esc(p)}</p></section>`).join('')}</div>`;
 
+const contourSvg = (n, cls) => `<svg class="contours ${cls}" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+  const y = 40 + i * (520 / n);
+  let d = `M0 ${y}`;
+  for (let x = 100; x <= 1200; x += 100) d += ` L${x} ${(y + Math.sin(x / 190 + i * 0.35) * (30 + i * 2.2)).toFixed(1)}`;
+  return `<path d="${d}"/>`;
+}).join('')}</svg>`;
+const pageHead = (idx, title, lead) => `<header class="ph"><p class="idx">(${idx})</p><h1 class="ph-h">${esc(title)}</h1>${lead ? `<p class="ph-lead">${esc(lead)}</p>` : ''}</header>`;
+const ctaField = (t) => `<section class="field full final2"><div class="wrap">${contourSvg(18, 'c-b')}<h2 class="giant">${esc(t.landing.ctaTitle)}</h2><p>${esc(t.landing.ctaText)}</p><p class="cta"><a class="btn big light" href="${href(t.lang, 'demo')}">${esc(t.home.cta1)}</a> <a class="btn big ghost3" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a></p></div></section>`;
+
 const render = {
   index: (t) => {
     const h = t.home, l = t.landing;
@@ -98,12 +107,16 @@ const render = {
   },
   features: (t) => {
     const f = t.features;
-    const items = matrix.map((m) => {
+    const row = (m, i) => {
       const [h, p] = f.items[m.id];
-      const tag = m.status === 'available' ? f.available : f.planned;
-      return `<section class="card"><h3>${esc(h)} <span class="tag ${m.status}">${esc(tag)}</span></h3><p>${esc(p)}</p></section>`;
-    });
-    return `<h1>${esc(f.title)}</h1><p class="lead">${esc(f.lead)}</p><div class="grid">${items.join('')}</div>`;
+      return `<li class="row reveal"><span class="tn">${String(i + 1).padStart(2, '0')}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`;
+    };
+    const avail = matrix.filter((m) => m.status === 'available');
+    const plan = matrix.filter((m) => m.status === 'planned');
+    return `${pageHead('01', f.title, f.lead)}
+<section class="blk"><h2 class="sub"><span class="tag available">${esc(f.available)}</span></h2><ol class="rows">${avail.map(row).join('')}</ol></section>
+<section class="blk"><h2 class="sub"><span class="tag planned">${esc(f.planned)}</span></h2><ol class="rows">${plan.map((m, i) => row(m, i + avail.length)).join('')}</ol></section>
+${ctaField(t)}`;
   },
   pricing: (t) => {
     const p = t.pricing;
@@ -112,30 +125,32 @@ const render = {
       const [name, price, desc] = p.plans[id];
       const extra = show && id !== 'community'
         ? `<p class="placeholder"><strong>${esc(p.placeholderNote)}</strong> ${esc(p[id](config.placeholderPrices[id]))}</p>` : '';
-      return `<section class="card"><h3>${esc(name)}</h3><p class="price">${esc(price)}</p><p>${esc(desc)}</p>${extra}</section>`;
+      return `<section class="plan${id === 'business' ? ' hot' : ''} reveal"><h3>${esc(name)}</h3><p class="price">${esc(price)}</p><p>${esc(desc)}</p>${extra}</section>`;
     };
     const tiers = ['community', 'business', 'enterprise'];
     const rows = matrix.map((m) => `<tr><th scope="row">${esc(t.features.items[m.id][0])}${m.status === 'planned' ? ` <span class="tag planned">${esc(t.features.planned)}</span>` : ''}</th>${tiers.map((x) => {
       const on = m.tiers.includes(x);
-      return `<td><span aria-label="${esc(on ? p.yes : p.no)}">${on ? '✓' : '–'}</span></td>`;
+      return `<td><span class="m ${on ? 'y' : 'n'}" aria-label="${esc(on ? p.yes : p.no)}">${on ? '✓' : '–'}</span></td>`;
     }).join('')}</tr>`).join('');
-    return `<h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p>
-<div class="grid">${tiers.map(plan).join('')}</div>
-<h2>${esc(p.matrix)}</h2>
-<div class="scroll"><table><thead><tr><th scope="col">${esc(p.feature)}</th>${tiers.map((x) => `<th scope="col">${esc(p.plans[x][0])}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-<h2>${esc(p.faqTitle)}</h2>${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+    return `${pageHead('02', p.title, p.lead)}
+<div class="plans">${tiers.map(plan).join('')}</div>
+<section class="blk"><h2 class="sub">${esc(p.matrix)}</h2>
+<div class="scroll"><table class="cmp"><thead><tr><th scope="col"><span class="sr">${esc(p.feature)}</span></th>${tiers.map((x) => `<th scope="col">${esc(p.plans[x][0])}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
+<section class="blk"><h2 class="sub">${esc(p.faqTitle)}</h2>${p.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+${ctaField(t)}`;
   },
   demo: (t) => {
     const d = t.demo;
     const action = config.demoUrl
-      ? `<p><a class="btn" href="${esc(config.demoUrl)}" rel="noopener noreferrer">${esc(d.open)}</a></p>`
-      : `<p class="notice">${esc(d.soon)}</p><p><a class="btn" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a></p>`;
-    return `<h1>${esc(d.title)}</h1><p class="lead">${esc(d.lead)}</p>${action}`;
+      ? `<a class="btn big light" href="${esc(config.demoUrl)}" rel="noopener noreferrer">${esc(d.open)}</a>`
+      : `<p class="soon">${esc(d.soon)}</p><a class="btn big light" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a>`;
+    return `<section class="field full demo"><div class="wrap">${contourSvg(30, 'c-a')}<p class="idx">(03)</p><h1 class="giant">${esc(d.title)}</h1><p class="ph-lead">${esc(d.lead)}</p><div class="cta">${action}</div></div></section>`;
   },
   contact: (t) => {
     const c = t.contact;
-    return `<h1>${esc(c.title)}</h1><p class="lead">${esc(c.lead)}</p><p class="notice">${esc(c.notice)}</p>
-<form id="contact-form" novalidate>
+    return `<div class="two">${pageHead('04', c.title, c.lead)}
+<form id="contact-form" novalidate class="uform">
+<p class="notice">${esc(c.notice)}</p>
 <label>${esc(c.name)}<input name="name" autocomplete="name" required></label>
 <label>${esc(c.email)}<input name="email" type="email" autocomplete="email" required></label>
 <label>${esc(c.company)}<input name="company" autocomplete="organization"></label>
@@ -143,15 +158,15 @@ const render = {
 <label>${esc(c.message)}<textarea name="message" rows="5"></textarea></label>
 <label class="check"><input type="checkbox" name="consent" required> <span>${esc(c.consent)} <a href="${href(t.lang, 'privacy')}">${esc(t.footer.privacy)}</a></span></label>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn" type="submit">${esc(c.send)}</button>
+<button class="btn big" type="submit">${esc(c.send)}</button>
 <p id="form-status" role="status" data-done="${esc(c.done)}"></p>
-</form>`;
+</form></div>`;
   },
 };
 for (const k of ['privacy', 'cookies', 'terms']) {
   render[k] = (t) => {
     const l = t.legal[k];
-    return `<h1>${esc(l.title)}</h1><p class="notice">${esc(t.legal.draft)}</p>${l.sections.map(([h, p]) => `<h2>${esc(h)}</h2><p>${esc(p)}</p>`).join('')}`;
+    return `<article class="legal">${pageHead('§', l.title, '')}<p class="notice">${esc(t.legal.draft)}</p>${l.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}</p></section>`).join('')}</article>`;
   };
 }
 

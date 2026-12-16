@@ -109,3 +109,23 @@ body{background:var(--paper);color:var(--ink);font-family:"Helvetica Neue",Helve
 @media (max-width:48rem){.cap.c1,.cap.c2,.hero3 .cta{margin-left:0}.split .r{text-align:left}.hero3{padding-top:2.5rem}}
 .split{font-size:clamp(2.6rem,8vw,7.5rem);flex-wrap:nowrap}.split .l,.split .r{max-width:none;flex:1 1 50%}
 @media (max-width:48rem){.split{flex-wrap:wrap;font-size:clamp(2.6rem,13vw,4.5rem)}}
+
+/* ---- v2 inner pages ---- */
+.ph{padding:4.5rem 0 2rem}.ph-h{font-size:clamp(2.8rem,9vw,8rem);line-height:.92;letter-spacing:-.06em;font-weight:600;margin:0 0 1.5rem;max-width:12ch}
+.ph-lead{max-width:34rem;font-size:1.15rem;font-weight:600;letter-spacing:-.01em;line-height:1.4;margin:0}
+.blk{margin-top:5rem}.sub{font-size:1.1rem;margin:0 0 1rem}
+.rows{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:4rem 1fr 1.4fr;gap:1rem 2rem;align-items:baseline;padding:1.6rem 0;border-top:1px solid var(--ink)}
+.row h3{margin:0;font-size:clamp(1.5rem,3vw,2.4rem);letter-spacing:-.04em;font-weight:600}.row p{margin:0;color:var(--muted-foreground);font-size:1.05rem}
+.plans{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));margin-top:2rem}
+.plan{border-top:1px solid var(--ink);padding:1.2rem 0 1.5rem}.plan h3{margin:0;font-size:1.2rem}.plan .price{font-size:clamp(2.6rem,6vw,4.5rem);letter-spacing:-.06em;line-height:1;font-weight:600;margin:1.5rem 0}
+.plan p{margin:.4rem 0}.plan.hot{background:var(--field);color:var(--field-ink);border-radius:1.25rem;padding:1.5rem;border-top:0}.plan.hot .price{color:var(--accent)}.plan.hot p{color:inherit}
+.faq summary{font-size:clamp(1.2rem,2.4vw,1.8rem);letter-spacing:-.03em;padding:.9rem 0}.faq{border-bottom:1px solid var(--ink)}.faq p{color:var(--muted-foreground);max-width:40rem}
+.demo{margin-top:2.5rem;padding:7rem 0 8rem}.demo .giant{max-width:10ch}.demo .ph-lead,.soon{color:inherit;position:relative}.soon{max-width:34rem;font-size:1.1rem;margin:1.5rem 0}.demo .cta{position:relative;display:block;margin-top:1.5rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start}
+.uform{display:grid;gap:1.2rem;padding-top:5.5rem;max-width:none}.uform label{font-size:.85rem;font-weight:600;color:var(--muted-foreground);display:grid;gap:.2rem}
+.uform input:not([type=checkbox]),.uform select,.uform textarea{background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:.6rem 0;font-size:1.2rem;color:var(--ink)}
+.uform .check{display:flex;color:var(--ink);font-weight:400}.uform .btn{justify-self:start}
+.legal{max-width:46rem;padding-bottom:2rem}.legal .ph-h{font-size:clamp(2.4rem,6vw,5rem);max-width:none}
+.ls{border-top:1px solid var(--ink);margin-top:1.5rem;padding-top:1rem}.ls h2{margin:0 0 .6rem;font-size:1.5rem;letter-spacing:-.03em}.ls .tn{margin-right:.8rem}.ls p{color:var(--muted-foreground)}
+@media (max-width:48rem){.row{grid-template-columns:2.5rem 1fr}.row p{grid-column:2}.two{grid-template-columns:1fr;gap:0}.uform{padding-top:0}}
