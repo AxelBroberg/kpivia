@@ -20,6 +20,12 @@ export const sv: Resources = {
     releaseNotes: 'Versionsnoteringar',
     dismiss: 'Dölj till nästa version',
   },
+  whatsNew: {
+    region: 'Nyheter',
+    body: 'Kpivia har uppdaterats till {{version}}.',
+    link: 'Se vad som är nytt',
+    dismiss: 'Stäng',
+  },
   setup: {
     title: 'Slutför installationen av Kpivia',
     body: 'Några saker som en fungerande installation behöver.',
