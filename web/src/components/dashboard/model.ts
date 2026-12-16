@@ -34,10 +34,15 @@ export function bottomOf(def: DashboardDefinition, tab: string): number {
 export function addCard(
   def: DashboardDefinition,
   tab: string,
-  card: Pick<DashboardCard, 'type' | 'title' | 'questionId' | 'markdown'>,
+  card: Pick<DashboardCard, 'type' | 'title' | 'questionId' | 'markdown' | 'inputTableId'>,
 ): DashboardDefinition {
   if (def.cards.length >= MAX_CARDS) return def
-  const size = card.type === 'text' ? { w: 6, h: 3 } : { w: 6, h: 6 }
+  const size =
+    card.type === 'text'
+      ? { w: 6, h: 3 }
+      : card.type === 'input_form'
+        ? { w: 4, h: 6 }
+        : { w: 6, h: 6 }
   const next: DashboardCard = { ...card, id: newId(), tab, x: 0, y: bottomOf(def, tab), ...size }
   return { ...def, cards: [...def.cards, next] }
 }
@@ -115,4 +120,30 @@ export function updateFilter(
 
 export function removeFilter(def: DashboardDefinition, id: string): DashboardDefinition {
   return { ...def, filters: (def.filters ?? []).filter((f) => f.id !== id) }
+}
+
+export type DashboardParameterDef = NonNullable<DashboardDefinition['parameters']>[number]
+export const MAX_PARAMETERS = 20
+
+export function addParameter(
+  def: DashboardDefinition,
+  param: Omit<DashboardParameterDef, 'id'>,
+): DashboardDefinition {
+  const parameters = def.parameters ?? []
+  if (parameters.length >= MAX_PARAMETERS) return def
+  return { ...def, parameters: [...parameters, { ...param, id: newId() }] }
+}
+
+export function updateParameter(
+  def: DashboardDefinition,
+  param: DashboardParameterDef,
+): DashboardDefinition {
+  return {
+    ...def,
+    parameters: (def.parameters ?? []).map((p) => (p.id === param.id ? param : p)),
+  }
+}
+
+export function removeParameter(def: DashboardDefinition, id: string): DashboardDefinition {
+  return { ...def, parameters: (def.parameters ?? []).filter((p) => p.id !== id) }
 }

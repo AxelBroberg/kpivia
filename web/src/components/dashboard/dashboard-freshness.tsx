@@ -8,16 +8,21 @@ import { useExtractRefresh } from '@/components/explore/use-extract-refresh'
 
 import type { DashboardFilter, FilterValues } from './filters'
 import type { DashboardDefinition } from './model'
+import type { DashboardParameter, ParameterValues } from './parameters'
 
 /** "Data as of <oldest extract-backed tile>" for the header, plus a refresh action. */
 export function DashboardFreshness({
   cards,
   filters,
   values,
+  parameters = [],
+  parameterValues = {},
 }: {
   cards: DashboardDefinition['cards']
   filters: readonly DashboardFilter[]
   values: FilterValues
+  parameters?: readonly DashboardParameter[]
+  parameterValues?: ParameterValues
 }) {
   const { t, i18n } = useTranslation()
   const { denied, pending, refresh } = useExtractRefresh()
@@ -26,7 +31,9 @@ export function DashboardFreshness({
   ]
   // Same keys as the tiles, so these share the tiles' requests.
   const runs = useQueries({
-    queries: questionIds.map((id) => questionRunOptions(id, filters, values)),
+    queries: questionIds.map((id) =>
+      questionRunOptions(id, filters, values, parameters, parameterValues),
+    ),
   })
   const extracts = new Map<string, number>()
   let oldest: number | undefined

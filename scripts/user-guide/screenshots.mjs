@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+// Regenerates the screenshots of the user guide (docs/user-guide/images/<lang>/)
+// from a running Kpivia server with the demo data loaded. See README.md.
+//
+//   KPIVIA_URL=http://127.0.0.1:8080 \
+//   DEMO_DB_HOST=localhost DEMO_DB_USER=kpivia DEMO_DB_PASSWORD=kpivia \
+//   node scripts/user-guide/screenshots.mjs
+//
+// The server must be fresh (no administrator yet) or already hold the
+// administrator below. Everything else is created through the UI, so the
+// script doubles as an end-to-end walk through the getting-started guide.
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..", "..");
+// playwright is a dev dependency of the docs site.
+const { chromium } = createRequire(join(root, "site", "package.json"))("playwright");
+
+const base = process.env.KPIVIA_URL ?? "http://127.0.0.1:8080";
+const out = join(root, "docs", "user-guide", "images");
+const admin = { name: "Alex Demo", email: "alex@example.com", password: "demo-shop-explorers-2026" };
+const db = {
+  host: process.env.DEMO_DB_HOST ?? "localhost",
+  port: process.env.DEMO_DB_PORT ?? "5432",
+  database: process.env.DEMO_DB_NAME ?? "shop",
+  user: process.env.DEMO_DB_USER ?? "kpivia",
+  password: process.env.DEMO_DB_PASSWORD ?? "kpivia",
+};
+const sourceName = "Demo shop";
+// Labels differ per language; the UI is driven through them.
+const text = {
+  en: { signIn: "Sign in", createAdmin: "Create administrator account", add: "Add data source", save: "Save question", run: "Run" },
+  sv: {},
+};
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+
+async function newPage(lang, scheme = "light") {
+  const context = await browser.newContext({
+    viewport: { width: 1200, height: 860 },
+    deviceScaleFactor: 1,
+    colorScheme: scheme,
+    locale: lang === "sv" ? "sv-SE" : "en-US",
+    timezoneId: "Europe/Stockholm",
+  });
+  await context.addInitScript((l) => {
+    localStorage.setItem("kpivia-language", l);
+    localStorage.setItem("kpivia-theme", "light");
+  }, lang);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  return page;
+}
+
+async function shot(page, lang, name) {
+  const dir = join(out, lang);
+  mkdirSync(dir, { recursive: true });
+  // Let animations and charts settle so the image is the same every run.
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(dir, `${name}.png`) });
+  console.log(`${lang}/${name}.png`);
+}
+
+async function signIn(page, lang) {
+  await page.goto(`${base}/login`);
+  await page.getByLabel(/^(Email|E-post)/).fill(admin.email);
+  await page.getByLabel(/^(Password|Lösenord)/).first().fill(admin.password);
+  await shot(page, lang, "02-sign-in");
+  await page.locator("form button[type=submit]").click();
+  await page.waitForURL(`${base}/`);
+}
+
+// 1. First run: the setup page, shown once per installation (Swedish first,
+// because submitting the form in English ends the first-run state).
+for (const lang of ["sv", "en"]) {
+  const page = await newPage(lang);
+  await page.goto(`${base}/`);
+  await page.waitForLoadState("networkidle");
+  if (page.url().includes("/setup")) {
+    await page.locator("input[name=displayName]").fill(admin.name);
+    await page.locator("input[name=email]").fill(admin.email);
+    await page.locator("input[name=password]").fill(admin.password);
+    await shot(page, lang, "01-setup");
+    if (lang === "en") {
+      await page.locator("form button[type=submit]").click();
+      await page.waitForURL(`${base}/`);
+    }
+  }
+  await page.context().close();
+}
+
+for (const lang of ["en", "sv"]) {
+  const page = await newPage(lang);
+  await signIn(page, lang);
+  await page.waitForSelector("text=/Online|Online/");
+  await shot(page, lang, "03-home");
+
+  // 2. Connect the demo database.
+  await page.goto(`${base}/data-sources`);
+  await page.waitForLoadState("networkidle");
+  const exists = (await page.getByText(sourceName).count()) > 0;
+  {
+    await page.getByRole("button", { name: /Add data source|Lägg till datakälla/ }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/^(Type|Typ)$/).selectOption({ value: "postgres" });
+    await dialog.getByLabel(/^(Name|Namn)$/).fill(sourceName);
+    await dialog.getByLabel(/^(Host|Värd)/).fill(db.host);
+    await dialog.getByLabel(/^(Port)/).fill(db.port);
+    await dialog.getByLabel(/^(Database|Databas)/).fill(db.database);
+    await dialog.getByLabel(/^(Username|Användarnamn)/).fill(db.user);
+    await dialog.getByLabel(/^(Password|Lösenord)/).fill(db.password);
+    await dialog.getByLabel("TLS").selectOption("disable");
+    await shot(page, lang, "04-add-data-source");
+    if (exists) {
+      await page.keyboard.press("Escape");
+    } else {
+      await dialog.locator("form button[type=submit], [data-slot=dialog-footer] button").last().click();
+      await page.waitForURL(/data-sources\/[0-9a-f-]+/);
+      await page.getByRole("button", { name: /Sync schema|Synka schema/ }).click();
+      await page.waitForSelector("text=/\\d+ tables?|\\d+ tabeller?/", { timeout: 60000 });
+      // Models describe the tables for the query builder.
+      if (process.env.KPIVIA_BIN) {
+        execFileSync(process.env.KPIVIA_BIN, ["models", "push", join(here, "analytics")], { stdio: "inherit" });
+      }
+    }
+  }
+  await page.goto(`${base}/data-sources`);
+  await page.waitForLoadState("networkidle");
+  await shot(page, lang, "05-data-sources");
+
+  await page.getByText(sourceName).first().click();
+  await page.waitForURL(/data-sources\/[0-9a-f-]+/);
+  await page.getByRole("tab", { name: /Schema/ }).click();
+  await page.waitForTimeout(500);
+  await shot(page, lang, "06-schema");
+
+  // 3. Ask a question with the query builder and save it.
+  await page.goto(`${base}/explore`);
+  await page.waitForLoadState("networkidle");
+  await shot(page, lang, "07-explore");
+
+  await page.goto(`${base}/explore/builder`);
+  await page.getByLabel(/^Revenue$/).check();
+  const group = page.getByLabel(/^(Add a grouping|Lägg till gruppering)/);
+  await group.selectOption({ label: "Order date Orders" }).catch(() => group.selectOption({ index: 1 }));
+  await page.waitForSelector("svg, canvas, table", { timeout: 30000 });
+  await shot(page, lang, "08-query-builder");
+
+  await page.getByRole("button", { name: /Save question|Spara fråga/ }).first().click();
+  const save = page.getByRole("dialog");
+  await save.getByLabel(/^(Name|Namn)$/).fill(lang === "sv" ? "Intäkter per månad" : "Revenue by month");
+  await shot(page, lang, "09-save-question");
+  if (lang === "en") {
+    await save.getByRole("button", { name: /^Save question/ }).click();
+    await page.waitForSelector("text=/Question .*saved|Question saved/");
+  } else {
+    await page.keyboard.press("Escape");
+  }
+
+  // 4. The same data with SQL.
+  await page.goto(`${base}/explore/sql`);
+  await page.waitForLoadState("networkidle");
+  const sql = "SELECT channel, round(sum(amount), 0) AS revenue\nFROM shop.orders\nWHERE status <> 'returned'\nGROUP BY channel\nORDER BY revenue DESC";
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.insertText(sql);
+  await page.getByRole("button", { name: /^(Run|Kör)$/ }).click();
+  await page.waitForSelector("text=/\\d+ rows? in|\\d+ rader? på|\\d+ ms/", { timeout: 30000 });
+  await page.keyboard.press("Escape"); // close the autocomplete popup
+  await shot(page, lang, "10-sql-editor");
+
+  // 5. Find the saved question again.
+  await page.goto(`${base}/collections`);
+  await page.waitForLoadState("networkidle");
+  await shot(page, lang, "11-collections");
+
+  await page.context().close();
+}
+
+await browser.close();

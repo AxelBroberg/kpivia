@@ -8210,6 +8210,11 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/DashboardFilter"
+        parameters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardParameter"
       required: [schemaVersion, tabs, cards]
       additionalProperties: true
     DashboardTab:
@@ -8224,6 +8229,38 @@ components:
           minLength: 1
           maxLength: 100
       required: [id, name]
+    DashboardParameter:
+      type: object
+      description: |
+        A what-if control. The viewer's value is not stored. `key` is
+        `model.name` of a parameter a semantic model declares; the value is sent
+        with every question whose model declares it.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        key:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}\\.[a-z][a-z0-9_]{0,62}$"
+        default:
+          type: number
+          format: double
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        step:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+      required: [id, label, key, default]
     DashboardFilter:
       type: object
       description: |
@@ -8278,13 +8315,20 @@ components:
           description: The id of the tab the card is on.
         type:
           type: string
-          enum: [question, text]
+          enum: [question, text, input_form, input_table]
         title:
           type: string
           maxLength: 200
         questionId:
           type: string
           format: uuid
+        inputTableId:
+          type: string
+          format: uuid
+          description: The input table of an `input_form` or `input_table` card. What a viewer may do is decided by their access to the table.
+        readOnly:
+          type: boolean
+          description: Show an input card without editing, even to people who may edit the table.
         markdown:
           type: string
           maxLength: 10000

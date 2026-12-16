@@ -8,7 +8,7 @@ const docs = join(import.meta.dirname, "..", "..", "docs");
 
 // Sidebar entries for every Markdown file of a docs folder, titled by the
 // file's first "# " heading, so new pages appear without editing this file.
-function section(dir: string, text: string, first: string[] = [], overview = false) {
+function section(dir: string, text: string, first: string[] = [], overview = false, linkDir = dir) {
   const files = readdirSync(join(docs, dir)).filter((f) => f.endsWith(".md") && f !== "README.md");
   files.sort((a, b) => {
     const ia = first.indexOf(basename(a, ".md"));
@@ -17,11 +17,20 @@ function section(dir: string, text: string, first: string[] = [], overview = fal
   });
   const items = files.map((f) => {
     const title = readFileSync(join(docs, dir, f), "utf8").match(/^# (.+)$/m)?.[1] ?? basename(f, ".md");
-    return { text: title, link: `/${dir}/${basename(f, ".md")}` };
+    const name = basename(f, ".md");
+    return { text: title, link: name === "index" ? `/${linkDir}/` : `/${linkDir}/${name}` };
   });
   if (overview) items.unshift({ text: "Overview", link: `/${dir}/` });
   return { text, collapsed: false, items };
 }
+
+// The user guide has its own sidebar (English at /user-guide/, Swedish at
+// /user-guide/sv/) so end users never see the admin and developer pages.
+const guideOrder = ["index", "signing-in", "getting-started", "concepts"];
+const userGuide = {
+  en: [section("user-guide", "User guide", guideOrder)],
+  sv: [section("user-guide/sv", "Användarguide", guideOrder, false, "/user-guide/sv")],
+};
 
 const base = process.env.DOCS_BASE ?? "/";
 
@@ -55,13 +64,17 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
+      { text: "User guide", link: "/user-guide/", activeMatch: "/user-guide/" },
       { text: "Install", link: "/operations/install" },
       { text: "Administration", link: "/operations/authentication" },
       { text: "Compliance", link: "/compliance/" },
       { text: "API reference", link: "/api/", target: "_self" },
       { text: "GitHub", link: "https://github.com/AxelBroberg/kpivia" },
     ],
-    sidebar: [
+    sidebar: {
+      "/user-guide/sv/": userGuide.sv,
+      "/user-guide/": userGuide.en,
+      "/": [
       { text: "Overview", items: [
         { text: "Welcome", link: "/" },
         { text: "Architecture", link: "/architecture" },
@@ -72,7 +85,8 @@ export default defineConfig({
       section("semantic", "Semantic layer", ["models", "queries", "policies"]),
       section("compliance", "Compliance pack", ["hardening"], true),
       section("adr", "Architecture decisions", [], true),
-    ],
+      ],
+    },
     search: { provider: "local" },
     editLink: {
       pattern: "https://github.com/AxelBroberg/kpivia/edit/main/docs/:path",

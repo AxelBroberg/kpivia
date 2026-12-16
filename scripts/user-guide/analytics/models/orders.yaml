@@ -1,0 +1,30 @@
+version: 1
+models:
+  - name: orders
+    label: Orders
+    description: One row per order in the demo web shop.
+    data_source: Demo shop
+    table: { schema: shop, name: orders }
+    primary_key: [id]
+    dimensions:
+      - name: ordered_at
+        label: Order date
+        type: timestamptz
+      - name: country
+        label: Country
+        type: string
+      - name: channel
+        label: Sales channel
+        type: string
+      - name: status
+        label: Status
+        type: string
+    measures:
+      - name: order_count
+        label: Orders
+        agg: count
+      - name: revenue
+        label: Revenue
+        agg: sum
+        column: amount
+        format: currency

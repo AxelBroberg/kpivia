@@ -14,6 +14,7 @@ on:
       - api/openapi.yaml
       - site/**
       - www/**
+      - scripts/user-guide/**
       - .github/workflows/docs.yml
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - api/openapi.yaml
       - site/**
       - www/**
+      - scripts/user-guide/**
       - .github/workflows/docs.yml
   workflow_dispatch:
 
@@ -57,6 +59,8 @@ jobs:
       - name: pnpm install
         working-directory: site
         run: pnpm install --frozen-lockfile
+      - name: Check user guide screenshots
+        run: node scripts/user-guide/check-images.mjs
       - name: Build
         working-directory: site
         run: pnpm build
