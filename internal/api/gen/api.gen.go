@@ -6653,6 +6653,9 @@ type SetupStatus struct {
 	// DefaultLanguage The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins.
 	DefaultLanguage *string `json:"defaultLanguage,omitempty"`
 
+	// DocsUrl Base URL of the user guide (KPIVIA_DOCS_URL, without a trailing slash) for in-app help links. Absent when help links are turned off.
+	DocsUrl *string `json:"docsUrl,omitempty"`
+
 	// PasskeyLogin Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
 	PasskeyLogin *bool `json:"passkeyLogin,omitempty"`
 

@@ -152,6 +152,8 @@ func TestLoadInvalid(t *testing.T) {
 		{"metrics on public port", map[string]string{"KPIVIA_METRICS_ADDR": "127.0.0.1:8080"}, []string{"KPIVIA_METRICS_ADDR: must differ"}},
 		{"both encryption keys", map[string]string{"KPIVIA_ENCRYPTION_KEYS": "a:x", "KPIVIA_ENCRYPTION_KEYS_FILE": "/k"}, []string{"KPIVIA_ENCRYPTION_KEYS: set only one"}},
 		{"bad default language", map[string]string{"KPIVIA_DEFAULT_LANGUAGE": "klingon"}, []string{"KPIVIA_DEFAULT_LANGUAGE"}},
+		{"docs url scheme", map[string]string{"KPIVIA_DOCS_URL": "ftp://docs.example.com"}, []string{"KPIVIA_DOCS_URL"}},
+		{"docs url credentials", map[string]string{"KPIVIA_DOCS_URL": "https://u:p@docs.example.com"}, []string{"KPIVIA_DOCS_URL"}},
 		{"public url scheme", map[string]string{"KPIVIA_PUBLIC_URL": "ftp://x"}, []string{"KPIVIA_PUBLIC_URL"}},
 		{"public url http with secure cookies", map[string]string{"KPIVIA_PUBLIC_URL": "http://bi.example.com"}, []string{"KPIVIA_PUBLIC_URL: uses http"}},
 		{"bad proxies", map[string]string{"KPIVIA_HTTP_TRUSTED_PROXIES": "10.0.0.0/8,nope"}, []string{"KPIVIA_HTTP_TRUSTED_PROXIES"}},

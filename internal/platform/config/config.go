@@ -40,6 +40,7 @@
 //	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
 //	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
 //	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
+//	KPIVIA_DOCS_URL                   https://axelbroberg.github.io/kpivia/user-guide/  base URL of the user guide that in-app help links point to (pages are <url>/<page>, Swedish under <url>/sv/); "off" hides the help links. Only a link: the server and browser fetch nothing from it
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
@@ -143,7 +144,10 @@ type Config struct {
 	// DefaultLanguage is the UI language for people who have not chosen
 	// one (a value of SupportedLanguages); empty follows the browser.
 	DefaultLanguage string
-	Auth            Auth
+	// DocsURL is the base URL of the user guide that in-app help links
+	// point to, without a trailing slash; empty hides the help links.
+	DocsURL string
+	Auth    Auth
 	SMTP            SMTP
 	Audit           Audit
 	Roles           Roles
@@ -507,9 +511,14 @@ const (
 	ExporterOTLP Exporter = "otlp"
 )
 
+// DefaultDocsURL is the published user guide; self-hosted or offline
+// installations point KPIVIA_DOCS_URL at their own copy.
+const DefaultDocsURL = "https://axelbroberg.github.io/kpivia/user-guide"
+
 // Default returns the configuration used when no variables are set.
 func Default() Config {
 	return Config{
+		DocsURL: DefaultDocsURL,
 		Log: Log{
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
@@ -630,6 +639,11 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("PUBLIC_URL", &cfg.PublicURL)
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
 	p.string("DEFAULT_LANGUAGE", &cfg.DefaultLanguage)
+	p.string("DOCS_URL", &cfg.DocsURL)
+	cfg.DocsURL = strings.TrimRight(cfg.DocsURL, "/")
+	if strings.EqualFold(cfg.DocsURL, "off") {
+		cfg.DocsURL = ""
+	}
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
 	p.list("EMBED_FRAME_ANCESTORS", &cfg.HTTP.EmbedFrameAncestors)
 	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
@@ -874,6 +888,11 @@ func (c Config) Validate() error {
 
 	if l := c.DefaultLanguage; l != "" && !slices.Contains(SupportedLanguages, l) {
 		add("DEFAULT_LANGUAGE", "must be one of %s, got %q", strings.Join(SupportedLanguages, ", "), l)
+	}
+	if d := c.DocsURL; d != "" {
+		if u, err := url.Parse(d); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			add("DOCS_URL", "must be an http(s) URL without credentials, query or fragment, or \"off\"")
+		}
 	}
 	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
 		add("EMBED_FRAME_ANCESTORS", "%v", err)

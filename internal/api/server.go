@@ -42,6 +42,9 @@ type Deps struct {
 	// DefaultLanguage is the instance's default UI language, shown to the
 	// web app before sign-in; empty follows the browser.
 	DefaultLanguage string
+	// DocsURL is the base URL of the user guide for in-app help links;
+	// empty hides them.
+	DocsURL string
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service

@@ -85,7 +85,8 @@ A saved question keeps its query and chart settings, not the results, so it show
 ## Where to go next
 
 - Meet the vocabulary in [key concepts](concepts.md).
-- Dashboards, sharing, subscriptions and alerts, spreadsheet analysis and extracts follow in the next chapters of this guide.
+- Build [dashboards](dashboards.md), [share them](sharing.md) and set up [reports and alerts](reports-and-alerts.md); [analyse data like a spreadsheet](spreadsheet-analysis.md); speed things up with [extracts](extracts.md).
+- Stuck on a screen? The **Help** button (a question mark) in the top bar opens the guide page for the screen you are on, and short tips on first use link here too. Your administrator can turn these links off or point them at a copy of this guide inside your network.
 
 ## If something goes wrong
 

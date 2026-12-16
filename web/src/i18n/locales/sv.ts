@@ -22,6 +22,31 @@ export const sv: Resources = {
     signOut: 'Logga ut',
     signOutFailed: 'Kunde inte logga ut: {{message}}',
   },
+  help: {
+    open: 'Öppna användarguidens sida för den här vyn (öppnas i en ny flik)',
+    openShort: 'Hjälp',
+    tipLabel: 'Tips',
+    learnMore: 'Läs guiden',
+    dismissTip: 'Stäng tipset',
+    tips: {
+      builder:
+        'Välj mått och grupperingar så uppdateras diagrammet direkt. Spara resultatet som en fråga för att återanvända det på instrumentpaneler.',
+      sql: 'Skriv SQL mot den valda datakällan. Använd variabler så att andra kan ändra värden utan att redigera frågan.',
+      analysis:
+        'Arbeta som i ett kalkylblad: skriv formler, gruppera och pivotera. Varje steg sparas så att du kan ändra det senare.',
+      dashboards:
+        'En instrumentpanel samlar sparade frågor och anteckningar på en sida. Lägg till filter som gäller alla kort samtidigt.',
+      dataSources:
+        'En datakälla är en databas eller fil som Kpivia läser från. Lägg till en, titta på tabellerna och ställ sedan frågor.',
+      schedules:
+        'Skicka en rapport enligt schema, eller få ett larm när ett tal passerar en gräns eller ser ovanligt ut.',
+      extracts:
+        'Ett extrakt är en regelbundet uppdaterad kopia av en tabell eller modell som gör frågor mot stora källor snabba.',
+      lineage:
+        'Se var data kommer ifrån och vad som är beroende av den innan du ändrar eller tar bort något.',
+      apps: 'Dataappar är sidor med kort och åtgärder, till exempel formulär som skriver styrd inmatning till tabeller.',
+    },
+  },
   nav: {
     home: 'Hem',
     explore: 'Utforska',

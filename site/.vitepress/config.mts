@@ -26,7 +26,7 @@ function section(dir: string, text: string, first: string[] = [], overview = fal
 
 // The user guide has its own sidebar (English at /user-guide/, Swedish at
 // /user-guide/sv/) so end users never see the admin and developer pages.
-const guideOrder = ["index", "signing-in", "getting-started", "concepts", "connecting-data", "uploading-files", "asking-questions", "sql-editor", "spreadsheet-analysis", "writing-formulas", "function-reference", "dashboards", "sharing", "reports-and-alerts", "extracts"];
+const guideOrder = ["index", "signing-in", "getting-started", "concepts", "connecting-data", "uploading-files", "asking-questions", "sql-editor", "spreadsheet-analysis", "writing-formulas", "function-reference", "dashboards", "sharing", "reports-and-alerts", "extracts", "lineage", "data-apps"];
 const userGuide = {
   en: [section("user-guide", "User guide", guideOrder)],
   sv: [section("user-guide/sv", "Användarguide", guideOrder, false, "/user-guide/sv")],

@@ -5342,6 +5342,8 @@ export interface components {
       passkeyLogin?: boolean
       /** @description The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins. */
       defaultLanguage?: string
+      /** @description Base URL of the user guide (KPIVIA_DOCS_URL, without a trailing slash) for in-app help links. Absent when help links are turned off. */
+      docsUrl?: string
     }
     /** Format: email */
     Email: string

@@ -151,7 +151,7 @@ func (s *Server) GetSetupStatus(ctx context.Context, _ gen.GetSetupStatusRequest
 	if err != nil {
 		return nil, err
 	}
-	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength(), PasskeyLogin: boolPtr(a.PasskeysAvailable()), DefaultLanguage: stringPtrOrNil(s.deps.DefaultLanguage)}, nil
+	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength(), PasskeyLogin: boolPtr(a.PasskeysAvailable()), DefaultLanguage: stringPtrOrNil(s.deps.DefaultLanguage), DocsUrl: stringPtrOrNil(s.deps.DocsURL)}, nil
 }
 
 // CompleteSetup creates the first administrator.
