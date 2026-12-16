@@ -39,7 +39,9 @@ export function QualityDetails({ node, graph }: { node: LineageNode; graph: Line
   if (stale.length > 0) lines.push(t('lineage.signals.staleSources', { names: stale.join(', ') }))
   if (q.contact) lines.push(t('lineage.signals.contact', { name: q.contact }))
   if (q.refreshedAt)
-    lines.push(t('lineage.signals.refreshedAt', { when: formatDateTime(q.refreshedAt, i18n.language) }))
+    lines.push(
+      t('lineage.signals.refreshedAt', { when: formatDateTime(q.refreshedAt, i18n.language) }),
+    )
   if (q.changedAt)
     lines.push(t('lineage.signals.changedAt', { when: formatDateTime(q.changedAt, i18n.language) }))
   if (lines.length === 0) return null
