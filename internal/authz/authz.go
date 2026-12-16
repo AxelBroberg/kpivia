@@ -139,7 +139,20 @@ func (a *Authorizer) load(ctx context.Context, s Subject) (*grants, error) {
 			return c.grants, nil
 		}
 	}
-	rows, err := queries.New(a.pool).ListSubjectRoles(ctx, s.UserID)
+	g, err := loadGrants(ctx, a.pool, s.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if c != nil {
+		c.userID, c.grants, c.present = s.UserID, g, true
+	}
+	return g, nil
+}
+
+// loadGrants evaluates the roles of a user, service account or any other
+// principal that holds roles through groups.
+func loadGrants(ctx context.Context, db queries.DBTX, userID uuid.UUID) (*grants, error) {
+	rows, err := queries.New(db).ListSubjectRoles(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("authz: load roles: %w", err)
 	}
@@ -158,9 +171,6 @@ func (a *Authorizer) load(ctx context.Context, s Subject) (*grants, error) {
 				g.perms[Permission(p)] = true
 			}
 		}
-	}
-	if c != nil {
-		c.userID, c.grants, c.present = s.UserID, g, true
 	}
 	return g, nil
 }
@@ -281,9 +291,70 @@ func (a *Authorizer) Has(ctx context.Context, p Permission) (bool, error) {
 }
 
 // PrivilegedPermissions are the permissions that make a user "privileged"
-// for the MFA policy: whoever holds one can create access for others.
+// for the MFA policy and for the superset rule (RequireCovers): whoever
+// holds one can create access for others or take over other accounts.
+// GroupsManage is included because adding people to a group that carries
+// roles grants those roles.
 func PrivilegedPermissions() []Permission {
-	return []Permission{UsersManage, RolesManage, SettingsManage, TokensManage}
+	return []Permission{UsersManage, GroupsManage, RolesManage, SettingsManage, TokensManage}
+}
+
+// ErrInsufficientPrivilege is returned when the caller tries to act on an
+// account, group or role that holds permissions the caller lacks (the
+// superset rule). Handlers map it to 403 with code insufficient_privilege.
+var ErrInsufficientPrivilege = errors.New("the target holds permissions you do not hold")
+
+// privileged reports whether the permission set contains a privileged one.
+func privileged(perms map[Permission]bool) bool {
+	return slices.ContainsFunc(PrivilegedPermissions(), func(p Permission) bool { return perms[p] })
+}
+
+// covers reports whether the actor may act on a target holding target:
+// non-privileged targets are always covered; privileged ones only if the
+// actor is an unscoped Admin or holds (within its scopes) every permission
+// of the target.
+func covers(s Subject, actor *grants, target map[Permission]bool) bool {
+	if !privileged(target) {
+		return true
+	}
+	if actor.admin && s.Scopes == nil {
+		return true
+	}
+	for p := range target {
+		if !actor.perms[p] || !s.scoped(p) {
+			return false
+		}
+	}
+	return true
+}
+
+// RequireCovers returns nil if the subject in ctx may act on the user or
+// service account target: it holds no privileged permissions, or the
+// subject is an Admin or holds every permission the target holds. Use it
+// before resetting passwords or MFA, disabling, revoking sessions or
+// minting tokens for another account, so that users.manage or tokens.manage
+// cannot be used to take over a more powerful account. A refusal is audited
+// and is ErrInsufficientPrivilege.
+func (a *Authorizer) RequireCovers(ctx context.Context, target uuid.UUID) error {
+	s, ok := a.subject(ctx)
+	if !ok {
+		return ErrUnauthenticated
+	}
+	actor, err := a.load(ctx, s)
+	if err != nil {
+		return err
+	}
+	tg, err := loadGrants(ctx, a.pool, target)
+	if err != nil {
+		return err
+	}
+	if covers(s, actor, tg.perms) {
+		return nil
+	}
+	if err := a.deny(ctx, s, "user", target.String(), "target holds permissions the caller lacks"); err != nil && !errors.Is(err, ErrDenied) {
+		return err
+	}
+	return ErrInsufficientPrivilege
 }
 
 // HoldsAny reports whether the user holds at least one of perms through a

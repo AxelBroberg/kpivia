@@ -33,6 +33,8 @@ const provider: SsoProvider = {
   groupsClaim: 'groups',
   groupRoleMappings: [{ group: 'analysts', role: 'analyst' }],
   requireEmailVerified: true,
+  trustEmail: false,
+  allowPrivilegedLinking: false,
   callbackUrl: 'https://bi.example.com/api/v1/auth/sso/callback',
   createdAt: '2026-12-15T10:00:00Z',
   updatedAt: '2026-12-15T10:00:00Z',
@@ -218,6 +220,8 @@ describe('single sign-on administration', () => {
       enabled: true,
       jitProvisioning: true,
       requireEmailVerified: true,
+      trustEmail: false,
+      allowPrivilegedLinking: false,
       groupRoleMappings: [{ group: 'analysts', role: 'analyst' }],
     })
   })

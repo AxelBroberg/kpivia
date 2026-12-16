@@ -267,6 +267,9 @@ func (s *Server) ResetUserMfa(ctx context.Context, r gen.ResetUserMfaRequestObje
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireCovers(ctx, r.UserId); err != nil {
+		return nil, err
+	}
 	if err := a.ResetMFA(ctx, r.UserId); err != nil {
 		return nil, err
 	}

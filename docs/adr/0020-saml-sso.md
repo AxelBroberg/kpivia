@@ -109,7 +109,10 @@ unsigned or foreign-signed assertions and replays are all real attacks.
   existing account by email needs the per-provider flag *the identity
   provider verifies email addresses* (`trust_email`, off by default): without
   it an existing account is never linked (`email_unverified`), but a new
-  person can still be provisioned if JIT is on. Email comes from the
+  person can still be provisioned if JIT is on. Accounts holding privileged
+  permissions are additionally never linked by email unless the administrator
+  set `allow_privileged_linking` (off by default; same rule and
+  `privileged_account` failure as OIDC, see ADR-0016). Email comes from the
   configured attribute, then well-known names (`email`, `mail`, the Microsoft
   claim URIs, ...), then the NameID when its format is emailAddress or
   unspecified. The subject is the NameID, or a configured attribute (an

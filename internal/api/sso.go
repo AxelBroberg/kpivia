@@ -56,7 +56,8 @@ func (s *Server) toAPIProvider(p sso.Provider) gen.SsoProvider {
 	out := gen.SsoProvider{
 		Id: p.ID, Name: p.Name, IssuerUrl: p.IssuerURL, ClientId: p.ClientID, SecretSet: p.SecretSet, Scopes: p.Scopes,
 		Enabled: p.Enabled, JitProvisioning: p.JITProvisioning, EmailClaim: p.EmailClaim, NameClaim: p.NameClaim,
-		GroupsClaim: p.GroupsClaim, RequireEmailVerified: p.RequireEmailVerified, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		GroupsClaim: p.GroupsClaim, RequireEmailVerified: p.RequireEmailVerified,
+		TrustEmail: p.TrustEmail, AllowPrivilegedLinking: p.AllowPrivilegedLinking, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 		GroupRoleMappings: make([]gen.SsoGroupRole, len(p.GroupRoleMappings)),
 	}
 	for i, m := range p.GroupRoleMappings {
@@ -90,6 +91,12 @@ func fromAPIProvider(in gen.SsoProviderInput) sso.ProviderInput {
 	}
 	if in.RequireEmailVerified != nil {
 		out.RequireEmailVerified = *in.RequireEmailVerified
+	}
+	if in.TrustEmail != nil {
+		out.TrustEmail = *in.TrustEmail
+	}
+	if in.AllowPrivilegedLinking != nil {
+		out.AllowPrivilegedLinking = *in.AllowPrivilegedLinking
 	}
 	if in.GroupRoleMappings != nil {
 		for _, m := range *in.GroupRoleMappings {

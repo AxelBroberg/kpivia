@@ -64,6 +64,9 @@ func (s *Server) UpdateUser(ctx context.Context, r gen.UpdateUserRequestObject) 
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireCovers(ctx, r.UserId); err != nil {
+		return nil, err
+	}
 	u, err := a.UpdateUser(ctx, r.UserId, auth.UserUpdate{DisplayName: r.Body.DisplayName, Disabled: r.Body.Disabled})
 	if err != nil {
 		return nil, err
@@ -90,6 +93,9 @@ func (s *Server) CreatePasswordResetLink(ctx context.Context, r gen.CreatePasswo
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireCovers(ctx, r.UserId); err != nil {
+		return nil, err
+	}
 	link, err := a.CreateResetLink(ctx, r.UserId)
 	if err != nil {
 		return nil, err
@@ -101,6 +107,9 @@ func (s *Server) CreatePasswordResetLink(ctx context.Context, r gen.CreatePasswo
 func (s *Server) RevokeUserSessions(ctx context.Context, r gen.RevokeUserSessionsRequestObject) (gen.RevokeUserSessionsResponseObject, error) {
 	a, err := s.authSvc()
 	if err != nil {
+		return nil, err
+	}
+	if err := s.requireCovers(ctx, r.UserId); err != nil {
 		return nil, err
 	}
 	if _, err := a.RevokeUserSessions(ctx, r.UserId); err != nil {

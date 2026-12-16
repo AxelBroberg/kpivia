@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/sso/ssotest"
 )
 
@@ -762,4 +765,110 @@ func TestIntegrationSSOMFAPolicy(t *testing.T) {
 	}
 	code, body = c.do("GET", "/api/v1/collections", nil)
 	expect(t, "after verify", code, 200, body)
+}
+
+// An account that holds privileged permissions is never linked by email
+// unless the provider's address is verified and an administrator allowed it
+// for the provider.
+func TestIntegrationSSOPrivilegedLinking(t *testing.T) {
+	e := newSSOEnv(t)
+	b := newBrowser(t, e.srv, e.idp)
+
+	// Ada is the administrator created by set-up.
+	e.idp.SetUser(ssotest.User{Subject: "ada-sub", Email: "ada@example.com"})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=privileged_account" {
+		t.Fatalf("admin linked by email: %q", loc)
+	}
+	// So is anyone whose role merely manages groups.
+	e.localUser("gil@example.com")
+	code, body := e.admin.do("POST", "/api/v1/roles", map[string]any{"key": "grouper", "name": "Grouper", "permissions": []string{"groups.manage"}})
+	expect(t, "create role", code, 201, body)
+	var gil uuid.UUID
+	if err := e.a.DB.QueryRow(t.Context(), `SELECT id FROM users WHERE email = 'gil@example.com'`).Scan(&gil); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.a.AuthzService.AssignRole(t.Context(), "grouper", authz.UserPrincipal(gil)); err != nil {
+		t.Fatal(err)
+	}
+	e.idp.SetUser(ssotest.User{Subject: "gil-sub", Email: "gil@example.com"})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=privileged_account" {
+		t.Fatalf("groups.manage holder linked by email: %q", loc)
+	}
+	if e.count(`SELECT count(*) FROM sso_identities`) != 0 || e.auditReason("privileged_account") != 2 {
+		t.Fatal("identity created, or refusals not audited")
+	}
+
+	// Allowing it is not enough when the address is unverified.
+	e.updateProvider(map[string]any{"allowPrivilegedLinking": true, "requireEmailVerified": false})
+	e.idp.SetUser(ssotest.User{Subject: "ada-sub", Email: "ada@example.com", Unverified: true})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=privileged_account" {
+		t.Fatalf("unverified admin: %q", loc)
+	}
+	// Verified and allowed: linked.
+	e.idp.SetUser(ssotest.User{Subject: "ada-sub", Email: "ada@example.com"})
+	if loc := b.login(e.provider, "/"); loc != "/" {
+		t.Fatalf("allowed admin link: %q", loc)
+	}
+	if e.count(`SELECT count(*) FROM sso_identities WHERE subject = 'ada-sub'`) != 1 || e.audited("auth.sso.link", "success") != 1 {
+		t.Fatal("link not recorded")
+	}
+	code, body = e.admin.do("GET", "/api/v1/settings/sso/providers", nil)
+	expect(t, "list", code, 200, body)
+}
+
+// A custom email claim is not covered by email_verified.
+func TestIntegrationSSOCustomEmailClaim(t *testing.T) {
+	e := newSSOEnv(t)
+	e.localUser("hank@example.com")
+	e.updateProvider(map[string]any{"emailClaim": "upn"})
+	b := newBrowser(t, e.srv, e.idp)
+	e.idp.SetUser(ssotest.User{Subject: "hank-sub", Email: "attacker@example.com", Extra: map[string]any{"upn": "hank@example.com"}})
+	if loc := b.login(e.provider, "/"); loc != "/login?ssoError=email_unverified" {
+		t.Fatalf("custom claim without trust: %q", loc)
+	}
+	e.updateProvider(map[string]any{"emailClaim": "upn", "trustEmail": true})
+	if loc := b.login(e.provider, "/"); loc != "/" {
+		t.Fatalf("custom claim with trust: %q", loc)
+	}
+	if e.count(`SELECT count(*) FROM sso_identities i JOIN users u ON u.id = i.user_id WHERE u.email = 'hank@example.com'`) != 1 {
+		t.Fatal("not linked to hank")
+	}
+}
+
+// Anyone with an enrolled second factor is challenged unless the provider
+// asserted one, even when the MFA policy is off.
+func TestIntegrationSSOEnrolledFactorChallenged(t *testing.T) {
+	e := newSSOEnv(t)
+	e.localUser("ivy@example.com")
+	pw := newClient(t, e.srv)
+	code, body := pw.do("POST", "/api/v1/auth/login", map[string]any{"email": "ivy@example.com", "password": ssoPW})
+	expect(t, "password login", code, 200, body)
+	code, body = pw.do("POST", "/api/v1/auth/mfa/totp/start", nil)
+	expect(t, "totp start", code, 200, body)
+	secret := body["secret"].(string)
+	code, body = pw.do("POST", "/api/v1/auth/mfa/totp/confirm", map[string]any{"code": totpNow(t, secret, 0)})
+	expect(t, "totp confirm", code, 200, body)
+	code, body = e.admin.do("GET", "/api/v1/settings/mfa", nil)
+	expect(t, "policy", code, 200, body)
+	if body["required"] != "off" {
+		t.Fatalf("policy %v", body)
+	}
+
+	// No amr: a challenge instead of a session, on the linking sign-in and
+	// on later ones.
+	for range 2 {
+		b := newBrowser(t, e.srv, e.idp)
+		e.idp.SetUser(ssotest.User{Subject: "ivy-sub", Email: "ivy@example.com", AMR: []string{"pwd"}})
+		if loc := b.login(e.provider, "/"); !strings.HasPrefix(loc, "/login#mfa=") {
+			t.Fatalf("expected an MFA step, got %q", loc)
+		}
+		code, body = b.api().do("GET", "/api/v1/auth/session", nil)
+		expect(t, "no session yet", code, 401, body)
+	}
+	// The provider asserts a second factor: no challenge.
+	b := newBrowser(t, e.srv, e.idp)
+	e.idp.SetUser(ssotest.User{Subject: "ivy-sub", Email: "ivy@example.com", AMR: []string{"pwd", "mfa"}})
+	if loc := b.login(e.provider, "/"); loc != "/" {
+		t.Fatalf("asserted: %q", loc)
+	}
 }

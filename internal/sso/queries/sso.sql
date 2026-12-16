@@ -13,15 +13,16 @@ SELECT * FROM oidc_providers WHERE id = $1;
 -- name: CreateProvider :one
 INSERT INTO oidc_providers (
     id, name, issuer_url, client_id, client_secret, scopes, enabled, jit_provisioning, default_role,
-    email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+    email_claim, name_claim, groups_claim, group_role_mappings, require_email_verified, created_by, trust_email, allow_privileged_linking
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING *;
 
 -- name: UpdateProvider :one
 UPDATE oidc_providers SET
     name = $2, issuer_url = $3, client_id = $4, client_secret = $5, scopes = $6, enabled = $7,
     jit_provisioning = $8, default_role = $9, email_claim = $10, name_claim = $11, groups_claim = $12,
-    group_role_mappings = $13, require_email_verified = $14, updated_at = now()
+    group_role_mappings = $13, require_email_verified = $14, trust_email = $15,
+    allow_privileged_linking = $16, updated_at = now()
 WHERE id = $1
 RETURNING *;
 

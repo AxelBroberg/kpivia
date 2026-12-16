@@ -16,7 +16,7 @@ func TestMapClaims(t *testing.T) {
 		"realm_access":              map[string]any{"roles": []any{"x"}},
 		"https://example.com/roles": "solo",
 	}
-	id, err := MapClaims("email", "name", "groups", claims)
+	id, err := MapClaims("email", "name", "groups", false, claims)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,33 +24,48 @@ func TestMapClaims(t *testing.T) {
 		!slices.Equal(id.Groups, []string{"a", "b"}) || !id.MFAAsserted {
 		t.Fatalf("%+v", id)
 	}
-	if id, _ = MapClaims("email", "name", "realm_access.roles", claims); !slices.Equal(id.Groups, []string{"x"}) {
+	if id, _ = MapClaims("email", "name", "realm_access.roles", false, claims); !slices.Equal(id.Groups, []string{"x"}) {
 		t.Fatalf("nested path: %v", id.Groups)
 	}
-	if id, _ = MapClaims("email", "name", "https://example.com/roles", claims); !slices.Equal(id.Groups, []string{"solo"}) {
+	if id, _ = MapClaims("email", "name", "https://example.com/roles", false, claims); !slices.Equal(id.Groups, []string{"solo"}) {
 		t.Fatalf("URL claim name: %v", id.Groups)
 	}
-	if id, _ = MapClaims("email", "name", "missing.path", claims); len(id.Groups) != 0 {
+	if id, _ = MapClaims("email", "name", "missing.path", false, claims); len(id.Groups) != 0 {
 		t.Fatalf("missing: %v", id.Groups)
 	}
 
 	for what, c := range map[string]map[string]any{
 		"no sub": {"email": "a@b.c"}, "numeric sub": {"sub": 5}, "empty sub": {"sub": ""}, "long sub": {"sub": strings.Repeat("x", 256)},
 	} {
-		if _, err := MapClaims("email", "name", "groups", c); err == nil {
+		if _, err := MapClaims("email", "name", "groups", false, c); err == nil {
 			t.Errorf("%s accepted", what)
 		}
 	}
 	// email_verified is only true for a boolean true or the string "true".
 	for v, want := range map[any]bool{true: true, "true": true, "TRUE": true, false: false, "false": false, "yes": false, 1: false, nil: false} {
-		got, _ := MapClaims("email", "name", "groups", map[string]any{"sub": "s", "email_verified": v})
+		got, _ := MapClaims("email", "name", "groups", false, map[string]any{"sub": "s", "email_verified": v})
 		if got.EmailVerified != want {
 			t.Errorf("email_verified %v: %v", v, got.EmailVerified)
 		}
 	}
+	// email_verified describes the "email" claim only: for another email
+	// claim the address is verified only when the provider is trusted.
+	custom := map[string]any{"sub": "s", "upn": "a@b.c", "email": "other@b.c", "email_verified": true}
+	if got, _ := MapClaims("upn", "name", "groups", false, custom); got.Email != "a@b.c" || got.EmailVerified {
+		t.Errorf("custom email claim without trust: %+v", got)
+	}
+	if got, _ := MapClaims("upn", "name", "groups", true, custom); !got.EmailVerified {
+		t.Errorf("custom email claim with trust: %+v", got)
+	}
+	if got, _ := MapClaims("upn", "name", "groups", true, map[string]any{"sub": "s", "upn": "a@b.c"}); !got.EmailVerified {
+		t.Errorf("trusted custom claim: %+v", got)
+	}
+	if got, _ := MapClaims("email", "name", "groups", true, map[string]any{"sub": "s", "email": "a@b.c", "email_verified": false}); got.EmailVerified {
+		t.Errorf("trust must not override an unverified standard claim: %+v", got)
+	}
 	// amr: only multi-factor methods count.
 	for amr, want := range map[string]bool{"mfa": true, "otp": true, "hwk": true, "pwd": false, "sms": false} {
-		got, _ := MapClaims("email", "name", "groups", map[string]any{"sub": "s", "amr": []any{"pwd", amr}})
+		got, _ := MapClaims("email", "name", "groups", false, map[string]any{"sub": "s", "amr": []any{"pwd", amr}})
 		if got.MFAAsserted != want {
 			t.Errorf("amr %s: %v", amr, got.MFAAsserted)
 		}
@@ -60,10 +75,10 @@ func TestMapClaims(t *testing.T) {
 	for i := range many {
 		many[i] = strings.Repeat("g", 10) + string(rune('a'+i%26)) + strings.Repeat("h", i%7) + url.QueryEscape(strings.Repeat("z", i%50))
 	}
-	if got, _ := MapClaims("email", "name", "groups", map[string]any{"sub": "s", "groups": many}); len(got.Groups) > maxGroups {
+	if got, _ := MapClaims("email", "name", "groups", false, map[string]any{"sub": "s", "groups": many}); len(got.Groups) > maxGroups {
 		t.Fatalf("%d groups", len(got.Groups))
 	}
-	if got, _ := MapClaims("email", "name", "groups", map[string]any{"sub": "s", "groups": []any{strings.Repeat("x", 300)}}); len(got.Groups) != 0 {
+	if got, _ := MapClaims("email", "name", "groups", false, map[string]any{"sub": "s", "groups": []any{strings.Repeat("x", 300)}}); len(got.Groups) != 0 {
 		t.Fatal("oversized group accepted")
 	}
 }
