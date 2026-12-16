@@ -48,8 +48,11 @@ services:
       KPIVIA_HTTP_TRUSTED_PROXIES: 172.29.10.0/24      # cloudflared; client IP from X-Forwarded-For
       KPIVIA_AUTH_LOCKOUT_THRESHOLD: "10"
       KPIVIA_DATABASE_STATEMENT_TIMEOUT: 15s  # a heavy query cannot hog the small server
-      KPIVIA_DATABASE_MAX_CONNS: "10"
-      KPIVIA_QUERY_CACHE_MEMORY_MB: "128"
+      KPIVIA_DATABASE_MAX_CONNS: "6"
+      KPIVIA_QUERY_CACHE_MEMORY_MB: "48"
+      # Extracts (DuckDB) are not enabled: KPIVIA_EXTRACTS_DIR is unset, so no DuckDB memory or threads are used.
+      GOMEMLIMIT: 600MiB
+      GOMAXPROCS: "1"
       KPIVIA_DEFAULT_LANGUAGE: en
     secrets: [encryption_keys]
     networks:
@@ -58,7 +61,7 @@ services:
     stop_grace_period: 30s
     deploy:
       resources:
-        limits: { memory: 1536M }
+        limits: { memory: 768M }
 
   postgres:
     image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
@@ -85,7 +88,12 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp:size=64m", "/var/run/postgresql:size=8m"]
-    shm_size: 128m
+    shm_size: 64m
+    # Tuned for a 2 GB server shared with the app.
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "effective_cache_size=512MB", "-c", "work_mem=8MB", "-c", "maintenance_work_mem=64MB", "-c", "max_connections=30", "-c", "max_parallel_workers_per_gather=0"]
+    deploy:
+      resources:
+        limits: { memory: 640M }
     stop_grace_period: 60s
 
   # Outbound-only tunnel to Cloudflare. The token comes from .env.
@@ -99,6 +107,9 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { memory: 128M }
     networks:
       frontend: {}
 

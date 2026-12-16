@@ -16,13 +16,13 @@ visitor -> Cloudflare (HTTPS, DDoS, rate limiting) -> Tunnel -> cloudflared -> k
 | Data | Kpivia queries the demo database with `meridian_ro`: a `SELECT`-only, read-only role. Write-back and input tables have no data source to write to. Data sources can only reach the demo database (`KPIVIA_DATASOURCE_EGRESS_ALLOW`). |
 | Outgoing email | Disabled (no SMTP configured); report recipients are restricted to `demo.invalid` even if SMTP were added. |
 | Other outbound calls | Update check off, Have I Been Pwned off. The internal network has no internet access. |
-| Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, 1.5 GB memory cap on the app. |
+| Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, memory caps on every container (app 768 MB, database 640 MB) and a 2 GB swapfile. |
 | Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. |
 | Secrets | Generated on the server by `bootstrap.sh` into `.env` and `secrets/` (both mode 600/700, never committed). |
 
 ## Setup (about 20 minutes, once)
 
-You need: a server (Ubuntu 24.04, 2 vCPU / 4 GB, e.g. Hetzner), SSH access as root, and the kpivia.com zone on Cloudflare.
+You need: a server (Ubuntu 24.04, at least 1 vCPU / 2 GB, e.g. Hetzner CPX12 in Helsinki), SSH access as root, and the kpivia.com zone on Cloudflare.
 
 ### 1. Create the Cloudflare Tunnel
 
@@ -88,3 +88,7 @@ Stop everything: `docker compose down` (add `-v` to delete the database). Remove
 | `postgres-init/` | Creates the demo database and its read-only role. |
 | `seed/meridian.sql` | Deterministic fictional dataset (480 customers, 12 products, 9,000 orders). |
 | `analytics/` | Semantic model and the Sales overview dashboard. |
+
+## Sizing
+
+Tuned for a 2 GB, 1 vCPU server: PostgreSQL uses small buffers and no parallel workers, the app is capped at 6 database connections, a 48 MB result cache and one CPU thread, and extracts (DuckDB) are off. First install builds the image from source when no published image exists; that needs the swapfile and takes several minutes. It will feel slower than a bigger server under many simultaneous visitors; resize the server in Hetzner (CPX22) if it does.

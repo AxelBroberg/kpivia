@@ -23,6 +23,14 @@ apt-get update -qq
 apt-get install -y -qq ca-certificates curl git jq ufw openssl unattended-upgrades >/dev/null
 if ! command -v docker >/dev/null; then curl -fsSL https://get.docker.com | sh; fi
 
+echo "==> 2 GB swapfile (safety net on a 2 GB server)"
+if ! swapon --show | grep -q /swapfile; then
+  [ -f /swapfile ] || { fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null; }
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-kpivia-demo.conf; sysctl -q -p /etc/sysctl.d/99-kpivia-demo.conf
+fi
+
 echo "==> Firewall: deny all incoming except SSH (the tunnel needs no open port)"
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
