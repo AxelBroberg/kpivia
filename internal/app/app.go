@@ -25,6 +25,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/dataapp"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
@@ -94,6 +95,9 @@ type App struct {
 	// Input manages governed input tables (write-back); nil without a
 	// database.
 	Input *input.Service
+	// DataApp runs approval requests and webhooks of data apps; nil without a
+	// database.
+	DataApp *dataapp.Service
 	// Jobs enqueues background jobs and, in worker processes, works them;
 	// nil without a database.
 	Jobs *jobs.Client
@@ -308,6 +312,10 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	a.Auth = authSvc
 	a.SCIM = a.newSCIM()
 	a.Input = a.newInput()
+	if a.DataApp, err = a.newDataApp(); err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, err
+	}
 	a.SSO = a.newSSO()
 
 	// Modules register their workers above; the client comes last.
@@ -376,6 +384,7 @@ func (a *App) routes() (http.Handler, error) {
 		Schedule:              a.Schedule,
 		Extracts:              a.ExtractDefs,
 		Input:                 a.Input,
+		DataApp:               a.DataApp,
 		ExtractRouter:         a.extractRouter(),
 		AuditDB:               a.DB,
 		Semantic:              a.Semantic,
@@ -449,6 +458,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.Input != nil && a.Config.Roles.Worker {
 		servers = append(servers, a.Input.Run)
+	}
+	if a.DataApp != nil && a.Config.Roles.Worker {
+		servers = append(servers, a.DataApp.Run)
 	}
 	if a.Jobs != nil {
 		servers = append(servers, a.Jobs.Run)

@@ -141,3 +141,17 @@ func validateAttributes(attrs map[string][]string) error {
 	}
 	return nil
 }
+
+// RoleKeys returns the keys of the roles a user holds, directly or through
+// groups. Data apps use it to decide who may see an action or approve.
+func (s *Service) RoleKeys(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	rows, err := queries.New(s.pool).ListSubjectRoles(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("authz: role keys: %w", err)
+	}
+	keys := make([]string, 0, len(rows))
+	for _, r := range rows {
+		keys = append(keys, r.Key)
+	}
+	return keys, nil
+}
