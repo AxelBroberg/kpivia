@@ -5854,9 +5854,16 @@ export interface components {
         }
         refreshOnOpen?: boolean
       }[]
-      /** @description Shared dimensions that merge queries at run time. */
+      /**
+       * @description Merged dimensions: one dimension that joins the results of two or
+       *     more queries on a field each. A block can then combine a merged
+       *     dimension with measures of different queries; the result is joined
+       *     in the client. A block's data assignment names a merged dimension
+       *     as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
+       */
       mergeKeys?: {
         name: string
+        /** @description At most one field per query, from at least two queries. */
         fields: components['schemas']['DocumentFieldRef'][]
       }[]
       /**

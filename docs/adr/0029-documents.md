@@ -207,6 +207,56 @@ Not done: the list of values of a prompt does not depend on other prompts, a
 `query` list cannot itself use prompts, and the choices of a `field` list are
 capped at 1000 distinct values.
 
+## Merged dimensions
+
+A merged dimension joins the same dimension of two or more of the document's
+queries, so that one block can show it next to measures of different queries
+(WebI "merge dimensions"). This is an additive part of schemaVersion 1.
+
+- **Definition.** `mergeKeys` (at most 20) holds `{name, fields: [{queryId,
+field}]}`: a unique name and at most one column per query, from at least two
+  different queries. The Go validator (`internal/content/document_merge.go`)
+  checks the limits, that each query exists and, for a semantic query, that the
+  field is one of its dimensions (`field`, or `field__grain` for a time grain);
+  the columns of a SQL query are known only when it runs. Data types are
+  compared in the client (only the same type group is offered: text, number,
+  date or boolean). Removing a query or a dimension prunes the merged
+  dimensions that depended on it, and the block items and sections that used
+  them.
+- **Items.** A block's assignment slots stay lists of strings. A plain string is
+  a column of the block's own query (`block.queryId`, the primary one); `m:<name>`
+  is a merged dimension and `q:<queryId>:<column>` a column of another query. A
+  block with plain items only behaves exactly as before. The validator checks
+  that `m:` and `q:` items and a section's `m:<name>` dimension refer to
+  something that exists.
+- **Join** (`web/src/components/document/merge.ts`, pure and tested). Each
+  involved query runs as a block's query does today (saved endpoint or ad hoc,
+  with prompt answers). The results are joined on the merged dimension values
+  with a full outer join. Values are compared normalised: text trimmed and
+  case-folded, numbers by value, dates by calendar day. Rows come in the first
+  appearance order of the first query, then the keys only later queries have;
+  a measure with no value for a key is null. A query that has several rows for
+  one key (it has more dimensions than the merged one) has its measures summed
+  per key and takes the first row for other values; a query with one row per
+  key is used as returned, and a block that involves one query is never
+  aggregated. At most 10,000 rows are read per query and kept in the join (the
+  result is marked truncated); tables still draw at most 500 rows.
+- **Shaping.** Sorts, ranking and prompts work on the joined result (the
+  columns are named by their item). A section over a merged dimension lists the
+  values of all its queries and filters each query through its mapped field; a
+  query with no mapped field is not filtered. A section over a plain dimension
+  also filters other queries through a merged dimension that includes it.
+- **Authoring.** The data panel lists merged dimensions first (link icon, drag
+  or tap), a "Merge dimensions…" dialog (also in the query panel) lists, renames
+  and deletes them, offers one-tap suggestions for same-named dimensions of the
+  same type and a form to pick one dimension per query. A slot chip for a merged
+  dimension shows a link icon and a button that opens the list of its source
+  queries. Dropping an object of a second query on a block is accepted only when
+  the block has a merged dimension that covers that query; otherwise nothing
+  changes and a message ("Merge a dimension with <query> first") offers
+  "Merge dimensions…" in one tap. All controls are at least 44 px and nothing is
+  hover only.
+
 ### Gaps against the classic tool
 
 - **Not run by the engine**: "ends with" and "is not between" are shown but
@@ -223,6 +273,7 @@ capped at 1000 distinct values.
   **filters on the result of another query** are not supported.
 - **Scope of analysis** (extra detail kept for drill down without a new query):
   none; drilling means running another query.
-- **Merged dimensions** across queries (one dimension that joins the results of
-  two queries): none; blocks use one query.
+- **Merged dimensions**: done, see "Merged dimensions" below. Not covered: merging on
+  several columns of one query, a merged dimension over different data types, and
+  server-side joins (the join is done in the client, capped at 10,000 rows per query).
 - **Sample preview size** is a view setting and is not stored.

@@ -5020,8 +5020,13 @@ type DocumentDefinition struct {
 		Type     string              `json:"type"`
 	} `json:"controls,omitempty"`
 
-	// MergeKeys Shared dimensions that merge queries at run time.
+	// MergeKeys Merged dimensions: one dimension that joins the results of two or
+	// more queries on a field each. A block can then combine a merged
+	// dimension with measures of different queries; the result is joined
+	// in the client. A block's data assignment names a merged dimension
+	// as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
 	MergeKeys *[]struct {
+		// Fields At most one field per query, from at least two queries.
 		Fields []DocumentFieldRef `json:"fields"`
 		Name   string             `json:"name"`
 	} `json:"mergeKeys,omitempty"`

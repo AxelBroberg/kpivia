@@ -10,6 +10,18 @@
 import type { SemanticQuery } from '@/lib/query-builder'
 
 import { moveItem, type Point } from './dnd'
+import {
+  findKey,
+  involvedQueries,
+  isMergedItem,
+  itemFor,
+  mergedItem,
+  parseItem,
+  pruneKeys,
+  withItems,
+  MAX_MERGE_KEYS,
+  type MergeKey,
+} from './merge'
 import type { DocumentPrompt } from './prompts'
 import {
   MAX_RANK,
@@ -122,7 +134,8 @@ export interface DocumentDefinition {
   }[]
   /** Questions asked of the viewer on open and refresh (see prompts.ts). */
   prompts?: DocumentPrompt[]
-  mergeKeys?: { name: string; fields: { queryId: string; field: string }[] }[]
+  /** Merged dimensions (ADR-0029); see merge.ts. */
+  mergeKeys?: MergeKey[]
   controls?: {
     id: string
     label: string
@@ -453,7 +466,7 @@ export function addSection(
     (report.sections ?? []).map((s) => s.id),
   )
   const section: DocumentSection = { id, dimension: dim }
-  if (queryId && findQuery(d, queryId)) section.queryId = queryId
+  if (!isMergedItem(dim) && queryId && findQuery(d, queryId)) section.queryId = queryId
   return {
     definition: updateReport(d, reportId, (r) => ({
       ...r,
@@ -500,7 +513,8 @@ export function setSectionDimension(
   if (!dim) return d
   return updateSection(d, reportId, sectionId, (s) => {
     const next: DocumentSection = { ...s, dimension: dim }
-    if (queryId && findQuery(d, queryId)) next.queryId = queryId
+    if (isMergedItem(dim)) delete next.queryId
+    else if (queryId && findQuery(d, queryId)) next.queryId = queryId
     return next
   })
 }
@@ -816,7 +830,7 @@ export function renameQuery(d: DocumentDefinition, queryId: string, name: string
 }
 
 export function setQuery(d: DocumentDefinition, queryId: string, query: DocQuery) {
-  return updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } }))
+  return pruneMerged(updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } })))
 }
 
 export function setRefreshOnOpen(d: DocumentDefinition, queryId: string, on: boolean) {
@@ -848,13 +862,9 @@ export function duplicateQuery(d: DocumentDefinition, queryId: string): Result {
  */
 export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDefinition {
   if (!findQuery(d, queryId)) return d
-  return {
+  return pruneMerged({
     ...d,
     queries: d.queries.filter((q) => q.id !== queryId),
-    mergeKeys: d.mergeKeys?.map((m) => ({
-      ...m,
-      fields: m.fields.filter((f) => f.queryId !== queryId),
-    })),
     controls: d.controls?.map((c) => ({
       ...c,
       mappings: c.mappings?.filter((m) => m.queryId !== queryId),
@@ -875,7 +885,68 @@ export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDef
         return omit(b, ['queryId', 'assignment'])
       }),
     })),
+  })
+}
+
+/**
+ * Keeps merged dimensions valid after queries changed or went away: invalid
+ * ones are dropped, and so is everything that used a dropped one (items of
+ * blocks, sections) or a removed query (items of its columns).
+ */
+export function pruneMerged(d: DocumentDefinition): DocumentDefinition {
+  const had = d.mergeKeys ?? []
+  const keys = pruneKeys(had, d.queries)
+  let next: DocumentDefinition = d
+  if (had.length > 0 && keys.length !== had.length) next = { ...d, mergeKeys: keys }
+  else if (had.length > 0 && JSON.stringify(keys) !== JSON.stringify(had))
+    next = { ...d, mergeKeys: keys }
+  const names = new Set(keys.map((k) => k.name))
+  const queries = new Set(next.queries.map((q) => q.id))
+  const live = (item: string) => {
+    const ref = parseItem(item, undefined)
+    return ref.kind === 'merged'
+      ? names.has(ref.name)
+      : item.startsWith('q:')
+        ? queries.has(ref.queryId ?? '')
+        : true
   }
+  for (const r of next.reports) {
+    for (const s of r.sections ?? []) {
+      const ref = parseItem(s.dimension, undefined)
+      if (ref.kind === 'merged' && !names.has(ref.name)) next = removeSection(next, r.id, s.id)
+    }
+  }
+  return {
+    ...next,
+    reports: next.reports.map((r) => {
+      const blocks = r.blocks.map((b) => {
+        const slots = b.assignment
+        if (!slots) return b
+        const out: Record<string, unknown> = {}
+        let hit = false
+        for (const [k, v] of Object.entries(slots)) {
+          if (Array.isArray(v) && v.some((x) => typeof x === 'string' && !live(x))) {
+            out[k] = v.filter((x) => typeof x !== 'string' || live(x))
+            hit = true
+          } else out[k] = v
+        }
+        return hit ? writeSlotsClean(b, out) : b
+      })
+      return blocks.some((b, i) => b !== r.blocks[i]) ? { ...r, blocks } : r
+    }),
+  }
+}
+
+/** The block with an edited assignment; empty slots go, and with no data left, the query reference too. */
+function writeSlotsClean(b: DocumentBlock, assignment: Record<string, unknown>): DocumentBlock {
+  const kept = Object.fromEntries(
+    Object.entries(assignment).filter(([, v]) => !Array.isArray(v) || v.length > 0),
+  )
+  const next: DocumentBlock = { ...b }
+  delete next.assignment
+  if (Object.keys(kept).length > 0) next.assignment = kept
+  else delete next.queryId
+  return next
 }
 
 // Data assignment.
@@ -964,4 +1035,166 @@ export function autoAssign(
     (acc, f) => (f ? assignField(acc, reportId, blockId, queryId, f, { classify }) : acc),
     d,
   )
+}
+
+// Merged dimensions.
+
+/** The first free name `<base>`, `<base> 2`, ... among the merged dimensions. */
+function freeKeyName(d: DocumentDefinition, base: string): string {
+  const taken = new Set((d.mergeKeys ?? []).map((k) => k.name.toLowerCase()))
+  const root = base.trim().slice(0, MAX_NAME - 4) || 'Merged'
+  let name = root
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${root} ${String(n)}`
+  return name
+}
+
+/**
+ * Adds a merged dimension over fields of two or more queries (at most one per
+ * query). Returns the definition unchanged when that is not possible.
+ */
+export function addMergeKey(
+  d: DocumentDefinition,
+  name: string,
+  fields: readonly { queryId: string; field: string }[],
+): Result {
+  const unique = fields.filter(
+    (f, i) =>
+      findQuery(d, f.queryId) &&
+      f.field !== '' &&
+      fields.findIndex((x) => x.queryId === f.queryId) === i,
+  )
+  if (unique.length < 2 || (d.mergeKeys?.length ?? 0) >= MAX_MERGE_KEYS) return { definition: d }
+  const final = freeKeyName(d, name)
+  return {
+    definition: { ...d, mergeKeys: [...(d.mergeKeys ?? []), { name: final, fields: unique }] },
+    id: final,
+  }
+}
+
+/** Removes a merged dimension and what used it (items of blocks, sections). */
+export function removeMergeKey(d: DocumentDefinition, name: string): DocumentDefinition {
+  if (!findKey(d.mergeKeys, name)) return d
+  return pruneMerged({ ...d, mergeKeys: (d.mergeKeys ?? []).filter((k) => k.name !== name) })
+}
+
+/** Renames a merged dimension everywhere it is used. */
+export function renameMergeKey(
+  d: DocumentDefinition,
+  name: string,
+  to: string,
+): DocumentDefinition {
+  const next = to.trim().slice(0, MAX_NAME)
+  if (!next || next === name || !findKey(d.mergeKeys, name)) return d
+  if ((d.mergeKeys ?? []).some((k) => k.name.toLowerCase() === next.toLowerCase())) return d
+  const from = mergedItem(name)
+  const rename = (v: unknown) => (v === from ? mergedItem(next) : v)
+  return {
+    ...d,
+    mergeKeys: (d.mergeKeys ?? []).map((k) => (k.name === name ? { ...k, name: next } : k)),
+    reports: d.reports
+      .map((r) => ({
+        ...r,
+        sections: r.sections?.map((s) =>
+          s.dimension === from ? { ...s, dimension: mergedItem(next) } : s,
+        ),
+        blocks: r.blocks.map((b) => {
+          if (!b.assignment) return b
+          const entries = Object.entries(b.assignment).map(
+            ([k, v]) => [k, Array.isArray(v) ? v.map(rename) : v] as const,
+          )
+          return { ...b, assignment: Object.fromEntries(entries) }
+        }),
+        // Sorts and rankings name the item too.
+      }))
+      .map((r) => ({
+        ...r,
+        blocks: r.blocks.map((b) => ({
+          ...b,
+          ...(b.sorts
+            ? {
+                sorts: b.sorts.map((s) => ({
+                  ...s,
+                  field: s.field === from ? mergedItem(next) : s.field,
+                })),
+              }
+            : {}),
+          ...(b.ranking?.measure === from
+            ? { ranking: { ...b.ranking, measure: mergedItem(next) } }
+            : {}),
+        })),
+      })),
+  }
+}
+
+/** What a drag or tap puts in a block: a column of a query or a merged dimension. */
+export type ObjectRef = { queryId: string; field: string } | { merged: string }
+
+/** Why an object was not put in a block: the block would need a merged dimension that covers this query. */
+export interface Refusal {
+  reason: 'needsMerge'
+  /** The query the object belongs to (the query to merge with). */
+  queryId: string
+}
+
+/** The queries a block takes data from, the primary one first. */
+export const blockQueries = (d: DocumentDefinition, b: DocumentBlock) =>
+  involvedQueries(assignedFields(b), b.queryId, d.mergeKeys)
+
+/**
+ * Puts an object in a block (like `assignField`), across queries. A block takes
+ * objects of a second query only when it has a merged dimension that joins them,
+ * in a slot; otherwise nothing changes and the refusal says which query is missing.
+ */
+export function assignObject(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  ref: ObjectRef,
+  opts: { slot?: SlotId; index?: number; classify?: Classify } = {},
+): { definition: DocumentDefinition; refused?: Refusal } {
+  const block = findBlock(d, reportId, blockId)
+  if (!block) return { definition: d }
+  const classify = opts.classify ? withItems(opts.classify) : undefined
+  const o = { ...opts, classify }
+  const items = assignedFields(block)
+  const primary = block.queryId
+  const keyNames = items.filter(isMergedItem).map((i) => i.slice(2))
+  const joined = keyNames.flatMap(
+    (n) => findKey(d.mergeKeys, n)?.fields.map((f) => f.queryId) ?? [],
+  )
+
+  if ('merged' in ref) {
+    const key = findKey(d.mergeKeys, ref.merged)
+    if (!key) return { definition: d }
+    const base = primary ?? key.fields[0]?.queryId
+    if (!base) return { definition: d }
+    if (
+      primary !== undefined &&
+      items.length > 0 &&
+      !key.fields.some((f) => f.queryId === primary)
+    ) {
+      return { definition: d, refused: { reason: 'needsMerge', queryId: primary } }
+    }
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(b, base, mergedItem(ref.merged), o),
+    )
+    return { definition: next }
+  }
+  if (!findQuery(d, ref.queryId)) return { definition: d }
+  // A block without data takes the object's query; one with data of this query takes it as is.
+  if (items.length === 0) {
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(omit(b, ['queryId']), ref.queryId, ref.field, o),
+    )
+    return { definition: next }
+  }
+  const queries = involvedQueries(items, primary, d.mergeKeys)
+  if (primary === ref.queryId || queries.includes(ref.queryId) || joined.includes(ref.queryId)) {
+    // Joined through a merged dimension of the block, or already part of the block.
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(b, primary ?? ref.queryId, itemFor(primary, ref.queryId, ref.field), o),
+    )
+    return { definition: next }
+  }
+  return { definition: d, refused: { reason: 'needsMerge', queryId: ref.queryId } }
 }

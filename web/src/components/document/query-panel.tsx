@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { BookOpen, Code2, Copy, Link2, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -37,6 +37,7 @@ import {
   type DocumentDefinition,
   type StoredQuery,
 } from './model'
+import { MergeDialog } from './merge-dialog'
 import { QueryDesigner } from './query-designer'
 import { appendPrompt } from './prompts'
 import { questionQuery } from './question'
@@ -76,6 +77,7 @@ export function QueryPanel({
   const selected = queryId ? findQuery(definition, queryId) : undefined
   const atMax = definition.queries.length >= MAX_QUERIES
   const [picking, setPicking] = useState(false)
+  const [merging, setMerging] = useState(false)
 
   // Fall back to the first query when the selected one is gone or nothing is selected.
   useEffect(() => {
@@ -189,6 +191,38 @@ export function QueryPanel({
               <BookOpen aria-hidden="true" />
               {t('documents.queries.addQuestion')}
             </Button>
+            <section
+              aria-label={t('documents.merge.title')}
+              className="grid gap-1 border-t pt-2"
+              data-testid="query-merged-dimensions"
+            >
+              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {t('documents.merge.title')}
+              </h3>
+              {(definition.mergeKeys ?? []).length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t('documents.merge.none')}</p>
+              ) : (
+                <ul className="grid gap-0.5">
+                  {(definition.mergeKeys ?? []).map((k) => (
+                    <li key={k.name} className="flex min-h-8 items-center gap-2 text-sm">
+                      <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                      <span className="truncate">{k.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button
+                variant="outline"
+                className="min-h-11 w-full justify-start"
+                disabled={definition.queries.length < 2}
+                onClick={() => {
+                  setMerging(true)
+                }}
+              >
+                <Link2 aria-hidden="true" />
+                {t('documents.merge.open')}
+              </Button>
+            </section>
             <p className="text-xs text-muted-foreground">
               {t('documents.queries.count', { used: definition.queries.length, max: MAX_QUERIES })}
             </p>
@@ -212,6 +246,15 @@ export function QueryPanel({
             )}
           </div>
         </div>
+        {merging && (
+          <MergeDialog
+            definition={definition}
+            onCommit={onCommit}
+            onClose={() => {
+              setMerging(false)
+            }}
+          />
+        )}
         {picking && (
           <QuestionPicker
             onClose={() => {
