@@ -286,7 +286,7 @@ func init() {
 		},
 	})
 	register(&FuncDef{
-		Name: "EOMONTH", Category: "date", Kind: "row", Summary: "The last day of the month, optionally some months away.",
+		Name: "EOMONTH", Category: "date", Kind: "row", Aliases: []string{"END_OF_MONTH"}, Summary: "The last day of the month, optionally some months away.",
 		Signature: "EOMONTH(date, [months])", Returns: "date", Args: []ArgDef{a("date", "date", ""), opt(a("months", "number", "A whole number, not a column."))},
 		row: func(c *ectx, call *formula.Call, args []*ex) (*ex, *Diagnostic) {
 			m := int64(0)
