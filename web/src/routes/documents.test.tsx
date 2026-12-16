@@ -49,6 +49,12 @@ function route(url: string, init?: RequestInit) {
 }
 
 beforeEach(async () => {
+  // The side panels sit beside the page from 1280 px.
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('1280px'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
   await changeLanguage('en')
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) =>
     Promise.resolve(route(input instanceof Request ? input.url : String(input), init)),
@@ -200,7 +206,23 @@ describe('documents', () => {
     expect(screen.queryByRole('toolbar', { name: 'Ribbon' })).toBeNull()
   })
 
-  it('puts the panels in a bottom sheet below 1024 px', async () => {
+  it('collapses and restores the side panels with toggle buttons', async () => {
+    const user = userEvent.setup()
+    await renderApp(`/documents/${id}`)
+    await screen.findByRole('toolbar', { name: 'Ribbon' })
+    expect(screen.getByRole('list', { name: 'Document structure' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Dimensions' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide properties' }))
+    expect(screen.queryByRole('list', { name: 'Document structure' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Hide data objects' }))
+    expect(screen.queryByRole('tab', { name: 'Dimensions' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Show properties' }))
+    expect(screen.getByRole('list', { name: 'Document structure' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show data objects' }))
+    expect(screen.getByRole('tab', { name: 'Dimensions' })).toBeInTheDocument()
+  })
+
+  it('puts the panels in a bottom sheet below 1280 px', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(
       'matchMedia',

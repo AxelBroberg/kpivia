@@ -2107,6 +2107,10 @@ export const sv: Resources = {
       panels: 'Paneler',
       openProperties: 'Egenskaper',
       openObjects: 'Dataobjekt',
+      hideProperties: 'Dölj egenskaper',
+      showProperties: 'Visa egenskaper',
+      hideObjects: 'Dölj dataobjekt',
+      showObjects: 'Visa dataobjekt',
       close: 'Stäng',
     },
     ribbon: {

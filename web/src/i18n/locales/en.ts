@@ -2077,6 +2077,10 @@ export const en = {
       panels: 'Panels',
       openProperties: 'Properties',
       openObjects: 'Data objects',
+      hideProperties: 'Hide properties',
+      showProperties: 'Show properties',
+      hideObjects: 'Hide data objects',
+      showObjects: 'Show data objects',
       close: 'Close',
     },
     ribbon: {

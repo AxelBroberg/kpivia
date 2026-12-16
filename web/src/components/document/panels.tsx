@@ -208,11 +208,11 @@ export function ObjectsPanel() {
   const { t } = useTranslation()
   return (
     <Tabs defaultValue="dimensions" className="min-h-0 gap-0">
-      <TabsList variant="line" className="w-full justify-start border-b px-2">
-        <TabsTrigger value="dimensions" className="min-h-11">
+      <TabsList variant="line" className="w-full justify-start gap-0 border-b px-1">
+        <TabsTrigger value="dimensions" className="min-h-11 flex-1 px-1 text-xs">
           {t('documents.objects.dimensions')}
         </TabsTrigger>
-        <TabsTrigger value="measures" className="min-h-11">
+        <TabsTrigger value="measures" className="min-h-11 flex-1 px-1 text-xs">
           {t('documents.objects.measures')}
         </TabsTrigger>
       </TabsList>

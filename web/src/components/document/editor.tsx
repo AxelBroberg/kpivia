@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PanelRight, Database, Redo2, Save, Share2, Undo2, ListFilter } from 'lucide-react'
+import { PanelRight, PanelRightClose, PanelRightOpen, Database, Redo2, Save, Share2, Undo2, ListFilter } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useDocumentTitle } from '@/lib/use-document-title'
-import { cn } from '@/lib/utils'
 
 import { DocumentCanvas } from './canvas'
 import {
@@ -77,6 +76,9 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   const [mode, setMode] = useState<Mode>('design')
   const [instantApply, setInstantApply] = useState(true)
   const [sheet, setSheet] = useState<SheetName>(null)
+  // Side panels beside the page (from 1280 px); below that they are in the bottom sheet.
+  const [propertiesOpen, setPropertiesOpen] = useState(true)
+  const [objectsOpen, setObjectsOpen] = useState(true)
 
   useDocumentTitle(name || t('documents.defaultName'))
 
@@ -362,7 +364,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
           {/* Filter the page */}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" className={toolbarButton} disabled>
@@ -372,6 +374,44 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
             <span className="text-sm text-muted-foreground">
               {t('documents.editor.inputControls')}
             </span>
+            {wide && (
+              <div className="ml-auto flex gap-2">
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  aria-expanded={objectsOpen}
+                  aria-label={t(
+                    objectsOpen ? 'documents.editor.hideObjects' : 'documents.editor.showObjects',
+                  )}
+                  onClick={() => {
+                    setObjectsOpen((o) => !o)
+                  }}
+                >
+                  <Database aria-hidden="true" />
+                  {objectsOpen ? null : t('documents.editor.openObjects')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  aria-expanded={propertiesOpen}
+                  aria-label={t(
+                    propertiesOpen
+                      ? 'documents.editor.hideProperties'
+                      : 'documents.editor.showProperties',
+                  )}
+                  onClick={() => {
+                    setPropertiesOpen((o) => !o)
+                  }}
+                >
+                  {propertiesOpen ? (
+                    <PanelRightClose aria-hidden="true" />
+                  ) : (
+                    <PanelRightOpen aria-hidden="true" />
+                  )}
+                  {propertiesOpen ? null : t('documents.editor.openProperties')}
+                </Button>
+              </div>
+            )}
             {!wide && (
               <div className="ml-auto flex gap-2">
                 <Button
@@ -421,21 +461,21 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
           <FormError error={save.error} />
         </div>
 
-        {wide && (
-          <>
-            <aside
-              aria-label={t('documents.editor.openProperties')}
-              className={cn('flex w-64 shrink-0 flex-col border-l')}
-            >
-              {inspector}
-            </aside>
-            <aside
-              aria-label={t('documents.editor.openObjects')}
-              className="flex w-44 shrink-0 flex-col border-l"
-            >
-              <ObjectsPanel />
-            </aside>
-          </>
+        {wide && propertiesOpen && (
+          <aside
+            aria-label={t('documents.editor.openProperties')}
+            className="flex w-44 shrink-0 flex-col overflow-y-auto border-l"
+          >
+            {inspector}
+          </aside>
+        )}
+        {wide && objectsOpen && (
+          <aside
+            aria-label={t('documents.editor.openObjects')}
+            className="flex w-40 shrink-0 flex-col overflow-y-auto border-l"
+          >
+            <ObjectsPanel />
+          </aside>
         )}
       </div>
 

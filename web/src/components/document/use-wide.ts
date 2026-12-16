@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-const QUERY = '(min-width: 1024px)'
+const QUERY = '(min-width: 1280px)'
 
-/** True from 1024 px up, where the side panels sit beside the page. Assumes wide without matchMedia. */
+/** True from 1280 px up, where the side panels can sit beside the page (collapsible); below it they live in a bottom sheet. Assumes wide without matchMedia. */
 export function useWide(): boolean {
   const [wide, setWide] = useState(() =>
     typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(QUERY).matches : true,

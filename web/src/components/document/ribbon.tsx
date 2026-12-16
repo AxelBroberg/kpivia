@@ -65,7 +65,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
     <div
       role="group"
       aria-label={label}
-      className="flex shrink-0 flex-col border-r px-2 last:border-r-0"
+      className="flex shrink-0 snap-start flex-col border-r px-2 last:border-r-0"
     >
       <div className="flex flex-1 items-start gap-0.5">{children}</div>
       <div aria-hidden="true" className="text-center text-[10px] text-muted-foreground uppercase">
@@ -123,7 +123,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
     <div
       role="toolbar"
       aria-label={t('documents.editor.ribbon')}
-      className="flex overflow-x-auto border-b bg-card py-1"
+      className="flex w-full max-w-full min-w-0 snap-x snap-proximity overflow-x-auto overscroll-x-contain border-b bg-card py-1"
     >
       <Group label={t('documents.ribbon.table')}>
         {TABLES.map(([kind, icon]) => (
