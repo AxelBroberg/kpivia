@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -584,4 +585,32 @@ func (s *Service) SearchUsers(ctx context.Context, q string, limit int, withEmai
 		}
 	}
 	return out, nil
+}
+
+// FormatRegions are the regions a person can choose for number and date
+// formats. The empty string follows the interface language.
+var FormatRegions = []string{
+	"", "en-US", "en-GB", "sv-SE", "de-DE", "de-CH", "fr-FR", "fr-CH",
+	"nl-NL", "nl-BE", "nb-NO", "da-DK", "fi-FI",
+}
+
+// SetFormatRegion saves the signed-in person's format region.
+func (s *Service) SetFormatRegion(ctx context.Context, region string) (User, error) {
+	p, ok := PrincipalFrom(ctx)
+	if !ok {
+		return User{}, ErrUnauthenticated
+	}
+	if !slices.Contains(FormatRegions, region) {
+		return User{}, ErrInvalidRegion
+	}
+	var out User
+	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.SetUserFormatRegion(ctx, queries.SetUserFormatRegionParams{ID: p.User.ID, FormatRegion: region})
+		if err != nil {
+			return err
+		}
+		out = toUser(row)
+		return s.record(ctx, tx, audit.Event{Actor: actorOf(p.User), Action: "user.preferences.update", Target: userTarget(p.User.ID), Outcome: audit.Success, Details: map[string]any{"fields": []string{"format_region"}}})
+	})
+	return out, err
 }
