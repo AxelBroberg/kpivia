@@ -5737,6 +5737,20 @@ export interface components {
       description?: string
       filters: components['schemas']['SemanticFilter'][]
     }
+    /** @description A typed what-if input of a model (docs/semantic/models.md). */
+    SemanticParameter: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      /** @enum {string} */
+      type: 'number' | 'integer'
+      /** Format: double */
+      default: number
+      /** Format: double */
+      min?: number
+      /** Format: double */
+      max?: number
+    }
     /**
      * @description A semantic model, in the same form as a model in a YAML model file
      *     (docs/semantic/models.md), hence snake_case members. Set either
@@ -5760,6 +5774,8 @@ export interface components {
       metrics?: components['schemas']['SemanticMetric'][]
       joins?: components['schemas']['SemanticJoin'][]
       segments?: components['schemas']['SemanticSegment'][]
+      /** @description What-if parameters that derived metrics use as `${param:name}`. */
+      parameters?: components['schemas']['SemanticParameter'][]
       owner?: string
       certified?: boolean
       tags?: string[]
@@ -5831,6 +5847,10 @@ export interface components {
         values?: components['schemas']['SemanticValue'][]
       }[]
       segments?: string[]
+      /** @description Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated. */
+      parameters?: {
+        [key: string]: number
+      }
       sort?: {
         field: string
         grain?: components['schemas']['SemanticTimeGrain']

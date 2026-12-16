@@ -100,6 +100,19 @@ Filter operators: `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `betwee
 
 A filter can name a dimension of a joined model as `model.dimension`.
 
+## What-if parameters
+
+A model can declare typed inputs for scenarios such as a growth rate or a price change. Derived metrics use them as `${param:name}`:
+
+```yaml
+parameters:
+  - {name: growth, type: number, default: 0.05, min: -1, max: 1}
+metrics:
+  - {name: forecast, type: derived, expr: "${revenue} * (1 + ${param:growth})"}
+```
+
+`type` is `number` or `integer`; `default` applies when a query sets nothing; `min` and `max` are optional bounds. A query sets values with `parameters: {"sales.growth": 0.2}` (keys are `model.name`). Values are checked against the declared type and range, rejected when no model declares them, and passed to the database as bound parameters, never as SQL text, so the SQL of a query does not depend on them. Cached results are keyed by the values, so scenarios never share an entry. Parameters work in derived metrics only; they cannot appear in raw SQL expressions.
+
 ## Validation
 
 Errors make a model invalid and are rejected on save. They include unknown types, aggregations or operators (with "did you mean" hints), duplicate names, missing sources, joins to unknown models or across data sources, filters on dimensions that are not reachable, wrong value counts, and string operators on non-string dimensions. When the data source catalogue is available, tables and columns are checked too.

@@ -36,6 +36,9 @@ func queryErr(format string, args ...any) error {
 // the set of all dimension combinations with NULL-safe equality.
 func Compile(p *Project, d Dialect, q *Query, opts CompileOptions) (*Compiled, error) {
 	c := &compiler{p: p, d: d, q: q, opts: opts}
+	if err := c.checkParameters(); err != nil {
+		return nil, err
+	}
 	sql, err := c.compile()
 	if err != nil {
 		return nil, err
@@ -634,7 +637,13 @@ func (c *compiler) renderCalc(f field, qa string, dims []selDim, baseAlias map[s
 		if err != nil {
 			return "", fmt.Errorf("metric %q: %w", f.name, err)
 		}
-		return renderExpr(n, c.d, sub)
+		return renderExpr(n, c.d, sub, func(name string) (string, error) {
+			v, err := c.paramValue(f.model, name)
+			if err != nil {
+				return "", err
+			}
+			return c.param(v), nil
+		})
 	case MetricCumulative:
 		g, _ := c.resolveCalc(f.model, x.Measure)
 		td, err := c.timeDim(f, dims)
@@ -679,6 +688,46 @@ func (c *compiler) renderCalc(f field, qa string, dims []selDim, baseAlias map[s
 		}
 	}
 	return "", queryErr("metric %q has unknown type %q", f.name, x.Type)
+}
+
+// paramValue returns the value of a model's what-if parameter for this
+// query: the query's value, or the default.
+func (c *compiler) paramValue(m *Model, name string) (float64, error) {
+	x := m.Parameter(name)
+	if x == nil {
+		return 0, queryErr("model %q has no parameter %q", m.Name, name)
+	}
+	if v, ok := c.q.Parameters[m.Name+"."+name]; ok {
+		f, err := x.Check(v)
+		if err != nil {
+			return 0, queryErr("%v", err)
+		}
+		return f, nil
+	}
+	return x.Default, nil
+}
+
+// checkParameters rejects parameters that no model declares, and values of
+// the wrong type or range, even when no metric uses them.
+func (c *compiler) checkParameters() error {
+	for key, v := range c.q.Parameters {
+		model, name, ok := strings.Cut(key, ".")
+		var m *Model
+		if ok {
+			for _, x := range c.p.Models {
+				if x != nil && x.Name == model {
+					m = x
+				}
+			}
+		}
+		if m == nil || m.Parameter(name) == nil {
+			return queryErr("unknown parameter %q; use model.name of a declared parameter", key)
+		}
+		if _, err := m.Parameter(name).Check(v); err != nil {
+			return queryErr("%v", err)
+		}
+	}
+	return nil
 }
 
 // metricType is the result type of a metric.

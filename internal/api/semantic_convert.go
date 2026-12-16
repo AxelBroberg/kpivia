@@ -116,7 +116,25 @@ func modelFromAPI(in *gen.SemanticModelDefinition) (*semantic.Model, error) {
 	if m.Segments, err = mapList(in.Segments, segmentFromAPI); err != nil {
 		return nil, err
 	}
+	if m.Parameters, err = mapList(in.Parameters, parameterFromAPI); err != nil {
+		return nil, err
+	}
 	return m, nil
+}
+
+func parameterFromAPI(x gen.SemanticParameter) (*semantic.Parameter, error) {
+	out := &semantic.Parameter{
+		Name: x.Name, Label: val(x.Label), Description: val(x.Description), Type: semantic.ParameterType(x.Type), Default: x.Default,
+	}
+	if x.Min != nil {
+		v := *x.Min
+		out.Min = &v
+	}
+	if x.Max != nil {
+		v := *x.Max
+		out.Max = &v
+	}
+	return out, nil
 }
 
 func dimensionFromAPI(d gen.SemanticDimension) (*semantic.Dimension, error) {
@@ -206,6 +224,12 @@ func queryFromAPI(in gen.SemanticQuery) (*semantic.Query, error) {
 		Limit:    val(in.Limit),
 		Offset:   val(in.Offset),
 		TimeZone: val(in.TimeZone),
+	}
+	if in.Parameters != nil {
+		q.Parameters = make(map[string]any, len(*in.Parameters))
+		for k, v := range *in.Parameters {
+			q.Parameters[k] = v
+		}
 	}
 	for _, d := range list(in.Dimensions) {
 		q.Dimensions = append(q.Dimensions, semantic.QueryDim{Field: d.Field, Grain: semantic.TimeGrain(val(d.Grain))})

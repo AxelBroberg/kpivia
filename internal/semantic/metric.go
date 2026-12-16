@@ -16,16 +16,20 @@ type exprNode interface{ isExpr() }
 
 type numNode struct{ v float64 }
 type refNode struct{ ref string }
+
+// paramNode is a what-if parameter of the metric's model, ${param:name}.
+type paramNode struct{ name string }
 type negNode struct{ x exprNode }
 type binNode struct {
 	op   byte
 	l, r exprNode
 }
 
-func (numNode) isExpr() {}
-func (refNode) isExpr() {}
-func (negNode) isExpr() {}
-func (binNode) isExpr() {}
+func (numNode) isExpr()   {}
+func (refNode) isExpr()   {}
+func (paramNode) isExpr() {}
+func (negNode) isExpr()   {}
+func (binNode) isExpr()   {}
 
 const maxExprLen = 4096
 
@@ -140,6 +144,13 @@ func (p *exprParser) unary(depth int) (exprNode, error) {
 		if ref == "" {
 			return nil, errors.New("empty ${} reference")
 		}
+		if name, ok := strings.CutPrefix(ref, "param:"); ok {
+			name = strings.TrimSpace(name)
+			if name == "" {
+				return nil, errors.New("empty ${param:} reference")
+			}
+			return paramNode{name}, nil
+		}
 		return refNode{ref}, nil
 	case c >= '0' && c <= '9' || c == '.':
 		start := p.i
@@ -169,22 +180,38 @@ func exprRefs(n exprNode) []string {
 	return nil
 }
 
-// renderExpr renders n as SQL; ref renders a reference.
-func renderExpr(n exprNode, d Dialect, ref func(string) (string, error)) (string, error) {
+// exprParams lists the parameter names in n, in order.
+func exprParams(n exprNode) []string {
+	switch x := n.(type) {
+	case paramNode:
+		return []string{x.name}
+	case negNode:
+		return exprParams(x.x)
+	case binNode:
+		return append(exprParams(x.l), exprParams(x.r)...)
+	}
+	return nil
+}
+
+// renderExpr renders n as SQL; ref renders a reference and param a what-if
+// parameter (as a bound value).
+func renderExpr(n exprNode, d Dialect, ref, param func(string) (string, error)) (string, error) {
 	switch x := n.(type) {
 	case numNode:
 		return strconv.FormatFloat(x.v, 'f', -1, 64), nil
 	case refNode:
 		return ref(x.ref)
+	case paramNode:
+		return param(x.name)
 	case negNode:
-		s, err := renderExpr(x.x, d, ref)
+		s, err := renderExpr(x.x, d, ref, param)
 		return "(-" + s + ")", err
 	case binNode:
-		l, err := renderExpr(x.l, d, ref)
+		l, err := renderExpr(x.l, d, ref, param)
 		if err != nil {
 			return "", err
 		}
-		r, err := renderExpr(x.r, d, ref)
+		r, err := renderExpr(x.r, d, ref, param)
 		if err != nil {
 			return "", err
 		}
