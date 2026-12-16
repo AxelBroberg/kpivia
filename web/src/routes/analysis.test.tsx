@@ -211,4 +211,100 @@ describe('analysis grid on the server engine', () => {
     await user.type(formula, 'RA(revenue) * 2')
     expect(await screen.findByText('Revenue times two.')).toBeInTheDocument()
   })
+
+  it('saves the steps as an analysis and opens a saved one', async () => {
+    const user = userEvent.setup()
+    const result = {
+      columns: [{ name: 'region', type: 'string' }],
+      data: [['north']],
+      rowCount: 1,
+      truncated: false,
+    }
+    const gridResult = {
+      result,
+      columns: [{ name: 'region', type: 'string', origin: 'base' }],
+      steps: [],
+      totalRows: 1,
+    }
+    const saved = {
+      id: '01940000-0000-7000-8000-0000000000aa',
+      kind: 'analysis',
+      collectionId: null,
+      name: 'Regions',
+      description: '',
+      version: 1,
+      createdBy: 'u',
+      updatedBy: 'u',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      definition: {
+        schemaVersion: 1,
+        query: {
+          base: { dimensions: [{ field: 'orders.region' }] },
+          steps: [
+            {
+              id: 's_1',
+              op: 'filter',
+              filter: { expression: '[region] = "north"' },
+            },
+          ],
+          offset: 0,
+          totals: false,
+          explain: false,
+        },
+      },
+    }
+    const spy = mockApi({
+      'GET /api/v1/semantic/models': () =>
+        jsonResponse([
+          {
+            id: '01940000-0000-7000-8000-000000000001',
+            version: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+            model: {
+              name: 'orders',
+              dimensions: [{ name: 'region', label: 'Region', type: 'string' }],
+              measures: [],
+            },
+          },
+        ]),
+      'GET /api/v1/grid/functions': () => jsonResponse({ version: '1', functions: [] }),
+      'POST /api/v1/grid/query': () => jsonResponse(gridResult),
+      'POST /api/v1/analyses': () => jsonResponse(saved, 201),
+      'GET /api/v1/content': () => jsonResponse({ items: [saved] }),
+      [`GET /api/v1/analyses/${saved.id}`]: () => jsonResponse(saved),
+    })
+    await renderApp('/analysis')
+    await user.click(await screen.findByRole('checkbox', { name: /Region/ }))
+    await user.click(screen.getByRole('button', { name: 'Open in the grid' }))
+    await screen.findByRole('grid', { name: 'Data grid' })
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.type(await screen.findByLabelText('Name'), 'Regions')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(
+        spy.mock.calls.some(([i]) =>
+          String(i instanceof Request ? i.url : i).endsWith('/analyses'),
+        ),
+      ).toBe(true)
+    })
+    const post = spy.mock.calls
+      .map(([input, init]) => (input instanceof Request ? input : new Request(String(input), init)))
+      .find((r) => r.method === 'POST' && r.url.endsWith('/api/v1/analyses'))
+    const body: unknown = await post?.clone().json()
+    expect(body).toMatchObject({
+      name: 'Regions',
+      definition: {
+        schemaVersion: 1,
+        query: { base: { dimensions: [{ field: 'orders.region' }] } },
+      },
+    })
+
+    // Opening a saved analysis restores its steps.
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    await user.click(await screen.findByRole('button', { name: 'Regions' }))
+    expect(await screen.findByText(/Keep rows where \[region\] = "north"/)).toBeInTheDocument()
+  })
 })
