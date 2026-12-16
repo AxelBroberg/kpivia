@@ -144,3 +144,41 @@ func TestUnknownOperationIsDenied(t *testing.T) {
 		}
 	}
 }
+
+// TestEnrolmentOnlySession checks that a session limited to MFA enrolment
+// reaches only the enrolment operations, whatever permissions its user has.
+func TestEnrolmentOnlySession(t *testing.T) {
+	enrolment := map[string]bool{
+		"GetSession": true, "GetMfaStatus": true, "Reauthenticate": true, "StartTotpEnrolment": true,
+		"ConfirmTotpEnrolment": true, "ListPasskeys": true, "GetPasskeyRegistrationOptions": true, "RegisterPasskey": true,
+	}
+	all := map[authz.Permission]bool{}
+	for _, p := range authz.All() {
+		all[p] = true
+	}
+	logger := slog.New(slog.DiscardHandler)
+	mux := http.NewServeMux()
+	api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: fakeChecker{signedIn: true, perms: all}}))
+	p := &auth.Principal{User: auth.User{ID: uuid.Must(uuid.NewV7()), Kind: auth.KindUser, Status: auth.StatusActive}, CSRFToken: "t", MFAEnrolmentRequired: true}
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(w, r.WithContext(auth.WithPrincipal(r.Context(), p)))
+	})
+	for name, op := range gen.Operations {
+		if authz.Permission(op.Permission) == authz.Public {
+			continue
+		}
+		path := pathParam.ReplaceAllString(strings.ReplaceAll(op.Path, "{version}", "1"), "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2"
+		var body io.Reader
+		if op.Method == http.MethodPost || op.Method == http.MethodPut || op.Method == http.MethodPatch {
+			body = strings.NewReader("{}")
+		}
+		req := httptest.NewRequest(op.Method, path, body)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		blocked := rec.Code == http.StatusForbidden && strings.Contains(rec.Body.String(), "mfa_enrolment_required")
+		if blocked == enrolment[name] {
+			t.Errorf("%s: blocked=%v, want %v (status %d)", name, blocked, !enrolment[name], rec.Code)
+		}
+	}
+}

@@ -11,7 +11,7 @@
       (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
     root.classList.toggle('dark', dark)
     var lang = localStorage.getItem('kpivia-language')
-    if (lang === 'en' || lang === 'sv') root.lang = lang
+    if (lang && /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(lang)) root.lang = lang
   } catch {
     // Storage can be unavailable (privacy modes); fall back to the defaults.
   }

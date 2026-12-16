@@ -27,6 +27,18 @@ type ApiToken struct {
 	RevokedAt  *time.Time
 }
 
+// Short-lived pending sign-ins and WebAuthn ceremonies. Rows past expires_at are purged.
+type AuthChallenge struct {
+	ID          uuid.UUID
+	TokenHash   []byte
+	Kind        string
+	UserID      *uuid.UUID
+	SessionData []byte
+	Attempts    int32
+	ExpiresAt   time.Time
+	CreatedAt   time.Time
+}
+
 // Server-side browser sessions. Rows past expires_at are purged.
 type Session struct {
 	ID              uuid.UUID
@@ -57,6 +69,17 @@ type User struct {
 	UpdatedAt         time.Time
 }
 
+// Registered passkeys (WebAuthn credentials).
+type UserPasskey struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	CredentialID []byte
+	Name         string
+	Credential   []byte
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+}
+
 // Single-use invite and password reset tokens.
 type UserToken struct {
 	ID        uuid.UUID
@@ -67,4 +90,13 @@ type UserToken struct {
 	UsedAt    *time.Time
 	CreatedBy *uuid.UUID
 	CreatedAt time.Time
+}
+
+// TOTP credentials (RFC 6238), one per user.
+type UserTotp struct {
+	UserID      uuid.UUID
+	Secret      []byte
+	ConfirmedAt *time.Time
+	LastStep    int64
+	CreatedAt   time.Time
 }
