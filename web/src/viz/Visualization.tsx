@@ -12,6 +12,7 @@ import { createVizContext } from './context'
 import type { ThemeMode } from './palette'
 import { loadVisualization } from './registry'
 import type { VizSettings, VizType } from './settings'
+import { withLabels } from './result'
 import type { QueryResult } from './types'
 import type { Visualization as VizImpl, VizContext } from './visualization'
 
@@ -73,14 +74,18 @@ export function Visualization({
   )
   const [asTable, setAsTable] = useState(false)
   const effectiveType: VizType = asTable ? 'table' : picked.type
+  const labelled = useMemo(
+    () => withLabels(result, (type ? picked.settings : { ...picked.settings, ...settings }).labels),
+    [result, picked.settings, type, settings],
+  )
   const ctx: VizContext = useMemo(
     () =>
       createVizContext(
-        result,
+        labelled,
         { ...picked.settings, ...(type ? {} : settings) },
         { theme: mode, locale, decal },
       ),
-    [result, picked.settings, type, settings, mode, locale, decal],
+    [labelled, picked.settings, type, settings, mode, locale, decal],
   )
 
   const [state, setState] = useState<LoadState>({ status: 'loading' })

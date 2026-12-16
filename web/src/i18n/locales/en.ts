@@ -499,6 +499,7 @@ export const en = {
     },
   },
   format: {
+    names: 'Column names',
     title: 'Number format',
     preset: 'Preset',
     decimals: 'Decimals',
