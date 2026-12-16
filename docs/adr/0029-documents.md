@@ -253,7 +253,7 @@ field}]}`: a unique name and at most one column per query, from at least two
   dimension shows a link icon and a button that opens the list of its source
   queries. Dropping an object of a second query on a block is accepted only when
   the block has a merged dimension that covers that query; otherwise nothing
-  changes and a message ("Merge a dimension with <query> first") offers
+  changes and a message ("Merge a dimension with `<query>` first") offers
   "Merge dimensions…" in one tap. All controls are at least 44 px and nothing is
   hover only.
 
