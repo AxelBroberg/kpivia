@@ -4,6 +4,7 @@
 //
 //	kpivia serve     start the HTTP server (configured via KPIVIA_* variables)
 //	kpivia migrate   apply, roll back or list database migrations
+//	kpivia backup    dump the metadata database with pg_dump; restore loads a dump
 //	kpivia audit     verify the integrity of the audit log
 //	kpivia keys      generate and rotate encryption keys
 //	kpivia users     operator recovery of user accounts (reset-mfa)
@@ -42,6 +43,7 @@ Usage:
 Commands:
   serve     Start the HTTP server. Configure it with KPIVIA_* environment variables.
   migrate   Manage the database schema: migrate up|down|status.
+  backup    Dump the database with pg_dump: backup [-o file]; restore -yes <file> loads a dump.
   audit     Check the audit log for tampering: audit verify.
   keys      Manage encryption keys: keys generate|rotate.
   users     Recover accounts: users reset-mfa -email <address>.
@@ -71,6 +73,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = serve(rest, stderr)
 	case "migrate":
 		err = migrate(rest, stdout, stderr)
+	case "backup":
+		err = backupCmd(rest, stdout, stderr)
+	case "restore":
+		err = restoreCmd(rest, stdout, stderr)
 	case "audit":
 		err = auditCmd(rest, stdout, stderr)
 	case "keys":
