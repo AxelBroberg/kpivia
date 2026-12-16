@@ -16,12 +16,15 @@ import type { DashboardParameter, ParameterValues } from './parameters'
 
 /** "Data as of <oldest extract-backed tile>" for the header, plus a refresh action. */
 export function DashboardFreshness({
+  dashboardId,
   cards,
   filters,
   values,
   parameters = [],
   parameterValues = {},
 }: {
+  /** The saved dashboard: tiles then run on the server, as in the canvas. */
+  dashboardId?: string
   cards: DashboardDefinition['cards']
   filters: readonly DashboardFilter[]
   values: FilterValues
@@ -30,13 +33,26 @@ export function DashboardFreshness({
 }) {
   const { t } = useTranslation()
   const { denied, pending, refresh } = useExtractRefresh()
-  const questionIds = [
-    ...new Set(cards.flatMap((c) => (c.type === 'question' && c.questionId ? [c.questionId] : []))),
+  const questionCards = [
+    ...new Map(
+      cards.flatMap((c) =>
+        c.type === 'question' && c.questionId
+          ? [[dashboardId ? c.id : c.questionId, c] as const]
+          : [],
+      ),
+    ).values(),
   ]
   // Same keys as the tiles, so these share the tiles' requests.
   const runs = useQueries({
-    queries: questionIds.map((id) =>
-      questionRunOptions(id, filters, values, parameters, parameterValues),
+    queries: questionCards.map((c) =>
+      questionRunOptions(
+        c.questionId ?? '',
+        filters,
+        values,
+        parameters,
+        parameterValues,
+        dashboardId ? { dashboardId, cardId: c.id } : undefined,
+      ),
     ),
   })
   const extracts = new Map<string, number>()

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/api/client'
-import { questionRunOptions } from '@/api/dashboards'
+import { type CardRef, questionRunOptions } from '@/api/dashboards'
 import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
 import type { DashboardParameter, ParameterValues } from '@/components/dashboard/parameters'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
@@ -21,8 +21,11 @@ export function QuestionCardBody({
   values,
   parameters = [],
   parameterValues = {},
+  card,
 }: {
   questionId: string
+  /** The card of a saved dashboard: the server runs its question (no query rights needed). */
+  card?: CardRef
   /** The card's title; names a table for assistive technology. */
   label?: string
   height: number
@@ -32,7 +35,9 @@ export function QuestionCardBody({
   parameterValues?: ParameterValues
 }) {
   const { t } = useTranslation()
-  const run = useQuery(questionRunOptions(questionId, filters, values, parameters, parameterValues))
+  const run = useQuery(
+    questionRunOptions(questionId, filters, values, parameters, parameterValues, card),
+  )
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />

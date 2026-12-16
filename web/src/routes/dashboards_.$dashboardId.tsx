@@ -336,6 +336,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           ) : (
             <>
               <DashboardFreshness
+                dashboardId={dashboard.id}
                 cards={cards}
                 filters={filters}
                 values={values}
@@ -462,6 +463,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
               </EmptyState>
             ) : (
               <DashboardCanvas
+                dashboardId={editing ? undefined : dashboard.id}
                 cards={cards}
                 filters={filters}
                 values={values}

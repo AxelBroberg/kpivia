@@ -14,6 +14,7 @@ import {
 import {
   type DashboardFilter,
   type FilterValues,
+  filterValues,
   semanticFiltersFor,
 } from '@/components/dashboard/filters'
 
@@ -83,8 +84,52 @@ export interface QuestionRun {
   settings?: VizSettings
 }
 
+/** A question card of a saved dashboard, run by the server from what it has stored. */
+export interface CardRef {
+  dashboardId: string
+  cardId: string
+}
+
 /**
- * Runs a saved question for the viewer. SQL questions run as written. Semantic
+ * Runs the question of a card of the saved dashboard on the server
+ * (`POST /dashboards/{id}/cards/{id}/run`, permission `content.read`). Only the
+ * values the viewer chose go over the wire, as filter and parameter IDs; the
+ * server reads the question and the dashboard's definitions itself, so this
+ * needs neither `query.builder` nor `query.sql`.
+ */
+async function runCard(
+  ref: CardRef,
+  filters: readonly DashboardFilter[],
+  values: FilterValues,
+  params: readonly DashboardParameter[],
+  paramValues: ParameterValues,
+  signal: AbortSignal,
+): Promise<QueryResult> {
+  const setFilters = filters.flatMap((f) => {
+    const v = filterValues(f, values[f.id])
+    return v ? [{ id: f.id, values: v }] : []
+  })
+  const setParams = params.flatMap((p) => {
+    const v = paramValues[p.id]
+    return v !== undefined && v !== p.default ? [{ id: p.id, value: v }] : []
+  })
+  return unwrap(
+    await api.POST('/api/v1/dashboards/{dashboardId}/cards/{cardId}/run', {
+      params: { path: { dashboardId: ref.dashboardId, cardId: ref.cardId } },
+      body: {
+        cache: 'use',
+        ...(setFilters.length > 0 ? { filters: setFilters } : {}),
+        ...(setParams.length > 0 ? { parameters: setParams } : {}),
+      },
+      signal,
+    }),
+  )
+}
+
+/**
+ * Runs a saved question for the viewer. With `card` (a question card of a
+ * saved dashboard) the server runs it, see `runCard`. Without it, for the
+ * dashboard editor's preview of unsaved changes and standalone questions, SQL questions run as written. Semantic
  * questions run through the semantic query endpoint (the viewer's own row and
  * column policies apply) with the dashboard filters that map a field of the
  * question's model added. The query key holds the filters that apply, so
@@ -96,10 +141,12 @@ export const questionRunOptions = (
   values: FilterValues = {},
   params: readonly DashboardParameter[] = [],
   paramValues: ParameterValues = {},
+  card?: CardRef,
 ) =>
   queryOptions({
     queryKey: [
       'question-run',
+      card ? [card.dashboardId, card.cardId] : null,
       id,
       filters.map((f) => [f.id, f.op, f.mappings, values[f.id] ?? '']),
       params.map((p) => [p.key, paramValues[p.id] ?? p.default]),
@@ -108,6 +155,10 @@ export const questionRunOptions = (
       const q = await client.query(questionOptions(id))
       const def = q.definition
       const viz = def.visualisation as { type?: VizType; settings?: VizSettings } | undefined
+      if (card) {
+        const result = await runCard(card, filters, values, params, paramValues, signal)
+        return { result, type: viz?.type, settings: viz?.settings }
+      }
       let result: unknown
       if (def.kind === 'sql' && def.dataSourceId && def.sql) {
         result = unwrap(

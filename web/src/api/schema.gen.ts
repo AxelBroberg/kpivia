@@ -2419,6 +2419,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/dashboards/{dashboardId}/cards/{cardId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        /** @description ID of a question card inside the dashboard definition. */
+        cardId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run the question of a dashboard card
+     * @description Runs the saved question of a card of the saved dashboard, as the
+     *     caller, so a viewer who may read the dashboard sees its data without
+     *     the `query.builder` or `query.sql` permissions (ADR-0009, ADR-0023).
+     *     The card, its question and the dashboard's filter and parameter
+     *     definitions are always read from storage on the server; the request
+     *     carries only the values the viewer chose, by filter and parameter ID,
+     *     never a query, and unknown body fields are ignored. Filter values are
+     *     checked against the filter's declared type and operator and added to
+     *     the question's semantic query on the field the filter maps for the
+     *     question's model; parameter values are checked against the declared
+     *     range. The caller still needs access to the question (as when opening
+     *     it directly) and a view grant on its data source, and semantic
+     *     queries get the caller's row and column policies (ADR-0007), the
+     *     result cache and extract routing, exactly like
+     *     `POST /api/v1/semantic/query`. A SQL question runs as written (raw SQL
+     *     is not subject to semantic policies); saving a SQL question needs
+     *     `query.sql`, so only authors who could run the statement themselves
+     *     can put it in front of viewers. Every execution is audited.
+     */
+    post: operations['runDashboardCard']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/dashboards/{dashboardId}/move': {
     parameters: {
       query?: never
@@ -7553,6 +7594,31 @@ export interface components {
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
     }
+    /** @description Only what the viewer chose and how to run; it never carries a query. */
+    RunDashboardCardRequest: {
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
+      /** @description Values of the dashboard's filter widgets that are set. */
+      filters?: {
+        /** @description ID of a filter of the dashboard definition. */
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /** @description Values of the dashboard's what-if controls. */
+      parameters?: {
+        /** @description ID of a parameter of the dashboard definition. */
+        id: string
+        value: number
+      }[]
+    }
     /** @description Only how to run the stored query; it never carries a query. */
     RunDocumentQueryRequest: {
       /**
@@ -12535,6 +12601,43 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runDashboardCard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        /** @description ID of a question card inside the dashboard definition. */
+        cardId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunDashboardCardRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

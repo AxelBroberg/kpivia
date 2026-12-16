@@ -59,6 +59,12 @@ interface CanvasProps {
   parameters?: readonly DashboardParameter[]
   parameterValues?: ParameterValues
   editable: boolean
+  /**
+   * The saved dashboard these cards belong to: question cards then run on the
+   * server from the saved definition (no query rights needed). Leave unset
+   * while editing, where cards show unsaved changes through the ad hoc endpoints.
+   */
+  dashboardId?: string
   /** Renders card types the dashboard does not know (data apps); null falls through. */
   custom?: (card: DashboardCard) => ReactNode
   onLayout: (layout: readonly Placement[]) => void
@@ -75,6 +81,7 @@ export function DashboardCanvas({
   parameters = [],
   parameterValues = {},
   editable,
+  dashboardId,
   custom,
   onLayout,
   onDuplicate,
@@ -192,6 +199,7 @@ export function DashboardCanvas({
               values={values}
               parameters={parameters}
               parameterValues={parameterValues}
+              card={dashboardId ? { dashboardId, cardId: card.id } : undefined}
               height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 136)}
             />
           ))}

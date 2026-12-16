@@ -4046,6 +4046,71 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/cards/{cardId}/run:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - name: cardId
+        in: path
+        required: true
+        description: ID of a question card inside the dashboard definition.
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+    post:
+      operationId: runDashboardCard
+      summary: Run the question of a dashboard card
+      description: |
+        Runs the saved question of a card of the saved dashboard, as the
+        caller, so a viewer who may read the dashboard sees its data without
+        the `query.builder` or `query.sql` permissions (ADR-0009, ADR-0023).
+        The card, its question and the dashboard's filter and parameter
+        definitions are always read from storage on the server; the request
+        carries only the values the viewer chose, by filter and parameter ID,
+        never a query, and unknown body fields are ignored. Filter values are
+        checked against the filter's declared type and operator and added to
+        the question's semantic query on the field the filter maps for the
+        question's model; parameter values are checked against the declared
+        range. The caller still needs access to the question (as when opening
+        it directly) and a view grant on its data source, and semantic
+        queries get the caller's row and column policies (ADR-0007), the
+        result cache and extract routing, exactly like
+        `POST /api/v1/semantic/query`. A SQL question runs as written (raw SQL
+        is not subject to semantic policies); saving a SQL question needs
+        `query.sql`, so only authors who could run the statement themselves
+        can put it in front of viewers. Every execution is audited.
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDashboardCardRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/dashboards/{dashboardId}/move:
     parameters:
       - $ref: "#/components/parameters/DashboardId"
@@ -13748,6 +13813,47 @@ components:
         draft:
           $ref: "#/components/schemas/SemanticModelDefinition"
       required: [query, dialect]
+    RunDashboardCardRequest:
+      type: object
+      description: Only what the viewer chose and how to run; it never carries a query.
+      properties:
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+        filters:
+          type: array
+          maxItems: 20
+          description: Values of the dashboard's filter widgets that are set.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: ID of a filter of the dashboard definition.
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        parameters:
+          type: array
+          maxItems: 20
+          description: Values of the dashboard's what-if controls.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: ID of a parameter of the dashboard definition.
+              value:
+                type: number
+            required: [id, value]
     RunDocumentQueryRequest:
       type: object
       description: Only how to run the stored query; it never carries a query.

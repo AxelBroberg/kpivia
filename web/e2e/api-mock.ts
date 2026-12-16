@@ -251,6 +251,9 @@ function respond(
   if (path === `/api/v1/dashboards/${ids.kpiDashboard}`) return { body: kpiDashboard }
   if (path === `/api/v1/questions/${ids.question}`) return { body: kpiQuestion }
   if (path === '/api/v1/queries' && method === 'POST') return { body: kpiResult }
+  if (/^\/api\/v1\/dashboards\/[^/]+\/cards\/[^/]+\/run$/.test(path) && method === 'POST') {
+    return { body: kpiResult }
+  }
   if (path === '/api/v1/datasources') return { body: list([dataSource]) }
   return { body: generated(method, path) }
 }

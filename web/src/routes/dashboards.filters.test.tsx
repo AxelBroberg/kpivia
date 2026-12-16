@@ -94,25 +94,29 @@ const result = {
   truncated: false,
 }
 
-const queries: { filters: unknown }[] = []
+const runs: { card: string; body: Record<string, unknown> }[] = []
+/** Every request path, to check what a viewer's browser never calls. */
+const paths: string[] = []
 
 async function route(req: Request) {
   const url = new URL(req.url)
+  paths.push(url.pathname)
   if (url.pathname === `/api/v1/dashboards/${id}`) return jsonResponse(dashboard)
   if (url.pathname === `/api/v1/questions/${q1}`)
     return jsonResponse(question(q1, m1, 'orders.revenue'))
   if (url.pathname === `/api/v1/questions/${q2}`)
     return jsonResponse(question(q2, m2, 'customers.count'))
-  if (url.pathname === '/api/v1/semantic/query') {
-    const body = (await req.json()) as { query: { filters?: unknown } }
-    queries.push({ filters: body.query.filters })
+  const run = /^\/api\/v1\/dashboards\/[^/]+\/cards\/([^/]+)\/run$/.exec(url.pathname)
+  if (run) {
+    runs.push({ card: run[1] ?? '', body: (await req.json()) as Record<string, unknown> })
     return jsonResponse(result)
   }
   return jsonResponse({}, 404)
 }
 
 beforeEach(async () => {
-  queries.length = 0
+  runs.length = 0
+  paths.length = 0
   await changeLanguage('en')
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
     route(input instanceof Request ? input : new Request(String(input))),
@@ -121,28 +125,38 @@ beforeEach(async () => {
 
 describe('dashboard filters', () => {
   it(
-    'adds each model its own mapped field when a value is entered',
+    'runs cards on the server and sends filter ids and values, never queries',
     { timeout: 20_000 },
     async () => {
       const user = userEvent.setup()
       await renderApp(`/dashboards/${id}`)
       await screen.findByRole('heading', { level: 1, name: 'Sales overview' })
-      // Unfiltered first: the questions' own filters only.
+      // Unfiltered first: nothing but how to run.
       await waitFor(() => {
-        expect(queries).toHaveLength(2)
+        expect(runs).toHaveLength(2)
       })
-      expect(queries.every((q) => (q.filters as unknown[]).length === 1)).toBe(true)
+      expect(runs.map((r) => r.card).sort()).toEqual(['c1', 'c2'])
+      expect(runs.every((r) => r.body.filters === undefined)).toBe(true)
 
       const input = await screen.findByLabelText(/Region/)
       await user.type(input, 'EU, US{Enter}')
       await waitFor(() => {
-        expect(queries).toHaveLength(4)
+        expect(runs).toHaveLength(4)
       })
-      const added = queries
-        .slice(2)
-        .map((q) => (q.filters as { field: string }[]).map((f) => f.field))
-      expect(added).toContainEqual(['orders.year', 'orders.region'])
-      expect(added).toContainEqual(['orders.year', 'customers.country'])
+      for (const r of runs.slice(2)) {
+        expect(r.body.filters).toEqual([{ id: 'region', values: ['EU', 'US'] }])
+        expect(r.body).not.toHaveProperty('query')
+        expect(r.body).not.toHaveProperty('sql')
+      }
+      // A viewer has no query rights: the page must not use those endpoints.
+      expect(
+        paths.filter(
+          (p) =>
+            p === '/api/v1/queries' ||
+            p.startsWith('/api/v1/semantic/') ||
+            p.startsWith('/api/v1/datasources'),
+        ),
+      ).toEqual([])
       expect(await axeViolations()).toEqual([])
     },
   )
