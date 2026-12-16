@@ -572,6 +572,24 @@ func (e DirectoryEntryType) Valid() bool {
 	}
 }
 
+// Defines values for DriverAnalysisKind.
+const (
+	DriverAnalysisKindAdditive DriverAnalysisKind = "additive"
+	DriverAnalysisKindRatio    DriverAnalysisKind = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the DriverAnalysisKind enum.
+func (e DriverAnalysisKind) Valid() bool {
+	switch e {
+	case DriverAnalysisKindAdditive:
+		return true
+	case DriverAnalysisKindRatio:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExtractSourceKind.
 const (
 	ExtractSourceKindModel ExtractSourceKind = "model"
@@ -3057,6 +3075,19 @@ type DeliveryChannelInput struct {
 // DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
 type DeliveryChannelInputKind string
 
+// DimensionDrivers defines model for DimensionDrivers.
+type DimensionDrivers struct {
+	// Concentration Share of all absolute movement the listed drivers account for.
+	Concentration float64  `json:"concentration"`
+	Dimension     string   `json:"dimension"`
+	Drivers       []Driver `json:"drivers"`
+	Label         string   `json:"label"`
+	Other         *Driver  `json:"other,omitempty"`
+
+	// Values Distinct values found in either period.
+	Values int `json:"values"`
+}
+
 // DirectoryEntry defines model for DirectoryEntry.
 type DirectoryEntry struct {
 	DisplayName string `json:"displayName"`
@@ -3072,6 +3103,92 @@ type DirectoryEntryType string
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
+
+// Driver defines model for Driver.
+type Driver struct {
+	// Change Contribution to the total change.
+	Change  float64  `json:"change"`
+	Current *float64 `json:"current"`
+
+	// Mix Part of the change caused by its weight shifting (ratios only).
+	Mix float64 `json:"mix"`
+
+	// Previous The value's own metric in the previous period; null without data.
+	Previous *float64 `json:"previous"`
+
+	// Rate Part of the change caused by the value's own rate (ratios only).
+	Rate float64 `json:"rate"`
+
+	// Share Change divided by the total change; 0 when that is 0.
+	Share float64 `json:"share"`
+	Value string  `json:"value"`
+}
+
+// DriverAnalysis defines model for DriverAnalysis.
+type DriverAnalysis struct {
+	Change float64 `json:"change"`
+
+	// ChangePercent Relative change in percent; absent when the previous value is 0.
+	ChangePercent *float64 `json:"changePercent,omitempty"`
+	Current       float64  `json:"current"`
+
+	// Dimensions Ranked by concentration, most explanatory first.
+	Dimensions []DimensionDrivers `json:"dimensions"`
+	Kind       DriverAnalysisKind `json:"kind"`
+	Label      string             `json:"label"`
+	Measure    string             `json:"measure"`
+	Previous   float64            `json:"previous"`
+	Skipped    []struct {
+		Dimension string `json:"dimension"`
+		Reason    string `json:"reason"`
+	} `json:"skipped"`
+
+	// Summary Plain-language account in English.
+	Summary string `json:"summary"`
+}
+
+// DriverAnalysisKind defines model for DriverAnalysis.Kind.
+type DriverAnalysisKind string
+
+// DriverAnalysisRequest defines model for DriverAnalysisRequest.
+type DriverAnalysisRequest struct {
+	// Current A half-open time range, from inclusive and to exclusive.
+	Current DriverPeriod `json:"current"`
+
+	// Dimensions Dimensions to analyse; empty means the model's visible string and boolean dimensions.
+	Dimensions *[]string `json:"dimensions,omitempty"`
+	Filters    *[]struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters,omitempty"`
+
+	// MaxDimensions Dimensions analysed at most. Default 6.
+	MaxDimensions *int `json:"maxDimensions,omitempty"`
+
+	// MaxValues Distinct values a dimension may have before it is skipped. Default 500.
+	MaxValues *int `json:"maxValues,omitempty"`
+
+	// Measure `model.name` of a sum or count measure, or of a ratio metric over such measures.
+	Measure string `json:"measure"`
+
+	// Previous A half-open time range, from inclusive and to exclusive.
+	Previous DriverPeriod `json:"previous"`
+	Segments *[]string    `json:"segments,omitempty"`
+
+	// TimeDimension `model.name` of the date or timestamp dimension the periods apply to.
+	TimeDimension string  `json:"timeDimension"`
+	TimeZone      *string `json:"timeZone,omitempty"`
+
+	// TopValues Values listed per dimension; the rest are summed as other. Default 5.
+	TopValues *int `json:"topValues,omitempty"`
+}
+
+// DriverPeriod A half-open time range, from inclusive and to exclusive.
+type DriverPeriod struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+}
 
 // Email defines model for Email.
 type Email = openapi_types.Email
@@ -5477,6 +5594,9 @@ type AssignRoleJSONRequestBody = Principal
 // CompileSemanticQueryJSONRequestBody defines body for CompileSemanticQuery for application/json ContentType.
 type CompileSemanticQueryJSONRequestBody = CompileSemanticQueryRequest
 
+// AnalyseMetricDriversJSONRequestBody defines body for AnalyseMetricDrivers for application/json ContentType.
+type AnalyseMetricDriversJSONRequestBody = DriverAnalysisRequest
+
 // CreateSemanticModelJSONRequestBody defines body for CreateSemanticModel for application/json ContentType.
 type CreateSemanticModelJSONRequestBody = SemanticModelDefinition
 
@@ -6276,6 +6396,9 @@ type ServerInterface interface {
 	// CompileSemanticQuery Preview the SQL of a semantic query
 	// (POST /api/v1/semantic/compile)
 	CompileSemanticQuery(w http.ResponseWriter, r *http.Request)
+	// AnalyseMetricDrivers Explain why a metric moved between two periods
+	// (POST /api/v1/semantic/drivers)
+	AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request)
 	// ListSemanticModels List semantic models
 	// (GET /api/v1/semantic/models)
 	ListSemanticModels(w http.ResponseWriter, r *http.Request)
@@ -9807,6 +9930,20 @@ func (siw *ServerInterfaceWrapper) CompileSemanticQuery(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// AnalyseMetricDrivers operation middleware
+func (siw *ServerInterfaceWrapper) AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnalyseMetricDrivers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSemanticModels operation middleware
 func (siw *ServerInterfaceWrapper) ListSemanticModels(w http.ResponseWriter, r *http.Request) {
 
@@ -11184,6 +11321,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/validate", wrapper.ValidateSemanticModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/query", wrapper.RunSemanticQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/drivers", wrapper.AnalyseMetricDrivers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
@@ -23842,6 +23980,145 @@ func (response CompileSemanticQuerydefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type AnalyseMetricDriversRequestObject struct {
+	Body *AnalyseMetricDriversJSONRequestBody
+}
+
+type AnalyseMetricDriversResponseObject interface {
+	VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error
+}
+
+type AnalyseMetricDrivers200JSONResponse DriverAnalysis
+
+func (response AnalyseMetricDrivers200JSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AnalyseMetricDrivers400ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers401ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers401ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers403ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers403ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers404ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers404ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers422ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers422ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers429ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers429ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDrivers504ApplicationProblemPlusJSONResponse Problem
+
+func (response AnalyseMetricDrivers504ApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnalyseMetricDriversdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AnalyseMetricDriversdefaultApplicationProblemPlusJSONResponse) VisitAnalyseMetricDriversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSemanticModelsRequestObject struct {
 }
 
@@ -28763,6 +29040,9 @@ type StrictServerInterface interface {
 	// CompileSemanticQuery Preview the SQL of a semantic query
 	// (POST /api/v1/semantic/compile)
 	CompileSemanticQuery(ctx context.Context, request CompileSemanticQueryRequestObject) (CompileSemanticQueryResponseObject, error)
+	// AnalyseMetricDrivers Explain why a metric moved between two periods
+	// (POST /api/v1/semantic/drivers)
+	AnalyseMetricDrivers(ctx context.Context, request AnalyseMetricDriversRequestObject) (AnalyseMetricDriversResponseObject, error)
 	// ListSemanticModels List semantic models
 	// (GET /api/v1/semantic/models)
 	ListSemanticModels(ctx context.Context, request ListSemanticModelsRequestObject) (ListSemanticModelsResponseObject, error)
@@ -32800,6 +33080,37 @@ func (sh *strictHandler) CompileSemanticQuery(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompileSemanticQueryResponseObject); ok {
 		if err := validResponse.VisitCompileSemanticQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AnalyseMetricDrivers operation middleware
+func (sh *strictHandler) AnalyseMetricDrivers(w http.ResponseWriter, r *http.Request) {
+	var request AnalyseMetricDriversRequestObject
+
+	var body AnalyseMetricDriversJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AnalyseMetricDrivers(ctx, request.(AnalyseMetricDriversRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AnalyseMetricDrivers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AnalyseMetricDriversResponseObject); ok {
+		if err := validResponse.VisitAnalyseMetricDriversResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
