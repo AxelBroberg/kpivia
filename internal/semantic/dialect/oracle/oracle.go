@@ -99,13 +99,15 @@ func (Dialect) TruncateTime(expr string, t semantic.DataType, grain semantic.Tim
 	}
 }
 
-// ConvertTimeZone implements semantic.Dialect.
+// ConvertTimeZone implements semantic.Dialect. Oracle rejects a bind
+// variable directly after AT TIME ZONE (ORA-02000/00907) but accepts it
+// inside a function call, hence TO_CHAR.
 func (Dialect) ConvertTimeZone(expr string, from semantic.DataType, tz string) (string, error) {
 	switch from {
 	case semantic.TypeTimestampTZ:
-		return "CAST(((" + expr + ") AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
+		return "CAST(((" + expr + ") AT TIME ZONE TO_CHAR(" + tz + ")) AS TIMESTAMP)", nil
 	case semantic.TypeTimestamp:
-		return "CAST(((FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC')) AT TIME ZONE " + tz + ") AS TIMESTAMP)", nil
+		return "CAST(((FROM_TZ(CAST(" + expr + " AS TIMESTAMP), 'UTC')) AT TIME ZONE TO_CHAR(" + tz + ")) AS TIMESTAMP)", nil
 	default:
 		return "", fmt.Errorf("oracle: cannot convert time zone of %s", from)
 	}
