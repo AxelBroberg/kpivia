@@ -37,6 +37,8 @@ tags:
     description: Saved spreadsheet analyses, their versions and access.
   - name: reports
     description: Paginated, print-ready reports, their versions and access.
+  - name: documents
+    description: Documents combining queries, reports, variables and controls, their versions and access.
   - name: health
     description: Liveness and readiness probes for orchestrators and load balancers.
   - name: meta
@@ -3474,7 +3476,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question, dashboard, analysis, app, report]
+          enum: [question, dashboard, analysis, app, report, document]
       responses:
         "200":
           description: Items you can see, by name.
@@ -5016,6 +5018,332 @@ paths:
       operationId: setReportAccess
       summary: Grant or revoke access to an report
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the report.
+      tags: [access]
+      x-kpivia-permission: content.share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents:
+    post:
+      operationId: createDocument
+      summary: Save a document
+      description: "A document is the single authoring unit for querying and presenting (ADR-0029): queries, reports with tabs, variables and input controls. Only the design is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history."
+      tags: [documents]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentCreate"
+      responses:
+        "201":
+          description: The saved document (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: getDocument
+      summary: Get a document
+      tags: [documents]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateDocument
+      summary: Save a new version of a document
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [documents]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentUpdate"
+      responses:
+        "200":
+          description: The document; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDocument
+      summary: Delete a document and its history
+      description: Needs `manage`.
+      tags: [documents]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/move:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    post:
+      operationId: moveDocument
+      summary: Move a document to another collection
+      description: Needs `edit` on the document and on the destination. Moving creates no version.
+      tags: [documents]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: listDocumentVersions
+      summary: List the version history of a document
+      tags: [documents]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getDocumentVersion
+      summary: Get one version of a document
+      tags: [documents]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreDocumentVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [documents]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The document, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: diffDocumentVersions
+      summary: Compare two versions of a document
+      tags: [documents]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: listDocumentAccess
+      summary: List who may use a document
+      description: Access also comes from the document's collection. Needs `manage` on the document.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The grants set on this document itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDocumentAccess
+      summary: Grant or revoke access to a document
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the document.
       tags: [access]
       x-kpivia-permission: content.share
       requestBody:
@@ -8481,6 +8809,13 @@ components:
       schema:
         type: string
         format: uuid
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     AppId:
       name: appId
       in: path
@@ -9420,7 +9755,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question, dashboard, analysis, app, report]
+          enum: [question, dashboard, analysis, app, report, document]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -10013,6 +10348,254 @@ components:
           properties:
             definition:
               $ref: "#/components/schemas/ReportDefinition"
+          required: [definition]
+    DocumentDefinition:
+      type: object
+      description: |
+        A document design (ADR-0029); never data. Queries (semantic query or
+        SQL), shared-dimension merge keys, input controls, variables and one or
+        more reports (canvas or print layout). Running it applies the viewer's
+        own data permissions, so sharing a document never shares data.
+        Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
+        50 controls, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        queries:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              query:
+                type: object
+                additionalProperties: true
+                description: A semantic query or SQL object, compiled when the document runs.
+              refreshOnOpen:
+                type: boolean
+            required: [id, name, query]
+        mergeKeys:
+          type: array
+          description: Shared dimensions that merge queries at run time.
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              fields:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentFieldRef"
+            required: [name, fields]
+        controls:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              label:
+                type: string
+                maxLength: 200
+              type:
+                type: string
+                maxLength: 50
+              op:
+                type: string
+                maxLength: 50
+              default: {}
+              mappings:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentFieldRef"
+            required: [id, label, type]
+        variables:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              formula:
+                type: string
+                maxLength: 2000
+            required: [id, name, formula]
+        reports:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              layout:
+                type: string
+                enum: [canvas, print]
+              filters:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              sections:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: "^[a-zA-Z0-9_-]{1,64}$"
+                    dimension:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    break:
+                      type: boolean
+                    sort:
+                      type: string
+                      maxLength: 50
+                  required: [id, dimension]
+              blocks:
+                type: array
+                maxItems: 300
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: "^[a-zA-Z0-9_-]{1,64}$"
+                    type:
+                      type: string
+                      enum: [table, chart, cell]
+                    kind:
+                      type: string
+                      description: "table: vertical, horizontal, cross, form. chart: column, line, bar, area, combined, scatter, waterfall, pie. cell: blank, number, formula."
+                    queryId:
+                      type: string
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 100000
+                    y:
+                      type: number
+                      minimum: 0
+                      maximum: 100000
+                    w:
+                      type: number
+                      minimum: 0
+                      maximum: 100000
+                    h:
+                      type: number
+                      minimum: 0
+                      maximum: 100000
+                    assignment:
+                      type: object
+                      additionalProperties: true
+                    format:
+                      type: object
+                      additionalProperties: true
+                      description: Shared format model (viz FormatOptions).
+                    formula:
+                      type: string
+                      maxLength: 2000
+                    text:
+                      type: string
+                    z:
+                      type: integer
+                  required: [id, type, kind, x, y, w, h]
+              print:
+                type: object
+                additionalProperties: true
+                description: The paginated report definition of ADR-0028, embedded unchanged.
+            required: [id, name, layout, blocks]
+      required: [schemaVersion, queries, reports]
+    DocumentFieldRef:
+      type: object
+      properties:
+        queryId:
+          type: string
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required: [queryId, field]
+    Document:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DocumentDefinition"
+          required: [definition]
+    DocumentCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DocumentDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    DocumentUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DocumentDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    DocumentVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DocumentDefinition"
           required: [definition]
     DataAppDefinition:
       type: object
