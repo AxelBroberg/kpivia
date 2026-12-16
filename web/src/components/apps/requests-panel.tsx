@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -179,7 +180,7 @@ function RequestItem({
   label: string
   actions: DataAppAction[]
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const message = useErrorMessage()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -220,7 +221,7 @@ function RequestItem({
           {t(`apps.state.${request.state}`)}
         </Badge>
         <span className="text-xs text-muted-foreground">
-          {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(
+          {new Intl.DateTimeFormat(defaultLocale(), { dateStyle: 'medium' }).format(
             new Date(request.createdAt),
           )}
         </span>
@@ -275,7 +276,7 @@ function RequestItem({
 }
 
 function Trail({ appId, requestId }: { appId: string; requestId: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const events = useQuery(appRequestEventsOptions(appId, requestId))
   if (events.isPending) return <Skeleton className="mt-2 h-10 w-full" />
   if (events.isError) {
@@ -293,7 +294,7 @@ function Trail({ appId, requestId }: { appId: string; requestId: string }) {
           <span className="text-muted-foreground">
             {' '}
             ·{' '}
-            {new Intl.DateTimeFormat(i18n.language, {
+            {new Intl.DateTimeFormat(defaultLocale(), {
               dateStyle: 'medium',
               timeStyle: 'short',
             }).format(new Date(e.at))}

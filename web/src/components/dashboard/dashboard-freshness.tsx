@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useQueries } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +28,7 @@ export function DashboardFreshness({
   parameters?: readonly DashboardParameter[]
   parameterValues?: ParameterValues
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { denied, pending, refresh } = useExtractRefresh()
   const questionIds = [
     ...new Set(cards.flatMap((c) => (c.type === 'question' && c.questionId ? [c.questionId] : []))),
@@ -52,7 +53,7 @@ export function DashboardFreshness({
     <div className="flex items-center gap-1 text-sm text-muted-foreground">
       {oldest !== undefined && (
         <span role="status">
-          {t('extracts.dataAsOf', { when: new Date(oldest).toLocaleString(i18n.language) })}
+          {t('extracts.dataAsOf', { when: new Date(oldest).toLocaleString(defaultLocale()) })}
         </span>
       )}
       {extracts.size > 0 && !denied && (

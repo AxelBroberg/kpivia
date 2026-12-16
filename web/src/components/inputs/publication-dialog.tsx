@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +31,7 @@ const NAME = /^[a-z][a-z0-9_]{0,62}$/
 
 /** Publishes an input table to an uploads data source, or stops doing so. */
 export function PublicationDialog({ table, onClose }: { table: InputTable; onClose: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const message = useErrorMessage()
   const qc = useQueryClient()
   const publication = useQuery(inputPublicationOptions(table.id))
@@ -81,7 +82,7 @@ export function PublicationDialog({ table, onClose }: { table: InputTable; onClo
                   ? t('inputTables.pending')
                   : current.publishedAt
                     ? t('inputTables.upToDate', {
-                        date: new Intl.DateTimeFormat(i18n.language, {
+                        date: new Intl.DateTimeFormat(defaultLocale(), {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         }).format(new Date(current.publishedAt)),
