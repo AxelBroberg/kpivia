@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { sessionQueryOptions, sessionsQueryOptions, signedOut } from '@/api/auth'
 import { api, unwrap } from '@/api/client'
+import { FormatRegionCard } from '@/components/account/format-region-card'
 import { FormError, FormNotice, PasswordField } from '@/components/auth/fields'
 import { useErrorMessage, usePasswordMinLength } from '@/components/auth/hooks'
 import { PageHeader } from '@/components/shell/page'
@@ -42,6 +43,7 @@ function AccountPage() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <ChangePasswordCard />
+        <FormatRegionCard />
         <SecurityCard />
         <SessionsCard />
         <div className="lg:col-span-2">

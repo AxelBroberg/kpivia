@@ -716,6 +716,14 @@ export const sv: Resources = {
     },
   },
   account: {
+    formatRegion: {
+      title: 'Tal- och datumformat',
+      description:
+        'Välj vilket lands konventioner som styr tal, valutor och datum. Det är skilt från gränssnittets språk och sparas i den här webbläsaren.',
+      label: 'Formatregion',
+      followLanguage: 'Samma som gränssnittets språk',
+      example: 'Exempel:',
+    },
     title: 'Ditt konto',
     description: 'Lösenord och enheter där du är inloggad.',
     signedInAs: 'Inloggad som {{email}}',

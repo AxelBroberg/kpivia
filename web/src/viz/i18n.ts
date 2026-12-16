@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { getFormatRegion } from '@/lib/format-region'
+
 /**
  * Messages used by the visualisation library. The app adopts i18next later;
  * `VizMessages` keeps the keys in one place so they can move into its
@@ -218,10 +220,16 @@ export function createTranslator(locale: string): Translate {
     )
 }
 
-export function defaultLocale(): string {
+/** The interface language: what words (not number formats) are shown in. */
+export function interfaceLocale(): string {
   if (typeof document !== 'undefined' && document.documentElement.lang) {
     return document.documentElement.lang
   }
   if (typeof navigator !== 'undefined') return navigator.language
   return 'en'
+}
+
+/** The locale for numbers and dates: the chosen region, else the language. */
+export function defaultLocale(): string {
+  return getFormatRegion() || interfaceLocale()
 }
