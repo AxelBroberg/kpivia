@@ -119,12 +119,19 @@ func (s *Server) RunQuery(ctx context.Context, req gen.RunQueryRequestObject) (g
 type jsonResult struct {
 	x   *query.Execution
 	ctx context.Context
+	// meta gives result columns the display label and number format of their
+	// semantic field, by column name; nil leaves columns plain.
+	meta map[string][2]string
 }
 
 type resultColumn struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
 	Timezone string `json:"timezone,omitempty"`
+	Label    string `json:"label,omitempty"`
+	Semantic *struct {
+		Format string `json:"format"`
+	} `json:"semantic,omitempty"`
 }
 
 type resultJSON struct {
@@ -168,11 +175,19 @@ func cachedAt(x *query.Execution) *time.Time {
 	return &t
 }
 
-func columnsJSON(x *query.Execution) []resultColumn {
+func columnsJSON(x *query.Execution, meta map[string][2]string) []resultColumn {
 	cols := query.Columns(x.Schema())
 	out := make([]resultColumn, len(cols))
 	for i, c := range cols {
 		out[i] = resultColumn{Name: c.Name, Type: c.Type, Timezone: c.Timezone}
+		if m, ok := meta[c.Name]; ok {
+			out[i].Label = m[0]
+			if m[1] != "" {
+				out[i].Semantic = &struct {
+					Format string `json:"format"`
+				}{Format: m[1]}
+			}
+		}
 	}
 	return out
 }
@@ -185,7 +200,7 @@ func (j *jsonResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 	x := j.x
 	defer func() { _ = x.Close(j.ctx) }()
 	extendDeadline(w)
-	cols := columnsJSON(x)
+	cols := columnsJSON(x, j.meta)
 	data := make([][]any, len(cols))
 	for i := range data {
 		data[i] = []any{}
@@ -245,7 +260,7 @@ func (s *sseResult) VisitRunQueryResponse(w http.ResponseWriter) error {
 		}
 		return rc.Flush()
 	}
-	if err := send("columns", map[string]any{"queryId": x.ID.String(), "columns": columnsJSON(x)}); err != nil {
+	if err := send("columns", map[string]any{"queryId": x.ID.String(), "columns": columnsJSON(x, nil)}); err != nil {
 		return nil // client went away; Close cancels the query
 	}
 	var offset int64

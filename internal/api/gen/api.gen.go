@@ -2645,6 +2645,27 @@ func (e ResultFreshnessMode) Valid() bool {
 	}
 }
 
+// Defines values for RunDashboardCardRequestCache.
+const (
+	RunDashboardCardRequestCacheBypass  RunDashboardCardRequestCache = "bypass"
+	RunDashboardCardRequestCacheRefresh RunDashboardCardRequestCache = "refresh"
+	RunDashboardCardRequestCacheUse     RunDashboardCardRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunDashboardCardRequestCache enum.
+func (e RunDashboardCardRequestCache) Valid() bool {
+	switch e {
+	case RunDashboardCardRequestCacheBypass:
+		return true
+	case RunDashboardCardRequestCacheRefresh:
+		return true
+	case RunDashboardCardRequestCacheUse:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RunDocumentQueryRequestCache.
 const (
 	RunDocumentQueryRequestCacheBypass  RunDocumentQueryRequestCache = "bypass"
@@ -7072,6 +7093,31 @@ type RoleUpdate struct {
 	Permissions []string `json:"permissions"`
 }
 
+// RunDashboardCardRequest Only what the viewer chose and how to run; it never carries a query.
+type RunDashboardCardRequest struct {
+	Cache *RunDashboardCardRequestCache `json:"cache,omitempty"`
+
+	// Filters Values of the dashboard's filter widgets that are set.
+	Filters *[]struct {
+		// Id ID of a filter of the dashboard definition.
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"filters,omitempty"`
+
+	// Parameters Values of the dashboard's what-if controls.
+	Parameters *[]struct {
+		// Id ID of a parameter of the dashboard definition.
+		Id    string  `json:"id"`
+		Value float32 `json:"value"`
+	} `json:"parameters,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunDashboardCardRequestCache defines model for RunDashboardCardRequest.Cache.
+type RunDashboardCardRequestCache string
+
 // RunDocumentQueryRequest Only how to run the stored query; it never carries a query.
 type RunDocumentQueryRequest struct {
 	Cache *RunDocumentQueryRequestCache `json:"cache,omitempty"`
@@ -8552,6 +8598,9 @@ type UpdateDashboardJSONRequestBody = DashboardUpdate
 // SetDashboardAccessJSONRequestBody defines body for SetDashboardAccess for application/json ContentType.
 type SetDashboardAccessJSONRequestBody = ResourceGrant
 
+// RunDashboardCardJSONRequestBody defines body for RunDashboardCard for application/json ContentType.
+type RunDashboardCardJSONRequestBody = RunDashboardCardRequest
+
 // MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
 type MoveDashboardJSONRequestBody = ContentMove
 
@@ -9393,6 +9442,9 @@ type ServerInterface interface {
 	// SetDashboardAccess Grant or revoke access to a dashboard
 	// (PUT /api/v1/dashboards/{dashboardId}/access)
 	SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// RunDashboardCard Run the question of a dashboard card
+	// (POST /api/v1/dashboards/{dashboardId}/cards/{cardId}/run)
+	RunDashboardCard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, cardId string)
 	// DiffDashboardVersions Compare two versions of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/diff)
 	DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams)
@@ -11840,6 +11892,41 @@ func (siw *ServerInterfaceWrapper) SetDashboardAccess(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetDashboardAccess(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunDashboardCard operation middleware
+func (siw *ServerInterfaceWrapper) RunDashboardCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "cardId" -------------
+	var cardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "cardId", r.PathValue("cardId"), &cardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunDashboardCard(w, r, dashboardId, cardId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17771,6 +17858,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.DeleteDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.GetDashboard)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.UpdateDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/cards/{cardId}/run", wrapper.RunDashboardCard)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/move", wrapper.MoveDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions", wrapper.ListDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}", wrapper.GetDashboardVersion)
@@ -24434,6 +24522,161 @@ type SetDashboardAccessdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SetDashboardAccessdefaultApplicationProblemPlusJSONResponse) VisitSetDashboardAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	CardId      string      `json:"cardId"`
+	Body        *RunDashboardCardJSONRequestBody
+}
+
+type RunDashboardCardResponseObject interface {
+	VisitRunDashboardCardResponse(w http.ResponseWriter) error
+}
+
+type RunDashboardCard200JSONResponse QueryResult
+
+func (response RunDashboardCard200JSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunDashboardCard400ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard401ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard403ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard404ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard409ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard422ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard429ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard504ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunDashboardCarddefaultApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -46099,6 +46342,9 @@ type StrictServerInterface interface {
 	// SetDashboardAccess Grant or revoke access to a dashboard
 	// (PUT /api/v1/dashboards/{dashboardId}/access)
 	SetDashboardAccess(ctx context.Context, request SetDashboardAccessRequestObject) (SetDashboardAccessResponseObject, error)
+	// RunDashboardCard Run the question of a dashboard card
+	// (POST /api/v1/dashboards/{dashboardId}/cards/{cardId}/run)
+	RunDashboardCard(ctx context.Context, request RunDashboardCardRequestObject) (RunDashboardCardResponseObject, error)
 	// DiffDashboardVersions Compare two versions of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/diff)
 	DiffDashboardVersions(ctx context.Context, request DiffDashboardVersionsRequestObject) (DiffDashboardVersionsResponseObject, error)
@@ -48957,6 +49203,43 @@ func (sh *strictHandler) SetDashboardAccess(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetDashboardAccessResponseObject); ok {
 		if err := validResponse.VisitSetDashboardAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunDashboardCard operation middleware
+func (sh *strictHandler) RunDashboardCard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, cardId string) {
+	var request RunDashboardCardRequestObject
+
+	request.DashboardId = dashboardId
+	request.CardId = cardId
+
+	var body RunDashboardCardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunDashboardCard(ctx, request.(RunDashboardCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunDashboardCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunDashboardCardResponseObject); ok {
+		if err := validResponse.VisitRunDashboardCardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
