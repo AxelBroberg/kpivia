@@ -2168,6 +2168,7 @@ export const sv: Resources = {
       summary: 'Summa',
       line: 'Linje',
       box: 'Ruta',
+      subreport: 'Underrapport',
     },
     fn: { sum: 'Summa', count: 'Antal', avg: 'Medelvärde', min: 'Minimum', max: 'Maximum' },
     scope: { group: 'Grupp', report: 'Hela rapporten' },
@@ -2182,6 +2183,13 @@ export const sv: Resources = {
     },
     paramType: { string: 'Text', number: 'Tal', date: 'Datum', boolean: 'Ja eller nej' },
     props: {
+      subreport: 'Underrapport',
+      subreportNone: 'Ingen rapport vald',
+      linkParam: 'Skicka ett värde till parametern',
+      linkNone: 'Länka inte',
+      linkField: 'Fält att skicka',
+      subreportHint:
+        'Underrapporten läggs ut under sin rad, med de data du får se. Den kan inte själv ha underrapporter.',
       text: 'Text',
       field: 'Fält',
       expr: 'Formel',

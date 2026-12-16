@@ -16,6 +16,8 @@ import (
 const (
 	MaxPages = 5000
 	MaxRows  = 1_000_000
+	// MaxSubreports bounds the subreport runs of one report.
+	MaxSubreports = 1000
 )
 
 // ErrTooLarge is returned when a report would exceed MaxPages or MaxRows.
@@ -75,6 +77,11 @@ type element struct {
 	Size      float64 `json:"size"`
 	Expr      string  `json:"expr"`
 	VisibleIf string  `json:"visibleIf"`
+	// Subreport: the report to embed, the field of this row whose value is
+	// passed to the subreport's parameter LinkParam.
+	ReportID  string `json:"reportId"`
+	LinkField string `json:"linkField"`
+	LinkParam string `json:"linkParam"`
 }
 
 type band struct {
@@ -136,7 +143,34 @@ type engine struct {
 	groupFoot map[string]band
 	repeat    []activeHeader
 	err       error
+
+	sub      SubreportFunc
+	subCalls *int
+	subCache map[string][]block
+	// block mode lays a subreport out as bands of unknown page position.
+	block  bool
+	blocks []block
 }
+
+// block is one laid-out band of a subreport: its height and items, with Y
+// relative to the top of the band.
+type block struct {
+	h     float64
+	items []Item
+}
+
+// SubReport is a subreport ready to lay out: its definition, the rows of its
+// dataset and its parameter values.
+type SubReport struct {
+	Def    json.RawMessage
+	Rows   []Row
+	Params map[string]any
+}
+
+// SubreportFunc loads and runs the subreport reportID with the parameter
+// linkParam set to link (linkParam is empty for an unlinked subreport). It
+// runs as the viewer, so a subreport the viewer may not open fails.
+type SubreportFunc func(reportID, linkParam string, link any) (SubReport, error)
 
 type activeHeader struct {
 	b band
@@ -154,27 +188,42 @@ func Layout(def json.RawMessage, rows []Row) ([]Page, error) {
 // With is Layout with the values of the report parameters, which
 // expressions read as @name.
 func With(def json.RawMessage, rows []Row, params map[string]any) ([]Page, error) {
+	return WithSub(def, rows, params, nil)
+}
+
+// WithSub is With plus a resolver for subreport elements. Subreports do not
+// nest: a subreport's own subreport elements are left out.
+func WithSub(def json.RawMessage, rows []Row, params map[string]any, sub SubreportFunc) ([]Page, error) {
+	e, size, err := build(def, rows, params, sub)
+	if err != nil {
+		return nil, err
+	}
+	return e.run(size)
+}
+
+func build(def json.RawMessage, rows []Row, params map[string]any, sub SubreportFunc) (*engine, [2]float64, error) {
 	var d definition
 	if err := json.Unmarshal(def, &d); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
+		return nil, [2]float64{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	size, ok := pageSizes[d.Page.Size]
 	if !ok {
-		return nil, fmt.Errorf("%w: unknown page size", ErrInvalid)
+		return nil, size, fmt.Errorf("%w: unknown page size", ErrInvalid)
 	}
 	if d.Page.Orientation == "landscape" {
 		size[0], size[1] = size[1], size[0]
 	}
 	if len(rows) > MaxRows {
-		return nil, ErrTooLarge
+		return nil, size, ErrTooLarge
 	}
-	e := &engine{def: d, all: rows, params: params, exprs: map[string]*expr.Expr{}, headers: map[string]band{}, groupHead: map[string]band{}, groupFoot: map[string]band{}}
+	calls := 0
+	e := &engine{def: d, all: rows, params: params, sub: sub, subCalls: &calls, subCache: map[string][]block{}, exprs: map[string]*expr.Expr{}, headers: map[string]band{}, groupHead: map[string]band{}, groupFoot: map[string]band{}}
 	for i := range d.Bands {
 		b := d.Bands[i]
 		for _, raw := range b.Raw {
 			var el element
 			if err := json.Unmarshal(raw, &el); err != nil {
-				return nil, fmt.Errorf("%w: band %s has an element with the wrong types", ErrInvalid, b.ID)
+				return nil, size, fmt.Errorf("%w: band %s has an element with the wrong types", ErrInvalid, b.ID)
 			}
 			b.elements = append(b.elements, el)
 		}
@@ -201,8 +250,12 @@ func With(def json.RawMessage, rows []Row, params map[string]any) ([]Page, error
 	e.top = m(d.Page.Margins.Top)
 	e.bot = size[1] - m(d.Page.Margins.Bottom)
 	if e.width <= 0 || e.bot-e.top <= e.headers["pageHeader"].Height+e.headers["pageFooter"].Height {
-		return nil, fmt.Errorf("%w: the page is too small for its margins and page bands", ErrInvalid)
+		return nil, size, fmt.Errorf("%w: the page is too small for its margins and page bands", ErrInvalid)
 	}
+	return e, size, nil
+}
+
+func (e *engine) run(size [2]float64) ([]Page, error) {
 	sorted := e.sorted()
 	e.all = sorted
 	e.newPage(size)
@@ -275,6 +328,9 @@ func (e *engine) newPage(size [2]float64) {
 	e.pages = append(e.pages, p)
 	e.cur = p
 	e.y = e.top
+	if e.block {
+		return
+	}
 	if b, ok := e.headers["pageHeader"]; ok {
 		e.draw(b, scope{rows: e.all}, e.y)
 		e.y += b.Height
@@ -295,6 +351,14 @@ func (e *engine) place(b band, s scope, size [2]float64, need float64) {
 	if b.VisibleIf != "" && !e.visible(b.VisibleIf, s) {
 		return
 	}
+	if e.block {
+		before := len(e.cur.Items)
+		e.draw(b, s, 0)
+		items := append([]Item(nil), e.cur.Items[before:]...)
+		e.cur.Items = e.cur.Items[:before]
+		e.blocks = append(e.blocks, block{h: b.Height, items: items})
+		return
+	}
 	if b.Height+need > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
 		e.breakPage(size)
 		if e.err != nil {
@@ -303,9 +367,83 @@ func (e *engine) place(b band, s scope, size [2]float64, need float64) {
 	}
 	e.draw(b, s, e.y)
 	e.y += b.Height
+	e.subreports(b, s, size)
+}
+
+// subreports lays out the subreport elements of b, which was just placed, as
+// further bands below it.
+func (e *engine) subreports(b band, s scope, size [2]float64) {
+	for _, el := range b.elements {
+		if el.Type != "subreport" || e.err != nil || e.sub == nil {
+			continue
+		}
+		if el.VisibleIf != "" && !e.visible(el.VisibleIf, s) {
+			continue
+		}
+		for _, blk := range e.childBlocks(el, s) {
+			if blk.h > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
+				e.breakPage(size)
+				if e.err != nil {
+					return
+				}
+			}
+			for _, it := range blk.items {
+				it.Y += e.y
+				e.cur.Items = append(e.cur.Items, it)
+			}
+			e.y += blk.h
+		}
+	}
+}
+
+// childBlocks runs the subreport of el for the row in s and lays it out as
+// bands. Results are cached by report and link value.
+func (e *engine) childBlocks(el element, s scope) []block {
+	var link any
+	if el.LinkField != "" {
+		link = s.row[el.LinkField]
+	}
+	key := el.ReportID + "\x00" + el.LinkParam + "\x00" + str(link)
+	if blocks, ok := e.subCache[key]; ok {
+		return blocks
+	}
+	if *e.subCalls >= MaxSubreports {
+		e.err = ErrTooLarge
+		return nil
+	}
+	*e.subCalls++
+	sr, err := e.sub(el.ReportID, el.LinkParam, link)
+	if err != nil {
+		e.err = err
+		return nil
+	}
+	c, _, err := build(sr.Def, sr.Rows, sr.Params, nil)
+	if err != nil {
+		e.err = err
+		return nil
+	}
+	c.block, c.left, c.width, c.top, c.bot = true, e.left, e.width, 0, 0
+	c.newPage([2]float64{})
+	if b, ok := c.headers["reportHeader"]; ok {
+		c.place(b, c.reportScope(0), [2]float64{}, 0)
+	}
+	c.all = c.sorted()
+	c.emitGroup(c.all, 0, 0, [2]float64{})
+	if b, ok := c.headers["reportFooter"]; ok && c.err == nil {
+		c.place(b, c.reportScope(len(c.all)-1), [2]float64{}, 0)
+	}
+	if c.err != nil {
+		e.err = c.err
+		return nil
+	}
+	e.subCache[key] = c.blocks
+	return c.blocks
 }
 
 func (e *engine) breakPage(size [2]float64) {
+	if e.block {
+		return
+	}
 	e.newPage(size)
 	if e.err != nil {
 		return
@@ -400,6 +538,8 @@ func (e *engine) draw(b band, s scope, y float64) {
 			it.Kind = KindLine
 		case "box":
 			it.Kind = KindBox
+		case "subreport":
+			continue
 		default:
 			continue
 		}
