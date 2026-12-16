@@ -246,7 +246,7 @@ describe('document query panel', () => {
     })
     const runPath = `/api/v1/documents/${id}/queries/q1/run`
     const before = calls(fetchMock, 'POST', runPath).length
-    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh document' }))
     await waitFor(() => {
       expect(calls(fetchMock, 'POST', runPath).length).toBeGreaterThan(before)
     })

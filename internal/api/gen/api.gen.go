@@ -1109,6 +1109,51 @@ func (e DocumentDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for DocumentPromptType.
+const (
+	DocumentPromptTypeBoolean DocumentPromptType = "boolean"
+	DocumentPromptTypeDate    DocumentPromptType = "date"
+	DocumentPromptTypeNumber  DocumentPromptType = "number"
+	DocumentPromptTypeText    DocumentPromptType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPromptType enum.
+func (e DocumentPromptType) Valid() bool {
+	switch e {
+	case DocumentPromptTypeBoolean:
+		return true
+	case DocumentPromptTypeDate:
+		return true
+	case DocumentPromptTypeNumber:
+		return true
+	case DocumentPromptTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPromptValuesKind.
+const (
+	Field  DocumentPromptValuesKind = "field"
+	Query  DocumentPromptValuesKind = "query"
+	Static DocumentPromptValuesKind = "static"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPromptValuesKind enum.
+func (e DocumentPromptValuesKind) Valid() bool {
+	switch e {
+	case Field:
+		return true
+	case Query:
+		return true
+	case Static:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DriverAnalysisKind.
 const (
 	DriverAnalysisKindAdditive DriverAnalysisKind = "additive"
@@ -4980,6 +5025,16 @@ type DocumentDefinition struct {
 		Fields []DocumentFieldRef `json:"fields"`
 		Name   string             `json:"name"`
 	} `json:"mergeKeys,omitempty"`
+
+	// Prompts Questions asked of the viewer when the document opens and when it
+	// is refreshed. A filter of a stored semantic query takes its value
+	// from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+	// instead of `values`; the operator must take a list (`in`,
+	// `not_in`, `between`) exactly when the prompt is `multi`. The
+	// answers are never stored: the viewer sends them with each run of
+	// a stored query, and an optional prompt without an answer drops
+	// its filters.
+	Prompts *[]DocumentPrompt `json:"prompts,omitempty"`
 	Queries []struct {
 		Id   string `json:"id"`
 		Name string `json:"name"`
@@ -5069,6 +5124,45 @@ type DocumentFieldRef struct {
 	Field   string `json:"field"`
 	QueryId string `json:"queryId"`
 }
+
+// DocumentPrompt A prompt of a document. `default` is one value, or a list of 1 to 1000
+// values when `multi`. Text values hold at most 1000 characters, dates
+// are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+type DocumentPrompt struct {
+	Default  any                `json:"default,omitempty"`
+	Id       string             `json:"id"`
+	Label    string             `json:"label"`
+	Multi    *bool              `json:"multi,omitempty"`
+	Optional *bool              `json:"optional,omitempty"`
+	Type     DocumentPromptType `json:"type"`
+
+	// Values Where the choices of a list-of-values prompt come from.
+	Values *struct {
+		Column *string `json:"column,omitempty"`
+		Field  *string `json:"field,omitempty"`
+		Items  *[]struct {
+			Label *string `json:"label,omitempty"`
+			Value any     `json:"value"`
+		} `json:"items,omitempty"`
+
+		// Kind `static` lists `items`; `query` lists the distinct values of
+		// a column of a stored query of the document, run as the
+		// viewer; `field` lists the distinct values of a semantic field
+		// (needs the query builder).
+		Kind    DocumentPromptValuesKind `json:"kind"`
+		Model   *string                  `json:"model,omitempty"`
+		QueryId *string                  `json:"queryId,omitempty"`
+	} `json:"values,omitempty"`
+}
+
+// DocumentPromptType defines model for DocumentPrompt.Type.
+type DocumentPromptType string
+
+// DocumentPromptValuesKind `static` lists `items`; `query` lists the distinct values of
+// a column of a stored query of the document, run as the
+// viewer; `field` lists the distinct values of a semantic field
+// (needs the query builder).
+type DocumentPromptValuesKind string
 
 // DocumentUpdate defines model for DocumentUpdate.
 type DocumentUpdate struct {
@@ -7139,9 +7233,21 @@ type RunDashboardCardRequest struct {
 // RunDashboardCardRequestCache defines model for RunDashboardCardRequest.Cache.
 type RunDashboardCardRequestCache string
 
-// RunDocumentQueryRequest Only how to run the stored query; it never carries a query.
+// RunDocumentQueryRequest Only how to run the stored query and the viewer's answers to the
+// document's prompts; it never carries a query.
 type RunDocumentQueryRequest struct {
 	Cache *RunDocumentQueryRequestCache `json:"cache,omitempty"`
+
+	// Prompts Answers to prompts of the document, by prompt ID. Each value is
+	// checked against the prompt's type and `multi` (1 to 1000 values,
+	// exactly one otherwise) and set as the value of the stored query's
+	// filters that name the prompt. An optional prompt without values
+	// drops those filters; a required prompt that a filter of this
+	// query names and that has no values is refused (400).
+	Prompts *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"prompts,omitempty"`
 
 	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
 	QueryId *openapi_types.UUID `json:"queryId,omitempty"`

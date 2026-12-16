@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
@@ -54,6 +55,8 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 		t.Helper()
 		current = user
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		// Semantic queries compile data policies for the signed-in user.
+		req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{User: auth.User{ID: user, Kind: auth.KindUser}}))
 		if body != "" {
 			req.Header.Set("Content-Type", "application/json")
 		}
@@ -137,5 +140,68 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	}
 	if code, _ := do(uuid.Nil, http.MethodPost, run, ""); code != http.StatusUnauthorized {
 		t.Errorf("anonymous = %d, want 401", code)
+	}
+
+	// Prompts: the viewer's answers become typed filters of a stored semantic query.
+	model := `{"name":"t","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
+	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", model); code != http.StatusCreated {
+		t.Fatalf("create model: %d %v", code, m)
+	}
+	promptDoc := `{"name":"Asked","definition":{"schemaVersion":1,
+"prompts":[{"id":"pn","label":"Minimum","type":"number"},
+ {"id":"po","label":"Upper","type":"number","optional":true},
+ {"id":"pm","label":"Ones","type":"number","multi":true,"optional":true}],
+"queries":[{"id":"qs","name":"Total","query":{"kind":"semantic","measures":["t.total"],"filters":[
+ {"field":"t.x","op":"gte","prompt":"pn"},{"field":"t.x","op":"lte","prompt":"po"},{"field":"t.x","op":"in","prompt":"pm"}]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],"reports":[]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", promptDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create prompt document: %d %v", code, m)
+	}
+	pdoc := m["id"].(string)
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+pdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share prompt document = %d", code)
+	}
+	prun := func(q string) string { return "/api/v1/documents/" + pdoc + "/queries/" + q + "/run" }
+	ask := func(q, body string) (int, string) {
+		code, m := do(viewer, http.MethodPost, prun(q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// A required prompt without an answer is refused, optional ones are dropped.
+	if code, _ := ask("qs", ""); code != http.StatusBadRequest {
+		t.Errorf("missing required prompt = %d, want 400", code)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[5]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("x >= 5 = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[8]}]}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[5]},{"id":"po","values":[7]},{"id":"pm","values":[7,9]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("several prompts = %d %s, want 200 [[7]]", code, got)
+	}
+	for name, body := range map[string]string{
+		"wrong type":    `{"prompts":[{"id":"pn","values":["five"]}]}`,
+		"unknown id":    `{"prompts":[{"id":"zz","values":[1]}]}`,
+		"given twice":   `{"prompts":[{"id":"pn","values":[1]},{"id":"pn","values":[2]}]}`,
+		"two for one":   `{"prompts":[{"id":"pn","values":[1,2]}]}`,
+		"too many":      `{"prompts":[{"id":"pn","values":[1]},{"id":"pm","values":[` + strings.TrimSuffix(strings.Repeat("1,", 1001), ",") + `]}]}`,
+		"not an answer": `{"prompts":[{"id":"pn","values":[{"a":1}]}]}`,
+	} {
+		if code, _ := ask("qs", body); code != http.StatusBadRequest {
+			t.Errorf("prompts %s = %d, want 400", name, code)
+		}
+	}
+	// A statement gets no substitution but the answers are still checked.
+	if code, got := ask("qq", `{"prompts":[{"id":"pn","values":[1]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("SQL with prompts = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, _ := ask("qq", `{"prompts":[{"id":"zz","values":[1]}]}`); code != http.StatusBadRequest {
+		t.Errorf("SQL with unknown prompt = %d, want 400", code)
+	}
+	// A definition whose filter names no prompt is refused when saved.
+	bad := strings.Replace(promptDoc, `"prompt":"pm"`, `"prompt":"nope"`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", bad); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("unknown prompt reference saved = %d, want 400 or 422", code)
 	}
 }

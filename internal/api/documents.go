@@ -340,8 +340,19 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 	if stored == nil {
 		return nil, clientError(http.StatusNotFound, "The document has no such query.")
 	}
+	var given []promptAnswer
+	if b := req.Body; b != nil {
+		for _, a := range deref(b.Prompts) {
+			given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
+		}
+	}
+	prompts := content.DocumentPrompts(item.Definition)
 	var r query.Request
 	if t, ok := storedSQL(*stored); ok {
+		// A statement takes no prompt values; the answers are still checked.
+		if _, err := checkPromptAnswers(prompts, given); err != nil {
+			return nil, err
+		}
 		if s.deps.Queries == nil {
 			return nil, errNoQueries
 		}
@@ -354,8 +365,12 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 		}
 		r = query.Request{DataSourceID: id, SQL: t.SQL}
 	} else {
+		raw, err := substitutePrompts(stored.Query, prompts, given)
+		if err != nil {
+			return nil, err
+		}
 		var sq gen.SemanticQuery
-		if err := json.Unmarshal(stored.Query, &sq); err != nil {
+		if err := json.Unmarshal(raw, &sq); err != nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "The stored query is not a semantic query.")
 		}
 		r, err = s.semanticRequest(ctx, sq)

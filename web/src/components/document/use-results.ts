@@ -12,6 +12,14 @@ import { withModelFormats } from '@/viz/model-format'
 import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
+import {
+  applyPrompts,
+  promptPayload,
+  queryPromptIds,
+  unanswered,
+  type Answers,
+  type DocumentPrompt,
+} from './prompts'
 
 /** Everything the document runs lives under these keys, so one call can refresh it all. */
 const SQL_KEY = ['document', 'sql'] as const
@@ -34,6 +42,8 @@ export interface SavedDocument {
   version: number
   /** The stored query of each saved query ID, as JSON. */
   queries: ReadonlyMap<string, string>
+  /** The saved prompts, as JSON: the server substitutes answers by these. */
+  prompts: string
 }
 
 export const SavedDocumentContext = createContext<SavedDocument | undefined>(undefined)
@@ -42,13 +52,41 @@ export function savedDocument(
   id: string,
   version: number,
   queries: readonly { id: string; query: unknown }[],
+  prompts: readonly unknown[] = [],
 ): SavedDocument {
-  return { id, version, queries: new Map(queries.map((q) => [q.id, JSON.stringify(q.query)])) }
+  return {
+    id,
+    version,
+    queries: new Map(queries.map((q) => [q.id, JSON.stringify(q.query)])),
+    prompts: JSON.stringify(prompts),
+  }
 }
 
-/** The cache key of a saved query's result from the document endpoint. */
-export const savedResultKey = (saved: SavedDocument, queryId: string) =>
-  ['document', 'run', saved.id, saved.version, queryId] as const
+/** The cache key of a saved query's result from the document endpoint; `asked` is its prompt answers. */
+export const savedResultKey = (saved: SavedDocument, queryId: string, asked = '') =>
+  ['document', 'run', saved.id, saved.version, queryId, asked] as const
+
+/**
+ * The prompts of the open document and the viewer's answers. `ready` is false
+ * until the viewer has been asked (when the document opens); queries that use a
+ * prompt wait for that and for an answer to every required prompt they use.
+ */
+export interface PromptState {
+  prompts: readonly DocumentPrompt[]
+  answers: Answers
+  ready: boolean
+}
+
+export const NO_PROMPTS: PromptState = { prompts: [], answers: {}, ready: true }
+export const PromptsContext = createContext<PromptState>(NO_PROMPTS)
+
+/** Whether a stored query waits for prompt answers, and the answers it runs with. */
+export function promptRun(query: Record<string, unknown>, ps: PromptState) {
+  const ids = queryPromptIds(query)
+  const payload = promptPayload(query, ps.prompts, ps.answers)
+  const waiting = ids.size > 0 && (!ps.ready || unanswered(ps.prompts, ps.answers, ids).length > 0)
+  return { waiting, payload, asked: payload.length > 0 ? JSON.stringify(payload) : '' }
+}
 
 /** Whether the caller may use the query builder; false until known. */
 export function useCanQuery() {
@@ -70,48 +108,70 @@ export function resultKey(q: DocQuery) {
  * read access; edited ones use the builder's endpoints, whose semantic runs
  * share their cache entry with the query panel so a query is not run twice.
  */
-export function useQueryResult(stored: StoredQuery | undefined, pausedNow?: boolean) {
+export function useQueryResult(
+  stored: StoredQuery | undefined,
+  pausedNow?: boolean,
+  promptState?: PromptState,
+) {
   const inherited = useContext(RunsPausedContext)
   const paused = pausedNow ?? inherited
+  const inheritedPrompts = useContext(PromptsContext)
+  const ps = promptState ?? inheritedPrompts
   const saved = useContext(SavedDocumentContext)
   const perms = useQuery(myPermissionsQueryOptions)
   const canQuery = perms.data?.includes('query.builder') === true
   const models = useQuery({ ...modelsQueryOptions, enabled: canQuery })
+  const run = stored ? promptRun(stored.query, ps) : undefined
+  // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
-  const runnable = query !== undefined && isRunnable(query)
-  // Unchanged since the last save, or the caller cannot run anything else.
+  const resolved = query?.kind === 'semantic' ? applyPrompts(query, ps.prompts, ps.answers) : query
+  const runnable = resolved !== undefined && isRunnable(resolved)
+  // Unchanged since the last save, or the caller cannot run anything else. A query that
+  // asks prompts runs by the saved prompts, so they must be unchanged too.
+  const usesPrompts = (run?.payload.length ?? 0) > 0 || queryPromptIds(stored?.query ?? {}).size > 0
   const useSaved =
     saved !== undefined &&
     stored !== undefined &&
     saved.queries.has(stored.id) &&
+    (!usesPrompts || saved.prompts === JSON.stringify(ps.prompts)) &&
     (saved.queries.get(stored.id) === JSON.stringify(stored.query) || !canQuery)
-  const needsModels = query?.kind !== 'sql' && canQuery
+  const needsModels = resolved?.kind !== 'sql' && canQuery
   const key =
-    query && runnable
+    resolved && runnable
       ? useSaved
-        ? savedResultKey(saved, stored.id)
-        : resultKey(query)
+        ? savedResultKey(saved, stored.id, run?.asked)
+        : resultKey(resolved)
       : (['document', 'idle'] as const)
   return useQuery({
     queryKey: key,
     queryFn: async ({ signal }): Promise<VizResult> => {
-      if (!query) throw new Error('no query')
+      if (!resolved) throw new Error('no query')
       const formats = (models.data ?? []).map((m) => m.model)
       if (useSaved) {
-        const result = (await runDocumentQuery(saved.id, stored.id, signal)) as VizResult
-        return query.kind === 'sql' ? result : withModelFormats(result, formats)
+        const result = (await runDocumentQuery(
+          saved.id,
+          stored.id,
+          signal,
+          run?.payload,
+        )) as VizResult
+        return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
       }
-      if (query.kind === 'sql') {
+      if (resolved.kind === 'sql') {
         return runSql({
-          dataSourceId: query.dataSourceId,
-          sql: query.sql,
+          dataSourceId: resolved.dataSourceId,
+          sql: resolved.sql,
           queryId: crypto.randomUUID(),
           signal,
         }) as Promise<VizResult>
       }
-      return withModelFormats(await runSemanticQuery(semanticBody(query), signal), formats)
+      return withModelFormats(await runSemanticQuery(semanticBody(resolved), signal), formats)
     },
-    enabled: !paused && runnable && !perms.isPending && (!needsModels || !models.isPending),
+    enabled:
+      !paused &&
+      !run?.waiting &&
+      runnable &&
+      !perms.isPending &&
+      (!needsModels || !models.isPending),
     retry: false,
     refetchOnWindowFocus: false,
     // A query set to refresh on open always asks again; others reuse a recent result.
@@ -119,13 +179,22 @@ export function useQueryResult(stored: StoredQuery | undefined, pausedNow?: bool
   })
 }
 
+const isDocumentRun = (q: { queryKey: readonly unknown[] }) =>
+  (q.queryKey[0] === 'semantic' && q.queryKey[1] === 'run') ||
+  (q.queryKey[0] === 'document' && (q.queryKey[1] === 'sql' || q.queryKey[1] === 'run'))
+
 /** Re-runs every query of the document that is on screen. */
 export function refreshAll(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({
-    predicate: (q) =>
-      (q.queryKey[0] === 'semantic' && q.queryKey[1] === 'run') ||
-      (q.queryKey[0] === 'document' && (q.queryKey[1] === 'sql' || q.queryKey[1] === 'run')),
-  })
+  return queryClient.invalidateQueries({ predicate: isDocumentRun })
+}
+
+/**
+ * Marks every result of the document stale without running anything: the next
+ * query to be shown (for new prompt answers) runs again instead of reusing a
+ * result from earlier answers.
+ */
+export function markStale(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ predicate: isDocumentRun, refetchType: 'none' })
 }
 
 export function useRefreshAll() {

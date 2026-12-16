@@ -1,0 +1,137 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package content
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
+
+const promptDoc = `{"schemaVersion":1,
+"prompts":[
+ {"id":"p1","label":"Region","type":"text","multi":true,"default":["North"],"values":{"kind":"static","items":[{"value":"North","label":"The north"},{"value":"South"}]}},
+ {"id":"p2","label":"Year","type":"number","optional":true,"default":2026},
+ {"id":"p3","label":"From","type":"date","default":"2026-01-01"},
+ {"id":"p4","label":"Active","type":"boolean","default":true},
+ {"id":"p5","label":"Country","type":"text","values":{"kind":"query","queryId":"q2","column":"country"}},
+ {"id":"p6","label":"City","type":"text","values":{"kind":"field","model":"sales","field":"city"}}],
+"queries":[{"id":"q1","name":"Sales","query":{"kind":"semantic","measures":["sales.total"],"filters":[
+  {"field":"sales.region","op":"in","prompt":"p1"},{"field":"sales.year","op":"gte","prompt":"p2"},
+  {"field":"sales.day","op":"gte","prompt":"p3"},{"field":"sales.active","op":"eq","prompt":"p4"},
+  {"field":"sales.x","op":"eq","values":[1]}]}},
+ {"id":"q2","name":"Countries","query":{"kind":"sql","dataSourceId":"d","sql":"select 1","filters":[{"prompt":"nope"}]}}],
+"reports":[]}`
+
+func TestValidateDocumentPrompts(t *testing.T) {
+	if err := ValidateDocument([]byte(promptDoc)); err != nil {
+		t.Fatalf("valid prompts rejected: %v", err)
+	}
+	rep := func(from, to string) string {
+		if !strings.Contains(promptDoc, from) {
+			t.Fatalf("test setup: %q not in document", from)
+		}
+		return strings.Replace(promptDoc, from, to, 1)
+	}
+	many := func(n int, item string) string { return strings.TrimSuffix(strings.Repeat(item+",", n), ",") }
+	cases := map[string]string{
+		"id":                rep(`"id":"p2"`, `"id":"p 2"`),
+		"duplicate id":      rep(`"id":"p2"`, `"id":"p1"`),
+		"label":             rep(`"label":"Year"`, `"label":""`),
+		"long label":        rep(`"label":"Year"`, `"label":"`+strings.Repeat("a", 201)+`"`),
+		"type":              rep(`"type":"number","optional"`, `"type":"blob","optional"`),
+		"boolean multi":     rep(`"type":"boolean"`, `"type":"boolean","multi":true`),
+		"default type":      rep(`"default":2026`, `"default":"2026"`),
+		"default date":      rep(`"default":"2026-01-01"`, `"default":"yesterday"`),
+		"default not list":  rep(`"default":["North"]`, `"default":"North"`),
+		"default list":      rep(`"default":2026`, `"default":[2026]`),
+		"default empty":     rep(`"default":["North"]`, `"default":[]`),
+		"default too many":  rep(`"default":["North"]`, `"default":[`+many(MaxPromptValues+1, `"a"`)+`]`),
+		"default long text": rep(`"default":["North"]`, `"default":["`+strings.Repeat("a", MaxPromptValueChars+1)+`"]`),
+		"values kind":       rep(`"kind":"static"`, `"kind":"magic"`),
+		"static empty":      rep(`[{"value":"North","label":"The north"},{"value":"South"}]`, `[]`),
+		"static type":       rep(`{"value":"South"}`, `{"value":3}`),
+		"static too many":   rep(`[{"value":"North","label":"The north"},{"value":"South"}]`, `[`+many(MaxPromptValues+1, `{"value":"a"}`)+`]`),
+		"query ref":         rep(`"queryId":"q2","column":"country"`, `"queryId":"zz","column":"country"`),
+		"query column":      rep(`"queryId":"q2","column":"country"`, `"queryId":"q2","column":""`),
+		"field":             rep(`"model":"sales","field":"city"`, `"model":"sales","field":""`),
+		"too many prompts": `{"schemaVersion":1,"queries":[],"reports":[],"prompts":[` +
+			func() string {
+				var b []string
+				for i := range MaxDocumentPrompts + 1 {
+					b = append(b, `{"id":"p`+string(rune('a'+i))+`","label":"l","type":"text"}`)
+				}
+				return strings.Join(b, ",")
+			}() + `]}`,
+		"unknown prompt":    rep(`"prompt":"p3"`, `"prompt":"p9"`),
+		"list op single":    rep(`"op":"in","prompt":"p1"`, `"op":"eq","prompt":"p1"`),
+		"single op list":    rep(`"op":"gte","prompt":"p2"`, `"op":"in","prompt":"p2"`),
+		"between single":    rep(`"op":"gte","prompt":"p2"`, `"op":"between","prompt":"p2"`),
+		"is_null on prompt": rep(`"op":"gte","prompt":"p2"`, `"op":"is_null","prompt":"p2"`),
+		"unknown op":        rep(`"op":"gte","prompt":"p2"`, `"op":"like","prompt":"p2"`),
+	}
+	for name, doc := range cases {
+		err := ValidateDocument([]byte(doc))
+		if !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
+		}
+	}
+	// A multi prompt may feed between.
+	if err := ValidateDocument([]byte(rep(`"op":"in","prompt":"p1"`, `"op":"between","prompt":"p1"`))); err != nil {
+		t.Errorf("between with a multi prompt: %v", err)
+	}
+}
+
+func TestCheckPromptValues(t *testing.T) {
+	raw := func(vs ...string) []json.RawMessage {
+		var out []json.RawMessage
+		for _, v := range vs {
+			out = append(out, json.RawMessage(v))
+		}
+		return out
+	}
+	single := func(typ string) DocumentPrompt { return DocumentPrompt{ID: "p", Label: "P", Type: typ} }
+	multi := func(typ string) DocumentPrompt { return DocumentPrompt{ID: "p", Label: "P", Type: typ, Multi: true} }
+	ok := []struct {
+		p  DocumentPrompt
+		in []json.RawMessage
+		n  int
+	}{
+		{single("text"), raw(`"a"`), 1},
+		{single("number"), raw(`12345678901234567890`), 1},
+		{single("date"), raw(`"2026-02-03"`), 1},
+		{single("date"), raw(`"2026-02-03T10:00:00Z"`), 1},
+		{single("boolean"), raw(`false`), 1},
+		{multi("text"), raw(`"a"`, `"b"`, `"c"`), 3},
+		{single("text"), nil, 0},
+		{multi("number"), raw(), 0},
+	}
+	for _, c := range ok {
+		got, err := CheckPromptValues(c.p, c.in)
+		if err != nil || len(got) != c.n {
+			t.Errorf("%s %v: %v, %v", c.p.Type, c.in, got, err)
+		}
+	}
+	bad := []struct {
+		p  DocumentPrompt
+		in []json.RawMessage
+	}{
+		{single("text"), raw(`1`)},
+		{single("text"), raw(`"` + strings.Repeat("a", MaxPromptValueChars+1) + `"`)},
+		{single("number"), raw(`"1"`)},
+		{single("number"), raw(`1e999`)},
+		{single("date"), raw(`"03/02/2026"`)},
+		{single("boolean"), raw(`"true"`)},
+		{single("text"), raw(`"a"`, `"b"`)},
+		{single("text"), raw(`{"a":1}`)},
+		{single("text"), raw(`"a" "b"`)},
+		{multi("text"), raw(strings.Split(strings.Repeat(`"a",`, MaxPromptValues+1), ",")[:MaxPromptValues+1]...)},
+	}
+	for _, c := range bad {
+		if _, err := CheckPromptValues(c.p, c.in); err == nil {
+			t.Errorf("%s %v: accepted", c.p.Type, c.in)
+		}
+	}
+}

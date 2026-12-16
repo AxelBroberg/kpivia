@@ -17,6 +17,7 @@ import {
   Grid2x2,
   Grid3x3,
   ArrowDownWideNarrow,
+  CircleHelp,
   Hash,
   Replace,
   Rows3,
@@ -122,6 +123,8 @@ export interface RibbonActions {
   position: () => void
   front: () => void
   back: () => void
+  /** Opens the prompts of the document. */
+  prompts?: () => void
 }
 
 interface RibbonProps {
@@ -273,6 +276,17 @@ export function Ribbon({
           onClick={actions.remove}
         />
       </Group>
+      {actions.prompts && (
+        <Group label={t('documents.prompts.ribbon')}>
+          <RibbonButton
+            icon={CircleHelp}
+            label={t('documents.prompts.open')}
+            title={t('documents.prompts.manageBody')}
+            disabled={disabled}
+            onClick={actions.prompts}
+          />
+        </Group>
+      )}
       <Group label={t('documents.ribbon.layout')}>
         <RibbonButton
           icon={Grid2x2}

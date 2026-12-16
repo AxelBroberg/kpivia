@@ -27,7 +27,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -83,7 +83,15 @@ import { withModelFormats } from '@/viz/model-format'
 import { Visualization } from '@/viz/Visualization'
 
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
-import { resultKey } from './use-results'
+import {
+  applyPrompts,
+  compatiblePrompts,
+  newPrompt,
+  promptOpTakesList,
+  promptTypeOf,
+  type DocumentPrompt,
+} from './prompts'
+import { PromptsContext, resultKey } from './use-results'
 
 const PREVIEW_SIZES = [10, 20, 50, 100] as const
 const GROUP_ICON: Record<GroupId, typeof Tag> = {
@@ -97,9 +105,18 @@ export interface QueryDesignerProps {
   initial?: SemanticQuery
   /** Called with the stored query after every change. */
   onQueryChange: (query: SemanticQuery) => void
+  /** The document's prompts; with `onAddPrompt` a filter may take its value from one. */
+  prompts?: readonly DocumentPrompt[]
+  /** A prompt made on the fly for a filter ("Ask when opening"). */
+  onAddPrompt?: (prompt: DocumentPrompt) => void
 }
 
-export function QueryDesigner({ initial, onQueryChange }: QueryDesignerProps) {
+export function QueryDesigner({
+  initial,
+  onQueryChange,
+  prompts,
+  onAddPrompt,
+}: QueryDesignerProps) {
   const { t } = useTranslation()
   const models = useQuery(modelsQueryOptions)
   const [state, setState] = useState<PanelState>(() => fromPanelQuery(initial))
@@ -182,6 +199,8 @@ export function QueryDesigner({ initial, onQueryChange }: QueryDesignerProps) {
         <QueryFilters
           state={state}
           byRef={byRef}
+          prompts={onAddPrompt ? (prompts ?? []) : undefined}
+          onAddPrompt={onAddPrompt}
           onAdd={addAsFilter}
           onChange={(filters) => {
             commit({ ...state, filters })
@@ -629,11 +648,15 @@ function ResultRow({
 function QueryFilters({
   state,
   byRef,
+  prompts,
+  onAddPrompt,
   onAdd,
   onChange,
 }: {
   state: PanelState
   byRef: ReadonlyMap<string, BuilderField>
+  prompts?: readonly DocumentPrompt[]
+  onAddPrompt?: (prompt: DocumentPrompt) => void
   onAdd: (f: BuilderField) => void
   onChange: (filters: PanelFilter[]) => void
 }) {
@@ -674,6 +697,8 @@ function QueryFilters({
                 key={f.id}
                 filter={f}
                 field={field}
+                prompts={prompts}
+                onAddPrompt={onAddPrompt}
                 onChange={(next) => {
                   onChange(state.filters.map((x, j) => (j === i ? next : x)))
                 }}
@@ -699,11 +724,16 @@ function opLabel(t: (k: string) => string, op: PanelOp): string {
 function FilterRow({
   filter,
   field,
+  prompts,
+  onAddPrompt,
   onChange,
   onRemove,
 }: {
   filter: PanelFilter
   field: BuilderField
+  /** Present when the filter may take its value from a prompt. */
+  prompts?: readonly DocumentPrompt[]
+  onAddPrompt?: (prompt: DocumentPrompt) => void
   onChange: (f: PanelFilter) => void
   onRemove: () => void
 }) {
@@ -711,6 +741,29 @@ function FilterRow({
   const tr = (k: string) => t(k as never)
   const kind = inputKind(field.type)
   const ar = panelArity(filter.op)
+  const asks = filter.prompt !== undefined
+  // Operators without a value, and "not between" which the engine cannot run, take no prompt.
+  const canAsk = prompts !== undefined && ar !== 'none' && filter.op !== ('not_between' as never)
+  const multi = promptOpTakesList(filter.op)
+  const ptype = promptTypeOf(field.type)
+  const fitting = prompts ? compatiblePrompts(prompts, ptype, multi) : []
+  const unbind = (f: PanelFilter, op: FilterOp = f.op) =>
+    withOp({ ...f, prompt: undefined }, op, field.type)
+  /** Binds to the first prompt that fits, or makes one named after the field. */
+  const bind = (f: PanelFilter, id?: string) => {
+    let pid = id ?? compatiblePrompts(prompts ?? [], ptype, promptOpTakesList(f.op))[0]?.id
+    if (!pid) {
+      const made = newPrompt(prompts ?? [], {
+        label: field.label,
+        type: ptype,
+        multi: promptOpTakesList(f.op) || undefined,
+      })
+      if (!made) return f
+      onAddPrompt?.(made)
+      pid = made.id
+    }
+    return { ...f, prompt: pid, values: [] }
+  }
   return (
     <li
       data-testid={`filter-${filter.id}`}
@@ -726,7 +779,14 @@ function FilterRow({
         value={filter.op}
         onChange={(e) => {
           const op = panelOpsFor(field.type).find((o) => o.op === e.target.value && o.supported)
-          if (op) onChange(withOp(filter, op.op as FilterOp, field.type))
+          if (!op) return
+          const next = op.op as FilterOp
+          // A prompt keeps the filter only when it fits the new operator; otherwise it asks again.
+          const stays =
+            asks &&
+            panelArity(next) !== 'none' &&
+            prompts?.find((p) => p.id === filter.prompt)?.multi === promptOpTakesList(next)
+          onChange(stays ? { ...filter, op: next } : unbind(filter, next))
         }}
       >
         {panelOpsFor(field.type).map((o) => (
@@ -738,7 +798,57 @@ function FilterRow({
         ))}
       </NativeSelect>
       <div className="flex min-w-0 flex-wrap items-start gap-2">
-        {ar === 'one' && (
+        {canAsk && (
+          <NativeSelect
+            aria-label={t('documents.prompts.filter.source', { name: field.label })}
+            className="w-64"
+            value={asks ? 'prompt' : 'fixed'}
+            onChange={(e) => {
+              onChange(e.target.value === 'prompt' ? bind(filter) : unbind(filter))
+            }}
+          >
+            <option value="fixed">{t('documents.prompts.filter.fixed')}</option>
+            <option value="prompt">{t('documents.prompts.filter.ask')}</option>
+          </NativeSelect>
+        )}
+        {asks && (
+          <>
+            <NativeSelect
+              aria-label={t('documents.prompts.filter.promptFor', { name: field.label })}
+              className="w-64"
+              value={filter.prompt}
+              onChange={(e) => {
+                if (e.target.value !== '+') {
+                  onChange(bind(filter, e.target.value))
+                  return
+                }
+                // A new prompt, even if another one fits.
+                const made = newPrompt(prompts ?? [], {
+                  label: field.label,
+                  type: ptype,
+                  multi: multi || undefined,
+                })
+                if (!made) return
+                onAddPrompt?.(made)
+                onChange({ ...filter, prompt: made.id, values: [] })
+              }}
+            >
+              {!prompts?.some((p) => p.id === filter.prompt) && (
+                <option value={filter.prompt}>{t('documents.prompts.filter.missing')}</option>
+              )}
+              {fitting.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="+">{t('documents.prompts.filter.newPrompt')}</option>
+            </NativeSelect>
+            <span className="flex min-h-11 items-center text-sm text-muted-foreground">
+              {t('documents.prompts.filter.hint')}
+            </span>
+          </>
+        )}
+        {!asks && ar === 'one' && (
           <ValueInput
             kind={kind}
             label={t('builder.filterValue', { name: field.label })}
@@ -748,7 +858,7 @@ function FilterRow({
             }}
           />
         )}
-        {ar === 'two' && (
+        {!asks && ar === 'two' && (
           <>
             <ValueInput
               kind={kind}
@@ -768,7 +878,7 @@ function FilterRow({
             />
           </>
         )}
-        {ar === 'many' && (
+        {!asks && ar === 'many' && (
           <ListEditor
             kind={kind}
             name={field.label}
@@ -1032,7 +1142,7 @@ function Properties({
 /* ------------------------------------------------------------ preview and run */
 
 function PreviewAndRun({
-  query,
+  query: stored,
   models,
   limit,
 }: {
@@ -1042,7 +1152,13 @@ function PreviewAndRun({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const ps = useContext(PromptsContext)
   const [size, setSize] = useState<number>(20)
+  // Filters that ask a prompt run with the answers given when the document opened.
+  const query = useMemo(
+    () => applyPrompts(stored, ps.prompts, ps.answers),
+    [stored, ps.prompts, ps.answers],
+  )
   const can = runnable(query)
   const previewQuery = useMemo(() => ({ ...query, limit: size }), [query, size])
   const defs = models.map((m) => m.model)

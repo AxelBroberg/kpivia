@@ -5299,8 +5299,11 @@ paths:
         policies of ADR-0007. A stored SQL query runs as written (raw SQL is
         not subject to semantic policies, as with `POST /api/v1/queries`);
         saving SQL into a document needs `query.sql`, so only authors who
-        could run it themselves can store it. Results are cached per caller
-        like other queries and every execution is audited.
+        could run it themselves can store it. The viewer's answers to the
+        document's prompts are substituted into the filters of a stored
+        semantic query that name a prompt (typed values, never string-built
+        SQL); a stored SQL query gets no prompt values. Results are cached per
+        caller like other queries and every execution is audited.
       tags: [documents]
       x-kpivia-permission: content.read
       requestBody:
@@ -10611,6 +10614,64 @@ components:
             definition:
               $ref: "#/components/schemas/ReportDefinition"
           required: [definition]
+    DocumentPrompt:
+      type: object
+      description: |
+        A prompt of a document. `default` is one value, or a list of 1 to 1000
+        values when `multi`. Text values hold at most 1000 characters, dates
+        are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        multi:
+          type: boolean
+        optional:
+          type: boolean
+        default: {}
+        values:
+          type: object
+          description: Where the choices of a list-of-values prompt come from.
+          properties:
+            kind:
+              type: string
+              enum: [static, query, field]
+              description: |
+                `static` lists `items`; `query` lists the distinct values of
+                a column of a stored query of the document, run as the
+                viewer; `field` lists the distinct values of a semantic field
+                (needs the query builder).
+            items:
+              type: array
+              maxItems: 1000
+              items:
+                type: object
+                properties:
+                  value: {}
+                  label:
+                    type: string
+                    maxLength: 200
+                required: [value]
+            queryId:
+              type: string
+            column:
+              type: string
+              maxLength: 200
+            model:
+              type: string
+              maxLength: 200
+            field:
+              type: string
+              maxLength: 200
+          required: [kind]
+      required: [id, label, type]
     DocumentDefinition:
       type: object
       description: |
@@ -10659,6 +10720,20 @@ components:
                 items:
                   $ref: "#/components/schemas/DocumentFieldRef"
             required: [name, fields]
+        prompts:
+          type: array
+          maxItems: 20
+          description: |
+            Questions asked of the viewer when the document opens and when it
+            is refreshed. A filter of a stored semantic query takes its value
+            from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+            instead of `values`; the operator must take a list (`in`,
+            `not_in`, `between`) exactly when the prompt is `multi`. The
+            answers are never stored: the viewer sends them with each run of
+            a stored query, and an optional prompt without an answer drops
+            its filters.
+          items:
+            $ref: "#/components/schemas/DocumentPrompt"
         controls:
           type: array
           maxItems: 50
@@ -13906,8 +13981,31 @@ components:
             required: [id, value]
     RunDocumentQueryRequest:
       type: object
-      description: Only how to run the stored query; it never carries a query.
+      description: |
+        Only how to run the stored query and the viewer's answers to the
+        document's prompts; it never carries a query.
       properties:
+        prompts:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to prompts of the document, by prompt ID. Each value is
+            checked against the prompt's type and `multi` (1 to 1000 values,
+            exactly one otherwise) and set as the value of the stored query's
+            filters that name the prompt. An optional prompt without values
+            drops those filters; a required prompt that a filter of this
+            query names and that has no values is refused (400).
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
         queryId:
           type: string
           format: uuid

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ import { classifyIn } from './objects'
 import { filterToValue, shapeResult, sortOf, type SortDir, type SortSpec } from './shape'
 import { SortMenu } from './sort-menu'
 import { readSlots } from './slots'
-import { useQueryResult } from './use-results'
+import { PromptsContext, promptRun, useQueryResult } from './use-results'
 
 const MAX_ROWS = 500
 
@@ -40,6 +40,7 @@ export function BlockData({ definition, block, readOnly, onInsert, sectionValue,
   const { t, i18n } = useTranslation()
   const stored = block.queryId ? findQuery(definition, block.queryId) : undefined
   const result = useQueryResult(stored)
+  const ps = useContext(PromptsContext)
   const raw = result.data
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const data = useMemo(() => {
@@ -47,6 +48,13 @@ export function BlockData({ definition, block, readOnly, onInsert, sectionValue,
     const rows = sectionValue ? filterToValue(raw, sectionValue.field, sectionValue.value) : raw
     return block.type === 'cell' ? rows : shapeResult(rows, block)
   }, [raw, sectionValue, block])
+  if (stored && promptRun(stored.query, ps).waiting) {
+    return (
+      <p role="status" className="p-3 text-xs text-muted-foreground">
+        {t('documents.prompts.waiting')}
+      </p>
+    )
+  }
   if (result.isError) {
     return (
       <p role="alert" className="p-3 text-xs text-destructive">
