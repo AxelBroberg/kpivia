@@ -3,10 +3,9 @@
 Du kan analysera ett kalkylblad eller en dataexport utan databas. Ladda upp en fil så gör Kpivia den till en tabell som du utforskar som vilken annan som helst.
 
 ::: tip Det här behöver du
-
 - En datakälla av typen **Uploaded files** (uppladdade filer). Saknar du en skapar du den en gång: se nedan.
 - En CSV-, TSV-, Excel- eller Parquet-fil. För Excel används första bladet.
-  :::
+:::
 
 ## Skapa en källa för uppladdade filer
 

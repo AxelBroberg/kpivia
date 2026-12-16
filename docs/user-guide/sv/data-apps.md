@@ -3,10 +3,9 @@
 En **dataapp** är en uppsättning sidor som kombinerar diagram och tabeller med formulär och ett **godkännandeflöde**. Personer skickar in tal som budgetar eller prognoser, en godkännare tar emot eller avslår dem, och Kpivia sparar ett spår över vem som gjorde vad. Andra frågor och instrumentpaneler kan sedan använda de godkända talen.
 
 ::: tip Det här behöver du
-
 - För att använda en app: åtkomst till den (den delades med dig eller du skapade den). Vad du ser beror på din roll: den som byggt appen bestämmer vilka sidor, kort och åtgärder varje roll får. En knapp som saknas beror oftast på att din roll inte omfattar den.
 - För att bygga eller ändra en app: redigeringsrätt till den. Appar definieras än så länge som text (JSON); be en administratör eller analytiker sätta upp en, eller se [driftguiden](../../operations/data-apps.md) (på engelska).
-  :::
+:::
 
 ## Mata in data
 

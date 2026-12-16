@@ -3,10 +3,9 @@
 You can analyse a spreadsheet or a data export without a database. Upload a file and Kpivia turns it into a table you can explore like any other.
 
 ::: tip What you need
-
 - A data source of the type **Uploaded files**. If you do not have one, create it once: see below.
 - A CSV, TSV, Excel or Parquet file. For Excel, the first sheet is used.
-  :::
+:::
 
 ## Create a source for uploaded files
 

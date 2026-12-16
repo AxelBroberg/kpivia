@@ -6,12 +6,12 @@ Kpivia uses [OpenTelemetry](https://opentelemetry.io/) for traces and metrics, s
 
 Kpivia does not phone home. With the default configuration **no telemetry leaves the host**:
 
-| Signal                    | Default                                                                                       | Enable with                              |
-| ------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Traces                    | Spans are created in process (so logs and error responses carry trace IDs) but never exported | `KPIVIA_TELEMETRY_TRACES_EXPORTER=otlp`  |
-| Metrics (push)            | Off                                                                                           | `KPIVIA_TELEMETRY_METRICS_EXPORTER=otlp` |
-| Metrics (Prometheus pull) | Off: no listener is opened                                                                    | `KPIVIA_METRICS_ADDR=host:port`          |
-| Logs                      | Written to stderr only                                                                        | Collect stderr with your log shipper     |
+| Signal | Default | Enable with |
+|---|---|---|
+| Traces | Spans are created in process (so logs and error responses carry trace IDs) but never exported | `KPIVIA_TELEMETRY_TRACES_EXPORTER=otlp` |
+| Metrics (push) | Off | `KPIVIA_TELEMETRY_METRICS_EXPORTER=otlp` |
+| Metrics (Prometheus pull) | Off: no listener is opened | `KPIVIA_METRICS_ADDR=host:port` |
+| Logs | Written to stderr only | Collect stderr with your log shipper |
 
 Telemetry is operational data about the server. It never contains query results. Span attributes and metric labels contain HTTP method, route pattern, status code, URL path, and the client address and user agent; query strings, request bodies and headers other than `User-Agent` are never recorded.
 
@@ -19,26 +19,26 @@ Telemetry is operational data about the server. It never contains query results.
 
 Kpivia-specific switches (see `internal/platform/config/config.go`):
 
-| Variable                               | Default          | Description                                                                                                                                                                                                                                                                  |
-| -------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KPIVIA_TELEMETRY_TRACES_EXPORTER`     | `none`           | `none` or `otlp`                                                                                                                                                                                                                                                             |
-| `KPIVIA_TELEMETRY_METRICS_EXPORTER`    | `none`           | `none` or `otlp` (periodic push)                                                                                                                                                                                                                                             |
-| `KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT` | `false`          | Continue traces from an incoming W3C `traceparent` header. Enable only when a trusted reverse proxy or gateway sits in front of Kpivia. When off, an incoming trace context is attached as a span _link_, so clients cannot inject spans into your traces or force sampling. |
-| `KPIVIA_METRICS_ADDR`                  | unset (disabled) | Listen address of the Prometheus endpoint, for example `127.0.0.1:9464` or `:9464` in a container. Must differ from `KPIVIA_HTTP_ADDR`.                                                                                                                                      |
+| Variable | Default | Description |
+|---|---|---|
+| `KPIVIA_TELEMETRY_TRACES_EXPORTER` | `none` | `none` or `otlp` |
+| `KPIVIA_TELEMETRY_METRICS_EXPORTER` | `none` | `none` or `otlp` (periodic push) |
+| `KPIVIA_TELEMETRY_TRUST_TRACE_CONTEXT` | `false` | Continue traces from an incoming W3C `traceparent` header. Enable only when a trusted reverse proxy or gateway sits in front of Kpivia. When off, an incoming trace context is attached as a span *link*, so clients cannot inject spans into your traces or force sampling. |
+| `KPIVIA_METRICS_ADDR` | unset (disabled) | Listen address of the Prometheus endpoint, for example `127.0.0.1:9464` or `:9464` in a container. Must differ from `KPIVIA_HTTP_ADDR`. |
 
 Everything else uses the standard [OpenTelemetry environment variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/), read by the OpenTelemetry Go SDK and exporters. The most useful ones:
 
-| Variable                                                                                                    | Purpose                                                                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`                                                                               | Collector base URL. Defaults: `http://localhost:4318` (HTTP), `localhost:4317` (gRPC). Per-signal variants `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` / `..._METRICS_ENDPOINT` override it. |
-| `OTEL_EXPORTER_OTLP_PROTOCOL`                                                                               | `http/protobuf` (default) or `grpc`; per-signal `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` / `..._METRICS_PROTOCOL`. `http/json` is not supported by the Go SDK and is rejected at startup. |
-| `OTEL_EXPORTER_OTLP_HEADERS`                                                                                | Extra headers, for example authentication for a hosted backend: `authorization=Bearer%20<token>`.                                                                                     |
-| `OTEL_EXPORTER_OTLP_CERTIFICATE`, `..._CLIENT_CERTIFICATE`, `..._CLIENT_KEY`, `OTEL_EXPORTER_OTLP_INSECURE` | TLS to the collector (mTLS supported).                                                                                                                                                |
-| `OTEL_EXPORTER_OTLP_TIMEOUT`, `OTEL_EXPORTER_OTLP_COMPRESSION`                                              | Export timeout (ms) and `gzip` compression.                                                                                                                                           |
-| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`                                                            | Sampling, for example `parentbased_traceidratio` with `0.1`. Default: `parentbased_always_on`.                                                                                        |
-| `OTEL_METRIC_EXPORT_INTERVAL`                                                                               | OTLP metric push interval in ms (default 60000).                                                                                                                                      |
-| `OTEL_SERVICE_NAME`                                                                                         | Overrides `service.name` (default `kpivia`).                                                                                                                                          |
-| `OTEL_RESOURCE_ATTRIBUTES`                                                                                  | Extra resource attributes, for example `deployment.environment.name=prod,service.instance.id=kpivia-1`.                                                                               |
+| Variable | Purpose |
+|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector base URL. Defaults: `http://localhost:4318` (HTTP), `localhost:4317` (gRPC). Per-signal variants `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` / `..._METRICS_ENDPOINT` override it. |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` (default) or `grpc`; per-signal `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` / `..._METRICS_PROTOCOL`. `http/json` is not supported by the Go SDK and is rejected at startup. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Extra headers, for example authentication for a hosted backend: `authorization=Bearer%20<token>`. |
+| `OTEL_EXPORTER_OTLP_CERTIFICATE`, `..._CLIENT_CERTIFICATE`, `..._CLIENT_KEY`, `OTEL_EXPORTER_OTLP_INSECURE` | TLS to the collector (mTLS supported). |
+| `OTEL_EXPORTER_OTLP_TIMEOUT`, `OTEL_EXPORTER_OTLP_COMPRESSION` | Export timeout (ms) and `gzip` compression. |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Sampling, for example `parentbased_traceidratio` with `0.1`. Default: `parentbased_always_on`. |
+| `OTEL_METRIC_EXPORT_INTERVAL` | OTLP metric push interval in ms (default 60000). |
+| `OTEL_SERVICE_NAME` | Overrides `service.name` (default `kpivia`). |
+| `OTEL_RESOURCE_ATTRIBUTES` | Extra resource attributes, for example `deployment.environment.name=prod,service.instance.id=kpivia-1`. |
 
 `OTEL_TRACES_EXPORTER` and `OTEL_METRICS_EXPORTER` are deliberately **not** used: their specified default is `otlp`, which would export without an explicit opt-in. Use the `KPIVIA_TELEMETRY_*` switches instead.
 

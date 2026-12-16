@@ -106,8 +106,8 @@ unsigned or foreign-signed assertions and replays are all real attacks.
     `KPIVIA_AUTH_COOKIE_SECURE=false` (plain-HTTP development only) no
     SameSite attribute is set. The cookie is cleared by every ACS request.
 - **Email, names, groups, MFA.** SAML has no `email_verified`. Linking an
-  existing account by email needs the per-provider flag _the identity
-  provider verifies email addresses_ (`trust_email`, off by default): without
+  existing account by email needs the per-provider flag *the identity
+  provider verifies email addresses* (`trust_email`, off by default): without
   it an existing account is never linked (`email_unverified`), but a new
   person can still be provisioned if JIT is on. Accounts holding privileged
   permissions are additionally never linked by email unless the administrator

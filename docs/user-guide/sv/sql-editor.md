@@ -16,7 +16,7 @@ Rollen **Editor** (behörigheten att köra SQL) och åtkomst till minst en datak
 
 ![SQL-redigeraren med en fråga och dess diagram](../images/sv/10-sql-editor.png)
 
-Under redigeraren ser du antal rader och tid. _Cachad_ betyder att svaret kom från en nyligen körd identisk fråga. _Radgränsen nåddes_ betyder att resultatet kapades: lägg till en `LIMIT` eller ett snävare `WHERE`.
+Under redigeraren ser du antal rader och tid. *Cachad* betyder att svaret kom från en nyligen körd identisk fråga. *Radgränsen nåddes* betyder att resultatet kapades: lägg till en `LIMIT` eller ett snävare `WHERE`.
 
 Redigeraren fungerar med enbart tangentbord: tryck **Escape** och sedan **Tab** för att lämna den.
 
@@ -36,7 +36,7 @@ Fliken **Historik** listar de frågor du har kört, nyaste först, med om varje 
 
 ## Snuttar
 
-Fliken **Snuttar** innehåller startpunkter som _Antal rader_, _Gruppera och räkna_ och _Senaste raderna_. Vill du behålla en egen fråga skriver du ett namn och väljer **Spara frågan som snutt**. Snuttar sparas i din webbläsare, så de delas inte med kollegor och blir kvar om du byter dator. Ta bort en med dess borttagningsknapp.
+Fliken **Snuttar** innehåller startpunkter som *Antal rader*, *Gruppera och räkna* och *Senaste raderna*. Vill du behålla en egen fråga skriver du ett namn och väljer **Spara frågan som snutt**. Snuttar sparas i din webbläsare, så de delas inte med kollegor och blir kvar om du byter dator. Ta bort en med dess borttagningsknapp.
 
 ## Bra vanor
 
@@ -47,9 +47,9 @@ Fliken **Snuttar** innehåller startpunkter som _Antal rader_, _Gruppera och rä
 
 ## Om något går fel
 
-| Det du ser                                | Gör så här                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| _Du har inte behörighet att köra SQL_     | Be om rollen Editor.                                                                             |
-| _Inga tabeller hittades_                  | Schemat har inte synkats. Be en källansvarig välja **Synka schemat**.                            |
-| Ett fel som nämner en kolumn eller tabell | Kontrollera stavningen mot fliken **Schema**; namn kan vara skiftlägeskänsliga i din databas.    |
-| _Frågan avbröts_ eller en tidsgräns       | Snäva in frågan, eller fråga din administratör om ett [extrakt](concepts.md) kan göra den snabb. |
+| Det du ser | Gör så här |
+| --- | --- |
+| *Du har inte behörighet att köra SQL* | Be om rollen Editor. |
+| *Inga tabeller hittades* | Schemat har inte synkats. Be en källansvarig välja **Synka schemat**. |
+| Ett fel som nämner en kolumn eller tabell | Kontrollera stavningen mot fliken **Schema**; namn kan vara skiftlägeskänsliga i din databas. |
+| *Frågan avbröts* eller en tidsgräns | Snäva in frågan, eller fråga din administratör om ett [extrakt](concepts.md) kan göra den snabb. |

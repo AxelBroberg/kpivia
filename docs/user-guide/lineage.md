@@ -3,9 +3,8 @@
 **Lineage** shows how things in Kpivia connect: which data sources feed which models, which questions use those models, and which dashboards, alerts and reports show those questions. Use it to answer two everyday questions: "Where does this number come from?" and "What will break if I change this?"
 
 ::: tip What you need
-
 - Access to the objects you want to look at. Lineage only shows what you are allowed to open, so something you cannot see never appears. That means the list of things affected by a change can be longer than the one you see.
-  :::
+:::
 
 ## Open the lineage page
 

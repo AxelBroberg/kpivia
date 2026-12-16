@@ -2,13 +2,13 @@
 
 ## Budgets
 
-| Area                                  | Target                                | Enforced by                                    |
-| ------------------------------------- | ------------------------------------- | ---------------------------------------------- |
-| API (metadata)                        | p95 < 150 ms at 200 req/s per replica | k6 `api.js`                                    |
-| Dashboard load (warm cache, 12 tiles) | first tile < 1 s, all tiles < 2 s     | k6 `dashboard.js`                              |
-| Query builder to SQL compile          | < 20 ms                               | Go benchmarks and tests in `internal/semantic` |
-| SPA initial load                      | < 250 KB gzip critical JS             | bundle size check in the web CI job            |
-| Result rendering                      | 100k-row tables virtualised at 60 fps | Storybook and unit tests in `web/src/viz`      |
+| Area | Target | Enforced by |
+|---|---|---|
+| API (metadata) | p95 < 150 ms at 200 req/s per replica | k6 `api.js` |
+| Dashboard load (warm cache, 12 tiles) | first tile < 1 s, all tiles < 2 s | k6 `dashboard.js` |
+| Query builder to SQL compile | < 20 ms | Go benchmarks and tests in `internal/semantic` |
+| SPA initial load | < 250 KB gzip critical JS | bundle size check in the web CI job |
+| Result rendering | 100k-row tables virtualised at 60 fps | Storybook and unit tests in `web/src/viz` |
 
 ## Running the k6 scenarios
 

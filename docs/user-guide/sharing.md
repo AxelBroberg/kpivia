@@ -21,7 +21,7 @@ Access can also come from a **collection**: everyone who may see a collection se
 
 ## The questions behind a dashboard
 
-A dashboard card works for a viewer only if they may also open its question. If someone sees _You do not have access to this question_, share the question (or move it into a shared collection) too.
+A dashboard card works for a viewer only if they may also open its question. If someone sees *You do not have access to this question*, share the question (or move it into a shared collection) too.
 
 ## Send the numbers instead
 

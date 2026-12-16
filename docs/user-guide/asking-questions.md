@@ -31,7 +31,7 @@ Add a second grouping, for example **Sales channel** after **Order date**, to sp
 2. Choose the **Field to filter on**, a condition and a value.
 3. Select **Add a filter** again to add more. All filters apply together.
 
-Conditions are _is_, _is not_, _is one of_, _is none of_, _is greater than_, _is at least_, _is less than_, _is at most_, _is between_, _contains_, _does not contain_, _starts with_, _is empty_ and _is not empty_. For "is one of", separate the values with commas.
+Conditions are *is*, *is not*, *is one of*, *is none of*, *is greater than*, *is at least*, *is less than*, *is at most*, *is between*, *contains*, *does not contain*, *starts with*, *is empty* and *is not empty*. For "is one of", separate the values with commas.
 
 ## Sort and limit
 
@@ -55,10 +55,10 @@ Select **Save question**, give it a name and save. The question keeps its metric
 
 ## If something goes wrong
 
-| What you see                    | What to do                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------- |
-| _No models to explore yet_      | A model is missing. Ask an editor, or use the SQL editor.                       |
-| _Pick something to see a chart_ | Choose at least one metric or grouping.                                         |
-| The chart is empty              | A filter may exclude everything. Remove filters one by one.                     |
-| _Row limit reached_             | The result was cut off at **Maximum rows**. Add a filter or raise the limit.    |
-| A field you expect is missing   | It may be hidden by a data policy, or not in the model. Ask your administrator. |
+| What you see | What to do |
+| --- | --- |
+| *No models to explore yet* | A model is missing. Ask an editor, or use the SQL editor. |
+| *Pick something to see a chart* | Choose at least one metric or grouping. |
+| The chart is empty | A filter may exclude everything. Remove filters one by one. |
+| *Row limit reached* | The result was cut off at **Maximum rows**. Add a filter or raise the limit. |
+| A field you expect is missing | It may be hidden by a data policy, or not in the model. Ask your administrator. |

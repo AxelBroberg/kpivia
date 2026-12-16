@@ -21,7 +21,7 @@ Bara den som hanterar en instrumentpanel kan ändra vem som har åtkomst. Om **D
 
 ## Frågorna bakom en instrumentpanel
 
-Ett kort på en instrumentpanel fungerar för en tittare bara om hen också får öppna kortets fråga. Om någon ser _Du har inte åtkomst till den här frågan_ delar du frågan (eller flyttar den till en delad samling) också.
+Ett kort på en instrumentpanel fungerar för en tittare bara om hen också får öppna kortets fråga. Om någon ser *Du har inte åtkomst till den här frågan* delar du frågan (eller flyttar den till en delad samling) också.
 
 ## Skicka siffrorna i stället
 

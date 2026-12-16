@@ -31,7 +31,7 @@ Lägg till en andra gruppering, till exempel **Sales channel** efter **Order dat
 2. Välj **Fält att filtrera på**, ett villkor och ett värde.
 3. Välj **Lägg till filter** igen för fler. Alla filter gäller samtidigt.
 
-Villkoren är _är_, _är inte_, _är något av_, _är inget av_, _är större än_, _är minst_, _är mindre än_, _är högst_, _är mellan_, _innehåller_, _innehåller inte_, _börjar med_, _är tomt_ och _är inte tomt_. För "är något av" skiljer du värdena åt med kommatecken.
+Villkoren är *är*, *är inte*, *är något av*, *är inget av*, *är större än*, *är minst*, *är mindre än*, *är högst*, *är mellan*, *innehåller*, *innehåller inte*, *börjar med*, *är tomt* och *är inte tomt*. För "är något av" skiljer du värdena åt med kommatecken.
 
 ## Sortera och begränsa
 
@@ -55,10 +55,10 @@ Välj **Spara fråga**, ge den ett namn och spara. Frågan behåller sina mått,
 
 ## Om något går fel
 
-| Det du ser                          | Gör så här                                                                             |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| _Inga modeller att utforska ännu_   | En modell saknas. Fråga en redigerare, eller använd SQL-redigeraren.                   |
-| _Välj något för att se ett diagram_ | Välj minst ett mått eller en gruppering.                                               |
-| Diagrammet är tomt                  | Ett filter kan utesluta allt. Ta bort filter ett i taget.                              |
-| _Radgränsen nåddes_                 | Resultatet kapades vid **Högsta antal rader**. Lägg till ett filter eller höj gränsen. |
-| Ett fält du väntar dig saknas       | Det kan vara dolt av en dataprincip eller saknas i modellen. Fråga din administratör.  |
+| Det du ser | Gör så här |
+| --- | --- |
+| *Inga modeller att utforska ännu* | En modell saknas. Fråga en redigerare, eller använd SQL-redigeraren. |
+| *Välj något för att se ett diagram* | Välj minst ett mått eller en gruppering. |
+| Diagrammet är tomt | Ett filter kan utesluta allt. Ta bort filter ett i taget. |
+| *Radgränsen nåddes* | Resultatet kapades vid **Högsta antal rader**. Lägg till ett filter eller höj gränsen. |
+| Ett fält du väntar dig saknas | Det kan vara dolt av en dataprincip eller saknas i modellen. Fråga din administratör. |

@@ -7,10 +7,10 @@ tables are created by `kpivia migrate` like every other table.
 
 ## Process roles
 
-| Variable                  | Default      | Meaning                                                                                                                    |
-| ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `KPIVIA_ROLES`            | `web,worker` | `web` serves the API and UI, `worker` works background jobs. A process without `web` serves only `/healthz` and `/readyz`. |
-| `KPIVIA_JOBS_MAX_WORKERS` | `10`         | Jobs one worker process works at once.                                                                                     |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KPIVIA_ROLES` | `web,worker` | `web` serves the API and UI, `worker` works background jobs. A process without `web` serves only `/healthz` and `/readyz`. |
+| `KPIVIA_JOBS_MAX_WORKERS` | `10` | Jobs one worker process works at once. |
 
 A single process with both roles suits most installations. To scale API
 traffic and background work separately, run some replicas with

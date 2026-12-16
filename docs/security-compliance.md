@@ -1,6 +1,6 @@
 # Kpivia security and compliance design
 
-Kpivia is software that organisations run themselves. Kpivia cannot make an organisation compliant on its own, but it must (1) be secure by default, (2) give operators the controls and evidence they need for **ISO/IEC 27001:2022**, **NIS2** (Directive (EU) 2022/2555, in Sweden the Cybersecurity Act / _cybersäkerhetslagen_), **GDPR**, and (3) meet the product obligations of the **EU Cyber Resilience Act (CRA)** for products with digital elements.
+Kpivia is software that organisations run themselves. Kpivia cannot make an organisation compliant on its own, but it must (1) be secure by default, (2) give operators the controls and evidence they need for **ISO/IEC 27001:2022**, **NIS2** (Directive (EU) 2022/2555, in Sweden the Cybersecurity Act / *cybersäkerhetslagen*), **GDPR**, and (3) meet the product obligations of the **EU Cyber Resilience Act (CRA)** for products with digital elements.
 
 ## 1. Principles
 
@@ -15,19 +15,19 @@ Kpivia is software that organisations run themselves. Kpivia cannot make an orga
 
 STRIDE is applied per component and kept in `docs/threat-model.md` (living document, reviewed each phase). Top risks and primary mitigations:
 
-| Threat                                                                                  | Mitigation                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account takeover                                                                        | Argon2id passwords, breached-password check (k-anonymity, offline list option), MFA (TOTP, WebAuthn/passkeys), SSO enforcement, login rate limiting, session binding and rotation                                                                                                                                 |
-| Broken access control / IDOR                                                            | Central `authz` policy evaluation, resource-level checks in the service layer (not only handlers), automated permission tests per endpoint                                                                                                                                                                        |
-| SQL injection via query builder or parameters                                           | Semantic compiler emits parameterised SQL; identifiers quoted via dialect; raw SQL limited to permitted roles and sources; parameters bound, never interpolated                                                                                                                                                   |
-| Data exfiltration                                                                       | Row/column policies, export permissions and row caps, watermarking, audit of every query and export, egress-restricted renderer                                                                                                                                                                                   |
-| Credential theft (data source secrets)                                                  | Envelope encryption, never returned by API, optional external secret stores (Vault, cloud KMS), rotation                                                                                                                                                                                                          |
-| XSS in dashboards (markdown, custom HTML)                                               | Sanitised markdown (no raw HTML by default), strict CSP with nonces, Trusted Types                                                                                                                                                                                                                                |
-| SSRF via connectors/webhooks                                                            | Allow/deny lists for destination hosts, block link-local/metadata IPs by default, egress policy docs                                                                                                                                                                                                              |
-| Supply chain compromise                                                                 | Pinned and reviewed dependencies, Renovate, `govulncheck`/OSV scanning, signed releases, SLSA provenance, reproducible builds                                                                                                                                                                                     |
-| Malicious uploaded files (zip bombs, oversized files, path tricks, file reads from SQL) | Size cap enforced while streaming, xlsx decompression limit, server-chosen file names inside the source folder, loads run in a DuckDB sandbox (allowed directories limited to the staging folder, external access off, configuration locked), uploads sources queried read-only                                   |
-| Second copy of source data in extracts (disclosure, stale personal data, erasure)       | Per-generation encryption with cryptographic erasure, policies enforced by the compiler at query time (extracts store unfiltered rows), columns denied to everyone never extracted, idle and absolute retention, erasure hook, admin purge, `servedFrom` in the audit log; see [threat-model.md](threat-model.md) |
-| Tampering with audit logs                                                               | Hash-chained append-only table, DB role without UPDATE/DELETE, periodic anchoring and SIEM export                                                                                                                                                                                                                 |
+| Threat | Mitigation |
+|---|---|
+| Account takeover | Argon2id passwords, breached-password check (k-anonymity, offline list option), MFA (TOTP, WebAuthn/passkeys), SSO enforcement, login rate limiting, session binding and rotation |
+| Broken access control / IDOR | Central `authz` policy evaluation, resource-level checks in the service layer (not only handlers), automated permission tests per endpoint |
+| SQL injection via query builder or parameters | Semantic compiler emits parameterised SQL; identifiers quoted via dialect; raw SQL limited to permitted roles and sources; parameters bound, never interpolated |
+| Data exfiltration | Row/column policies, export permissions and row caps, watermarking, audit of every query and export, egress-restricted renderer |
+| Credential theft (data source secrets) | Envelope encryption, never returned by API, optional external secret stores (Vault, cloud KMS), rotation |
+| XSS in dashboards (markdown, custom HTML) | Sanitised markdown (no raw HTML by default), strict CSP with nonces, Trusted Types |
+| SSRF via connectors/webhooks | Allow/deny lists for destination hosts, block link-local/metadata IPs by default, egress policy docs |
+| Supply chain compromise | Pinned and reviewed dependencies, Renovate, `govulncheck`/OSV scanning, signed releases, SLSA provenance, reproducible builds |
+| Malicious uploaded files (zip bombs, oversized files, path tricks, file reads from SQL) | Size cap enforced while streaming, xlsx decompression limit, server-chosen file names inside the source folder, loads run in a DuckDB sandbox (allowed directories limited to the staging folder, external access off, configuration locked), uploads sources queried read-only |
+| Second copy of source data in extracts (disclosure, stale personal data, erasure) | Per-generation encryption with cryptographic erasure, policies enforced by the compiler at query time (extracts store unfiltered rows), columns denied to everyone never extracted, idle and absolute retention, erasure hook, admin purge, `servedFrom` in the audit log; see [threat-model.md](threat-model.md) |
+| Tampering with audit logs | Hash-chained append-only table, DB role without UPDATE/DELETE, periodic anchoring and SIEM export |
 
 ## 3. Identity and access
 
@@ -41,14 +41,14 @@ STRIDE is applied per component and kept in `docs/threat-model.md` (living docum
 
 ## 4. Cryptography
 
-| Data                                                            | Protection                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| In transit                                                      | TLS 1.3 preferred (1.2 minimum) for browser, API and data source connections; HSTS; optional mTLS between components                                                                                                                           |
+| Data | Protection |
+|---|---|
+| In transit | TLS 1.3 preferred (1.2 minimum) for browser, API and data source connections; HSTS; optional mTLS between components |
 | Data source credentials, OIDC secrets, SMTP passwords, webhooks | AES-256-GCM envelope encryption: per-record data keys wrapped by a key-encryption key (KEK) from a file/env, HashiCorp Vault Transit, AWS KMS, Azure Key Vault or GCP KMS. Key IDs stored with ciphertext to support rotation without downtime |
-| Passwords                                                       | Argon2id                                                                                                                                                                                                                                       |
-| API tokens, recovery codes                                      | SHA-256 of high-entropy tokens (constant-time compare)                                                                                                                                                                                         |
-| Embed tokens                                                    | Signed JWT (EdDSA/Ed25519) with short expiry                                                                                                                                                                                                   |
-| At rest (Postgres, cache, exports)                              | Operator responsibility (disk/volume encryption); documented in the hardening guide; Kpivia encrypts sensitive fields itself regardless                                                                                                        |
+| Passwords | Argon2id |
+| API tokens, recovery codes | SHA-256 of high-entropy tokens (constant-time compare) |
+| Embed tokens | Signed JWT (EdDSA/Ed25519) with short expiry |
+| At rest (Postgres, cache, exports) | Operator responsibility (disk/volume encryption); documented in the hardening guide; Kpivia encrypts sensitive fields itself regardless |
 
 Only standard library / vetted primitives are used; no custom crypto. A FIPS-compatible build (Go FIPS 140-3 module) is a later option.
 
@@ -65,42 +65,42 @@ Only standard library / vetted primitives are used; no custom crypto. A FIPS-com
 
 Kpivia is typically run by the customer, who is the **controller**; Kpivia itself processes no data on behalf of anyone, has **no telemetry or phone-home by default** and therefore introduces **no sub-processors**. This makes DPAs simple. Built-in support:
 
-| Requirement                                            | Feature                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Art. 5 minimisation & storage limitation               | Retention policies for query result cache, extracts (idle and absolute limits), exports, audit logs, sessions, deleted content; PII-tagged columns can be masked or hidden by default                                                                                                                                                                        |
-| Art. 15/20 access & portability                        | Admin export of all data held about a user (profile, content, audit entries) as JSON                                                                                                                                                                                                                                                                         |
-| Art. 17 erasure                                        | User deletion with content reassignment; audit entries are pseudonymised (not deleted) to preserve integrity, documented as legitimate interest / legal obligation. Erasure at the source propagates to extracts: affected extracts stop serving, are rebuilt and their old generations are destroyed with their keys (runbook in `docs/compliance/gdpr.md`) |
-| Art. 17 erasure in input tables (write-back)           | Columns flagged personal are removed from rows and history on request (`POST /api/v1/input-tables/{id}/erasure`); history entries stay as pseudonymised evidence, audit events never hold values, per-table history retention; see ADR-0021                                                                                                                  |
-| Approval trail of data apps                            | Requests and their append-only trail hold user ids, the action and a bounded free-text comment, never row values; they are evidence and are not erased on request (Art. 17(3)(e)); webhooks send ids only; see ADR-0024                                                                                                                                      |
-| Art. 25 privacy by design                              | Secure defaults listed in §1, PII detection during schema sync, column masking                                                                                                                                                                                                                                                                               |
-| Art. 21 objection and Art. 7(3) withdrawal for digests | Every metric digest carries sign-in-free unsubscribe and frequency controls (ADR-0017); automatic insights never analyse dimensions flagged as personal data and are built per recipient with their own row and column policies                                                                                                                              |
-| Art. 30 records of processing                          | Template in `docs/compliance/ropa-template.md` and an admin page listing the personal data Kpivia stores                                                                                                                                                                                                                                                     |
-| Art. 32 security of processing                         | Everything in this document                                                                                                                                                                                                                                                                                                                                  |
-| Art. 33/34 breach notification                         | Audit trail and alerts support detection and investigation; incident runbook template                                                                                                                                                                                                                                                                        |
-| Art. 35 DPIA                                           | DPIA template for operators who model special-category data                                                                                                                                                                                                                                                                                                  |
-| International transfers                                | Self-hosted; optional AI providers are opt-in with a clear warning and support for self-hosted models                                                                                                                                                                                                                                                        |
+| Requirement | Feature |
+|---|---|
+| Art. 5 minimisation & storage limitation | Retention policies for query result cache, extracts (idle and absolute limits), exports, audit logs, sessions, deleted content; PII-tagged columns can be masked or hidden by default |
+| Art. 15/20 access & portability | Admin export of all data held about a user (profile, content, audit entries) as JSON |
+| Art. 17 erasure | User deletion with content reassignment; audit entries are pseudonymised (not deleted) to preserve integrity, documented as legitimate interest / legal obligation. Erasure at the source propagates to extracts: affected extracts stop serving, are rebuilt and their old generations are destroyed with their keys (runbook in `docs/compliance/gdpr.md`) |
+| Art. 17 erasure in input tables (write-back) | Columns flagged personal are removed from rows and history on request (`POST /api/v1/input-tables/{id}/erasure`); history entries stay as pseudonymised evidence, audit events never hold values, per-table history retention; see ADR-0021 |
+| Approval trail of data apps | Requests and their append-only trail hold user ids, the action and a bounded free-text comment, never row values; they are evidence and are not erased on request (Art. 17(3)(e)); webhooks send ids only; see ADR-0024 |
+| Art. 25 privacy by design | Secure defaults listed in §1, PII detection during schema sync, column masking |
+| Art. 21 objection and Art. 7(3) withdrawal for digests | Every metric digest carries sign-in-free unsubscribe and frequency controls (ADR-0017); automatic insights never analyse dimensions flagged as personal data and are built per recipient with their own row and column policies |
+| Art. 30 records of processing | Template in `docs/compliance/ropa-template.md` and an admin page listing the personal data Kpivia stores |
+| Art. 32 security of processing | Everything in this document |
+| Art. 33/34 breach notification | Audit trail and alerts support detection and investigation; incident runbook template |
+| Art. 35 DPIA | DPIA template for operators who model special-category data |
+| International transfers | Self-hosted; optional AI providers are opt-in with a clear warning and support for self-hosted models |
 
 ## 7. ISO/IEC 27001:2022 Annex A mapping (product-supported controls)
 
-| Control                                      | Kpivia support                                                                    |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| A.5.15 Access control, A.5.18 Access rights  | RBAC, data permissions, SCIM deprovisioning, access reviews report                |
-| A.5.17 Authentication information            | Argon2id, token hashing, secret encryption                                        |
-| A.5.33 Protection of records, A.8.15 Logging | Hash-chained audit log, retention                                                 |
-| A.5.34 Privacy and PII protection            | GDPR features above                                                               |
-| A.8.2 Privileged access rights               | Admin role separation, re-auth for sensitive actions, Auditor role                |
-| A.8.3 Information access restriction         | Row/column-level policies (also on queries served from extracts), export controls |
-| A.8.5 Secure authentication                  | MFA, SSO, session security                                                        |
-| A.8.9 Configuration management               | Config as code, documented hardened defaults, `kpivia doctor` config checks       |
-| A.8.12 Data leakage prevention               | Export caps, watermarking, public links off by default, audit alerts              |
-| A.8.13 Information backup                    | Backup/restore docs and `kpivia backup` for metadata                              |
-| A.8.16 Monitoring activities                 | OTLP/syslog export, security alerts                                               |
-| A.8.20–8.22 Network security                 | TLS, SSRF protections, network segmentation guidance                              |
-| A.8.10 Information deletion                  | Retention limits, cryptographic erasure of extracts, erasure hook, admin purge    |
-| A.8.24 Use of cryptography                   | §4 and key rotation; per-generation extract keys                                  |
-| A.8.25–8.29 Secure development & testing     | §9 secure SDLC                                                                    |
-| A.8.8 Technical vulnerability management     | Vulnerability disclosure policy, security advisories, patch releases              |
-| A.8.32 Change management                     | PR workflow, signed releases, changelogs                                          |
+| Control | Kpivia support |
+|---|---|
+| A.5.15 Access control, A.5.18 Access rights | RBAC, data permissions, SCIM deprovisioning, access reviews report |
+| A.5.17 Authentication information | Argon2id, token hashing, secret encryption |
+| A.5.33 Protection of records, A.8.15 Logging | Hash-chained audit log, retention |
+| A.5.34 Privacy and PII protection | GDPR features above |
+| A.8.2 Privileged access rights | Admin role separation, re-auth for sensitive actions, Auditor role |
+| A.8.3 Information access restriction | Row/column-level policies (also on queries served from extracts), export controls |
+| A.8.5 Secure authentication | MFA, SSO, session security |
+| A.8.9 Configuration management | Config as code, documented hardened defaults, `kpivia doctor` config checks |
+| A.8.12 Data leakage prevention | Export caps, watermarking, public links off by default, audit alerts |
+| A.8.13 Information backup | Backup/restore docs and `kpivia backup` for metadata |
+| A.8.16 Monitoring activities | OTLP/syslog export, security alerts |
+| A.8.20–8.22 Network security | TLS, SSRF protections, network segmentation guidance |
+| A.8.10 Information deletion | Retention limits, cryptographic erasure of extracts, erasure hook, admin purge |
+| A.8.24 Use of cryptography | §4 and key rotation; per-generation extract keys |
+| A.8.25–8.29 Secure development & testing | §9 secure SDLC |
+| A.8.8 Technical vulnerability management | Vulnerability disclosure policy, security advisories, patch releases |
+| A.8.32 Change management | PR workflow, signed releases, changelogs |
 
 ## 8. NIS2 and the Cyber Resilience Act
 

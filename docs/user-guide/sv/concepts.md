@@ -26,12 +26,12 @@ En **instrumentpanel** ordnar flera frågor på en sida, med gemensamma filter, 
 
 ## Var finns vad
 
-| Var                   | Vad du gör där                                          |
-| --------------------- | ------------------------------------------------------- |
-| **Hem**               | Se de tre stegen för att komma igång.                   |
-| **Utforska**          | Ställ en fråga med frågebyggaren eller SQL-redigeraren. |
-| **Instrumentpaneler** | Öppna och bygg instrumentpaneler.                       |
-| **Samlingar**         | Hitta sparade frågor och instrumentpaneler.             |
-| **Scheman**           | Rapporter och larm som skickas till dig.                |
-| **Datakällor**        | Se och lägg till det Kpivia kan fråga.                  |
-| **Modeller**          | Definiera fält och nyckeltal för frågebyggaren.         |
+| Var | Vad du gör där |
+| --- | --- |
+| **Hem** | Se de tre stegen för att komma igång. |
+| **Utforska** | Ställ en fråga med frågebyggaren eller SQL-redigeraren. |
+| **Instrumentpaneler** | Öppna och bygg instrumentpaneler. |
+| **Samlingar** | Hitta sparade frågor och instrumentpaneler. |
+| **Scheman** | Rapporter och larm som skickas till dig. |
+| **Datakällor** | Se och lägg till det Kpivia kan fråga. |
+| **Modeller** | Definiera fält och nyckeltal för frågebyggaren. |

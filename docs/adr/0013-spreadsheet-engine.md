@@ -18,7 +18,7 @@ memory. It also must never be a way around row and column policies (ADR-0007).
   compiled by `semantic.Compile` with the caller's policies, so every row a
   step sees is already policy-filtered and masked. The step compiler gets the
   compiled base SQL and only wraps it (`WITH base AS (...), step_1 AS (...)
-SELECT ...`). It has no access to raw tables, so it cannot read what the
+  SELECT ...`). It has no access to raw tables, so it cannot read what the
   compiler would not return.
 - **Steps are the history.** Each step has a stable id, can be disabled,
   edited and reordered, and runs on the columns the previous step left.
@@ -30,14 +30,14 @@ SELECT ...`). It has no access to raw tables, so it cannot read what the
   only bound parameters. Types are inferred, and errors name what was found
   and what was expected, with a position and often a suggested fix.
 - **Groups are first-class, in three forms that share one compiler:**
-  - _By group_: `SUM(x BY g)` keeps the rows and computes the aggregate over
+  - *By group*: `SUM(x BY g)` keeps the rows and computes the aggregate over
     the group (window function); a `group` step collapses rows to one per
     group, with optional subtotals and a grand total.
     `SUMIFS`/`COUNTIFS`/`AVERAGEIFS` are aggregates with conditions.
-  - _Filtering by group_: the `keepGroups` step ("keep regions whose total is
+  - *Filtering by group*: the `keepGroups` step ("keep regions whose total is
     above X") compiles to a group-aggregate predicate, the HAVING case, without
     collapsing the rows. A `filter` after a `group` step filters grouped rows.
-  - _Into groups_: the `bucket` step makes a group column by equal width,
+  - *Into groups*: the `bucket` step makes a group column by equal width,
     custom edges, quantiles, conditions (IFS tiers), chosen values, date
     parts or fiscal periods, or top-N-and-Other. It is an ordinary column, so
     everything above works on it. Thresholding against a group (below the

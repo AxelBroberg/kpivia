@@ -3,10 +3,9 @@
 The **analysis grid** lets you work with query results the way you would in a spreadsheet: sort, filter, add formula columns, total by group, sort values into bands and pivot. Every action becomes a **step** in a visible list, so you can see how the numbers were made, change a step, switch it off or undo it. Your original data is never changed.
 
 ::: tip What you need
-
 - The **Analyst** role or higher and at least one [model](concepts.md#model), or use the built-in sample orders to practise.
 - The address of the grid: your Kpivia address followed by `/analysis`. It may also be linked from the menu or the command palette (**Ctrl K**) in your installation.
-  :::
+:::
 
 ## Choose your starting data
 
@@ -27,7 +26,7 @@ The buttons above the grid add steps. Each opens a small dialog; select **Add st
 
 ### Filter
 
-**Filter** keeps only rows that match: choose a column, a condition (_is_, _is not_, _is above_, _is at least_, _is below_, _is at most_, _contains_, _is blank_, _is not blank_) and a value. After a grouping, a filter keeps only the groups that pass.
+**Filter** keeps only rows that match: choose a column, a condition (*is*, *is not*, *is above*, *is at least*, *is below*, *is at most*, *contains*, *is blank*, *is not blank*) and a value. After a grouping, a filter keeps only the groups that pass.
 
 ### Group and sum
 
@@ -36,7 +35,7 @@ The buttons above the grid add steps. Each opens a small dialog; select **Add st
 1. Tick the column(s) to **Group by**, for example **orders.country**.
 2. Under **Calculate**, choose what to total: Sum, Average, Count, Distinct count, Minimum, Maximum or Median, and of which column. **Add another** adds more.
 3. Tick **Add a grand total row** if you want a total at the bottom.
-4. Under **Keep only groups where**, set a threshold such as _is above_ 36 000 to show only the groups that matter.
+4. Under **Keep only groups where**, set a threshold such as *is above* 36 000 to show only the groups that matter.
 
 ![Grouping revenue by country](images/en/22-group-sum.png)
 
@@ -44,7 +43,7 @@ The buttons above the grid add steps. Each opens a small dialog; select **Add st
 
 **Into groups** turns a number into named bands, such as small, medium and large orders:
 
-- **At my own thresholds**: type edges like `100, 500` to get _under 100_, _100 to 500_ and _500 and over_;
+- **At my own thresholds**: type edges like `100, 500` to get *under 100*, *100 to 500* and *500 and over*;
 - **Equal widths**: bands of the same width;
 - **Equal-sized groups (quantiles)**: for example quartiles, each with the same number of rows;
 - **Custom tiers (IF-style)**: write each condition yourself (`[Revenue] >= 1000`) and give it a label; the first matching tier wins.
@@ -105,10 +104,10 @@ Whoever opens a saved analysis sees only the data they are allowed to see, so sh
 
 ## If something goes wrong
 
-| What you see                                     | What to do                                                                                                                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _There is no column called …_ in the formula bar | Check the name against the column headers; use `[square brackets]` for names with spaces, dots or symbols. After a group and sum, the totals have new names such as `Sum orders.revenue`. |
-| _Step failed_ in the list                        | Open the step with the pencil, fix it or switch it off with its checkbox.                                                                                                                 |
-| _No models yet_                                  | No model exists to start from. Use the sample orders, or ask an editor to create one.                                                                                                     |
-| Some cells show errors or are empty              | Division by zero and unknown values give empty cells, not errors. Use `ISBLANK(x)` to test for empty.                                                                                     |
-| Pivot columns are cut off                        | Pick a column with fewer distinct values.                                                                                                                                                 |
+| What you see | What to do |
+| --- | --- |
+| *There is no column called …* in the formula bar | Check the name against the column headers; use `[square brackets]` for names with spaces, dots or symbols. After a group and sum, the totals have new names such as `Sum orders.revenue`. |
+| *Step failed* in the list | Open the step with the pencil, fix it or switch it off with its checkbox. |
+| *No models yet* | No model exists to start from. Use the sample orders, or ask an editor to create one. |
+| Some cells show errors or are empty | Division by zero and unknown values give empty cells, not errors. Use `ISBLANK(x)` to test for empty. |
+| Pivot columns are cut off | Pick a column with fewer distinct values. |

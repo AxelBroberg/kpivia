@@ -30,11 +30,11 @@ Open http://127.0.0.1:8080. From a source checkout, `make compose-up` does the s
 
 What the compose file sets up:
 
-| Service    | Details                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `migrate`  | One-shot job with the same image: `kpivia migrate up` applies pending database migrations and exits. Runs on every `docker compose up`; a no-op when the schema is current.                                                                                                                                               |
-| `kpivia`   | Starts only after `migrate` succeeded (the server refuses to start with pending migrations). Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
-| `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; only on the `backend` network, which is `internal` (no outside access).                                                                                      |
+| Service | Details |
+|---|---|
+| `migrate` | One-shot job with the same image: `kpivia migrate up` applies pending database migrations and exits. Runs on every `docker compose up`; a no-op when the schema is current. |
+| `kpivia` | Starts only after `migrate` succeeded (the server refuses to start with pending migrations). Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
+| `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; only on the `backend` network, which is `internal` (no outside access). |
 
 Database TLS: Kpivia verifies the database server certificate by default (`sslmode=verify-full`). The compose file sets `sslmode=disable` because the connection never leaves the internal `backend` network. When you point Kpivia at an external database, use `verify-full` (see [database.md](database.md)).
 
@@ -69,10 +69,10 @@ Moving to a new PostgreSQL major version requires `pg_upgrade` or a dump and res
 
 The image deliberately has no shell or HTTP client, so it declares no Docker `HEALTHCHECK` and the compose service has none. Probe the server over HTTP from outside the container instead:
 
-| Endpoint       | Meaning                                                                                   |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `GET /healthz` | Liveness: the process is up and serving. 200 when healthy.                                |
-| `GET /readyz`  | Readiness: dependencies (such as the database) are usable. 200 when ready, 503 otherwise. |
+| Endpoint | Meaning |
+|---|---|
+| `GET /healthz` | Liveness: the process is up and serving. 200 when healthy. |
+| `GET /readyz` | Readiness: dependencies (such as the database) are usable. 200 when ready, 503 otherwise. |
 
 For example, in Kubernetes:
 

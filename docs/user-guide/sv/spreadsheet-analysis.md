@@ -3,10 +3,9 @@
 **Analysrutnätet** låter dig arbeta med frågeresultat som i ett kalkylblad: sortera, filtrera, lägga till formelkolumner, summera per grupp, dela in värden i band och pivotera. Varje handling blir ett **steg** i en synlig lista, så att du ser hur siffrorna togs fram och kan ändra ett steg, stänga av det eller ångra det. Dina originaldata ändras aldrig.
 
 ::: tip Det här behöver du
-
 - Rollen **Analyst** eller högre och minst en [modell](concepts.md#modell), eller använd de inbyggda exempelordrarna för att öva.
 - Rutnätets adress: din Kpivia-adress följt av `/analysis`. Det kan också finnas en länk i menyn eller kommandopaletten (**Ctrl K**) i din installation.
-  :::
+:::
 
 ## Välj dina startdata
 
@@ -27,7 +26,7 @@ Knapparna ovanför rutnätet lägger till steg. Var och en öppnar en liten dial
 
 ### Filtrera
 
-**Filtrera** behåller bara rader som matchar: välj en kolumn, ett villkor (_är_, _är inte_, _är över_, _är minst_, _är under_, _är högst_, _innehåller_, _är tom_, _är inte tom_) och ett värde. Efter en gruppering behåller ett filter bara de grupper som klarar villkoret.
+**Filtrera** behåller bara rader som matchar: välj en kolumn, ett villkor (*är*, *är inte*, *är över*, *är minst*, *är under*, *är högst*, *innehåller*, *är tom*, *är inte tom*) och ett värde. Efter en gruppering behåller ett filter bara de grupper som klarar villkoret.
 
 ### Gruppera och summera
 
@@ -36,7 +35,7 @@ Knapparna ovanför rutnätet lägger till steg. Var och en öppnar en liten dial
 1. Kryssa i kolumnen eller kolumnerna att **Gruppera efter**, till exempel **orders.country**.
 2. Under **Beräkna** väljer du vad som ska summeras: Summa, Medelvärde, Antal, Antal unika, Minimum, Maximum eller Median, och av vilken kolumn. **Lägg till en till** lägger till fler.
 3. Kryssa i **Lägg till en rad med totalsumma** om du vill ha en total längst ned.
-4. Under **Behåll bara grupper där** anger du ett tröskelvärde, till exempel _är över_ 36 000, för att bara visa de grupper som spelar roll.
+4. Under **Behåll bara grupper där** anger du ett tröskelvärde, till exempel *är över* 36 000, för att bara visa de grupper som spelar roll.
 
 ![Gruppering av intäkter per land](../images/sv/22-group-sum.png)
 
@@ -44,7 +43,7 @@ Knapparna ovanför rutnätet lägger till steg. Var och en öppnar en liten dial
 
 **Till grupper** gör ett tal till namngivna band, som små, medelstora och stora ordrar:
 
-- **Vid egna tröskelvärden**: skriv gränser som `100, 500` för att få _under 100_, _100 till 500_ och _500 och över_;
+- **Vid egna tröskelvärden**: skriv gränser som `100, 500` för att få *under 100*, *100 till 500* och *500 och över*;
 - **Lika breda intervall**: band med samma bredd;
 - **Lika stora grupper (kvantiler)**: till exempel kvartiler med lika många rader i varje;
 - **Egna nivåer (IF-stil)**: skriv varje villkor själv (`[Revenue] >= 1000`) och ge det en etikett; första träffande nivån vinner.
@@ -105,10 +104,10 @@ Den som öppnar en sparad analys ser bara de data hen får se, så att dela en a
 
 ## Om något går fel
 
-| Det du ser                                          | Gör så här                                                                                                                                                                                    |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _Det finns ingen kolumn som heter …_ i formelfältet | Kontrollera namnet mot kolumnrubrikerna; använd `[hakparenteser]` för namn med mellanslag, punkter eller tecken. Efter gruppera och summera har summorna nya namn som `Summa orders.revenue`. |
-| _Steget misslyckades_ i listan                      | Öppna steget med pennan, rätta det eller stäng av det med kryssrutan.                                                                                                                         |
-| _Inga modeller ännu_                                | Det finns ingen modell att utgå från. Använd exempelorder, eller be en redigerare skapa en.                                                                                                   |
-| Vissa celler visar fel eller är tomma               | Division med noll och okända värden ger tomma celler, inte fel. Använd `ISBLANK(x)` för att testa om något är tomt.                                                                           |
-| Pivotkolumner kapas                                 | Välj en kolumn med färre unika värden.                                                                                                                                                        |
+| Det du ser | Gör så här |
+| --- | --- |
+| *Det finns ingen kolumn som heter …* i formelfältet | Kontrollera namnet mot kolumnrubrikerna; använd `[hakparenteser]` för namn med mellanslag, punkter eller tecken. Efter gruppera och summera har summorna nya namn som `Summa orders.revenue`. |
+| *Steget misslyckades* i listan | Öppna steget med pennan, rätta det eller stäng av det med kryssrutan. |
+| *Inga modeller ännu* | Det finns ingen modell att utgå från. Använd exempelorder, eller be en redigerare skapa en. |
+| Vissa celler visar fel eller är tomma | Division med noll och okända värden ger tomma celler, inte fel. Använd `ISBLANK(x)` för att testa om något är tomt. |
+| Pivotkolumner kapas | Välj en kolumn med färre unika värden. |

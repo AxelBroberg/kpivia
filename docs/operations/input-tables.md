@@ -4,11 +4,11 @@ Input tables let people enter and change data in Kpivia: a forecast, a budget as
 
 ## Permissions and access
 
-| Permission     | Built-in roles | Allows                                                     |
-| -------------- | -------------- | ---------------------------------------------------------- |
-| `input.read`   | Viewer and up  | see input tables you have access to and read their rows    |
-| `input.write`  | Analyst and up | add rows, and change or delete rows of tables you may edit |
-| `input.manage` | Editor, Admin  | create tables; change, delete and share tables you manage  |
+| Permission | Built-in roles | Allows |
+| --- | --- | --- |
+| `input.read` | Viewer and up | see input tables you have access to and read their rows |
+| `input.write` | Analyst and up | add rows, and change or delete rows of tables you may edit |
+| `input.manage` | Editor, Admin | create tables; change, delete and share tables you manage |
 
 Access to each table is granted with the usual levels, set in `/api/v1/input-tables/{id}/access`: `view` reads, `edit` writes (subject to the write scope), `manage` changes the table, every row, the history and the grants. The creator manages the table. Administrators can use every table. A table you cannot see answers 404.
 

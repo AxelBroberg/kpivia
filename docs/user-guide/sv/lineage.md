@@ -3,9 +3,8 @@
 **Ursprung och påverkan** (lineage) visar hur saker i Kpivia hänger ihop: vilka datakällor som matar vilka modeller, vilka frågor som använder modellerna och vilka instrumentpaneler, larm och rapporter som visar frågorna. Använd den för två vardagsfrågor: "Var kommer det här talet ifrån?" och "Vad går sönder om jag ändrar det här?"
 
 ::: tip Det här behöver du
-
 - Åtkomst till de objekt du vill titta på. Sidan visar bara det du får öppna, så sådant du inte kan se syns aldrig. Därför kan listan över det som påverkas av en ändring vara längre än den du ser.
-  :::
+:::
 
 ## Öppna sidan
 

@@ -3,10 +3,9 @@
 Kpivia kan ta siffrorna till dig. En **schemalagd rapport** skickar en sparad fråga enligt en tidtabell. Ett **larm** bevakar en sparad fråga och säger till när något händer. Ett **följt mått** skickar ett kort sammandrag av hur ett tal rört sig och varför. Alla tre finns under **Scheman** i menyn.
 
 ::: tip Det här behöver du
-
 - En sparad fråga för rapporter och larm (se [Ställ frågor med frågebyggaren](asking-questions.md)).
 - Mottagare kan vara Kpivia-användare. E-postadresser och chattkanaler erbjuds bara om din administratör har satt upp e-post, Slack eller Teams.
-  :::
+:::
 
 ## Vem får vad
 
@@ -27,7 +26,7 @@ Rapporten visas i listan med status och **Nästa körning**. Varje rad har knapp
 
 ![Listan över schemalagda rapporter](../images/sv/41-reports.png)
 
-**Senaste körningar** visar vad som hände för varje mottagare: _Skickad_, _Överhoppad_ (till exempel saknad åtkomst) eller _Misslyckades_, med en kort kod som förklarar varför. En körning är _Delvis levererad_ när några mottagare fick den och andra inte.
+**Senaste körningar** visar vad som hände för varje mottagare: *Skickad*, *Överhoppad* (till exempel saknad åtkomst) eller *Misslyckades*, med en kort kod som förklarar varför. En körning är *Delvis levererad* när några mottagare fick den och andra inte.
 
 ## Skapa ett larm
 
@@ -35,7 +34,7 @@ Ett larm kontrollerar en sparad fråga enligt schema och meddelar mottagarna nä
 
 1. Öppna fliken **Larm** och välj **Nytt larm**.
 2. Välj frågan och en **Typ av villkor**:
-   - **Tröskelvärde**: värdet jämförs med ett fast tal, till exempel _Summa av orders.revenue är mindre än 150000_. Ange **Kolumn**, välj **Aggregering** (första raden, summa, minimum, maximum, medelvärde eller antal), **Operator** och **Värde**.
+   - **Tröskelvärde**: värdet jämförs med ett fast tal, till exempel *Summa av orders.revenue är mindre än 150000*. Ange **Kolumn**, välj **Aggregering** (första raden, summa, minimum, maximum, medelvärde eller antal), **Operator** och **Värde**.
    - **Förändring**: värdet har ändrats med en viss procent sedan föregående kontroll, i valfri riktning, en ökning eller en minskning. Första kontrollen är utgångsläget.
    - **Saknade data**: frågan returnerar inga rader eller ett tomt värde, vilket ofta betyder att ett flöde har stannat.
    - **Avvikelse**: den senaste punkten i en tidsserie är ovanlig för veckodagen eller timmen. Frågan måste returnera en tidskolumn och en värdekolumn; välj en **Känslighet**.
@@ -47,7 +46,7 @@ Ett larm kontrollerar en sparad fråga enligt schema och meddelar mottagarna nä
 
 ![Listan över larm och deras tillstånd](../images/sv/43-alerts.png)
 
-Ett larm är _OK_, _Larmar_ eller _Inga data_. Använd **Utvärdera nu** för att kontrollera det direkt, **Snooza** för att pausa meddelanden i en timme, en dag eller en vecka medan du utreder, och **Historik** för att se tillståndsändringar och vilka meddelanden som skickades, återhölls eller misslyckades.
+Ett larm är *OK*, *Larmar* eller *Inga data*. Använd **Utvärdera nu** för att kontrollera det direkt, **Snooza** för att pausa meddelanden i en timme, en dag eller en vecka medan du utreder, och **Historik** för att se tillståndsändringar och vilka meddelanden som skickades, återhölls eller misslyckades.
 
 ## Följ ett mått
 
@@ -60,10 +59,10 @@ På fliken **Följda mått** skickar **Följ ett mått** ett regelbundet sammand
 
 ## Om något går fel
 
-| Det du ser                             | Gör så här                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Ingen e-post- eller kanaltyp att välja | Din administratör har inte satt upp e-post, Slack eller Teams. Fråga dem; användare kan ändå vara mottagare.    |
-| En mottagare visar _Överhoppad_        | Hen saknar åtkomst till frågan (eller dess data). Dela den med hen först.                                       |
-| En rapport kördes inte                 | Kontrollera **Nästa körning** och att den inte är pausad; en server som låg nere kör en missad rapport en gång. |
-| Ett larm larmar aldrig                 | Kontrollera kolumnnamn och operator med **Utvärdera nu** och titta i **Historik**.                              |
-| Du får larmet för ofta                 | Höj **Upprepa var (minuter)** eller snooza det.                                                                 |
+| Det du ser | Gör så här |
+| --- | --- |
+| Ingen e-post- eller kanaltyp att välja | Din administratör har inte satt upp e-post, Slack eller Teams. Fråga dem; användare kan ändå vara mottagare. |
+| En mottagare visar *Överhoppad* | Hen saknar åtkomst till frågan (eller dess data). Dela den med hen först. |
+| En rapport kördes inte | Kontrollera **Nästa körning** och att den inte är pausad; en server som låg nere kör en missad rapport en gång. |
+| Ett larm larmar aldrig | Kontrollera kolumnnamn och operator med **Utvärdera nu** och titta i **Historik**. |
+| Du får larmet för ofta | Höj **Upprepa var (minuter)** eller snooza det. |

@@ -12,17 +12,17 @@ Kpivia stores all of its own state (metadata, sessions, jobs, audit log) in one 
 
 All settings are `KPIVIA_DATABASE_*` environment variables; the full list with defaults is in [`internal/platform/config/config.go`](../../internal/platform/config/config.go).
 
-| Variable                                                    | Default               | Notes                                                                                                                                                                                 |
-| ----------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KPIVIA_DATABASE_URL`                                       | (required)            | `postgres://user:password@host:5432/kpivia` or `host=... user=...`. Standard libpq variables such as `PGPASSWORD` and `~/.pgpass` also work, which keeps the password out of the URL. |
-| `KPIVIA_DATABASE_MIGRATE_URL`                               | `KPIVIA_DATABASE_URL` | Separate role for migrations; see below.                                                                                                                                              |
-| `KPIVIA_DATABASE_SSLMODE`                                   | see below             | Overrides `sslmode` in both URLs.                                                                                                                                                     |
-| `KPIVIA_DATABASE_MAX_CONNS` / `_MIN_CONNS`                  | 10 / 0                | Per replica. Keep `max_connections` above replicas × `MAX_CONNS` plus headroom for migrations, backups and administration.                                                            |
-| `KPIVIA_DATABASE_MAX_CONN_LIFETIME` / `_MAX_CONN_IDLE_TIME` | 1h / 30m              | Recycling connections spreads load after failovers.                                                                                                                                   |
-| `KPIVIA_DATABASE_STATEMENT_TIMEOUT`                         | 30s                   | Server-side `statement_timeout` for the application pool. Migrations run without it.                                                                                                  |
-| `KPIVIA_DATABASE_CONNECT_TIMEOUT`                           | 5s                    | One connection attempt.                                                                                                                                                               |
-| `KPIVIA_DATABASE_STARTUP_TIMEOUT`                           | 30s                   | How long `serve` and `migrate` keep retrying an unreachable server before exiting with an error. Authentication errors, unknown databases and TLS errors fail at once.                |
-| `KPIVIA_DATABASE_AUTO_MIGRATE`                              | false                 | Apply pending migrations when `serve` starts.                                                                                                                                         |
+| Variable | Default | Notes |
+|---|---|---|
+| `KPIVIA_DATABASE_URL` | (required) | `postgres://user:password@host:5432/kpivia` or `host=... user=...`. Standard libpq variables such as `PGPASSWORD` and `~/.pgpass` also work, which keeps the password out of the URL. |
+| `KPIVIA_DATABASE_MIGRATE_URL` | `KPIVIA_DATABASE_URL` | Separate role for migrations; see below. |
+| `KPIVIA_DATABASE_SSLMODE` | see below | Overrides `sslmode` in both URLs. |
+| `KPIVIA_DATABASE_MAX_CONNS` / `_MIN_CONNS` | 10 / 0 | Per replica. Keep `max_connections` above replicas × `MAX_CONNS` plus headroom for migrations, backups and administration. |
+| `KPIVIA_DATABASE_MAX_CONN_LIFETIME` / `_MAX_CONN_IDLE_TIME` | 1h / 30m | Recycling connections spreads load after failovers. |
+| `KPIVIA_DATABASE_STATEMENT_TIMEOUT` | 30s | Server-side `statement_timeout` for the application pool. Migrations run without it. |
+| `KPIVIA_DATABASE_CONNECT_TIMEOUT` | 5s | One connection attempt. |
+| `KPIVIA_DATABASE_STARTUP_TIMEOUT` | 30s | How long `serve` and `migrate` keep retrying an unreachable server before exiting with an error. Authentication errors, unknown databases and TLS errors fail at once. |
+| `KPIVIA_DATABASE_AUTO_MIGRATE` | false | Apply pending migrations when `serve` starts. |
 
 Kpivia never logs the DSN or the password; logs and errors name the target as `user@host:port/database`.
 
