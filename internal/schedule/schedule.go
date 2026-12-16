@@ -101,7 +101,10 @@ type Deps struct {
 	AllowSendAsOwner bool
 	// EmailEnabled tells whether email recipients can be used.
 	EmailEnabled bool
-	Now          func() time.Time
+	// AllowedEmailDomains limits addresses without an account to these
+	// domains (KPIVIA_SCHEDULE_ALLOWED_EMAIL_DOMAINS); empty allows any.
+	AllowedEmailDomains []string
+	Now                 func() time.Time
 }
 
 // Service manages subscriptions, channels and runs.
@@ -323,6 +326,11 @@ func (s *Service) validateRecipient(ctx context.Context, r *RecipientInput) erro
 			return fmt.Errorf("%w: invalid email address", ErrInvalid)
 		}
 		r.Email = strings.ToLower(r.Email)
+		if _, known, err := s.deps.Directory.UserByEmail(ctx, r.Email); err != nil {
+			return err
+		} else if !known && !s.domainAllowed(r.Email) {
+			return fmt.Errorf("%w: email domain is not allowed for recipients without an account", ErrInvalid)
+		}
 	case RecipientChannel:
 		if r.ChannelID == nil {
 			return fmt.Errorf("%w: channel recipient needs channelId", ErrInvalid)
@@ -828,4 +836,23 @@ type Settings struct {
 // Settings returns the capabilities for the UI.
 func (s *Service) Settings() Settings {
 	return Settings{EmailEnabled: s.deps.EmailEnabled, SendAsOwnerAllowed: s.deps.AllowSendAsOwner, MaxRecipients: MaxRecipients}
+}
+
+// domainAllowed tells whether an address without an account may receive
+// reports under the configured domain allow-list.
+func (s *Service) domainAllowed(addr string) bool {
+	if len(s.deps.AllowedEmailDomains) == 0 {
+		return true
+	}
+	i := strings.LastIndexByte(addr, '@')
+	if i < 0 {
+		return false
+	}
+	dom := strings.ToLower(addr[i+1:])
+	for _, d := range s.deps.AllowedEmailDomains {
+		if d == dom {
+			return true
+		}
+	}
+	return false
 }
