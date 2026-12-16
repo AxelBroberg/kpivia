@@ -77,6 +77,7 @@ type Querier interface {
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSessionAuthenticated(ctx context.Context, id uuid.UUID) error
 	UpdatePasskeyCredential(ctx context.Context, arg UpdatePasskeyCredentialParams) error
+	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) (User, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpgradeSessionToMFA(ctx context.Context, id uuid.UUID) error
 	UpsertPendingTOTP(ctx context.Context, arg UpsertPendingTOTPParams) error

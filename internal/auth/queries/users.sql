@@ -52,3 +52,6 @@ WHERE kind = 'user' AND status = 'active'
        OR (@match_email::bool AND email ILIKE '%' || @pattern::text || '%' ESCAPE '\'))
 ORDER BY lower(display_name), id
 LIMIT @max_rows::int;
+
+-- name: UpdateUserEmail :one
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1 RETURNING *;

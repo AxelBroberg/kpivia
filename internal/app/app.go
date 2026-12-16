@@ -39,6 +39,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/sso"
@@ -101,6 +102,9 @@ type App struct {
 	// SSO manages OIDC identity providers and sign-in; nil without a
 	// database.
 	SSO *sso.Service
+	// SCIM provisions people and groups for an identity provider; nil
+	// without a database.
+	SCIM *scim.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -298,6 +302,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		return nil, fmt.Errorf("auth: %w", err)
 	}
 	a.Auth = authSvc
+	a.SCIM = a.newSCIM()
 	a.SSO = a.newSSO()
 
 	// Modules register their workers above; the client comes last.
@@ -342,6 +347,7 @@ func (a *App) auditActor(ctx context.Context) audit.Actor {
 //
 //	/healthz, /readyz, /api/v1/...  operations from api/openapi.yaml
 //	/api/...                        problem+json 404 for unknown API paths
+//	/scim/v2/...                    SCIM 2.0 provisioning (internal/scim)
 //	/...                            single-page application
 func (a *App) routes() (http.Handler, error) {
 	mux := http.NewServeMux()
@@ -363,11 +369,17 @@ func (a *App) routes() (http.Handler, error) {
 		AuditDB:       a.DB,
 		Semantic:      a.Semantic,
 		SSO:           a.SSO,
+		SCIM:          a.SCIM,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
 	}
 	api.Register(mux, api.NewServer(deps))
+	if a.SCIM != nil {
+		// SCIM has its own bearer-token authentication and media type, so it
+		// sits outside the session middleware and the generated API.
+		mux.Handle("/scim/v2/", scim.NewHandler(a.SCIM))
+	}
 
 	spa, err := webui.Handler(webui.Assets())
 	if err != nil {

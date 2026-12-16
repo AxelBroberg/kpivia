@@ -326,21 +326,28 @@ func (s *Service) resolveOnce(ctx context.Context, p Provider, id Identity) (*au
 	}
 
 	email, nerr := auth.NormaliseEmail(id.Email)
-	switch {
-	case nerr != nil:
+	if nerr != nil {
 		return nil, CodeNoEmail, nil
-	case !id.EmailVerified && p.RequireEmailVerified:
-		return nil, CodeEmailUnverif, nil
 	}
 	existing, err := s.auth.UserByEmail(ctx, email)
 	switch {
 	case err == nil:
-		// Never link on an address the provider does not vouch for.
+		// Never link on an address nobody vouches for: the provider, or the
+		// provisioning source (SCIM) that created the person for it.
+		viaDirectory := false
 		if !id.EmailVerified {
+			if viaDirectory, err = s.directoryVouches(ctx, p.ID, existing.ID); err != nil {
+				return nil, "", err
+			}
+			if !viaDirectory {
+				return nil, CodeEmailUnverif, nil
+			}
+		}
+		return s.link(ctx, p, id, existing, viaDirectory)
+	case errors.Is(err, auth.ErrNotFound):
+		if !id.EmailVerified && p.RequireEmailVerified {
 			return nil, CodeEmailUnverif, nil
 		}
-		return s.link(ctx, p, id, existing)
-	case errors.Is(err, auth.ErrNotFound):
 		if !p.JITProvisioning {
 			return nil, CodeNoAccount, nil
 		}
@@ -350,9 +357,18 @@ func (s *Service) resolveOnce(ctx context.Context, p Provider, id Identity) (*au
 	}
 }
 
+func (s *Service) directoryVouches(ctx context.Context, providerID, userID uuid.UUID) (bool, error) {
+	if s.directory == nil {
+		return false, nil
+	}
+	return s.directory.TrustsEmail(ctx, providerID, userID)
+}
+
 // link attaches the identity to an existing user whose email the provider
-// verified (the caller checked).
-func (s *Service) link(ctx context.Context, p Provider, id Identity, u auth.User) (*auth.User, string, error) {
+// verified or the provisioning source vouched for (the caller checked). A
+// person that SCIM provisioned gets the provider's default role when first
+// linked, like a person provisioned by their first sign-in.
+func (s *Service) link(ctx context.Context, p Provider, id Identity, u auth.User, viaDirectory bool) (*auth.User, string, error) {
 	if u.Kind != auth.KindUser {
 		return nil, CodeNoAccount, nil
 	}
@@ -372,10 +388,15 @@ func (s *Service) link(ctx context.Context, p Provider, id Identity, u auth.User
 			}
 			return err
 		}
+		if viaDirectory && p.DefaultRole != "" {
+			if err := s.roles.AssignRoleTx(ctx, tx, p.DefaultRole, authz.UserPrincipal(u.ID)); err != nil && !errors.Is(err, authz.ErrNotFound) {
+				return err
+			}
+		}
 		return s.record(ctx, tx, audit.Event{
 			Actor: audit.Actor{Type: audit.ActorUser, ID: u.ID.String(), Name: u.Email}, Action: "auth.sso.link",
 			Target: audit.Target{Type: "user", ID: u.ID.String()}, Outcome: audit.Success,
-			Details: map[string]any{"provider_id": p.ID.String(), "activated_invite": activated},
+			Details: map[string]any{"provider_id": p.ID.String(), "activated_invite": activated, "via_scim": viaDirectory},
 		})
 	})
 	if err != nil {
