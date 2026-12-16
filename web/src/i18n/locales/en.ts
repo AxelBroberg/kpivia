@@ -439,6 +439,8 @@ export const en = {
     summary_one: '{{count}} row in {{ms}} ms',
     summary_other: '{{count}} rows in {{ms}} ms',
     cached: 'Cached',
+    extract: 'Extract',
+    extractAsOf: 'Extract, as of {{time}}',
     truncated: 'Row limit reached',
     tabs: { schema: 'Schema', history: 'History', snippets: 'Snippets' },
     params: {
