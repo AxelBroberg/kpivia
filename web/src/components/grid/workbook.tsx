@@ -239,6 +239,7 @@ export function Workbook({
             <>
               <GridTable
                 result={shown ?? result}
+                pivot={data.pivot}
                 columnMenu={(c, trigger) => {
                   if (pivot) return trigger
                   const col = at(result.columns, c)
@@ -272,6 +273,11 @@ export function Workbook({
                   ? t('grid.rowsOf', { shown: result.rowCount, count: data.totalRows })
                   : t('grid.rows', { count: result.rowCount })}
               </p>
+              {!!data.pivot?.truncatedColumns && (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {t('grid.pivotTruncated', { count: data.pivot.truncatedColumns })}
+                </p>
+              )}
             </>
           )}
         </div>

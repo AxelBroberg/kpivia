@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { Aggregate, GridStep, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { ORDERED_QUICK } from '@/grid/engine'
-import { aggExpr, parseAgg, quickStep, ref, text } from '@/grid/steps'
+import { aggExpr, formulaStep, parseAgg, quickStep, ref, text } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -796,13 +796,40 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
   const [n, setN] = useState(String(prev?.n ?? 3))
   const [dir, setDir] = useState<'top' | 'bottom'>(prev?.ascending ? 'bottom' : 'top')
   const [by, setBy] = useState(prev?.by?.[0] ?? '')
-  const ok = Number(n) >= 1
+  const [lump, setLump] = useState(false)
+  const firstCat = result.columns.find((c) => !isNumericType(c.type))?.name ?? ''
+  const [lumpBy, setLumpBy] = useState(firstCat)
+  const lumping = lump && !request.editing
+  const ok = Number(n) >= 1 && (!lumping || (!!lumpBy && lumpBy !== column))
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!ok) return
+        if (lumping) {
+          const count = Math.floor(Number(n))
+          const rank = `${lumpBy} rank`
+          const label = `${lumpBy} (${dir === 'top' ? 'top' : 'bottom'} ${String(count)})`
+          const total = {
+            name: column,
+            expression: aggExpr('sum', column),
+          }
+          onSubmit(
+            [
+              { op: 'group', group: { by: [lumpBy], aggregates: [total], subtotals: false } },
+              formulaStep(rank, `RANK(${dir === 'top' ? ref(column) : `-${ref(column)}`})`),
+              formulaStep(
+                label,
+                `IF(${ref(rank)} <= ${String(count)}, ${ref(lumpBy)}, ${text(t('grid.other'))})`,
+              ),
+              { op: 'group', group: { by: [label], aggregates: [total], subtotals: false } },
+            ],
+            undefined,
+          )
+          onClose()
+          return
+        }
         onSubmit(
           [
             {
@@ -857,15 +884,39 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
           numericOnly
         />
       </Field>
-      <Field id={`${id}-b`} label={t('grid.dialog.within')}>
-        <ColumnSelect
-          id={`${id}-b`}
-          value={by}
-          onChange={setBy}
-          columns={result.columns.filter((c) => c.name !== column)}
-          none={t('grid.dialog.withinNone')}
-        />
-      </Field>
+      {!lump && (
+        <Field id={`${id}-b`} label={t('grid.dialog.within')}>
+          <ColumnSelect
+            id={`${id}-b`}
+            value={by}
+            onChange={setBy}
+            columns={result.columns.filter((c) => c.name !== column)}
+            none={t('grid.dialog.withinNone')}
+          />
+        </Field>
+      )}
+      {!request.editing && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={lump}
+            onChange={(e) => {
+              setLump(e.target.checked)
+            }}
+          />
+          {t('grid.dialog.lumpOther')}
+        </label>
+      )}
+      {lumping && (
+        <Field id={`${id}-l`} label={t('grid.dialog.lumpBy')}>
+          <ColumnSelect
+            id={`${id}-l`}
+            value={lumpBy}
+            onChange={setLumpBy}
+            columns={result.columns.filter((c) => c.name !== column)}
+          />
+        </Field>
+      )}
       <Footer onClose={onClose} editing={!!request.editing} disabled={!ok} />
     </form>
   )
