@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package duckdb connects Kpivia to DuckDB database files inside the
 // server's data directory, through the embedded DuckDB library (cgo).
 //

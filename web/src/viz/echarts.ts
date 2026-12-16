@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Tree-shaken ECharts: only the charts and components Kpivia uses. This
  * module is only reached through lazy imports, so it never lands in the

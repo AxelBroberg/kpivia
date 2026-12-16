@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import i18n, { changeLanguage, i18nReady, LANGUAGE_STORAGE_KEY } from '.'

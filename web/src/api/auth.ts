@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap } from './client'

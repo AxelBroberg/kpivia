@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package semantic
 
 // Query is a semantic query: measures grouped by dimensions, filtered,

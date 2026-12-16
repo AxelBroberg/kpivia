@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package audit records security-relevant events in a tamper-evident,
 // append-only log (docs/security-compliance.md §5).
 //

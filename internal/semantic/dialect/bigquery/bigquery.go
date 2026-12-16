@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package bigquery implements semantic.Dialect for Google BigQuery
 // (GoogleSQL). Timestamps without a time zone are DATETIME, timestamps with
 // one are TIMESTAMP. Parameters are positional "?" markers, which the

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package postgres implements semantic.Dialect for PostgreSQL and
 // wire-compatible engines (Supabase, Neon, TimescaleDB).
 package postgres

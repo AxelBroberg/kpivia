@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package trino implements semantic.Dialect for Trino (and Starburst). It
 // targets the ANSI-style syntax shared by all Trino connectors; the
 // connector sends "?" markers as a prepared statement.

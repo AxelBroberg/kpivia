@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package migrations embeds Kpivia's goose SQL migrations into the binary.
 //
 // Files are named NNNNN_description.sql (sequential versions, applied in

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package snowflake implements semantic.Dialect for Snowflake. Connections
 // must run with TIMEZONE=UTC and WEEK_START=1 (the Snowflake connector sets
 // both on every statement).

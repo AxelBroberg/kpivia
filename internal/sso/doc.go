@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sso signs people in with OpenID Connect (authorisation code flow
 // with PKCE, state and nonce) and SAML 2.0 (SP-initiated Web Browser SSO)
 // against identity providers that administrators configure at runtime. See

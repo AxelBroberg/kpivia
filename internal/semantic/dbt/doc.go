@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package dbt converts dbt semantic models and metrics (MetricFlow) into
 // Kpivia models. It reads a dbt project's YAML, in the current spec
 // (semantic_model on models) or the legacy semantic_models spec, or a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package jobs runs background work on River, the Postgres-backed job
 // queue, using the metadata database pool. There is no extra service to
 // operate: River's tables come in through the regular goose migrations.

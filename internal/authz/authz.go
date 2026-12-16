@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package authz decides who may do what (docs/security-compliance.md §3).
 //
 // Two kinds of checks exist, and both deny by default:

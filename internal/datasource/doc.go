@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package datasource is Kpivia's connector SDK: the contract every data
 // source connector implements, the registry that maps connector kinds to
 // implementations, and Source, which wraps an open connection with the

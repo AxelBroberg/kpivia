@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package delivery sends reports and alert notifications to people and
 // systems: email (SMTP), Slack, Microsoft Teams and signed webhooks, all
 // behind the Delivery interface.

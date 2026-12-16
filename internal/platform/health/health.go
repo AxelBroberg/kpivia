@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package health implements liveness and readiness reporting.
 //
 // Liveness (/healthz) only says that the process serves HTTP. Readiness

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown, Copy, MousePointerClick, SquareDashedMousePointer } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'

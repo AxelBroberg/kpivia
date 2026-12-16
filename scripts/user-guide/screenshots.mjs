@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Regenerates the screenshots of the user guide (docs/user-guide/images/<lang>/)
 // from a running Kpivia server with the demo data loaded. See README.md.
 //

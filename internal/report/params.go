@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package report holds what report running needs besides layout and output:
 // parameter values and their binding into dataset queries (ADR-0028).
 package report

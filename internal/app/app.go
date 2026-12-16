@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package app wires Kpivia's modules into a runnable server.
 //
 // This is the composition root: it is the only package that knows about

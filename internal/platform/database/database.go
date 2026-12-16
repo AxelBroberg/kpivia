@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package database connects Kpivia to its PostgreSQL metadata store and
 // applies schema migrations.
 //

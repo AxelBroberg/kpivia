@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package logging builds the process-wide structured logger (log/slog).
 //
 // Use the *slog.Logger passed through constructors. Inside request handlers,
