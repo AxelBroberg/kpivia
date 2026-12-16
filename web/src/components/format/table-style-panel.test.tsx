@@ -2,13 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll } from 'vitest'
 
 import '@/i18n'
+import { ensureSections } from '@/i18n/sections'
 
 import { TableStylePanel, type TableStyle } from './table-style-panel'
 
 const columns = [{ name: 'revenue', type: 'float' as const, label: 'Revenue' }]
+
+beforeAll(async () => {
+  await ensureSections('format')
+})
 
 describe('TableStylePanel', () => {
   it('sets column alignment and hides a column', () => {

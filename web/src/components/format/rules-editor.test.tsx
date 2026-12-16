@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll } from 'vitest'
 
 import '@/i18n'
+import { ensureSections } from '@/i18n/sections'
 
 import type { ConditionalRule } from '@/viz/settings'
 
@@ -13,6 +14,10 @@ import { newRule } from '@/viz/new-rule'
 import { RulesEditor } from './rules-editor'
 
 const columns = [{ name: 'margin', type: 'float' as const }]
+
+beforeAll(async () => {
+  await ensureSections('format')
+})
 
 describe('RulesEditor', () => {
   it('adds a rule for the first column', () => {
