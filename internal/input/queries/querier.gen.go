@@ -11,6 +11,8 @@ import (
 )
 
 type Querier interface {
+	BumpChangeSeq(ctx context.Context, id uuid.UUID) error
+	ClearPublication(ctx context.Context, id uuid.UUID) (InputTable, error)
 	CountRows(ctx context.Context, tableID uuid.UUID) (int64, error)
 	DeleteRow(ctx context.Context, arg DeleteRowParams) error
 	DeleteTable(ctx context.Context, id uuid.UUID) (int64, error)
@@ -33,12 +35,16 @@ type Querier interface {
 	// Rows after a cursor (row IDs are UUIDv7, so they sort by creation time).
 	// With owner_id set, only that person's rows.
 	ListRows(ctx context.Context, arg ListRowsParams) ([]InputRow, error)
+	ListStaleTables(ctx context.Context, maxRows int32) ([]InputTable, error)
 	ListTables(ctx context.Context) ([]InputTable, error)
 	// Serialises writes that must check uniqueness across rows.
 	LockTable(ctx context.Context, key string) error
+	MarkPublishFailed(ctx context.Context, arg MarkPublishFailedParams) error
+	MarkPublished(ctx context.Context, arg MarkPublishedParams) error
 	// Deletes history older than each table's retention period.
 	PurgeHistory(ctx context.Context) (int64, error)
 	RowIDsOwnedBy(ctx context.Context, arg RowIDsOwnedByParams) ([]uuid.UUID, error)
+	SetPublication(ctx context.Context, arg SetPublicationParams) (InputTable, error)
 	UpdateRow(ctx context.Context, arg UpdateRowParams) (InputRow, error)
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (InputTable, error)
 	// Whether another row of the table already holds this value (as text) in a column.

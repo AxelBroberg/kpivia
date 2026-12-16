@@ -43,3 +43,23 @@ sliders bound to parameters that a semantic model declares (see
 viewers with only view access see a read-only table, restricted columns are
 hidden unless you manage the table, and a conflicting edit is rejected with a
 prompt to reload. See ADR-0023.
+
+## Charting entered data (semantic layer)
+
+To use an input table in models, dashboards and charts, publish it into an
+uploads data source (needs `manage` on the table and `datasources.manage`):
+
+```
+PUT /api/v1/input-tables/{id}/publication
+{"sourceId": "<uploads data source id>", "table": "forecast"}
+```
+
+Kpivia keeps `forecast` in that data source up to date within about 20
+seconds of every change, with the columns `_id`, `_updated_at` and your
+published columns. Restricted and personal columns are never published, and
+only tables with read scope `all` can be published (the copy cannot restrict
+rows to their owner; use row policies on the model instead). Build a semantic
+model over the table like over any other and its row and column policies
+apply. `GET` shows whether changes are still pending or the last refresh
+failed; `DELETE` stops publishing and drops the copy. Deleting the table drops
+it too. See ADR-0027.

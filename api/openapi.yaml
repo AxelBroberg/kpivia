@@ -7500,6 +7500,93 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/input-tables/{tableId}/publication:
+    parameters:
+      - $ref: "#/components/parameters/InputTableId"
+    get:
+      operationId: getInputPublication
+      summary: See whether a table is published to the semantic layer
+      description: Needs `manage` on the table. 404 when the table is not published.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      responses:
+        "200":
+          description: Where the table is mirrored to.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputPublication"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: publishInputTable
+      summary: Publish a table to a data source
+      description: |
+        Mirrors the table into a table of an uploads data source, so that
+        semantic models, their row and column policies and dashboards treat it
+        like any other source table (ADR-0027). The copy is refreshed within
+        about 20 seconds of every change. Restricted and personal columns are
+        never published, and only tables whose read scope is `all` can be
+        published. Needs `manage` on the table and `datasources.manage`,
+        because it writes into a data source. Audited.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputPublicationRequest"
+      responses:
+        "200":
+          description: The publication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputPublication"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: unpublishInputTable
+      summary: Stop publishing a table
+      description: Drops the copy in the data source. Models built on it stop working. Needs `manage` on the table. Audited.
+      tags: [input]
+      x-kpivia-permission: input.manage
+      responses:
+        "204":
+          description: Unpublished.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/input-tables/{tableId}/history:
     parameters:
       - $ref: "#/components/parameters/InputTableId"
@@ -9282,6 +9369,36 @@ components:
           type: string
           format: date-time
       required: [seq, action, actorId, comment, at]
+    InputPublicationRequest:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          format: uuid
+          description: An uploads data source.
+        table:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+          description: The table to create or replace in that data source.
+      required: [sourceId, table]
+    InputPublication:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          format: uuid
+        table:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        pending:
+          type: boolean
+          description: Changes that have not reached the copy yet.
+        error:
+          type: string
+          description: The last failure to refresh the copy; empty when it worked.
+      required: [sourceId, table, publishedAt, pending, error]
     DirectoryEntry:
       type: object
       properties:

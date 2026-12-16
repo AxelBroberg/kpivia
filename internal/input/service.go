@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -64,7 +65,10 @@ type Deps struct {
 	// deleted tables.
 	Grants *authz.Service
 	Audit  Auditor
-	Now    func() time.Time
+	// Publisher mirrors published tables into the semantic layer; nil
+	// disables publication (ADR-0027).
+	Publisher Publisher
+	Now       func() time.Time
 }
 
 // Service manages input tables and their rows.
@@ -96,6 +100,8 @@ type Table struct {
 	UpdatedAt     time.Time
 	// Level is the caller's access level on the table.
 	Level authz.Level
+	// Publication is set when the table is mirrored into a data source.
+	Publication *Publication
 }
 
 // TableInput creates or replaces a table definition.
@@ -221,6 +227,7 @@ func toTable(r queries.InputTable) (Table, error) {
 	if err := json.Unmarshal(r.Columns, &t.Columns); err != nil {
 		return Table{}, fmt.Errorf("input: stored columns: %w", err)
 	}
+	t.Publication = toPublication(r)
 	return t, nil
 }
 
@@ -372,6 +379,9 @@ func (s *Service) UpdateTable(ctx context.Context, id uuid.UUID, in TableInput) 
 		if in.Version != cur.Version {
 			return ErrVersion
 		}
+		if cur.Publication != nil && in.ReadScope != ScopeAll {
+			return invalidf("a published table must keep read scope \"all\"; unpublish it first")
+		}
 		n, err := q.CountRows(ctx, id)
 		if err != nil {
 			return err
@@ -427,6 +437,7 @@ func (s *Service) DeleteTable(ctx context.Context, id uuid.UUID) error {
 	if err := s.require(ctx, authz.InputManage); err != nil {
 		return err
 	}
+	var pub *Publication
 	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
 		cur, err := s.load(ctx, q, id, true)
 		if err != nil {
@@ -438,6 +449,7 @@ func (s *Service) DeleteTable(ctx context.Context, id uuid.UUID) error {
 		if _, err := tx.Exec(ctx, "SELECT set_config('kpivia.input_purge', 'on', true)"); err != nil {
 			return err
 		}
+		pub = cur.Publication
 		if _, err := q.DeleteTable(ctx, id); err != nil {
 			return err
 		}
@@ -445,6 +457,9 @@ func (s *Service) DeleteTable(ctx context.Context, id uuid.UUID) error {
 	})
 	if err != nil {
 		return err
+	}
+	if pub != nil && s.d.Publisher != nil {
+		_ = s.d.Publisher.Drop(ctx, pub.SourceID, pub.Table) // the copy may already be gone
 	}
 	return s.d.Grants.RemoveResource(ctx, authz.Resource{Type: ResourceType, ID: id})
 }
@@ -749,6 +764,9 @@ func (s *Service) history(ctx context.Context, tx pgx.Tx, q *queries.Queries, t 
 		a, _ = json.Marshal(after)
 	}
 	slices.Sort(changed)
+	if err := q.BumpChangeSeq(ctx, t.ID); err != nil {
+		return err
+	}
 	h, err := q.InsertHistory(ctx, queries.InsertHistoryParams{
 		TableID: t.ID, RowID: r.ID, Version: r.Version, Op: op, ActorID: &sub.UserID, Changed: changed, Before: b, After: a,
 	})
@@ -953,6 +971,9 @@ func (s *Service) Erase(ctx context.Context, tableID uuid.UUID, in ErasureInput)
 				return err
 			}
 		}
+		if err := q.BumpChangeSeq(ctx, tableID); err != nil {
+			return err
+		}
 		res = ErasureResult{Rows: int(n), History: int(h)}
 		return s.record(ctx, tx, "input.erase", tableID, audit.Success, map[string]any{
 			"rows": res.Rows, "historyEntries": res.History, "columns": personal, "byPerson": in.PersonID != nil,
@@ -985,12 +1006,18 @@ func (s *Service) Purge(ctx context.Context) (int64, error) {
 func (s *Service) Run(ctx context.Context) error {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
+	pub := time.NewTicker(20 * time.Second)
+	defer pub.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-t.C:
 			_, _ = s.Purge(ctx)
+		case <-pub.C:
+			if _, err := s.PublishStale(ctx, 10); err != nil && ctx.Err() == nil {
+				slog.Default().Warn("input: publishing tables failed", "error", err)
+			}
 		}
 	}
 }

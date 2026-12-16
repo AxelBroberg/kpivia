@@ -12,6 +12,48 @@ import (
 	"github.com/google/uuid"
 )
 
+const bumpChangeSeq = `-- name: BumpChangeSeq :exec
+UPDATE input_tables SET change_seq = change_seq + 1 WHERE id = $1
+`
+
+func (q *Queries) BumpChangeSeq(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, bumpChangeSeq, id)
+	return err
+}
+
+const clearPublication = `-- name: ClearPublication :one
+UPDATE input_tables
+SET publish_source_id = NULL, publish_table = NULL, publish_error = '', published_at = NULL, published_seq = 0
+WHERE id = $1
+RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error
+`
+
+func (q *Queries) ClearPublication(ctx context.Context, id uuid.UUID) (InputTable, error) {
+	row := q.db.QueryRow(ctx, clearPublication, id)
+	var i InputTable
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.Columns,
+		&i.ReadScope,
+		&i.WriteScope,
+		&i.RetentionDays,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
+	)
+	return i, err
+}
+
 const countRows = `-- name: CountRows :one
 SELECT count(*) FROM input_rows WHERE table_id = $1
 `
@@ -176,7 +218,7 @@ func (q *Queries) GetRowForUpdate(ctx context.Context, arg GetRowForUpdateParams
 }
 
 const getTable = `-- name: GetTable :one
-SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at FROM input_tables WHERE id = $1
+SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error FROM input_tables WHERE id = $1
 `
 
 func (q *Queries) GetTable(ctx context.Context, id uuid.UUID) (InputTable, error) {
@@ -195,12 +237,18 @@ func (q *Queries) GetTable(ctx context.Context, id uuid.UUID) (InputTable, error
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
 	)
 	return i, err
 }
 
 const getTableForUpdate = `-- name: GetTableForUpdate :one
-SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at FROM input_tables WHERE id = $1 FOR UPDATE
+SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error FROM input_tables WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetTableForUpdate(ctx context.Context, id uuid.UUID) (InputTable, error) {
@@ -219,6 +267,12 @@ func (q *Queries) GetTableForUpdate(ctx context.Context, id uuid.UUID) (InputTab
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
 	)
 	return i, err
 }
@@ -305,7 +359,7 @@ func (q *Queries) InsertRow(ctx context.Context, arg InsertRowParams) (InputRow,
 const insertTable = `-- name: InsertTable :one
 INSERT INTO input_tables (id, slug, name, description, columns, read_scope, write_scope, retention_days, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at
+RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error
 `
 
 type InsertTableParams struct {
@@ -346,6 +400,12 @@ func (q *Queries) InsertTable(ctx context.Context, arg InsertTableParams) (Input
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
 	)
 	return i, err
 }
@@ -456,8 +516,54 @@ func (q *Queries) ListRows(ctx context.Context, arg ListRowsParams) ([]InputRow,
 	return items, nil
 }
 
+const listStaleTables = `-- name: ListStaleTables :many
+SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error FROM input_tables
+WHERE publish_source_id IS NOT NULL AND change_seq > published_seq
+ORDER BY change_seq
+LIMIT $1
+`
+
+func (q *Queries) ListStaleTables(ctx context.Context, maxRows int32) ([]InputTable, error) {
+	rows, err := q.db.Query(ctx, listStaleTables, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InputTable{}
+	for rows.Next() {
+		var i InputTable
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Description,
+			&i.Columns,
+			&i.ReadScope,
+			&i.WriteScope,
+			&i.RetentionDays,
+			&i.Version,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PublishSourceID,
+			&i.PublishTable,
+			&i.ChangeSeq,
+			&i.PublishedSeq,
+			&i.PublishedAt,
+			&i.PublishError,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTables = `-- name: ListTables :many
-SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at FROM input_tables ORDER BY lower(name), id
+SELECT id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error FROM input_tables ORDER BY lower(name), id
 `
 
 func (q *Queries) ListTables(ctx context.Context) ([]InputTable, error) {
@@ -482,6 +588,12 @@ func (q *Queries) ListTables(ctx context.Context) ([]InputTable, error) {
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PublishSourceID,
+			&i.PublishTable,
+			&i.ChangeSeq,
+			&i.PublishedSeq,
+			&i.PublishedAt,
+			&i.PublishError,
 		); err != nil {
 			return nil, err
 		}
@@ -500,6 +612,34 @@ SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
 // Serialises writes that must check uniqueness across rows.
 func (q *Queries) LockTable(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, lockTable, key)
+	return err
+}
+
+const markPublishFailed = `-- name: MarkPublishFailed :exec
+UPDATE input_tables SET publish_error = $1 WHERE id = $2
+`
+
+type MarkPublishFailedParams struct {
+	Error string
+	ID    uuid.UUID
+}
+
+func (q *Queries) MarkPublishFailed(ctx context.Context, arg MarkPublishFailedParams) error {
+	_, err := q.db.Exec(ctx, markPublishFailed, arg.Error, arg.ID)
+	return err
+}
+
+const markPublished = `-- name: MarkPublished :exec
+UPDATE input_tables SET published_seq = $1, published_at = now(), publish_error = '' WHERE id = $2
+`
+
+type MarkPublishedParams struct {
+	Seq int64
+	ID  uuid.UUID
+}
+
+func (q *Queries) MarkPublished(ctx context.Context, arg MarkPublishedParams) error {
+	_, err := q.db.Exec(ctx, markPublished, arg.Seq, arg.ID)
 	return err
 }
 
@@ -548,6 +688,46 @@ func (q *Queries) RowIDsOwnedBy(ctx context.Context, arg RowIDsOwnedByParams) ([
 	return items, nil
 }
 
+const setPublication = `-- name: SetPublication :one
+UPDATE input_tables
+SET publish_source_id = $1, publish_table = $2, publish_error = '', published_at = NULL, published_seq = 0,
+    change_seq = change_seq + 1
+WHERE id = $3
+RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error
+`
+
+type SetPublicationParams struct {
+	SourceID  *uuid.UUID
+	TableName *string
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetPublication(ctx context.Context, arg SetPublicationParams) (InputTable, error) {
+	row := q.db.QueryRow(ctx, setPublication, arg.SourceID, arg.TableName, arg.ID)
+	var i InputTable
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.Columns,
+		&i.ReadScope,
+		&i.WriteScope,
+		&i.RetentionDays,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
+	)
+	return i, err
+}
+
 const updateRow = `-- name: UpdateRow :one
 UPDATE input_rows
 SET data = $3, version = version + 1, updated_at = now(), updated_by = $4
@@ -586,9 +766,9 @@ func (q *Queries) UpdateRow(ctx context.Context, arg UpdateRowParams) (InputRow,
 const updateTable = `-- name: UpdateTable :one
 UPDATE input_tables
 SET name = $2, description = $3, columns = $4, read_scope = $5, write_scope = $6, retention_days = $7,
-    version = version + 1, updated_at = now()
+    version = version + 1, updated_at = now(), change_seq = change_seq + 1
 WHERE id = $1
-RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at
+RETURNING id, slug, name, description, columns, read_scope, write_scope, retention_days, version, created_by, created_at, updated_at, publish_source_id, publish_table, change_seq, published_seq, published_at, publish_error
 `
 
 type UpdateTableParams struct {
@@ -625,6 +805,12 @@ func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) (Input
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishSourceID,
+		&i.PublishTable,
+		&i.ChangeSeq,
+		&i.PublishedSeq,
+		&i.PublishedAt,
+		&i.PublishError,
 	)
 	return i, err
 }

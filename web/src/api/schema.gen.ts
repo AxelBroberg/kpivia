@@ -4117,6 +4117,42 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/input-tables/{tableId}/publication': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * See whether a table is published to the semantic layer
+     * @description Needs `manage` on the table. 404 when the table is not published.
+     */
+    get: operations['getInputPublication']
+    /**
+     * Publish a table to a data source
+     * @description Mirrors the table into a table of an uploads data source, so that
+     *     semantic models, their row and column policies and dashboards treat it
+     *     like any other source table (ADR-0027). The copy is refreshed within
+     *     about 20 seconds of every change. Restricted and personal columns are
+     *     never published, and only tables whose read scope is `all` can be
+     *     published. Needs `manage` on the table and `datasources.manage`,
+     *     because it writes into a data source. Audited.
+     */
+    put: operations['publishInputTable']
+    post?: never
+    /**
+     * Stop publishing a table
+     * @description Drops the copy in the data source. Models built on it stop working. Needs `manage` on the table. Audited.
+     */
+    delete: operations['unpublishInputTable']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/input-tables/{tableId}/history': {
     parameters: {
       query?: never
@@ -5002,6 +5038,26 @@ export interface components {
       assigneeId?: string | null
       /** Format: date-time */
       at: string
+    }
+    InputPublicationRequest: {
+      /**
+       * Format: uuid
+       * @description An uploads data source.
+       */
+      sourceId: string
+      /** @description The table to create or replace in that data source. */
+      table: string
+    }
+    InputPublication: {
+      /** Format: uuid */
+      sourceId: string
+      table: string
+      /** Format: date-time */
+      publishedAt: string | null
+      /** @description Changes that have not reached the copy yet. */
+      pending: boolean
+      /** @description The last failure to refresh the copy; empty when it worked. */
+      error: string
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -14611,6 +14667,92 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getInputPublication: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Where the table is mirrored to. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputPublication']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  publishInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputPublicationRequest']
+      }
+    }
+    responses: {
+      /** @description The publication. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputPublication']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  unpublishInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Unpublished. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
