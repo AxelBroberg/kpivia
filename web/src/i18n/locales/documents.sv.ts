@@ -39,7 +39,7 @@ export const documentsSv: SectionResources<'documents'> = {
     canvas: 'Sida',
     canvasEmpty: 'Lägg till en tabell, ett diagram eller en cell från verktygsfältet.',
     canvasHint:
-      'Dra block för att flytta dem, dra i hörnet för att ändra storlek, eller använd piltangenterna (Alt och pilar ändrar storlek).',
+      'Dra tabeller, diagram och dataobjekt till sidan. Dra block för att flytta dem, dra i hörnet för att ändra storlek, eller använd piltangenterna (Alt och pilar ändrar storlek).',
     readingHint: 'Läsläge: blocken visas som de läses. Byt till Design för att redigera.',
     placeholderData: 'Data visas här när en fråga har tilldelats.',
     conflict: 'Någon annan har sparat dokumentet. Ladda om för att se deras version.',
@@ -117,9 +117,18 @@ export const documentsSv: SectionResources<'documents'> = {
     turnInto: 'Gör om till',
     turnIntoNone: 'Markera ett block först',
     assignment: 'Datatilldelning',
-    assignmentEmpty: 'Dra objekt hit eller tryck på + för att lägga till.',
+    assignmentNone: 'Välj ett block för att se och ändra dess data.',
+    assignmentCell:
+      'Det här blocket tar ingen data. Gör om det till en sifferruta för att visa ett mått.',
+    slotCount: '{{n}}',
+    slotCountMax: '{{n}} av {{max}}',
+    slotEmpty: 'Släpp objekt här.',
+    slotEmptyMeasure: 'Släpp ett mått här.',
+    slotEmptyDimension: 'Släpp en dimension här.',
+    slotAdd: 'Lägg till i {{slot}}',
+    slotAddPlaceholder: 'Lägg till…',
+    structureDelete: 'Ta bort {{name}}',
     assignmentRemove: 'Ta bort {{name}}',
-    assignmentAdd: 'Lägg till objekt',
     instantApply: 'Använd direkt',
     structure: 'Dokumentstruktur',
     structureReport: 'Rapport: {{name}}',
@@ -144,6 +153,11 @@ export const documentsSv: SectionResources<'documents'> = {
   blockData: {
     error: 'Data kunde inte läsas in.',
     loading: 'Läser in data…',
+    needValues: 'Lägg till ett mått för att visa diagrammet.',
+    needMeasure: 'Släpp ett mått här.',
+    needCross: 'Lägg till rader eller kolumner och ett mått.',
+    total: 'Summa',
+    noRecord: 'Ingen post.',
   },
   objects: {
     title: 'Dataobjekt',
@@ -156,7 +170,33 @@ export const documentsSv: SectionResources<'documents'> = {
     loading: 'Kör frågan…',
     error: 'Frågan kunde inte köras.',
     add: 'Lägg till {{name}}',
-    selectBlock: 'Välj först ett tabell- eller diagramblock.',
+    selectBlock: 'Välj först ett tabell-, diagram- eller sifferblock.',
+    dragHint:
+      'Dra ett objekt till sidan, ett block eller en plats, eller tryck på det för att lägga till det i det valda blocket.',
+  },
+  dnd: {
+    dragging:
+      'Drar {{name}}. Släpp över ett markerat område för att lägga det där, eller tryck Escape för att avbryta.',
+  },
+  onboarding: {
+    startTitle: 'Börja med att välja data',
+    startBody: 'Lägg till en fråga och dra sedan dess dimensioner och mått till sidan.',
+    chooseData: 'Välj data',
+    dropTitle: 'Släpp objekt här',
+    dropBody:
+      'Dra en dimension eller ett mått från datapanelen, eller en tabell eller ett diagram från verktygsfältet, till sidan.',
+  },
+  canvas: {
+    dropHere: 'Släpp dimensioner och mått här.',
+    dropMeasure: 'Släpp ett mått här.',
+  },
+  slot: {
+    fields: { vertical: 'Kolumner', horizontal: 'Rader', form: 'Fält' },
+    rows: 'Rader',
+    columns: 'Kolumner',
+    values: 'Värden',
+    category: 'Kategori',
+    series: 'Serier',
   },
   tabs: {
     label: 'Rapporter',

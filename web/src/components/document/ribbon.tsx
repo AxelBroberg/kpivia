@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
+import { useDraggable } from './dnd-context'
 import { kindLabel, tl } from './labels'
 import type { BlockSpec } from './model'
 
@@ -40,11 +41,20 @@ interface RibbonButtonProps {
   label: string
   title?: string
   disabled?: boolean
+  /** A block kind: the button can be dragged onto the page to create it there. */
+  spec?: BlockSpec
   onClick: () => void
 }
 
-/** A real button with a 44 px target, a visible label and no hover-only behaviour. */
-function RibbonButton({ icon: Icon, label, title, disabled, onClick }: RibbonButtonProps) {
+const NO_SPEC: BlockSpec = { type: 'cell', kind: 'blank' }
+
+/** A real button with a 44 px target, a visible label and no hover-only behaviour; tap adds, drag places. */
+function RibbonButton({ icon: Icon, label, title, disabled, spec, onClick }: RibbonButtonProps) {
+  const drag = useDraggable(
+    { type: 'spec', spec: spec ?? NO_SPEC },
+    label,
+    (disabled ?? false) || !spec,
+  )
   return (
     <button
       type="button"
@@ -52,8 +62,9 @@ function RibbonButton({ icon: Icon, label, title, disabled, onClick }: RibbonBut
       title={title ?? label}
       disabled={disabled}
       onClick={onClick}
+      {...drag}
       className={cn(
-        'flex min-h-11 min-w-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] leading-tight outline-none',
+        'flex min-h-11 min-w-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] leading-tight outline-none select-none [-webkit-touch-callout:none]',
         'hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40',
       )}
     >
@@ -136,6 +147,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
             label={shortName(kind)}
             title={kindLabel(kind)}
             disabled={disabled}
+            spec={{ type: 'table', kind }}
             onClick={() => {
               actions.add({ type: 'table', kind })
             }}
@@ -150,6 +162,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
             label={shortName(kind)}
             title={kindLabel(kind)}
             disabled={disabled}
+            spec={{ type: 'chart', kind }}
             onClick={() => {
               actions.add({ type: 'chart', kind })
             }}
@@ -161,6 +174,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
           icon={Type}
           label={t('documents.ribbon.text')}
           disabled={disabled}
+          spec={{ type: 'cell', kind: 'blank' }}
           onClick={() => {
             actions.add({ type: 'cell', kind: 'blank' })
           }}
@@ -169,6 +183,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
           icon={Hash}
           label={t('documents.ribbon.number')}
           disabled={disabled}
+          spec={{ type: 'cell', kind: 'number' }}
           onClick={() => {
             actions.add({ type: 'cell', kind: 'number' })
           }}
@@ -177,6 +192,7 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
           icon={Sigma}
           label={t('documents.ribbon.formula')}
           disabled={disabled}
+          spec={{ type: 'cell', kind: 'formula' }}
           onClick={() => {
             actions.add({ type: 'cell', kind: 'formula' })
           }}

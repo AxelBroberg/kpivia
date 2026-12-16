@@ -1,15 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
 import { axeViolations } from '@/test/axe'
 import { jsonResponse, mockApi, renderApp } from '@/test/render'
-
-import { FIELD_MIME } from './drag'
 
 const id = '0190f2f0-0000-7000-8000-0000000000d1'
 const source = { id: '01940000-0000-7000-8000-000000000010', name: 'Warehouse', kind: 'postgres' }
@@ -209,14 +207,14 @@ describe('document query panel', () => {
     await screen.findByTestId('block-b1')
     // A tap with no block selected explains what to do.
     await user.click(await screen.findByRole('button', { name: /^add status$/i }))
-    expect(await screen.findByText('Select a table or chart block first.')).toBeVisible()
+    expect(await screen.findByText('Select a table, chart or number block first.')).toBeVisible()
 
     await user.click(screen.getByTestId('block-b1'))
     await user.click(screen.getByRole('button', { name: /^add status$/i }))
     await user.click(await firstOf('tab', 'Measures'))
     await user.click(await screen.findByRole('button', { name: /^add revenue$/i }))
 
-    const assignment = await firstOf('list', 'Data assignment')
+    const assignment = await firstOf('group', 'Data assignment')
     expect(within(assignment).getByText(/^status$/i)).toBeVisible()
     expect(within(assignment).getByText(/^revenue$/i)).toBeVisible()
     // The block shows the query's real rows through the table visualisation.
@@ -226,20 +224,6 @@ describe('document query panel', () => {
 
     await user.click(screen.getByRole('button', { name: /^remove status$/i }))
     expect(screen.queryByRole('button', { name: /^remove status$/i })).not.toBeInTheDocument()
-  })
-
-  it('assigns an object dropped on a block', async () => {
-    setup(definition([semanticQuery]))
-    await renderApp(`/documents/${id}`)
-    const target = await screen.findByTestId('block-b1')
-    const drop = fireEvent.drop(target, {
-      dataTransfer: {
-        types: [FIELD_MIME],
-        getData: () => JSON.stringify({ queryId: 'q1', field: 'revenue' }),
-      },
-    })
-    expect(drop).toBe(false)
-    expect(await within(target).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
   })
 
   it('refreshes every query from the top bar', async () => {

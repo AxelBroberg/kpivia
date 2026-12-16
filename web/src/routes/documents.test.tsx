@@ -104,7 +104,7 @@ describe('documents', () => {
     await renderApp(`/documents/${id}`)
     const toolbar = await screen.findByRole('toolbar', { name: 'Ribbon' })
     const tree = screen.getByRole('list', { name: 'Document structure' })
-    expect(within(tree).getAllByRole('button')).toHaveLength(2) // report + the formula cell
+    expect(within(tree).getAllByRole('button')).toHaveLength(3) // report + the formula cell + its delete
 
     await user.click(within(toolbar).getByRole('button', { name: 'Pie' }))
     expect(within(tree).getByRole('button', { name: 'Pie chart (b2)' })).toHaveAttribute(
