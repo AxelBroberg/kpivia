@@ -26,6 +26,9 @@ type Querier interface {
 	GetItemForUpdate(ctx context.Context, arg GetItemForUpdateParams) (GetItemForUpdateRow, error)
 	GetVersion(ctx context.Context, arg GetVersionParams) (ContentVersion, error)
 	ListCollections(ctx context.Context) ([]Collection, error)
+	// Items of the given kinds with their definitions, for lineage. Callers
+	// filter by access afterwards.
+	ListItemDefinitions(ctx context.Context, kinds []string) ([]ListItemDefinitionsRow, error)
 	// Summaries of items in one collection (or at the root when @root is true),
 	// optionally of one kind. Callers filter by access afterwards.
 	ListItems(ctx context.Context, arg ListItemsParams) ([]ListItemsRow, error)

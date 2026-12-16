@@ -2415,6 +2415,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/lineage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Lineage graph
+     * @description What feeds what: data sources, tables, columns, semantic models and their fields, saved questions, dashboards, extracts, alerts and subscriptions. Only objects you can see are included, and so are edges between them; lineage never reveals other objects. Edges found by parsing saved SQL are best effort and carry a confidence. Without focus, the whole graph without columns; with focus, that object, what it depends on (up) and what depends on it (down).
+     */
+    get: operations['getLineage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage/impact': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Impact of changing an object
+     * @description Everything you can see that depends, directly or not, on a node, nearest first, with counts per kind. Objects you cannot see are not listed or counted.
+     */
+    get: operations['getLineageImpact']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts': {
     parameters: {
       query?: never
@@ -5602,6 +5642,76 @@ export interface components {
       rowCount: number
       /** Format: date-time */
       refreshedAt: string
+    }
+    /** @enum {string} */
+    LineageKind:
+      | 'datasource'
+      | 'table'
+      | 'column'
+      | 'model'
+      | 'dimension'
+      | 'measure'
+      | 'metric'
+      | 'question'
+      | 'dashboard'
+      | 'extract'
+      | 'alert'
+      | 'subscription'
+    LineageNode: {
+      /** @description Stable node ID, kind and key separated by a colon. */
+      id: string
+      kind: components['schemas']['LineageKind']
+      name: string
+      /** @description ID of the object itself when it has a page. */
+      ref?: string
+      detail?: string
+    }
+    /** @description from feeds to: a change to the source can affect the target. */
+    LineageEdge: {
+      from: string
+      to: string
+      /** @enum {string} */
+      relation:
+        | 'contains'
+        | 'reads'
+        | 'defines'
+        | 'derives'
+        | 'joins'
+        | 'uses'
+        | 'card'
+        | 'filter'
+        | 'target'
+        | 'extracts'
+        | 'runs_on'
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /**
+       * Format: double
+       * @description 1 for exact edges, the parser's confidence for best-effort edges.
+       */
+      score: number
+    }
+    LineageGraph: {
+      nodes: components['schemas']['LineageNode'][]
+      edges: components['schemas']['LineageEdge'][]
+      /** @description True when the graph was cut at the node limit; focus on an object to see more. */
+      truncated: boolean
+      focus?: string
+    }
+    LineageAffected: {
+      node: components['schemas']['LineageNode']
+      distance: number
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /** Format: double */
+      score: number
+    }
+    LineageImpact: {
+      root: components['schemas']['LineageNode']
+      affected: components['schemas']['LineageAffected'][]
+      counts: {
+        [key: string]: number
+      }
     }
     Extract: components['schemas']['ExtractInput'] & {
       /** Format: uuid */
@@ -10208,6 +10318,67 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineage: {
+    parameters: {
+      query?: {
+        /** @description Node ID, for example question:0194c7a6-0000-7000-8000-000000000001. */
+        focus?: string
+        /** @description Steps to follow upstream from the focus (default 2, at most 20; 0 for none). */
+        up?: number
+        /** @description Steps to follow downstream from the focus (default 2, at most 20; 0 for none). */
+        down?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The graph. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageGraph']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineageImpact: {
+    parameters: {
+      query: {
+        node: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The affected objects. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageImpact']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

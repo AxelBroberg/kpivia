@@ -1069,19 +1069,19 @@ func (e GridDiagnosticSeverity) Valid() bool {
 
 // Defines values for GridFormulaCheckCompletionsKind.
 const (
-	Column   GridFormulaCheckCompletionsKind = "column"
-	Function GridFormulaCheckCompletionsKind = "function"
-	Keyword  GridFormulaCheckCompletionsKind = "keyword"
+	GridFormulaCheckCompletionsKindColumn   GridFormulaCheckCompletionsKind = "column"
+	GridFormulaCheckCompletionsKindFunction GridFormulaCheckCompletionsKind = "function"
+	GridFormulaCheckCompletionsKindKeyword  GridFormulaCheckCompletionsKind = "keyword"
 )
 
 // Valid indicates whether the value is a known member of the GridFormulaCheckCompletionsKind enum.
 func (e GridFormulaCheckCompletionsKind) Valid() bool {
 	switch e {
-	case Column:
+	case GridFormulaCheckCompletionsKindColumn:
 		return true
-	case Function:
+	case GridFormulaCheckCompletionsKindFunction:
 		return true
-	case Keyword:
+	case GridFormulaCheckCompletionsKindKeyword:
 		return true
 	default:
 		return false
@@ -1349,6 +1349,135 @@ func (e GridTopNStepTies) Valid() bool {
 	case Rank:
 		return true
 	case RowNumber:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LineageAffectedConfidence.
+const (
+	LineageAffectedConfidenceBestEffort LineageAffectedConfidence = "best_effort"
+	LineageAffectedConfidenceExact      LineageAffectedConfidence = "exact"
+)
+
+// Valid indicates whether the value is a known member of the LineageAffectedConfidence enum.
+func (e LineageAffectedConfidence) Valid() bool {
+	switch e {
+	case LineageAffectedConfidenceBestEffort:
+		return true
+	case LineageAffectedConfidenceExact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LineageEdgeConfidence.
+const (
+	LineageEdgeConfidenceBestEffort LineageEdgeConfidence = "best_effort"
+	LineageEdgeConfidenceExact      LineageEdgeConfidence = "exact"
+)
+
+// Valid indicates whether the value is a known member of the LineageEdgeConfidence enum.
+func (e LineageEdgeConfidence) Valid() bool {
+	switch e {
+	case LineageEdgeConfidenceBestEffort:
+		return true
+	case LineageEdgeConfidenceExact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LineageEdgeRelation.
+const (
+	LineageEdgeRelationCard     LineageEdgeRelation = "card"
+	LineageEdgeRelationContains LineageEdgeRelation = "contains"
+	LineageEdgeRelationDefines  LineageEdgeRelation = "defines"
+	LineageEdgeRelationDerives  LineageEdgeRelation = "derives"
+	LineageEdgeRelationExtracts LineageEdgeRelation = "extracts"
+	LineageEdgeRelationFilter   LineageEdgeRelation = "filter"
+	LineageEdgeRelationJoins    LineageEdgeRelation = "joins"
+	LineageEdgeRelationReads    LineageEdgeRelation = "reads"
+	LineageEdgeRelationRunsOn   LineageEdgeRelation = "runs_on"
+	LineageEdgeRelationTarget   LineageEdgeRelation = "target"
+	LineageEdgeRelationUses     LineageEdgeRelation = "uses"
+)
+
+// Valid indicates whether the value is a known member of the LineageEdgeRelation enum.
+func (e LineageEdgeRelation) Valid() bool {
+	switch e {
+	case LineageEdgeRelationCard:
+		return true
+	case LineageEdgeRelationContains:
+		return true
+	case LineageEdgeRelationDefines:
+		return true
+	case LineageEdgeRelationDerives:
+		return true
+	case LineageEdgeRelationExtracts:
+		return true
+	case LineageEdgeRelationFilter:
+		return true
+	case LineageEdgeRelationJoins:
+		return true
+	case LineageEdgeRelationReads:
+		return true
+	case LineageEdgeRelationRunsOn:
+		return true
+	case LineageEdgeRelationTarget:
+		return true
+	case LineageEdgeRelationUses:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LineageKind.
+const (
+	LineageKindAlert        LineageKind = "alert"
+	LineageKindColumn       LineageKind = "column"
+	LineageKindDashboard    LineageKind = "dashboard"
+	LineageKindDatasource   LineageKind = "datasource"
+	LineageKindDimension    LineageKind = "dimension"
+	LineageKindExtract      LineageKind = "extract"
+	LineageKindMeasure      LineageKind = "measure"
+	LineageKindMetric       LineageKind = "metric"
+	LineageKindModel        LineageKind = "model"
+	LineageKindQuestion     LineageKind = "question"
+	LineageKindSubscription LineageKind = "subscription"
+	LineageKindTable        LineageKind = "table"
+)
+
+// Valid indicates whether the value is a known member of the LineageKind enum.
+func (e LineageKind) Valid() bool {
+	switch e {
+	case LineageKindAlert:
+		return true
+	case LineageKindColumn:
+		return true
+	case LineageKindDashboard:
+		return true
+	case LineageKindDatasource:
+		return true
+	case LineageKindDimension:
+		return true
+	case LineageKindExtract:
+		return true
+	case LineageKindMeasure:
+		return true
+	case LineageKindMetric:
+		return true
+	case LineageKindModel:
+		return true
+	case LineageKindQuestion:
+		return true
+	case LineageKindSubscription:
+		return true
+	case LineageKindTable:
 		return true
 	default:
 		return false
@@ -4311,6 +4440,67 @@ type InviteUserRequest struct {
 	Email       Email       `json:"email"`
 }
 
+// LineageAffected defines model for LineageAffected.
+type LineageAffected struct {
+	Confidence LineageAffectedConfidence `json:"confidence"`
+	Distance   int                       `json:"distance"`
+	Node       LineageNode               `json:"node"`
+	Score      float64                   `json:"score"`
+}
+
+// LineageAffectedConfidence defines model for LineageAffected.Confidence.
+type LineageAffectedConfidence string
+
+// LineageEdge from feeds to: a change to the source can affect the target.
+type LineageEdge struct {
+	Confidence LineageEdgeConfidence `json:"confidence"`
+	From       string                `json:"from"`
+	Relation   LineageEdgeRelation   `json:"relation"`
+
+	// Score 1 for exact edges, the parser's confidence for best-effort edges.
+	Score float64 `json:"score"`
+	To    string  `json:"to"`
+}
+
+// LineageEdgeConfidence defines model for LineageEdge.Confidence.
+type LineageEdgeConfidence string
+
+// LineageEdgeRelation defines model for LineageEdge.Relation.
+type LineageEdgeRelation string
+
+// LineageGraph defines model for LineageGraph.
+type LineageGraph struct {
+	Edges []LineageEdge `json:"edges"`
+	Focus *string       `json:"focus,omitempty"`
+	Nodes []LineageNode `json:"nodes"`
+
+	// Truncated True when the graph was cut at the node limit; focus on an object to see more.
+	Truncated bool `json:"truncated"`
+}
+
+// LineageImpact defines model for LineageImpact.
+type LineageImpact struct {
+	Affected []LineageAffected `json:"affected"`
+	Counts   map[string]int    `json:"counts"`
+	Root     LineageNode       `json:"root"`
+}
+
+// LineageKind defines model for LineageKind.
+type LineageKind string
+
+// LineageNode defines model for LineageNode.
+type LineageNode struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// Id Stable node ID, kind and key separated by a colon.
+	Id   string      `json:"id"`
+	Kind LineageKind `json:"kind"`
+	Name string      `json:"name"`
+
+	// Ref ID of the object itself when it has a page.
+	Ref *string `json:"ref,omitempty"`
+}
+
 // Link defines model for Link.
 type Link struct {
 	Url string `json:"url"`
@@ -5850,6 +6040,23 @@ type ListFollowsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
+// GetLineageParams defines parameters for GetLineage.
+type GetLineageParams struct {
+	// Focus Node ID, for example question:0194c7a6-0000-7000-8000-000000000001.
+	Focus *string `form:"focus,omitempty" json:"focus,omitempty"`
+
+	// Up Steps to follow upstream from the focus (default 2, at most 20; 0 for none).
+	Up *int `form:"up,omitempty" json:"up,omitempty"`
+
+	// Down Steps to follow downstream from the focus (default 2, at most 20; 0 for none).
+	Down *int `form:"down,omitempty" json:"down,omitempty"`
+}
+
+// GetLineageImpactParams defines parameters for GetLineageImpact.
+type GetLineageImpactParams struct {
+	Node string `form:"node" json:"node"`
+}
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -6855,6 +7062,12 @@ type ServerInterface interface {
 	// AddGroupMember Add a member
 	// (PUT /api/v1/groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId openapi_types.UUID)
+	// GetLineage Lineage graph
+	// (GET /api/v1/lineage)
+	GetLineage(w http.ResponseWriter, r *http.Request, params GetLineageParams)
+	// GetLineageImpact Impact of changing an object
+	// (GET /api/v1/lineage/impact)
+	GetLineageImpact(w http.ResponseWriter, r *http.Request, params GetLineageImpactParams)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -10199,6 +10412,98 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetLineage operation middleware
+func (siw *ServerInterfaceWrapper) GetLineage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLineageParams
+
+	// ------------- Optional query parameter "focus" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "focus", r.URL.Query(), &params.Focus, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "focus"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "focus", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "up" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "up", r.URL.Query(), &params.Up, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "up"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "up", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "down" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "down", r.URL.Query(), &params.Down, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "down"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "down", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLineage(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLineageImpact operation middleware
+func (siw *ServerInterfaceWrapper) GetLineageImpact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLineageImpactParams
+
+	// ------------- Required query parameter "node" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "node", r.URL.Query(), &params.Node, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "node"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLineageImpact(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -12463,6 +12768,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/access", wrapper.SetAnalysisAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage", wrapper.GetLineage)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage/impact", wrapper.GetLineageImpact)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts", wrapper.ListExtracts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts", wrapper.CreateExtract)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.DeleteExtract)
@@ -24275,6 +24582,228 @@ func (response AddGroupMemberdefaultApplicationProblemPlusJSONResponse) VisitAdd
 	return err
 }
 
+type GetLineageRequestObject struct {
+	Params GetLineageParams
+}
+
+type GetLineageResponseObject interface {
+	VisitGetLineageResponse(w http.ResponseWriter) error
+}
+
+type GetLineage200JSONResponse LineageGraph
+
+func (response GetLineage200JSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineage400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLineage400ApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineage401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineage401ApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineage403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineage403ApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineage404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineage404ApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineage503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineage503ApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineagedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLineagedefaultApplicationProblemPlusJSONResponse) VisitGetLineageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpactRequestObject struct {
+	Params GetLineageImpactParams
+}
+
+type GetLineageImpactResponseObject interface {
+	VisitGetLineageImpactResponse(w http.ResponseWriter) error
+}
+
+type GetLineageImpact200JSONResponse LineageImpact
+
+func (response GetLineageImpact200JSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpact400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLineageImpact400ApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpact401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineageImpact401ApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpact403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineageImpact403ApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpact404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineageImpact404ApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpact503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLineageImpact503ApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLineageImpactdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLineageImpactdefaultApplicationProblemPlusJSONResponse) VisitGetLineageImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -32617,6 +33146,12 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a member
 	// (PUT /api/v1/groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// GetLineage Lineage graph
+	// (GET /api/v1/lineage)
+	GetLineage(ctx context.Context, request GetLineageRequestObject) (GetLineageResponseObject, error)
+	// GetLineageImpact Impact of changing an object
+	// (GET /api/v1/lineage/impact)
+	GetLineageImpact(ctx context.Context, request GetLineageImpactRequestObject) (GetLineageImpactResponseObject, error)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -36492,6 +37027,58 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddGroupMemberResponseObject); ok {
 		if err := validResponse.VisitAddGroupMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLineage operation middleware
+func (sh *strictHandler) GetLineage(w http.ResponseWriter, r *http.Request, params GetLineageParams) {
+	var request GetLineageRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLineage(ctx, request.(GetLineageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLineage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLineageResponseObject); ok {
+		if err := validResponse.VisitGetLineageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLineageImpact operation middleware
+func (sh *strictHandler) GetLineageImpact(w http.ResponseWriter, r *http.Request, params GetLineageImpactParams) {
+	var request GetLineageImpactRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLineageImpact(ctx, request.(GetLineageImpactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLineageImpact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLineageImpactResponseObject); ok {
+		if err := validResponse.VisitGetLineageImpactResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
