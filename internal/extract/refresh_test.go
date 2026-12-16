@@ -34,6 +34,7 @@ import (
 type fakeSource struct {
 	mu      sync.Mutex
 	sqls    []string
+	args    [][]any
 	batches func() []arrow.RecordBatch
 	// each batch waits for gate (when set) before it is returned
 	gate   chan struct{}
@@ -59,6 +60,7 @@ func (f *fakeSource) Close() error { return nil }
 func (f *fakeSource) Query(_ context.Context, q datasource.Query) (datasource.ResultStream, error) {
 	f.mu.Lock()
 	f.sqls = append(f.sqls, q.SQL)
+	f.args = append(f.args, q.Args)
 	f.mu.Unlock()
 	b := f.batches()
 	if f.honourColumns {
@@ -137,11 +139,14 @@ var orderSchema = arrow.NewSchema([]arrow.Field{
 }, nil)
 
 // orders builds n rows in batches of at most 3 rows.
-func orders(n int) []arrow.RecordBatch {
+func orders(n int) []arrow.RecordBatch { return ordersRange(0, n) }
+
+// ordersRange builds the rows with ids lo+1 to hi.
+func ordersRange(lo, hi int) []arrow.RecordBatch {
 	var out []arrow.RecordBatch
-	for start := 0; start < n; start += 3 {
+	for start := lo; start < hi; start += 3 {
 		rb := array.NewRecordBuilder(memory.DefaultAllocator, orderSchema)
-		for i := start; i < min(start+3, n); i++ {
+		for i := start; i < min(start+3, hi); i++ {
 			rb.Field(0).(*array.Int64Builder).Append(int64(i + 1))
 			if i%4 == 3 {
 				rb.Field(1).(*array.StringBuilder).AppendNull()
@@ -604,4 +609,11 @@ func TestRefreshAuthorisationUnaffectedByWorker(t *testing.T) {
 	if err := e.ref.Run(t.Context(), e.id); err != nil {
 		t.Fatalf("worker: %v", err)
 	}
+}
+
+// emptyOrders is a batch of no rows with the orders schema.
+func emptyOrders() arrow.RecordBatch {
+	rb := array.NewRecordBuilder(memory.DefaultAllocator, orderSchema)
+	defer rb.Release()
+	return rb.NewRecordBatch()
 }

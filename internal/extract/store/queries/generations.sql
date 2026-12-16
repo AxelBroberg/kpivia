@@ -36,7 +36,8 @@ RETURNING *;
 -- name: PromoteGeneration :one
 UPDATE extract_generations
 SET state = 'promoted', promoted_at = sqlc.arg(now)::timestamptz, size_bytes = sqlc.arg(size_bytes), row_count = sqlc.arg(row_count),
-    stored_columns = sqlc.arg(stored_columns)::text[]
+    stored_columns = sqlc.arg(stored_columns)::text[], definition_hash = sqlc.arg(definition_hash)::text,
+    full_refresh = sqlc.arg(full_refresh)::boolean
 WHERE id = sqlc.arg(id) AND state = 'staging'
 RETURNING *;
 
@@ -71,3 +72,8 @@ SELECT id, file_name FROM extract_generations WHERE state <> 'destroyed';
 UPDATE extract_generations SET destroy_after = sqlc.arg(now)::timestamptz
 WHERE extract_id = $1 AND state = 'retired'
 RETURNING *;
+
+-- name: LastFullRefresh :one
+SELECT created_at FROM extract_generations
+WHERE extract_id = $1 AND full_refresh AND promoted_at IS NOT NULL
+ORDER BY created_at DESC LIMIT 1;

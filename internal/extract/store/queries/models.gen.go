@@ -26,5 +26,7 @@ type ExtractGeneration struct {
 	DestroyAfter pgtype.Timestamptz
 	DestroyedAt  pgtype.Timestamptz
 	// Source columns held by the generation; empty for generations made before this was recorded (treated as all columns).
-	StoredColumns []string
+	StoredColumns  []string
+	DefinitionHash string
+	FullRefresh    bool
 }

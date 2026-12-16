@@ -156,3 +156,51 @@ func TestColumnsDeniedToEveryoneRunLiveAndTheRestStaysInTheExtract(t *testing.T)
 		}
 	}
 }
+
+// An extract extended by upserts must match the source after it changed: new
+// rows, and rows updated inside the lookback window. This also runs the delta
+// query (a bound timestamp watermark) against a real PostgreSQL source.
+func TestUpsertRefreshMatchesTheChangedSource(t *testing.T) {
+	pgtest.Skip(t)
+	h := newHarness(t, func(h *harness) {
+		h.strategy = extract.StrategyUpsert
+		h.cfg = extract.StrategyConfig{WatermarkColumn: "ordered_at", KeyColumns: []string{"id"}, LookbackSeconds: 6 * 3600}
+	})
+	ctx := t.Context()
+	if _, err := h.pool.Exec(ctx, `UPDATE diff_sales SET amount = amount + 1000, status = 'paid'
+		WHERE ordered_at > (SELECT max(ordered_at) FROM diff_sales) - interval '2 hours'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(ctx, `INSERT INTO diff_sales
+		SELECT 1000 + i, 'EU', 'late ' || i, 'new', i, i / 4.0, i * 10.5, true, DATE '2024-03-01',
+		       (SELECT max(ordered_at) FROM diff_sales) + make_interval(mins => i), 'secret-late'
+		FROM generate_series(1, 25) AS i`); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.ref.Run(ctx, h.extID); err != nil {
+		t.Fatal(err)
+	}
+	g, err := h.st.Promoted(ctx, h.extID)
+	if err != nil || g.FullRefresh || g.RowCount != 425 {
+		t.Fatalf("expected a delta generation of 425 rows: %+v %v", g, err)
+	}
+	for _, c := range corpus() {
+		if c.name == "denied column" {
+			continue
+		}
+		q := c.q
+		for _, who := range []string{"admin", "eu"} {
+			want := h.runLive(ctx, &q, principals[who])
+			got, routed := h.runExtract(ctx, &q, principals[who])
+			if !routed {
+				if !strings.HasPrefix(want.err, "compile:") {
+					t.Fatalf("%s/%s was not routed", who, c.name)
+				}
+				continue
+			}
+			if msg := diff(want, got); msg != "" {
+				t.Fatalf("%s/%s: %s", who, c.name, msg)
+			}
+		}
+	}
+}
