@@ -1017,6 +1017,12 @@ export const sv: Resources = {
     tokenCreated: 'Skapad',
     tokenLastUsed: 'Senast använd',
     tokenNeverUsed: 'Aldrig',
+    tokenExpires: 'Går ut',
+    tokenExpired: 'Utgången. Byt token.',
+    tokenExpiresSoon: 'Går snart ut. Byt token innan dess.',
+    tokenDays: 'Giltig i (dagar)',
+    tokenDaysHint:
+      'Gäller när du skapar eller byter token: 1 till 730 dagar. När den har gått ut nekas identitetsleverantören tills du byter token.',
     generate: 'Skapa token',
     rotate: 'Byt token',
     revoke: 'Återkalla token',

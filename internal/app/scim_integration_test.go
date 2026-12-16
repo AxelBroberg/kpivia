@@ -803,3 +803,101 @@ func TestIntegrationSCIMLastAdmin(t *testing.T) {
 }
 
 func jsonUnmarshal(raw []byte, v any) error { return json.Unmarshal(raw, v) }
+
+func TestIntegrationSCIMTokenExpiry(t *testing.T) {
+	e := newSCIMEnv(t)
+	c := e.scim
+
+	// The default is a year; the settings show the expiry.
+	code, body := e.admin.do("GET", "/api/v1/settings/scim", nil)
+	expect(t, "get", code, 200, body)
+	if body["token"].(map[string]any)["expiresAt"] == nil {
+		t.Fatalf("no expiry in settings: %v", body)
+	}
+	if e.count(`SELECT count(*) FROM scim_settings WHERE token_expires_at BETWEEN now() + interval '364 days' AND now() + interval '366 days'`) != 1 {
+		t.Fatal("default expiry is not 365 days")
+	}
+
+	// Rotation with a chosen lifetime; out-of-range values are refused.
+	for _, days := range []int{-1, 731, 1000} {
+		code, body = e.admin.do("POST", "/api/v1/settings/scim/token", map[string]any{"expiresInDays": days})
+		expect(t, fmt.Sprintf("days %d", days), code, 422, body)
+	}
+	code, body = e.admin.do("POST", "/api/v1/settings/scim/token", map[string]any{"expiresInDays": 30})
+	expect(t, "30 days", code, 201, body)
+	c.token = body["token"].(string)
+	if body["expiresAt"] == nil || e.count(`SELECT count(*) FROM scim_settings WHERE token_expires_at BETWEEN now() + interval '29 days' AND now() + interval '31 days'`) != 1 {
+		t.Fatalf("expiry %v", body)
+	}
+	code, body = e.admin.do("POST", "/api/v1/settings/scim/token", map[string]any{"expiresInDays": 730})
+	expect(t, "730 days", code, 201, body)
+	c.token = body["token"].(string)
+	c.expect("works", "GET", "/Users", "", 200)
+
+	// Past its expiry the token gets 401 and one audit event an hour.
+	if _, err := e.a.DB.Exec(t.Context(), `UPDATE scim_settings SET token_expires_at = now() - interval '1 minute'`); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		c.expect("expired", "GET", "/Users", "", 401)
+	}
+	if n := e.audited("scim.token.expired", "failure"); n != 1 {
+		t.Fatalf("%d expiry audit events, want 1 (hourly)", n)
+	}
+	// Rotating gives a working token again.
+	code, body = e.admin.do("POST", "/api/v1/settings/scim/token", nil)
+	expect(t, "rotate", code, 201, body)
+	c.token = body["token"].(string)
+	c.expect("new token works", "GET", "/Users", "", 200)
+}
+
+func TestIntegrationSCIMRespectsAdminDisable(t *testing.T) {
+	e := newSCIMEnv(t)
+	c := e.scim
+	active := func(id string) any {
+		_, m := c.expect("get", "GET", "/Users/"+id, "", 200)
+		return m["active"]
+	}
+
+	// An administrator disables a provisioned person: SCIM cannot re-enable.
+	admin := e.createUser("dana@example.com", "e-dana")
+	code, body := e.admin.do("PATCH", "/api/v1/users/"+admin, map[string]any{"disabled": true})
+	expect(t, "admin disables", code, 200, body)
+	if e.count(`SELECT count(*) FROM users WHERE id = $1 AND status = 'disabled' AND disabled_by = 'admin'`, admin) != 1 {
+		t.Fatal("disabled_by not admin")
+	}
+	for what, req := range map[string][2]string{
+		"patch": {"PATCH", `{"Operations":[{"op":"Replace","path":"active","value":true}]}`},
+		"put":   {"PUT", `{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"dana@example.com","displayName":"Dana","active":true}`},
+	} {
+		_, m := c.expect(what, req[0], "/Users/"+admin, req[1], 200)
+		if m["active"] != false {
+			t.Fatalf("%s re-enabled an administrator-disabled person: %v", what, m)
+		}
+	}
+	if active(admin) != false {
+		t.Fatal("person is active")
+	}
+	if e.audited("scim.user.enable_refused", "denied") != 2 {
+		t.Fatalf("enable_refused events: %d", e.audited("scim.user.enable_refused", "denied"))
+	}
+	// An administrator can re-enable, which clears the marker; then SCIM may
+	// disable and re-enable.
+	code, body = e.admin.do("PATCH", "/api/v1/users/"+admin, map[string]any{"disabled": false})
+	expect(t, "admin enables", code, 200, body)
+	if e.count(`SELECT count(*) FROM users WHERE id = $1 AND status <> 'disabled' AND disabled_by IS NULL`, admin) != 1 {
+		t.Fatal("marker not cleared")
+	}
+
+	// SCIM-initiated disables stay re-enableable by SCIM.
+	scimOff := `{"Operations":[{"op":"Replace","path":"active","value":false}]}`
+	scimOn := `{"Operations":[{"op":"Replace","path":"active","value":true}]}`
+	c.expect("scim disable", "PATCH", "/Users/"+admin, scimOff, 200)
+	if e.count(`SELECT count(*) FROM users WHERE id = $1 AND disabled_by = 'scim'`, admin) != 1 {
+		t.Fatal("disabled_by not scim")
+	}
+	_, m := c.expect("scim enable", "PATCH", "/Users/"+admin, scimOn, 200)
+	if m["active"] != true || e.count(`SELECT count(*) FROM users WHERE id = $1 AND disabled_by IS NULL AND status = 'active'`, admin) != 1 {
+		t.Fatalf("SCIM could not re-enable its own disable: %v", m)
+	}
+}

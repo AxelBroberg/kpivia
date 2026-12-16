@@ -33,6 +33,9 @@ func newAuthApp(t *testing.T, mutate func(*config.Config)) (*App, *httptest.Serv
 	cfg := config.Default()
 	cfg.Auth.CookieSecure = false
 	cfg.PublicURL = "http://localhost:8080"
+	// The fake identity providers and the Keycloak container listen on
+	// loopback; operators opt in to that the same way.
+	cfg.SSO.EgressAllow = []string{"127.0.0.0/8", "::1/128"}
 	if mutate != nil {
 		mutate(&cfg)
 	}

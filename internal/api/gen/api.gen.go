@@ -5816,7 +5816,10 @@ type ScimSettings struct {
 
 	// Token The bearer token's metadata; null when none exists. The secret is never returned.
 	Token *struct {
-		CreatedAt  time.Time  `json:"createdAt"`
+		CreatedAt time.Time `json:"createdAt"`
+
+		// ExpiresAt When the token stops working. The admin UI warns when fewer than 14 days remain.
+		ExpiresAt  time.Time  `json:"expiresAt"`
 		LastUsedAt *time.Time `json:"lastUsedAt"`
 
 		// Prefix The first characters of the token, to recognise it.
@@ -5834,10 +5837,17 @@ type ScimSettingsInput struct {
 // ScimTokenCreated defines model for ScimTokenCreated.
 type ScimTokenCreated struct {
 	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 	Prefix    string    `json:"prefix"`
 
 	// Token The secret; shown once.
 	Token string `json:"token"`
+}
+
+// ScimTokenInput defines model for ScimTokenInput.
+type ScimTokenInput struct {
+	// ExpiresInDays How many days the token works.
+	ExpiresInDays *int `json:"expiresInDays,omitempty"`
 }
 
 // Scope defines model for Scope.
@@ -7129,6 +7139,9 @@ type UpdateSamlProviderJSONRequestBody = SamlProviderInput
 
 // UpdateScimSettingsJSONRequestBody defines body for UpdateScimSettings for application/json ContentType.
 type UpdateScimSettingsJSONRequestBody = ScimSettingsInput
+
+// CreateScimTokenJSONRequestBody defines body for CreateScimToken for application/json ContentType.
+type CreateScimTokenJSONRequestBody = ScimTokenInput
 
 // UpdateSsoSettingsJSONRequestBody defines body for UpdateSsoSettings for application/json ContentType.
 type UpdateSsoSettingsJSONRequestBody = SsoSettingsInput
@@ -33900,6 +33913,7 @@ func (response RevokeScimTokendefaultApplicationProblemPlusJSONResponse) VisitRe
 }
 
 type CreateScimTokenRequestObject struct {
+	Body *CreateScimTokenJSONRequestBody
 }
 
 type CreateScimTokenResponseObject interface {
@@ -33962,6 +33976,20 @@ func (response CreateScimToken403ApplicationProblemPlusJSONResponse) VisitCreate
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateScimToken422ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43500,6 +43528,16 @@ func (sh *strictHandler) RevokeScimToken(w http.ResponseWriter, r *http.Request)
 // CreateScimToken operation middleware
 func (sh *strictHandler) CreateScimToken(w http.ResponseWriter, r *http.Request) {
 	var request CreateScimTokenRequestObject
+
+	var body CreateScimTokenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.CreateScimToken(ctx, request.(CreateScimTokenRequestObject))

@@ -1305,9 +1305,16 @@ paths:
         Creates the bearer token that the identity provider sends to `/scim/v2`.
         An earlier token stops working at once. The secret is returned only here;
         Kpivia stores its SHA-256. Needs a browser session, not an API token.
-        Audited.
+        The token expires after `expiresInDays` (default 365, 1 to 730); expired
+        tokens are refused with 401 and the expiry is audited. Audited.
       tags: [scim]
       x-kpivia-permission: settings.manage
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScimTokenInput"
       responses:
         "201":
           description: The new token. Copy it now; it cannot be shown again.
@@ -1323,6 +1330,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -9066,10 +9075,14 @@ components:
             createdAt:
               type: string
               format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+              description: When the token stops working. The admin UI warns when fewer than 14 days remain.
             lastUsedAt:
               type: [string, "null"]
               format: date-time
-          required: [prefix, createdAt, lastUsedAt]
+          required: [prefix, createdAt, expiresAt, lastUsedAt]
       required: [enabled, allowAdminGroups, providerId, token]
     ScimSettingsInput:
       type: object
@@ -9082,6 +9095,15 @@ components:
           type: [string, "null"]
           format: uuid
       required: [enabled, allowAdminGroups]
+    ScimTokenInput:
+      type: object
+      properties:
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 730
+          default: 365
+          description: How many days the token works.
     ScimTokenCreated:
       type: object
       properties:
@@ -9093,7 +9115,10 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [token, prefix, createdAt]
+        expiresAt:
+          type: string
+          format: date-time
+      required: [token, prefix, createdAt, expiresAt]
     SsoGroupRole:
       type: object
       properties:

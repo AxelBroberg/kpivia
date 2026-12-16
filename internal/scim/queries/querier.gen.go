@@ -29,6 +29,7 @@ type Querier interface {
 	// Groups (created through SCIM) of each of the given users.
 	ListMemberships(ctx context.Context, userIds []uuid.UUID) ([]ListMembershipsRow, error)
 	MarkTokenAudited(ctx context.Context, tokenID *uuid.UUID) error
+	MarkTokenExpiryAudited(ctx context.Context, tokenID *uuid.UUID) error
 	ProviderExists(ctx context.Context, id uuid.UUID) (bool, error)
 	SetToken(ctx context.Context, arg SetTokenParams) (ScimSetting, error)
 	SetUserExternalID(ctx context.Context, arg SetUserExternalIDParams) error

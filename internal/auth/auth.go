@@ -45,6 +45,13 @@ const (
 	StatusDisabled Status = "disabled"
 )
 
+// Who disabled a person (users.disabled_by). The identity provider (SCIM)
+// may re-enable only people it disabled itself.
+const (
+	DisabledByAdmin = "admin"
+	DisabledByScim  = "scim"
+)
+
 // User is an account. It never carries credentials.
 type User struct {
 	ID          uuid.UUID

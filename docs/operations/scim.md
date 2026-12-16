@@ -7,7 +7,7 @@ Kpivia implements the server side of SCIM 2.0 ([RFC 7643](https://www.rfc-editor
 | The identity provider... | Kpivia... |
 |---|---|
 | creates a user | creates an active person without a password and without any role. The email address is the `userName` |
-| sets `active` to false (Entra sends `"False"` for people removed from the app or disabled in the directory) or deletes the user | disables the person at once: sessions end, API tokens are revoked, the person cannot sign in. Nothing is deleted, the audit trail stays, and the person can be re-activated |
+| sets `active` to false (Entra sends `"False"` for people removed from the app or disabled in the directory) or deletes the user | disables the person at once: sessions end, API tokens are revoked, the person cannot sign in. Nothing is deleted, the audit trail stays, and the person can be re-activated. SCIM re-activates only people that SCIM deactivated: a person an administrator disabled in Kpivia (**Admin, Users**) stays disabled when the identity provider sends `active: true`; the answer is a normal `200` with `active: false` (an error would make Entra retry forever) and the attempt is audited as `scim.user.enable_refused`. Re-enable them in Kpivia, which also lets SCIM manage their state again |
 | changes name, email or `externalId` | updates the person |
 | creates, renames or deletes a group, adds or removes members | does the same to a Kpivia group, effective immediately. The group has no role until an administrator gives it one in **Admin, Roles** |
 
@@ -24,8 +24,10 @@ What it does not do:
 2. Open **Admin, SCIM provisioning**.
 3. Choose the **single sign-on provider** that belongs to the directory. This is what lets provisioned people sign in: Entra ID never marks email addresses as verified, so Kpivia only links a sign-in to a person SCIM created when SCIM is bound to that provider. Without it, those sign-ins fail with "email not verified".
 4. Tick **Enable SCIM provisioning** and save.
-5. Click **Generate token** and copy it. It is shown once; Kpivia stores only a SHA-256 hash. **Rotate** replaces it (the old one stops working immediately), **Revoke** removes it.
+5. Choose how long the token is valid (1 to 730 days, default 365), click **Generate token** and copy it. It is shown once; Kpivia stores only a SHA-256 hash. **Rotate** replaces it (the old one stops working immediately, and the new one gets the lifetime you chose), **Revoke** removes it.
 6. Note the **SCIM base URL**, `<KPIVIA_PUBLIC_URL>/scim/v2`.
+
+The token expires: the page shows the date and warns when fewer than 14 days remain. Rotate it and paste the new token into the identity provider before then. An expired token is answered with `401` (the identity provider's connection test fails) and audited as `scim.token.expired`, at most once an hour. Tokens that existed before this limit got 365 days from the upgrade.
 
 The token works for `/scim/v2` only. Browser sessions and API tokens do not work there, and the SCIM token does not work on the API. Its use is audited as `scim.token.use` at most once an hour, and everything it changes is audited with the token as the actor.
 
@@ -93,10 +95,11 @@ curl -sS -H "Authorization: Bearer $SCIM_TOKEN" \
 | 409 `uniqueness` on a group | A group with that name exists in Kpivia, made by hand. Rename one of them |
 | 403 on adding members | The group holds administrative permissions. Enable the setting, or give the group a different role |
 | 403 on deactivating a person | They are the last active administrator, or an administrator that SCIM did not provision |
-| Sign-in is refused after a person is re-added | They were deactivated. Entra re-sends `active: true` at its next cycle; or reactivate them in **Admin, Users** |
+| Sign-in is refused after a person is re-added | They were deactivated. If SCIM deactivated them, Entra re-sends `active: true` at its next cycle; if an administrator disabled them in Kpivia, SCIM will not re-enable them (look for `scim.user.enable_refused` in the audit log): re-enable them in **Admin, Users** |
+| 401 and "The SCIM token has expired" | The token ran out. Generate a new one (rotate) and paste it in the identity provider |
 
 ## Security notes
 
 - Treat the SCIM token like a password: whoever holds it can create people and add them to non-privileged groups. Rotate it when people with access to the identity provider's configuration leave.
-- Everything SCIM does appears in the [audit log](audit.md): `scim.user.create`, `scim.user.adopt`, `user.update`, `user.disable`, `user.enable`, `group.create`, `group.update`, `group.member.add`, `group.member.remove`, `group.delete` (actor type `api_token`), and `scim.settings.update`, `scim.token.create`, `scim.token.revoke`, `scim.token.use`.
+- Everything SCIM does appears in the [audit log](audit.md): `scim.user.create`, `scim.user.adopt`, `user.update`, `user.disable`, `user.enable`, `group.create`, `group.update`, `group.member.add`, `group.member.remove`, `group.delete` (actor type `api_token`), and `scim.settings.update`, `scim.token.create`, `scim.token.revoke`, `scim.token.use`, `scim.token.expired` (at most hourly) and `scim.user.enable_refused`.
 - Disabling SCIM stops provisioning immediately but changes nothing already provisioned.

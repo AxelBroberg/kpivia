@@ -148,7 +148,7 @@ func (q *Queries) GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, erro
 }
 
 const getAPITokenByHash = `-- name: GetAPITokenByHash :one
-SELECT api_tokens.id, api_tokens.user_id, api_tokens.name, api_tokens.prefix, api_tokens.token_hash, api_tokens.scopes, api_tokens.expires_at, api_tokens.created_by, api_tokens.created_at, api_tokens.last_used_at, api_tokens.last_used_ip, api_tokens.revoked_at, api_tokens.kind, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at
+SELECT api_tokens.id, api_tokens.user_id, api_tokens.name, api_tokens.prefix, api_tokens.token_hash, api_tokens.scopes, api_tokens.expires_at, api_tokens.created_by, api_tokens.created_at, api_tokens.last_used_at, api_tokens.last_used_ip, api_tokens.revoked_at, api_tokens.kind, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by
 FROM api_tokens JOIN users ON users.id = api_tokens.user_id
 WHERE api_tokens.token_hash = $1
 `
@@ -187,6 +187,7 @@ func (q *Queries) GetAPITokenByHash(ctx context.Context, tokenHash []byte) (GetA
 		&i.User.LastLoginAt,
 		&i.User.CreatedAt,
 		&i.User.UpdatedAt,
+		&i.User.DisabledBy,
 	)
 	return i, err
 }
@@ -232,7 +233,7 @@ func (q *Queries) ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ApiTok
 }
 
 const listServiceAccounts = `-- name: ListServiceAccounts :many
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at FROM users WHERE kind = 'service_account' ORDER BY lower(display_name)
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by FROM users WHERE kind = 'service_account' ORDER BY lower(display_name)
 `
 
 func (q *Queries) ListServiceAccounts(ctx context.Context) ([]User, error) {
@@ -257,6 +258,7 @@ func (q *Queries) ListServiceAccounts(ctx context.Context) ([]User, error) {
 			&i.LastLoginAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DisabledBy,
 		); err != nil {
 			return nil, err
 		}
