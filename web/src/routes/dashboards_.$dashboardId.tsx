@@ -37,6 +37,7 @@ import {
   updateCard,
   updateFilter,
 } from '@/components/dashboard/model'
+import { DashboardFreshness } from '@/components/dashboard/dashboard-freshness'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import {
@@ -287,6 +288,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
             </>
           ) : (
             <>
+              <DashboardFreshness cards={cards} filters={filters} values={values} />
               <Button
                 variant="outline"
                 onClick={() => {
