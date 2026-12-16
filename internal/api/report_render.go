@@ -31,6 +31,37 @@ func (s *Server) RenderReportPdf(ctx context.Context, r gen.RenderReportPdfReque
 	if err != nil {
 		return nil, contentError(err)
 	}
+	var supplied []string
+	if r.Params.Param != nil {
+		supplied = *r.Params.Param
+	}
+	doc, err := s.renderReportItem(ctx, item, supplied)
+	if err != nil {
+		return nil, err
+	}
+	return gen.RenderReportPdf200ApplicationpdfResponse{Body: bytes.NewReader(doc), ContentLength: int64(len(doc))}, nil
+}
+
+// tableRows turns a column-major result into rows keyed by column name.
+func tableRows(t *schedule.Table) []layout.Row {
+	n := 0
+	if len(t.Data) > 0 {
+		n = len(t.Data[0])
+	}
+	rows := make([]layout.Row, n)
+	for i := range rows {
+		row := make(layout.Row, len(t.Columns))
+		for c, col := range t.Columns {
+			row[col.Name] = t.Data[c][i]
+		}
+		rows[i] = row
+	}
+	return rows
+}
+
+// renderReportItem runs the first dataset of a report as the caller in ctx
+// and returns the PDF.
+func (s *Server) renderReportItem(ctx context.Context, item content.Item, supplied []string) ([]byte, error) {
 	var def struct {
 		Datasets []struct {
 			Query json.RawMessage `json:"query"`
@@ -38,10 +69,6 @@ func (s *Server) RenderReportPdf(ctx context.Context, r gen.RenderReportPdfReque
 	}
 	if err := json.Unmarshal(item.Definition, &def); err != nil || len(def.Datasets) == 0 {
 		return nil, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
-	}
-	var supplied []string
-	if r.Params.Param != nil {
-		supplied = *r.Params.Param
 	}
 	params, err := report.ResolveParams(item.Definition, supplied)
 	if err != nil {
@@ -78,26 +105,20 @@ func (s *Server) RenderReportPdf(ctx context.Context, r gen.RenderReportPdfReque
 		}
 		return nil, err
 	}
-	doc, err := pdf.Render(pages, pdf.Meta{Title: item.Name})
-	if err != nil {
-		return nil, err
-	}
-	return gen.RenderReportPdf200ApplicationpdfResponse{Body: bytes.NewReader(doc), ContentLength: int64(len(doc))}, nil
+	return pdf.Render(pages, pdf.Meta{Title: item.Name})
 }
 
-// tableRows turns a column-major result into rows keyed by column name.
-func tableRows(t *schedule.Table) []layout.Row {
-	n := 0
-	if len(t.Data) > 0 {
-		n = len(t.Data[0])
-	}
-	rows := make([]layout.Row, n)
-	for i := range rows {
-		row := make(layout.Row, len(t.Columns))
-		for c, col := range t.Columns {
-			row[col.Name] = t.Data[c][i]
-		}
-		rows[i] = row
-	}
-	return rows
+// ReportRenderer renders reports for the scheduler. It takes the path of the
+// PDF endpoint, so the subject in ctx needs view access on the data source
+// and carries its own row and column policies.
+type ReportRenderer struct{ s *Server }
+
+// NewReportRenderer builds a ReportRenderer from the same dependencies as the
+// API server.
+func NewReportRenderer(d Deps) ReportRenderer { return ReportRenderer{s: NewServer(d)} }
+
+// RenderPDF implements schedule.ReportRenderer. Parameters take their
+// declared defaults.
+func (r ReportRenderer) RenderPDF(ctx context.Context, item content.Item) ([]byte, error) {
+	return r.s.renderReportItem(ctx, item, nil)
 }

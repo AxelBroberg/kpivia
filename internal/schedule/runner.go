@@ -23,6 +23,14 @@ type Runner interface {
 	Run(ctx context.Context, q content.Item, maxRows int64) (*Table, error)
 }
 
+// ReportRenderer renders a paginated report as a PDF for the subject carried
+// by ctx. The item was read as that subject, and rendering runs its dataset
+// with that subject's data permissions, so a recipient never receives more
+// than the report would show them.
+type ReportRenderer interface {
+	RenderPDF(ctx context.Context, item content.Item) ([]byte, error)
+}
+
 // SQLRunner runs SQL questions through the query engine. The subject in ctx
 // must be able to view the data source; the check happens here so that no
 // caller can forget it.

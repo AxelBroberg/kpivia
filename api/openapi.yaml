@@ -13465,10 +13465,15 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        targetKind:
+          type: string
+          enum: [question, report]
+          default: question
+          description: What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
         targetId:
           type: string
           format: uuid
-          description: The saved question. Ignored on update.
+          description: The saved question or report, by `targetKind`. Ignored on update.
         cron:
           type: string
           description: Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
@@ -13478,7 +13483,7 @@ components:
           example: Europe/Stockholm
         format:
           type: string
-          enum: [none, csv, xlsx]
+          enum: [none, csv, xlsx, pdf]
         message:
           type: string
           maxLength: 2000
@@ -13509,7 +13514,7 @@ components:
           type: string
         targetKind:
           type: string
-          enum: [question]
+          enum: [question, report]
         targetId:
           type: string
           format: uuid
@@ -13519,7 +13524,7 @@ components:
           type: string
         format:
           type: string
-          enum: [none, csv, xlsx]
+          enum: [none, csv, xlsx, pdf]
         message:
           type: string
         sendAsOwner:

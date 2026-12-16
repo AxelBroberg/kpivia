@@ -2913,6 +2913,7 @@ func (e SsoTestResultCode) Valid() bool {
 const (
 	SubscriptionFormatCsv  SubscriptionFormat = "csv"
 	SubscriptionFormatNone SubscriptionFormat = "none"
+	SubscriptionFormatPdf  SubscriptionFormat = "pdf"
 	SubscriptionFormatXlsx SubscriptionFormat = "xlsx"
 )
 
@@ -2922,6 +2923,8 @@ func (e SubscriptionFormat) Valid() bool {
 	case SubscriptionFormatCsv:
 		return true
 	case SubscriptionFormatNone:
+		return true
+	case SubscriptionFormatPdf:
 		return true
 	case SubscriptionFormatXlsx:
 		return true
@@ -2933,12 +2936,15 @@ func (e SubscriptionFormat) Valid() bool {
 // Defines values for SubscriptionTargetKind.
 const (
 	SubscriptionTargetKindQuestion SubscriptionTargetKind = "question"
+	SubscriptionTargetKindReport   SubscriptionTargetKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the SubscriptionTargetKind enum.
 func (e SubscriptionTargetKind) Valid() bool {
 	switch e {
 	case SubscriptionTargetKindQuestion:
+		return true
+	case SubscriptionTargetKindReport:
 		return true
 	default:
 		return false
@@ -2949,6 +2955,7 @@ func (e SubscriptionTargetKind) Valid() bool {
 const (
 	SubscriptionInputFormatCsv  SubscriptionInputFormat = "csv"
 	SubscriptionInputFormatNone SubscriptionInputFormat = "none"
+	SubscriptionInputFormatPdf  SubscriptionInputFormat = "pdf"
 	SubscriptionInputFormatXlsx SubscriptionInputFormat = "xlsx"
 )
 
@@ -2959,7 +2966,27 @@ func (e SubscriptionInputFormat) Valid() bool {
 		return true
 	case SubscriptionInputFormatNone:
 		return true
+	case SubscriptionInputFormatPdf:
+		return true
 	case SubscriptionInputFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionInputTargetKind.
+const (
+	SubscriptionInputTargetKindQuestion SubscriptionInputTargetKind = "question"
+	SubscriptionInputTargetKindReport   SubscriptionInputTargetKind = "report"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionInputTargetKind enum.
+func (e SubscriptionInputTargetKind) Valid() bool {
+	switch e {
+	case SubscriptionInputTargetKindQuestion:
+		return true
+	case SubscriptionInputTargetKindReport:
 		return true
 	default:
 		return false
@@ -7176,8 +7203,11 @@ type SubscriptionInput struct {
 	// SendAsOwner Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
 	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
 
-	// TargetId The saved question. Ignored on update.
+	// TargetId The saved question or report, by `targetKind`. Ignored on update.
 	TargetId openapi_types.UUID `json:"targetId"`
+
+	// TargetKind What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+	TargetKind *SubscriptionInputTargetKind `json:"targetKind,omitempty"`
 
 	// Timezone IANA time zone the cron expression is evaluated in.
 	//
@@ -7187,6 +7217,9 @@ type SubscriptionInput struct {
 
 // SubscriptionInputFormat defines model for SubscriptionInput.Format.
 type SubscriptionInputFormat string
+
+// SubscriptionInputTargetKind What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+type SubscriptionInputTargetKind string
 
 // SubscriptionRecipient defines model for SubscriptionRecipient.
 type SubscriptionRecipient struct {
