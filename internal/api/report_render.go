@@ -9,6 +9,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/report"
 	"github.com/AxelBroberg/kpivia/internal/report/layout"
 	"github.com/AxelBroberg/kpivia/internal/report/pdf"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -38,8 +39,20 @@ func (s *Server) RenderReportPdf(ctx context.Context, r gen.RenderReportPdfReque
 	if err := json.Unmarshal(item.Definition, &def); err != nil || len(def.Datasets) == 0 {
 		return nil, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
 	}
+	var supplied []string
+	if r.Params.Param != nil {
+		supplied = *r.Params.Param
+	}
+	params, err := report.ResolveParams(item.Definition, supplied)
+	if err != nil {
+		return nil, clientError(http.StatusBadRequest, err.Error())
+	}
+	bound, err := report.Bind(def.Datasets[0].Query, params)
+	if err != nil {
+		return nil, clientError(http.StatusUnprocessableEntity, err.Error())
+	}
 	var sq gen.SemanticQuery
-	if err := json.Unmarshal(def.Datasets[0].Query, &sq); err != nil {
+	if err := json.Unmarshal(bound, &sq); err != nil {
 		return nil, clientError(http.StatusUnprocessableEntity, "The dataset query is not a semantic query.")
 	}
 	req, err := s.semanticRequest(ctx, sq)
@@ -58,7 +71,7 @@ func (s *Server) RenderReportPdf(ctx context.Context, r gen.RenderReportPdfReque
 	if tbl.Truncated {
 		return nil, clientError(http.StatusUnprocessableEntity, "The report has more than 100,000 rows; narrow the dataset.")
 	}
-	pages, err := layout.Layout(item.Definition, tableRows(tbl))
+	pages, err := layout.With(item.Definition, tableRows(tbl), params)
 	if err != nil {
 		if errors.Is(err, layout.ErrTooLarge) || errors.Is(err, layout.ErrInvalid) {
 			return nil, clientError(http.StatusUnprocessableEntity, err.Error())

@@ -7681,6 +7681,17 @@ type DiffReportVersionsParams struct {
 	To   int `form:"to" json:"to"`
 }
 
+// RenderReportPdfParams defines parameters for RenderReportPdf.
+type RenderReportPdfParams struct {
+	// Param A report parameter as `name=value`, repeated for several. The
+	// name must be declared by the report; the value is checked against
+	// its type (number, boolean, date as YYYY-MM-DD, or text). Without
+	// it the declared default applies. In a dataset query a value
+	// written `"@name"` is replaced by the typed parameter, and
+	// expressions read it as `@name`.
+	Param *[]string `form:"param,omitempty" json:"param,omitempty"`
+}
+
 // SearchContentParams defines parameters for SearchContent.
 type SearchContentParams struct {
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
@@ -8988,7 +8999,7 @@ type ServerInterface interface {
 	MoveReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
 	// RenderReportPdf Run a report and download it as PDF
 	// (GET /api/v1/reports/{reportId}/pdf)
-	RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportPdfParams)
 	// ListReportVersions List the version history of an report
 	// (GET /api/v1/reports/{reportId}/versions)
 	ListReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId)
@@ -14431,8 +14442,24 @@ func (siw *ServerInterfaceWrapper) RenderReportPdf(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenderReportPdfParams
+
+	// ------------- Optional query parameter "param" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "param", r.URL.Query(), &params.Param, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "param"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "param", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RenderReportPdf(w, r, reportId)
+		siw.Handler.RenderReportPdf(w, r, reportId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35638,6 +35665,7 @@ func (response MoveReportdefaultApplicationProblemPlusJSONResponse) VisitMoveRep
 
 type RenderReportPdfRequestObject struct {
 	ReportId ReportId `json:"reportId"`
+	Params   RenderReportPdfParams
 }
 
 type RenderReportPdfResponseObject interface {
@@ -48992,10 +49020,11 @@ func (sh *strictHandler) MoveReport(w http.ResponseWriter, r *http.Request, repo
 }
 
 // RenderReportPdf operation middleware
-func (sh *strictHandler) RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+func (sh *strictHandler) RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportPdfParams) {
 	var request RenderReportPdfRequestObject
 
 	request.ReportId = reportId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.RenderReportPdf(ctx, request.(RenderReportPdfRequestObject))

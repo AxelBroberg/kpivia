@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+
+	"github.com/AxelBroberg/kpivia/internal/report/expr"
 )
 
 // KindReport is a paginated, print-ready report design (ADR-0028). Only the
@@ -27,6 +29,7 @@ var (
 		"reportHeader": true, "pageHeader": true, "groupHeader": true, "detail": true,
 		"groupFooter": true, "pageFooter": true, "reportFooter": true,
 	}
+	elementTypes = map[string]bool{"text": true, "field": true, "summary": true, "expression": true, "line": true, "box": true}
 	// singleBands may appear at most once.
 	singleBands = map[string]bool{"reportHeader": true, "pageHeader": true, "detail": true, "pageFooter": true, "reportFooter": true}
 )
@@ -54,11 +57,12 @@ type reportDefinition struct {
 		Sort  string `json:"sort"`
 	} `json:"groups"`
 	Bands []struct {
-		ID       string            `json:"id"`
-		Type     string            `json:"type"`
-		Group    string            `json:"group"`
-		Height   float64           `json:"height"`
-		Elements []json.RawMessage `json:"elements"`
+		ID        string            `json:"id"`
+		Type      string            `json:"type"`
+		Group     string            `json:"group"`
+		Height    float64           `json:"height"`
+		VisibleIf string            `json:"visibleIf"`
+		Elements  []json.RawMessage `json:"elements"`
 	} `json:"bands"`
 }
 
@@ -152,6 +156,39 @@ func ValidateReport(definition json.RawMessage) error {
 		if len(b.Elements) > MaxReportElements {
 			return bad("a band has at most %d elements", MaxReportElements)
 		}
+		if err := checkExpr(b.VisibleIf, false); err != nil {
+			return bad("band %s: %v", b.ID, err)
+		}
+		for _, raw := range b.Elements {
+			var el struct {
+				Type      string `json:"type"`
+				Expr      string `json:"expr"`
+				VisibleIf string `json:"visibleIf"`
+			}
+			if err := json.Unmarshal(raw, &el); err != nil || !elementTypes[el.Type] {
+				return bad("band %s has an element with an unsupported type", b.ID)
+			}
+			if err := checkExpr(el.Expr, el.Type == "expression"); err != nil {
+				return bad("band %s: %v", b.ID, err)
+			}
+			if err := checkExpr(el.VisibleIf, false); err != nil {
+				return bad("band %s: %v", b.ID, err)
+			}
+		}
+	}
+	return nil
+}
+
+// checkExpr parses an expression; an empty one is allowed unless required.
+func checkExpr(src string, required bool) error {
+	if src == "" {
+		if required {
+			return fmt.Errorf("an expression element needs an expr")
+		}
+		return nil
+	}
+	if _, err := expr.Parse(src); err != nil {
+		return err
 	}
 	return nil
 }
