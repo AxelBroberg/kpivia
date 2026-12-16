@@ -14,18 +14,29 @@ import (
 // formatted number instead of "sales.revenue". It is best effort: when the
 // semantic layer is unavailable the plain names stay.
 func (s *Server) annotateColumns(ctx context.Context, t *schedule.Table) {
+	byName := s.columnMeta(ctx)
+	for i := range t.Columns {
+		if m, ok := byName[t.Columns[i].Name]; ok {
+			t.Columns[i].Label, t.Columns[i].Format = m[0], m[1]
+		}
+	}
+}
+
+// columnMeta maps the names of semantic fields ("revenue" and
+// "sales.revenue") to their display label and number format. Best effort:
+// without the semantic layer the map is empty.
+func (s *Server) columnMeta(ctx context.Context) map[string][2]string {
 	st, err := s.semanticStore()
 	if err != nil {
-		return
+		return nil
 	}
 	p, err := st.Project(ctx)
 	if err != nil || p == nil {
-		return
+		return nil
 	}
-	type meta struct{ label, format string }
-	byName := map[string]meta{}
+	byName := map[string][2]string{}
 	add := func(model, name, label, format string) {
-		m := meta{label: label, format: format}
+		m := [2]string{label, format}
 		byName[name] = m
 		byName[model+"."+name] = m
 	}
@@ -40,9 +51,5 @@ func (s *Server) annotateColumns(ctx context.Context, t *schedule.Table) {
 			add(m.Name, x.Name, x.Label, x.Format)
 		}
 	}
-	for i := range t.Columns {
-		if m, ok := byName[t.Columns[i].Name]; ok {
-			t.Columns[i].Label, t.Columns[i].Format = m.label, m.format
-		}
-	}
+	return byName
 }

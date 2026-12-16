@@ -254,6 +254,9 @@ function respond(
   if (/^\/api\/v1\/questions\/[^/]+\/run$/.test(path) && method === 'POST') {
     return { body: kpiResult }
   }
+  if (/^\/api\/v1\/dashboards\/[^/]+\/cards\/[^/]+\/run$/.test(path) && method === 'POST') {
+    return { body: kpiResult }
+  }
   if (path === '/api/v1/datasources') return { body: list([dataSource]) }
   return { body: generated(method, path) }
 }

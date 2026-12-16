@@ -30,7 +30,7 @@ func TestIntegrationSubscriptionsAPI(t *testing.T) {
 	c := adminClient{t, testSubjects(a.Handler())}
 	ctx := t.Context()
 	alice, bob, viewer, admin := db.NewUser(t), db.NewUser(t), db.NewUser(t), db.NewUser(t)
-	for u, role := range map[uuid.UUID]string{alice: authz.RoleAnalyst, bob: authz.RoleAnalyst, viewer: authz.RoleViewer, admin: authz.RoleAdmin} {
+	for u, role := range map[uuid.UUID]string{alice: authz.RoleEditor, bob: authz.RoleAnalyst, viewer: authz.RoleViewer, admin: authz.RoleAdmin} {
 		if err := a.AuthzService.AssignRole(ctx, role, authz.UserPrincipal(u)); err != nil {
 			t.Fatal(err)
 		}

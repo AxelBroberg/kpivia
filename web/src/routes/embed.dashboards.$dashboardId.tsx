@@ -72,7 +72,12 @@ function DashboardBody({ dashboard }: { dashboard: Dashboard }) {
               <p className="text-sm text-muted-foreground">{dashboard.description}</p>
             )}
           </div>
-          <DashboardFreshness cards={cards} filters={filters} values={values} />
+          <DashboardFreshness
+            dashboardId={dashboard.id}
+            cards={cards}
+            filters={filters}
+            values={values}
+          />
         </div>
       )}
       <FilterBar
@@ -102,6 +107,7 @@ function DashboardBody({ dashboard }: { dashboard: Dashboard }) {
             </EmptyState>
           ) : (
             <DashboardCanvas
+              dashboardId={dashboard.id}
               cards={cards}
               filters={filters}
               values={values}

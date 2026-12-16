@@ -416,6 +416,17 @@ func (s *Server) RestoreQuestionVersion(ctx context.Context, req gen.RestoreQues
 	if req.Body == nil {
 		return nil, errMissingBody
 	}
+	cur, err := svc.GetItem(ctx, content.KindQuestion, req.QuestionId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	old, err := svc.GetVersion(ctx, content.KindQuestion, req.QuestionId, req.Version)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if err := s.requireQuestionSQLAuthoring(ctx, old.Definition, cur.Definition); err != nil {
+		return nil, err
+	}
 	item, err := svc.RestoreVersion(ctx, content.KindQuestion, req.QuestionId, req.Version, req.Body.CurrentVersion)
 	if err != nil {
 		return nil, contentError(err)

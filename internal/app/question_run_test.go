@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
@@ -54,6 +55,10 @@ func TestIntegrationQuestionRun(t *testing.T) {
 		t.Helper()
 		current = user
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if user != uuid.Nil {
+			// Semantic queries compile data policies for the signed-in user.
+			req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{User: auth.User{ID: user, Kind: auth.KindUser}}))
+		}
 		if body != "" {
 			req.Header.Set("Content-Type", "application/json")
 		}

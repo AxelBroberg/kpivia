@@ -246,6 +246,7 @@ var Operations = map[string]Operation{
 	"RevokeSession":                 {Method: "DELETE", Path: "/api/v1/auth/sessions/{sessionId}", Permission: "authenticated"},
 	"RevokeUserSessions":            {Method: "DELETE", Path: "/api/v1/users/{userId}/sessions", Permission: "users.manage"},
 	"RotateDataAppWebhookSecret":    {Method: "PUT", Path: "/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret", Permission: "content.share"},
+	"RunDashboardCard":              {Method: "POST", Path: "/api/v1/dashboards/{dashboardId}/cards/{cardId}/run", Permission: "content.read"},
 	"RunDocumentQuery":              {Method: "POST", Path: "/api/v1/documents/{documentId}/queries/{queryId}/run", Permission: "content.read"},
 	"RunGridQuery":                  {Method: "POST", Path: "/api/v1/grid/query", Permission: "query.builder"},
 	"RunQuery":                      {Method: "POST", Path: "/api/v1/queries", Permission: "query.sql"},

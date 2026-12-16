@@ -25,21 +25,6 @@ func storedQuestionSQL(definition json.RawMessage) (sqlText, bool) {
 	return t, true
 }
 
-// requireQuestionSQLAuthoring checks that the caller may store the SQL of a
-// question that is new or changed compared to prev (nil for a new question).
-// Viewers run stored SQL without query.sql, so saving it needs the permission
-// it would otherwise take to run it.
-func (s *Server) requireQuestionSQLAuthoring(ctx context.Context, next, prev json.RawMessage) error {
-	t, ok := storedQuestionSQL(next)
-	if !ok {
-		return nil
-	}
-	if before, ok := storedQuestionSQL(prev); ok && before == t {
-		return nil
-	}
-	return s.checker().Require(ctx, authz.QuerySQL)
-}
-
 // questionResult writes a question's result as a QueryResult.
 type questionResult struct{ jsonResult }
 
