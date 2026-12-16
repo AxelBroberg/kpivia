@@ -88,11 +88,25 @@ export function KpiCard({ ctx, height }: { ctx: VizContext; height: number }) {
     [kpi.trend, p, label, t],
   )
 
+  const valueText = fmt(kpi.value)
+  // Scale the value down only as far as the card is narrow for it: 2.25rem
+  // normally, smaller when its digits would not fit the card's width (a
+  // container query unit, so it follows the card, not the screen).
+  const valueLength = valueText.length + (status ? 2 : 0)
+  const valueSize = `clamp(1.125rem, calc(100cqw / (${String(Math.max(valueLength, 1))} * 0.62)), 2.25rem)`
+
   return (
-    <figure className="flex h-full flex-col justify-between gap-2" style={{ minHeight: height }}>
+    <figure
+      className="@container flex h-full min-w-0 flex-col justify-between gap-2"
+      style={{ minHeight: height }}
+    >
       <figcaption className="text-sm font-medium text-muted-foreground">{label}</figcaption>
       <div>
-        <p className="text-4xl font-semibold tracking-tight" style={{ color: p.textPrimary }}>
+        <p
+          data-kpi-value
+          className="font-semibold tracking-tight tabular-nums"
+          style={{ color: p.textPrimary, fontSize: valueSize }}
+        >
           {status && (
             <span
               className="mr-2 align-middle text-2xl"
@@ -103,10 +117,13 @@ export function KpiCard({ ctx, height }: { ctx: VizContext; height: number }) {
               <span className="sr-only">{status}: </span>
             </span>
           )}
-          {fmt(kpi.value)}
+          {valueText}
         </p>
         {deltaText && (
-          <p className="mt-1 flex items-center gap-1 text-sm" style={{ color: deltaColor }}>
+          <p
+            className="mt-1 flex flex-wrap items-center gap-x-1 text-sm"
+            style={{ color: deltaColor }}
+          >
             <Arrow aria-hidden="true" className="size-4" />
             <span>{deltaText}</span>
             <span className="text-muted-foreground">

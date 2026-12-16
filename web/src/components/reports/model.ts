@@ -8,7 +8,7 @@ export type BandType = Band['type']
 export type Group = NonNullable<ReportDefinition['groups']>[number]
 export type PageSize = ReportDefinition['page']['size']
 
-export type ElementType = 'text' | 'field' | 'expression' | 'summary' | 'line' | 'box'
+export type ElementType = 'text' | 'field' | 'expression' | 'summary' | 'line' | 'box' | 'subreport'
 
 /** A positioned element; all lengths are millimetres from the band's top left. */
 export interface ReportElement {
@@ -27,6 +27,10 @@ export interface ReportElement {
   bold?: boolean
   size?: number
   visibleIf?: string
+  /** Subreport: the embedded report, the row field and the parameter it fills. */
+  reportId?: string
+  linkField?: string
+  linkParam?: string
 }
 
 export const PAGE_MM: Record<PageSize, [number, number]> = {
@@ -231,6 +235,8 @@ export function newElement(type: ElementType, field?: string): ReportElement {
       return { type, x: 0, y: 0, w: 60, h: 0 }
     case 'box':
       return { type, x: 0, y: 0, w: 40, h: 12 }
+    case 'subreport':
+      return { type, x: 0, y: 0, w: 100, h: 5, reportId: '' }
   }
 }
 

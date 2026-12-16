@@ -16,8 +16,9 @@ Den här guiden är till för dig som använder Kpivia varje dag för att titta 
 6. [Analysera data som i ett kalkylblad](spreadsheet-analysis.md), [skriv formler](writing-formulas.md) och slå upp valfri [funktion](function-reference.md).
 7. [Bygg och använd instrumentpaneler](dashboards.md), [dela dem](sharing.md) och få [rapporter, larm och sammandrag](reports-and-alerts.md).
 
-8. [Gör frågor snabba med extrakt](extracts.md): när du ska använda live-data eller en kopia, och hur du läser färskhet.
-9. [Se var data kommer ifrån med ursprung och påverkan](lineage.md) och [samla in och godkänn data med appar](data-apps.md).
+8. [Bygg utskriftsklara dokument med sidindelade rapporter](paginated-reports.md).
+9. [Gör frågor snabba med extrakt](extracts.md): när du ska använda live-data eller en kopia, och hur du läser färskhet.
+10. [Se var data kommer ifrån med ursprung och påverkan](lineage.md) och [samla in och godkänn data med appar](data-apps.md).
 
 ## Så är guiden skriven
 

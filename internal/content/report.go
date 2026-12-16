@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/report/expr"
 )
 
@@ -32,7 +34,7 @@ var (
 		"reportHeader": true, "pageHeader": true, "groupHeader": true, "detail": true,
 		"groupFooter": true, "pageFooter": true, "reportFooter": true,
 	}
-	elementTypes = map[string]bool{"text": true, "field": true, "summary": true, "expression": true, "line": true, "box": true}
+	elementTypes = map[string]bool{"text": true, "field": true, "summary": true, "expression": true, "line": true, "box": true, "subreport": true}
 	// singleBands may appear at most once.
 	singleBands = map[string]bool{"reportHeader": true, "pageHeader": true, "detail": true, "pageFooter": true, "reportFooter": true}
 )
@@ -167,9 +169,20 @@ func ValidateReport(definition json.RawMessage) error {
 				Type      string `json:"type"`
 				Expr      string `json:"expr"`
 				VisibleIf string `json:"visibleIf"`
+				ReportID  string `json:"reportId"`
+				LinkField string `json:"linkField"`
+				LinkParam string `json:"linkParam"`
 			}
 			if err := json.Unmarshal(raw, &el); err != nil || !elementTypes[el.Type] {
 				return bad("band %s has an element with an unsupported type", b.ID)
+			}
+			if el.Type == "subreport" {
+				if _, err := uuid.Parse(el.ReportID); err != nil {
+					return bad("band %s: a subreport needs the id of a report", b.ID)
+				}
+				if (el.LinkField == "") != (el.LinkParam == "") || len(el.LinkField) > 200 || (el.LinkParam != "" && !reportNamePattern.MatchString(el.LinkParam)) {
+					return bad("band %s: a subreport links a field to a parameter name, or neither", b.ID)
+				}
 			}
 			if err := checkExpr(el.Expr, el.Type == "expression"); err != nil {
 				return bad("band %s: %v", b.ID, err)

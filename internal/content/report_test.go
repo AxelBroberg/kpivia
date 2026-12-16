@@ -19,6 +19,14 @@ const goodReport = `{"schemaVersion":1,"page":{"size":"A4","orientation":"portra
 {"id":"gf","type":"groupFooter","group":"customer","height":8},
 {"id":"pf","type":"pageFooter","height":10}]}`
 
+func TestValidateReportAcceptsLinkedSubreport(t *testing.T) {
+	d := strings.Replace(goodReport, `{"type":"field","field":"amount"}`,
+		`{"type":"subreport","reportId":"0198d000-0000-7000-8000-0000000000aa","linkField":"customer","linkParam":"who"}`, 1)
+	if err := ValidateReport([]byte(d)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestValidateReport(t *testing.T) {
 	if err := ValidateReport([]byte(goodReport)); err != nil {
 		t.Fatalf("valid report rejected: %v", err)
@@ -39,6 +47,8 @@ func TestValidateReport(t *testing.T) {
 		"expr":      strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"expression","expr":"1 +"}`, 1),
 		"no expr":   strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"expression"}`, 1),
 		"visibleIf": strings.Replace(goodReport, `"id":"pf","type":"pageFooter"`, `"id":"pf","visibleIf":"[a","type":"pageFooter"`, 1),
+		"sub id":    strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"subreport","reportId":"nope"}`, 1),
+		"sub link":  strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"subreport","reportId":"0198d000-0000-7000-8000-0000000000aa","linkField":"customer"}`, 1),
 		"types":     `{"schemaVersion":"1"}`,
 		"too big":   goodReport + strings.Repeat(" ", MaxDefinitionSize),
 	}

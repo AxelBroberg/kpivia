@@ -8,7 +8,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -144,7 +147,7 @@ func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supp
 	if err != nil {
 		return nil, false, err
 	}
-	pages, err := layout.With(definition, tableRows(tbl), params)
+	pages, err := layout.WithSub(definition, tableRows(tbl), params, s.subreportFunc(ctx))
 	if err != nil {
 		if errors.Is(err, layout.ErrTooLarge) || errors.Is(err, layout.ErrInvalid) {
 			return nil, false, clientError(http.StatusUnprocessableEntity, err.Error())
@@ -152,6 +155,55 @@ func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supp
 		return nil, false, err
 	}
 	return pages, tbl.Truncated, nil
+}
+
+// maxSubreportRows caps the rows of one subreport run.
+const maxSubreportRows = 10_000
+
+// subreportFunc loads and runs subreports as the caller in ctx: the caller
+// needs view access to the subreport, and its dataset runs with the caller's
+// own data policies, like the report itself.
+func (s *Server) subreportFunc(ctx context.Context) layout.SubreportFunc {
+	return func(reportID, linkParam string, link any) (layout.SubReport, error) {
+		id, err := uuid.Parse(reportID)
+		if err != nil {
+			return layout.SubReport{}, clientError(http.StatusUnprocessableEntity, "A subreport names an invalid report.")
+		}
+		svc, err := s.content()
+		if err != nil {
+			return layout.SubReport{}, err
+		}
+		item, err := svc.GetItem(ctx, content.KindReport, id)
+		if err != nil {
+			return layout.SubReport{}, contentError(err)
+		}
+		var supplied []string
+		if linkParam != "" {
+			supplied = []string{linkParam + "=" + linkString(link)}
+		}
+		tbl, params, err := s.reportData(ctx, item.Definition, supplied, maxSubreportRows)
+		if err != nil {
+			return layout.SubReport{}, err
+		}
+		if tbl.Truncated {
+			return layout.SubReport{}, clientError(http.StatusUnprocessableEntity, "A subreport has more than 10,000 rows; narrow its dataset.")
+		}
+		return layout.SubReport{Def: item.Definition, Rows: tableRows(tbl), Params: params}, nil
+	}
+}
+
+// linkString is the text of a linked field value, as a report parameter.
+func linkString(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case time.Time:
+		return x.Format("2006-01-02")
+	default:
+		return fmt.Sprint(x)
+	}
 }
 
 // reportTable returns the whole dataset of a stored report, refusing a

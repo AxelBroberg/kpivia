@@ -46,6 +46,7 @@ func Render(pages []layout.Page, meta Meta) ([]byte, error) {
 	f.SetCompression(true)
 	f.SetCatalogSort(true)
 	f.SetCreationDate(created)
+	f.SetModificationDate(created)
 	f.SetTitle(tr(f, meta.Title), false)
 	f.SetCreator("Kpivia", false)
 	f.SetAutoPageBreak(false, 0)

@@ -115,3 +115,11 @@ describe('report model', () => {
     expect(datasetFields(d)).toEqual(['orders.customer', 'orders.total'])
   })
 })
+
+describe('subreport elements', () => {
+  it('are added with no report chosen yet', () => {
+    const d = addElement(emptyReport(), 'detail', newElement('subreport'))
+    const band = d.bands.find((b) => b.id === 'detail')
+    expect(band && elementsOf(band)[0]).toMatchObject({ type: 'subreport', reportId: '' })
+  })
+})
