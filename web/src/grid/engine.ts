@@ -492,6 +492,9 @@ function applyStep(t: Table, s: GridStep): Table {
     case 'select':
       need(s.select)
       return applySelect(t, s)
+    case 'pivot':
+      // Pivots run on the server (ADR-0013); the in-browser engine is a mock.
+      throw stepError('Pivot steps are computed by the server', s.op)
   }
 }
 
