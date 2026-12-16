@@ -102,7 +102,7 @@ func TestPositionsPointAtTheProblem(t *testing.T) {
 func TestFunctionLibraryIsDocumented(t *testing.T) {
 	seen := map[string]bool{}
 	for _, f := range grid.Functions() {
-		if f.Name == "" || f.Summary == "" || f.Signature == "" || f.Category == "" || (f.Kind != "row" && f.Kind != "aggregate") {
+		if f.Name == "" || f.Summary == "" || f.Signature == "" || f.Category == "" || (f.Kind != "row" && f.Kind != "aggregate" && f.Kind != "window") {
 			t.Errorf("incomplete metadata: %+v", f)
 		}
 		if seen[f.Name] {
