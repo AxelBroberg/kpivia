@@ -17,4 +17,8 @@ regexes = [
   # internal/app/embed_integration_test.go: a malformed JWT header used as a
   # negative test case ("issuer but no keys"); it carries no key material.
   '''"eyJhbGciOiJSUzI1NiJ9\." \+ b64json''',
+  # www/config.mjs: Cloudflare Web Analytics site token. It is public by design
+  # (it sits in every page's HTML, grants no access) and is allowlisted by its
+  # exact value, so any other key in that file is still caught.
+  '''cloudflareAnalyticsToken: 'f43ff8016e074349b45f5da7a20738cb'''',
 ]
