@@ -1,0 +1,19 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
+import { QueryBuilder } from '@/components/explore/query-builder'
+import { PageHeader } from '@/components/shell/page'
+
+export const Route = createFileRoute('/explore_/builder')({
+  component: BuilderPage,
+})
+
+function BuilderPage() {
+  const { t } = useTranslation()
+  return (
+    <>
+      <PageHeader title={t('builder.title')} description={t('builder.description')} />
+      <QueryBuilder />
+    </>
+  )
+}
