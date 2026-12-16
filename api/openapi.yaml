@@ -4606,6 +4606,23 @@ paths:
         on the report.
       tags: [reports]
       x-kpivia-permission: export.download
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: |
+            A report parameter as `name=value`, repeated for several. The
+            name must be declared by the report; the value is checked against
+            its type (number, boolean, date as YYYY-MM-DD, or text). Without
+            it the declared default applies. In a dataset query a value
+            written `"@name"` is replaced by the typed parameter, and
+            expressions read it as `@name`.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              maxLength: 600
       responses:
         "200":
           description: The PDF document.

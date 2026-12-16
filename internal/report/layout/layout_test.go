@@ -127,3 +127,32 @@ func contains(s []string, v string) bool {
 	}
 	return false
 }
+
+const exprDef = `{"schemaVersion":1,"page":{"size":"A4","orientation":"portrait"},
+"groups":[{"name":"c","field":"c"}],
+"bands":[
+{"id":"rh","type":"reportHeader","height":10,"elements":[{"type":"expression","expr":"'Report for ' & @who & ' ' & @year","x":0,"y":0,"w":80,"h":5}]},
+{"id":"d","type":"detail","height":6,"elements":[
+ {"type":"expression","expr":"[v] * 2","decimals":1,"x":0,"y":0,"w":20,"h":5},
+ {"type":"expression","expr":"runningSum([v])","x":20,"y":0,"w":20,"h":5},
+ {"type":"expression","expr":"runningSum([v], 'report')","x":40,"y":0,"w":20,"h":5},
+ {"type":"expression","expr":"round([v] / sum([v], 'report') * 100, 0) & '%'","x":60,"y":0,"w":20,"h":5},
+ {"type":"text","text":"BIG","x":80,"y":0,"w":10,"h":5,"visibleIf":"[v] >= 3"}]},
+{"id":"hidden","type":"groupFooter","group":"c","height":6,"visibleIf":"[c] <> 'B'","elements":[{"type":"expression","expr":"sum([v])","x":0,"y":0,"w":20,"h":5}]},
+{"id":"bad","type":"reportFooter","height":6,"elements":[{"type":"expression","expr":"nosuch(1)","x":0,"y":0,"w":20,"h":5}]}
+]}`
+
+func TestExpressionsRunningTotalsParametersAndSuppress(t *testing.T) {
+	rs := []Row{{"c": "A", "v": 1.0}, {"c": "A", "v": 3.0}, {"c": "B", "v": 2.0}, {"c": "B", "v": 4.0}}
+	pages, err := With([]byte(exprDef), rs, map[string]any{"who": "Axel", "year": 2026.0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(texts(pages[0]), "|")
+	// Group A's footer (4) is shown, group B's is suppressed by visibleIf, and
+	// the broken expression prints a marker without failing the report.
+	want := "Report for Axel 2026|2.0|1|1|10%|6.0|4|4|30%|BIG|4|4.0|2|6|20%|8.0|6|10|40%|BIG|#ERROR"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+}

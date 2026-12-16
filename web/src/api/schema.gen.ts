@@ -12423,7 +12423,17 @@ export interface operations {
   }
   renderReportPdf: {
     parameters: {
-      query?: never
+      query?: {
+        /**
+         * @description A report parameter as `name=value`, repeated for several. The
+         *     name must be declared by the report; the value is checked against
+         *     its type (number, boolean, date as YYYY-MM-DD, or text). Without
+         *     it the declared default applies. In a dataset query a value
+         *     written `"@name"` is replaced by the typed parameter, and
+         *     expressions read it as `@name`.
+         */
+        param?: string[]
+      }
       header?: never
       path: {
         reportId: components['parameters']['ReportId']
