@@ -7,6 +7,7 @@ import {
   type BuilderField,
   buildFields,
   drillInto,
+  fromQuery,
   filterComplete,
   toQuery,
   typedValue,
@@ -133,5 +134,24 @@ describe('drillInto', () => {
     )
     expect(next.dimensions).toEqual([{ field: 'orders.created_at', grain: 'day' }])
     expect(next.filters).toMatchObject([{ field: 'orders.status', op: 'eq', value: 'paid' }])
+  })
+})
+
+describe('fromQuery', () => {
+  const fields = new Map<string, BuilderField>(buildFields(models).map((f) => [f.ref, f]))
+
+  it('is empty for no query', () => {
+    expect(fromQuery(undefined)).toEqual(EMPTY_STATE)
+  })
+
+  it('round-trips a query through the builder state', () => {
+    const q = {
+      measures: ['orders.revenue'],
+      dimensions: [{ field: 'orders.created_at', grain: 'month' as const }],
+      filters: [{ field: 'orders.status', op: 'in' as const, values: ['paid', 'shipped'] }],
+      sort: [{ field: 'orders.revenue', desc: true }],
+      limit: 50,
+    }
+    expect(toQuery(fromQuery(q), fields)).toEqual(q)
   })
 })

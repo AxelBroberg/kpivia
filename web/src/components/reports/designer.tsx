@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 
+import { DatasetPicker } from './dataset-picker'
 import { tl } from './labels'
 
 import { ReportCanvas, type Selection } from './canvas'
@@ -709,44 +710,60 @@ function DataPanel({ definition, onChange }: DesignerProps) {
   }
   return (
     <Panel title={t('reports.designer.data')}>
-      <div className="grid gap-1">
-        <Label htmlFor={queryId} className="text-xs">
-          {t('reports.designer.query')}
-        </Label>
-        <textarea
-          id={queryId}
-          rows={8}
-          spellCheck={false}
-          aria-invalid={invalid}
-          className="w-full rounded-md border border-input bg-transparent p-2 font-mono text-xs"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            try {
-              const q = JSON.parse(e.target.value) as unknown
-              if (typeof q !== 'object' || q === null || Array.isArray(q)) throw new Error('object')
-              setInvalid(false)
-              onChange({
-                ...definition,
-                datasets: [
-                  {
-                    name: definition.datasets[0]?.name ?? 'main',
-                    query: q as Record<string, unknown>,
-                  },
-                ],
-              })
-            } catch {
-              setInvalid(true)
-            }
-          }}
-        />
-        {invalid && (
-          <p role="alert" className="text-xs text-destructive">
-            {t('reports.designer.queryInvalid')}
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">{t('reports.designer.queryHint')}</p>
-      </div>
+      <DatasetPicker
+        query={definition.datasets[0]?.query}
+        onChange={(query) => {
+          setText(JSON.stringify(query, null, 2))
+          onChange({
+            ...definition,
+            datasets: [{ name: definition.datasets[0]?.name ?? 'main', query }],
+          })
+        }}
+      />
+      <details className="grid gap-1">
+        <summary className="min-h-11 cursor-pointer py-3 text-xs">
+          {t('reports.designer.advancedQuery')}
+        </summary>
+        <div className="grid gap-1">
+          <Label htmlFor={queryId} className="text-xs">
+            {t('reports.designer.query')}
+          </Label>
+          <textarea
+            id={queryId}
+            rows={8}
+            spellCheck={false}
+            aria-invalid={invalid}
+            className="w-full rounded-md border border-input bg-transparent p-2 font-mono text-xs"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              try {
+                const q = JSON.parse(e.target.value) as unknown
+                if (typeof q !== 'object' || q === null || Array.isArray(q))
+                  throw new Error('object')
+                setInvalid(false)
+                onChange({
+                  ...definition,
+                  datasets: [
+                    {
+                      name: definition.datasets[0]?.name ?? 'main',
+                      query: q as Record<string, unknown>,
+                    },
+                  ],
+                })
+              } catch {
+                setInvalid(true)
+              }
+            }}
+          />
+          {invalid && (
+            <p role="alert" className="text-xs text-destructive">
+              {t('reports.designer.queryInvalid')}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{t('reports.designer.queryHint')}</p>
+        </div>
+      </details>
       <h3 className="text-xs font-semibold">{t('reports.designer.parameters')}</h3>
       {params.map((p, i) => (
         <div key={p.name} className="space-y-1 rounded-md border p-2">

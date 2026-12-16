@@ -93,25 +93,7 @@ export function QueryBuilder() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <div className="grid content-start gap-5" role="group" aria-label={t('builder.controls')}>
-        <MeasurePicker
-          fields={fields}
-          selected={state.measures}
-          onChange={(measures) => {
-            update({ measures })
-          }}
-        />
-        <GroupByPicker
-          fields={fields}
-          byRef={byRef}
-          selected={state.dimensions}
-          onChange={(dimensions) => {
-            update({ dimensions })
-          }}
-        />
-        <FilterEditor fields={fields} byRef={byRef} state={state} onChange={update} />
-        <SortAndLimit fields={byRef} state={state} onChange={update} />
-      </div>
+      <BuilderControls fields={fields} byRef={byRef} state={state} onChange={update} />
 
       <section aria-label={t('builder.results')} className="grid min-w-0 content-start gap-3">
         <ResultPane
@@ -125,6 +107,42 @@ export function QueryBuilder() {
           onDrill={setState}
         />
       </section>
+    </div>
+  )
+}
+
+/** The pickers for metrics, groupings, filters and sort; shared with the report designer. */
+export function BuilderControls({
+  fields,
+  byRef,
+  state,
+  onChange,
+}: {
+  fields: readonly BuilderField[]
+  byRef: ReadonlyMap<string, BuilderField>
+  state: BuilderState
+  onChange: (patch: Partial<BuilderState>) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid content-start gap-5" role="group" aria-label={t('builder.controls')}>
+      <MeasurePicker
+        fields={fields}
+        selected={state.measures}
+        onChange={(measures) => {
+          onChange({ measures })
+        }}
+      />
+      <GroupByPicker
+        fields={fields}
+        byRef={byRef}
+        selected={state.dimensions}
+        onChange={(dimensions) => {
+          onChange({ dimensions })
+        }}
+      />
+      <FilterEditor fields={fields} byRef={byRef} state={state} onChange={onChange} />
+      <SortAndLimit fields={byRef} state={state} onChange={onChange} />
     </div>
   )
 }

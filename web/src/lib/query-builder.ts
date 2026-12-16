@@ -243,6 +243,32 @@ export function toQuery(
   return query
 }
 
+/** The builder state that produces `query`; filters become editable text. */
+export function fromQuery(query: SemanticQuery | undefined): BuilderState {
+  if (!query) return EMPTY_STATE
+  const first = query.sort?.[0]
+  return {
+    measures: query.measures ?? [],
+    dimensions: (query.dimensions ?? []).map((d) =>
+      d.grain ? { field: d.field, grain: d.grain } : { field: d.field },
+    ),
+    filters: (query.filters ?? []).map((f) => ({
+      id: crypto.randomUUID(),
+      field: f.field,
+      op: f.op,
+      value: (f.values ?? []).map(String).join(', '),
+    })),
+    sort: first
+      ? {
+          field: first.field,
+          ...(first.grain ? { grain: first.grain } : {}),
+          desc: first.desc ?? false,
+        }
+      : undefined,
+    limit: query.limit ?? EMPTY_STATE.limit,
+  }
+}
+
 /**
  * Drilling into a value: fixes the first dimension to the clicked value and
  * groups by `next` instead.
