@@ -18,8 +18,10 @@ import { useTranslation } from 'react-i18next'
 
 import { SetupChecklist } from '@/components/admin/setup-checklist'
 import { PageHeader } from '@/components/shell/page'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin')({
+  loader: () => ensureSections('saml', 'scim'),
   component: AdminPage,
 })
 

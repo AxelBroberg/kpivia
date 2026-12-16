@@ -54,6 +54,11 @@ for i in $(seq 1 30); do
 done
 push content push
 
+echo "Creating the Q4 sales review document..."
+# Documents are not part of the git-synced content kinds yet, so the example goes in through the API.
+sales_id=$(api GET /api/v1/collections | jq -r '[(.items // .collections // .)[] | select(.parentId == null)][0].id')
+api POST /api/v1/documents "$(jq --arg c "$sales_id" '. + {collectionId: $c}' analytics/documents/q4-sales-review.json)" >/dev/null
+
 echo "Creating the demo accounts..."
 group=$(api POST /api/v1/groups '{"name":"Demo visitors","description":"Public demo accounts"}')
 group_id=$(jq -r '.id' <<<"$group")

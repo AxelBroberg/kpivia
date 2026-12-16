@@ -5661,8 +5661,8 @@ export interface components {
      *     SQL), shared-dimension merge keys, input controls, variables and one or
      *     more reports (canvas or print layout). Running it applies the viewer's
      *     own data permissions, so sharing a document never shares data.
-     *     Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-     *     50 controls, 256 KiB.
+     *     Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+     *     100 variables and 50 controls, 256 KiB.
      */
     DocumentDefinition: {
       /** @enum {integer} */
@@ -5705,8 +5705,12 @@ export interface components {
         sections?: {
           id: string
           dimension: string
+          /** @description The query whose values the section repeats over. */
+          queryId?: string
+          /** @description Start each value on a new page when printed. */
           break?: boolean
-          sort?: string
+          /** @enum {string} */
+          sort?: 'asc' | 'desc'
         }[]
         blocks: {
           id: string
@@ -5729,6 +5733,19 @@ export interface components {
           formula?: string
           text?: string
           z?: number
+          /** @description The section the block repeats in; x and y are then relative to the section band. */
+          sectionId?: string
+          sorts?: {
+            field: string
+            /** @enum {string} */
+            dir: 'asc' | 'desc'
+          }[]
+          ranking?: {
+            measure: string
+            n: number
+            /** @enum {string} */
+            order: 'top' | 'bottom'
+          }
         }[]
         /** @description The paginated report definition of ADR-0028, embedded unchanged. */
         print?: {

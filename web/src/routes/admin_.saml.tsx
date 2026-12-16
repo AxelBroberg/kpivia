@@ -54,8 +54,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formText } from '@/lib/form'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin_/saml')({
+  loader: () => ensureSections('saml'),
   component: SamlPage,
 })
 

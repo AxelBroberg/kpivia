@@ -53,9 +53,16 @@ import {
   findBlock,
   findQuery,
   findReport,
+  findSection,
   isRunnable,
   moveBlock,
   moveInStack,
+  moveToSection,
+  setBlockRanking,
+  setBlockSort,
+  setBlockSorts,
+  setSectionDimension,
+  setSectionSort,
   pasteBlock,
   removeBlock,
   removeReport,
@@ -78,6 +85,7 @@ import { objectsOf, type DataObject } from './objects'
 import { isMeasure } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
 import type { Classify, SlotId } from './slots'
+import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
 import { Ribbon, type RibbonActions } from './ribbon'
@@ -168,8 +176,8 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   const objectInfos = objects.map((o) => ({ name: o.name, kind: o.kind }))
 
   /** A new block; with a query, it gets its first dimension and first measure. */
-  const create = (spec: BlockSpec, at?: Point) => {
-    const r = addBlock(definition, activeReportId, spec, at)
+  const create = (spec: BlockSpec, at?: Point, inSection?: string) => {
+    const r = addBlock(definition, activeReportId, spec, at, inSection)
     if (!r.id) return
     const next = selectedQuery
       ? autoAssign(r.definition, activeReportId, r.id, selectedQuery.id, objectInfos)
@@ -180,16 +188,16 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   const add = (spec: BlockSpec) => {
     create(spec)
   }
-  const dropSpec = (spec: BlockSpec, at: Point) => {
-    create(spec, at)
+  const dropSpec = (spec: BlockSpec, at: Point, inSection?: string) => {
+    create(spec, at, inSection)
   }
   /** An object dropped on empty page space: a dimension becomes a table, a measure a number. */
-  const dropObject = (p: DragPayload, at: Point) => {
+  const dropObject = (p: DragPayload, at: Point, inSection?: string) => {
     if (p.type !== 'object') return
     const kind = classify(p.queryId, p.field)
     const spec: BlockSpec =
       kind === 'measure' ? { type: 'cell', kind: 'number' } : { type: 'table', kind: 'vertical' }
-    const r = addBlock(definition, activeReportId, spec, at)
+    const r = addBlock(definition, activeReportId, spec, at, inSection)
     if (!r.id) return
     apply(assignField(r.definition, activeReportId, r.id, p.queryId, p.field, { classify }))
     select(r.id)
@@ -243,14 +251,58 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   }
   const lastSection = report?.sections?.[report.sections.length - 1]
   const breakTarget = sectionId ?? lastSection?.id
+  const selectedSection = sectionId ? findSection(definition, activeReportId, sectionId) : undefined
+  const isDimension = (p: DragPayload) =>
+    p.type === 'object' && classify(p.queryId, p.field) !== 'measure'
+  const selectSection = (id: string) => {
+    setBlockId(undefined)
+    setSectionId(id)
+  }
+  /** A dimension dropped on the page header makes a section of it. */
+  const dropSection = (p: DragPayload) => {
+    if (p.type !== 'object' || !isDimension(p)) return
+    const r = addSection(definition, activeReportId, p.field, p.queryId)
+    if (!r.id) {
+      toast.info(t('documents.panel.sectionNeedQuery'))
+      return
+    }
+    apply(r.definition)
+    selectSection(r.id)
+  }
+  const setDimension = (id: string, p: DragPayload) => {
+    if (p.type !== 'object' || !isDimension(p)) return
+    apply(setSectionDimension(definition, activeReportId, id, p.field, p.queryId))
+    selectSection(id)
+  }
+  /** Opens the properties and puts the cursor in the sort or ranking controls. */
+  const openAnalyse = (id: string) => {
+    if (wide) setPropertiesOpen(true)
+    else setSheet('properties')
+    setTimeout(() => {
+      globalThis.document.getElementById(id)?.focus()
+    }, 50)
+  }
 
   const actions: RibbonActions = {
     add,
     addSection: () => {
-      const r = addSection(definition, activeReportId, t('documents.ribbon.sectionDimension'))
+      // The first dimension of the selected query; without a query, a placeholder to rename.
+      const first = objects.find((o) => o.kind === 'dimension')
+      const r = addSection(
+        definition,
+        activeReportId,
+        first?.name ?? t('documents.ribbon.sectionDimension'),
+        first ? selectedQuery?.id : undefined,
+      )
       apply(r.definition)
       setBlockId(undefined)
       setSectionId(r.id)
+    },
+    sort: () => {
+      openAnalyse(SORT_PANEL_ID)
+    },
+    rank: () => {
+      openAnalyse(RANK_PANEL_ID)
     },
     toggleBreak: () => {
       if (breakTarget) apply(toggleSectionBreak(definition, activeReportId, breakTarget))
@@ -346,10 +398,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
       onSelectBlock={(id) => {
         select(id)
       }}
-      onSelectSection={(id) => {
-        setBlockId(undefined)
-        setSectionId(id)
-      }}
+      onSelectSection={selectSection}
       onSelectReport={() => {
         select(undefined)
       }}
@@ -369,6 +418,30 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
       onRemoveBlock={(id) => {
         apply(removeBlock(definition, activeReportId, id))
         if (id === blockId) select(undefined)
+      }}
+      onMoveToSection={(id, to) => {
+        apply(moveToSection(definition, activeReportId, id, to))
+      }}
+      sections={report?.sections ?? []}
+      selectedSection={selectedSection}
+      onSorts={(sorts) => {
+        if (blockId) apply(setBlockSorts(definition, activeReportId, blockId, sorts))
+      }}
+      onRanking={(ranking) => {
+        if (blockId) apply(setBlockRanking(definition, activeReportId, blockId, ranking))
+      }}
+      onSectionDimension={(id, field) => {
+        apply(setSectionDimension(definition, activeReportId, id, field, selectedQuery?.id))
+      }}
+      onSectionSort={(id, sort) => {
+        apply(setSectionSort(definition, activeReportId, id, sort))
+      }}
+      onSectionBreak={(id) => {
+        apply(toggleSectionBreak(definition, activeReportId, id))
+      }}
+      onSectionRemove={(id) => {
+        apply(removeSection(definition, activeReportId, id))
+        setSectionId(undefined)
       }}
     />
   )
@@ -509,6 +582,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
           <Ribbon
             actions={actions}
             hasSelection={Boolean(blockId ?? sectionId)}
+            canAnalyse={Boolean(block && block.type !== 'cell')}
             canPaste={Boolean(clipboard)}
             hasSections={Boolean(lastSection)}
             disabled={false}
@@ -630,6 +704,14 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
                   onInsertField={insertField}
                   onDropSpec={dropSpec}
                   onDropObject={dropObject}
+                  onSortField={(id, field, dir) => {
+                    apply(setBlockSort(definition, activeReportId, id, field, dir))
+                  }}
+                  onDropSection={dropSection}
+                  onSetSectionDimension={setDimension}
+                  selectedSectionId={sectionId}
+                  onSelectSection={selectSection}
+                  isDimension={isDimension}
                   hasQueries={definition.queries.length > 0}
                   onOpenQueries={openQueries}
                 />

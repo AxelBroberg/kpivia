@@ -911,6 +911,42 @@ func (e DocumentKind) Valid() bool {
 	}
 }
 
+// Defines values for DocumentDefinitionReportsBlocksRankingOrder.
+const (
+	Bottom DocumentDefinitionReportsBlocksRankingOrder = "bottom"
+	Top    DocumentDefinitionReportsBlocksRankingOrder = "top"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksRankingOrder enum.
+func (e DocumentDefinitionReportsBlocksRankingOrder) Valid() bool {
+	switch e {
+	case Bottom:
+		return true
+	case Top:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionReportsBlocksSortsDir.
+const (
+	DocumentDefinitionReportsBlocksSortsDirAsc  DocumentDefinitionReportsBlocksSortsDir = "asc"
+	DocumentDefinitionReportsBlocksSortsDirDesc DocumentDefinitionReportsBlocksSortsDir = "desc"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksSortsDir enum.
+func (e DocumentDefinitionReportsBlocksSortsDir) Valid() bool {
+	switch e {
+	case DocumentDefinitionReportsBlocksSortsDirAsc:
+		return true
+	case DocumentDefinitionReportsBlocksSortsDirDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentDefinitionReportsBlocksType.
 const (
 	DocumentDefinitionReportsBlocksTypeCell  DocumentDefinitionReportsBlocksType = "cell"
@@ -944,6 +980,24 @@ func (e DocumentDefinitionReportsLayout) Valid() bool {
 	case Canvas:
 		return true
 	case Print:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionReportsSectionsSort.
+const (
+	DocumentDefinitionReportsSectionsSortAsc  DocumentDefinitionReportsSectionsSort = "asc"
+	DocumentDefinitionReportsSectionsSortDesc DocumentDefinitionReportsSectionsSort = "desc"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsSectionsSort enum.
+func (e DocumentDefinitionReportsSectionsSort) Valid() bool {
+	switch e {
+	case DocumentDefinitionReportsSectionsSortAsc:
+		return true
+	case DocumentDefinitionReportsSectionsSortDesc:
 		return true
 	default:
 		return false
@@ -2296,16 +2350,16 @@ func (e ReportDefinitionBandsType) Valid() bool {
 
 // Defines values for ReportDefinitionGroupsSort.
 const (
-	Asc  ReportDefinitionGroupsSort = "asc"
-	Desc ReportDefinitionGroupsSort = "desc"
+	ReportDefinitionGroupsSortAsc  ReportDefinitionGroupsSort = "asc"
+	ReportDefinitionGroupsSortDesc ReportDefinitionGroupsSort = "desc"
 )
 
 // Valid indicates whether the value is a known member of the ReportDefinitionGroupsSort enum.
 func (e ReportDefinitionGroupsSort) Valid() bool {
 	switch e {
-	case Asc:
+	case ReportDefinitionGroupsSortAsc:
 		return true
-	case Desc:
+	case ReportDefinitionGroupsSortDesc:
 		return true
 	default:
 		return false
@@ -4693,8 +4747,8 @@ type Document struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description string             `json:"description"`
 	Id          openapi_types.UUID `json:"id"`
@@ -4717,8 +4771,8 @@ type DocumentCreate struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description *string            `json:"description,omitempty"`
 	Name        string             `json:"name"`
@@ -4728,8 +4782,8 @@ type DocumentCreate struct {
 // SQL), shared-dimension merge keys, input controls, variables and one or
 // more reports (canvas or print layout). Running it applies the viewer's
 // own data permissions, so sharing a document never shares data.
-// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-// 50 controls, 256 KiB.
+// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+// 100 variables and 50 controls, 256 KiB.
 type DocumentDefinition struct {
 	Controls *[]struct {
 		Default  any                 `json:"default,omitempty"`
@@ -4764,14 +4818,26 @@ type DocumentDefinition struct {
 			Id      string          `json:"id"`
 
 			// Kind table: vertical, horizontal, cross, form. chart: column, line, bar, area, combined, scatter, waterfall, pie. cell: blank, number, formula.
-			Kind    string                              `json:"kind"`
-			QueryId *string                             `json:"queryId,omitempty"`
-			Text    *string                             `json:"text,omitempty"`
-			Type    DocumentDefinitionReportsBlocksType `json:"type"`
-			W       float32                             `json:"w"`
-			X       float32                             `json:"x"`
-			Y       float32                             `json:"y"`
-			Z       *int                                `json:"z,omitempty"`
+			Kind    string  `json:"kind"`
+			QueryId *string `json:"queryId,omitempty"`
+			Ranking *struct {
+				Measure string                                      `json:"measure"`
+				N       int                                         `json:"n"`
+				Order   DocumentDefinitionReportsBlocksRankingOrder `json:"order"`
+			} `json:"ranking,omitempty"`
+
+			// SectionId The section the block repeats in; x and y are then relative to the section band.
+			SectionId *string `json:"sectionId,omitempty"`
+			Sorts     *[]struct {
+				Dir   DocumentDefinitionReportsBlocksSortsDir `json:"dir"`
+				Field string                                  `json:"field"`
+			} `json:"sorts,omitempty"`
+			Text *string                             `json:"text,omitempty"`
+			Type DocumentDefinitionReportsBlocksType `json:"type"`
+			W    float32                             `json:"w"`
+			X    float32                             `json:"x"`
+			Y    float32                             `json:"y"`
+			Z    *int                                `json:"z,omitempty"`
 		} `json:"blocks"`
 		Filters *[]map[string]any               `json:"filters,omitempty"`
 		Id      string                          `json:"id"`
@@ -4781,10 +4847,14 @@ type DocumentDefinition struct {
 		// Print The paginated report definition of ADR-0028, embedded unchanged.
 		Print    *map[string]any `json:"print,omitempty"`
 		Sections *[]struct {
-			Break     *bool   `json:"break,omitempty"`
-			Dimension string  `json:"dimension"`
-			Id        string  `json:"id"`
-			Sort      *string `json:"sort,omitempty"`
+			// Break Start each value on a new page when printed.
+			Break     *bool  `json:"break,omitempty"`
+			Dimension string `json:"dimension"`
+			Id        string `json:"id"`
+
+			// QueryId The query whose values the section repeats over.
+			QueryId *string                                `json:"queryId,omitempty"`
+			Sort    *DocumentDefinitionReportsSectionsSort `json:"sort,omitempty"`
 		} `json:"sections,omitempty"`
 	} `json:"reports"`
 	SchemaVersion DocumentDefinitionSchemaVersion `json:"schemaVersion"`
@@ -4795,11 +4865,20 @@ type DocumentDefinition struct {
 	} `json:"variables,omitempty"`
 }
 
+// DocumentDefinitionReportsBlocksRankingOrder defines model for DocumentDefinition.Reports.Blocks.Ranking.Order.
+type DocumentDefinitionReportsBlocksRankingOrder string
+
+// DocumentDefinitionReportsBlocksSortsDir defines model for DocumentDefinition.Reports.Blocks.Sorts.Dir.
+type DocumentDefinitionReportsBlocksSortsDir string
+
 // DocumentDefinitionReportsBlocksType defines model for DocumentDefinition.Reports.Blocks.Type.
 type DocumentDefinitionReportsBlocksType string
 
 // DocumentDefinitionReportsLayout defines model for DocumentDefinition.Reports.Layout.
 type DocumentDefinitionReportsLayout string
+
+// DocumentDefinitionReportsSectionsSort defines model for DocumentDefinition.Reports.Sections.Sort.
+type DocumentDefinitionReportsSectionsSort string
 
 // DocumentDefinitionSchemaVersion defines model for DocumentDefinition.SchemaVersion.
 type DocumentDefinitionSchemaVersion int
@@ -4819,8 +4898,8 @@ type DocumentUpdate struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description *string            `json:"description,omitempty"`
 	Name        string             `json:"name"`
@@ -4839,8 +4918,8 @@ type DocumentVersion struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description string             `json:"description"`
 	Name        string             `json:"name"`

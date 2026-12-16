@@ -48,6 +48,7 @@ import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
 import { Route as DocumentsDocumentIdRouteImport } from './routes/documents_.$documentId'
+import { Route as DocumentsNewRouteImport } from './routes/documents_.new'
 import { Route as EmbedHomeRouteImport } from './routes/embed.home'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
@@ -253,6 +254,11 @@ const DocumentsDocumentIdRoute = DocumentsDocumentIdRouteImport.update({
   path: '/documents/$documentId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentsNewRoute = DocumentsNewRouteImport.update({
+  id: '/documents_/new',
+  path: '/documents/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedHomeRoute = EmbedHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -341,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
+  '/documents/new': typeof DocumentsNewRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -391,6 +398,7 @@ export interface FileRoutesByTo {
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
+  '/documents/new': typeof DocumentsNewRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
@@ -442,6 +450,7 @@ export interface FileRoutesById {
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
   '/documents_/$documentId': typeof DocumentsDocumentIdRoute
+  '/documents_/new': typeof DocumentsNewRoute
   '/embed/home': typeof EmbedHomeRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
     | '/documents/$documentId'
+    | '/documents/new'
     | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
     | '/documents/$documentId'
+    | '/documents/new'
     | '/embed/home'
     | '/explore/builder'
     | '/explore/sql'
@@ -594,6 +605,7 @@ export interface FileRouteTypes {
     | '/data-sources_/$dataSourceId'
     | '/digests/preferences'
     | '/documents_/$documentId'
+    | '/documents_/new'
     | '/embed/home'
     | '/explore_/builder'
     | '/explore_/sql'
@@ -645,6 +657,7 @@ export interface RootRouteChildren {
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   DigestsPreferencesRoute: typeof DigestsPreferencesRoute
   DocumentsDocumentIdRoute: typeof DocumentsDocumentIdRoute
+  DocumentsNewRoute: typeof DocumentsNewRoute
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -927,6 +940,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocumentsDocumentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documents_/new': {
+      id: '/documents_/new'
+      path: '/documents/new'
+      fullPath: '/documents/new'
+      preLoaderRoute: typeof DocumentsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/home': {
       id: '/embed/home'
       path: '/home'
@@ -1049,6 +1069,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   DigestsPreferencesRoute: DigestsPreferencesRoute,
   DocumentsDocumentIdRoute: DocumentsDocumentIdRoute,
+  DocumentsNewRoute: DocumentsNewRoute,
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,

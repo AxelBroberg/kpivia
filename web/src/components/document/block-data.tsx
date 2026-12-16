@@ -9,13 +9,15 @@ import { Visualization } from '@/viz/Visualization'
 import { createFormatter } from '@/viz/format'
 import { pivot } from '@/viz/pivot-data'
 import { columnLabel, getColumn, isMeasure, toNumber } from '@/viz/result'
-import type { QueryResult, ResultColumn } from '@/viz/types'
+import type { Cell, QueryResult, ResultColumn } from '@/viz/types'
 
 import { settingsFor, vizFor } from './block-viz'
 import type { DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
 import { findQuery, type DocumentBlock, type DocumentDefinition } from './model'
 import { classifyIn } from './objects'
+import { filterToValue, shapeResult, sortOf, type SortDir, type SortSpec } from './shape'
+import { SortMenu } from './sort-menu'
 import { readSlots } from './slots'
 import { useQueryResult } from './use-results'
 
@@ -27,13 +29,24 @@ interface Props {
   readOnly: boolean
   /** An object or column was dropped on a header: insert it at this index of the block's list. */
   onInsert?: (payload: DragPayload, index: number) => void
+  /** The block repeats in a section: only the rows of one value of the section's dimension. */
+  sectionValue?: { field: string; value: Cell }
+  /** A column header's sort menu was used; `undefined` clears the column's sort. */
+  onSort?: (field: string, dir: SortDir | undefined) => void
 }
 
 /** A table, chart or number block with real data, as the viewer is allowed to see it. */
-export function BlockData({ definition, block, readOnly, onInsert }: Props) {
+export function BlockData({ definition, block, readOnly, onInsert, sectionValue, onSort }: Props) {
   const { t, i18n } = useTranslation()
   const stored = block.queryId ? findQuery(definition, block.queryId) : undefined
   const result = useQueryResult(stored)
+  const raw = result.data
+  // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
+  const data = useMemo(() => {
+    if (!raw) return undefined
+    const rows = sectionValue ? filterToValue(raw, sectionValue.field, sectionValue.value) : raw
+    return block.type === 'cell' ? rows : shapeResult(rows, block)
+  }, [raw, sectionValue, block])
   if (result.isError) {
     return (
       <p role="alert" className="p-3 text-xs text-destructive">
@@ -41,14 +54,13 @@ export function BlockData({ definition, block, readOnly, onInsert }: Props) {
       </p>
     )
   }
-  if (!result.data) {
+  if (!data) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
         {t('documents.blockData.loading')}
       </p>
     )
   }
-  const data = result.data
   const slots = readSlots(block, classifyIn(data))
   const known = (names: string[] | undefined) =>
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
@@ -80,6 +92,8 @@ export function BlockData({ definition, block, readOnly, onInsert }: Props) {
         readOnly={readOnly}
         locale={locale}
         onInsert={onInsert}
+        sorts={block.sorts}
+        onSort={onSort}
       />
     )
   }
@@ -238,6 +252,8 @@ function FieldHeader({
   readOnly,
   onInsert,
   className,
+  sorts,
+  onSort,
 }: {
   field: string
   index: number
@@ -247,6 +263,8 @@ function FieldHeader({
   readOnly: boolean
   onInsert?: (payload: DragPayload, index: number) => void
   className?: string
+  sorts?: readonly SortSpec[]
+  onSort?: (field: string, dir: SortDir | undefined) => void
 }) {
   const drag = useDraggable({ type: 'column', blockId, field }, label, readOnly)
   const [dropRef, drop] = useDropTarget<HTMLTableCellElement>({
@@ -272,7 +290,21 @@ function FieldHeader({
         className,
       )}
     >
-      {label}
+      {onSort && !readOnly ? (
+        <span className="flex items-center justify-between gap-1">
+          <span className="min-w-0 truncate">{label}</span>
+          <SortMenu
+            label={label}
+            current={sortOf(sorts, field)}
+            multiple={(sorts?.length ?? 0) > 1}
+            onSort={(dir) => {
+              onSort(field, dir)
+            }}
+          />
+        </span>
+      ) : (
+        label
+      )}
     </th>
   )
 }
@@ -285,6 +317,8 @@ function FieldTable({
   readOnly,
   locale,
   onInsert,
+  sorts,
+  onSort,
 }: {
   result: QueryResult
   fields: string[]
@@ -293,6 +327,8 @@ function FieldTable({
   readOnly: boolean
   locale: string
   onInsert?: (payload: DragPayload, index: number) => void
+  sorts?: readonly SortSpec[]
+  onSort?: (field: string, dir: SortDir | undefined) => void
 }) {
   const { t } = useTranslation()
   const cols = fields.map((f) => getColumn(result, f))
@@ -315,6 +351,8 @@ function FieldTable({
       label={columnLabel(c)}
       readOnly={readOnly}
       onInsert={onInsert}
+      sorts={sorts}
+      onSort={layout === 'form' ? undefined : onSort}
     />
   )
   return (

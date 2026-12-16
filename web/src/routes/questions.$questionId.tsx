@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, FileQuestion, History as HistoryIcon } from 'lucide-react'
+import { ArrowLeft, FileQuestion, FileText, History as HistoryIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -23,8 +23,10 @@ import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/questions/$questionId')({
+  loader: () => ensureSections('documents'),
   component: QuestionPage,
 })
 
@@ -86,6 +88,12 @@ function QuestionPage() {
               <Link to="/collections" search={q.collectionId ? { c: q.collectionId } : {}}>
                 <ArrowLeft aria-hidden="true" />
                 {t('content.back')}
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/documents/new" search={{ fromQuestion: q.id }}>
+                <FileText aria-hidden="true" />
+                {t('documents.fromQuestion.openAs')}
               </Link>
             </Button>
             <Button
