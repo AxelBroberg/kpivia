@@ -102,7 +102,9 @@ function TestMailCard() {
   const { t } = useTranslation()
   const [to, setTo] = useState('')
   const send = useMutation({
-    mutationFn: async () => { expectOk(await api.POST('/api/v1/admin/mail/test', { body: { to } })); },
+    mutationFn: async () => {
+      expectOk(await api.POST('/api/v1/admin/mail/test', { body: { to } }))
+    },
     onSuccess: () => {
       toast.success(t('status.testSent', { to }))
     },
