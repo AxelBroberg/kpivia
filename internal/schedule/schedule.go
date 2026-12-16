@@ -62,6 +62,9 @@ type UserRef struct {
 	Email  string
 	Name   string
 	Active bool
+	// FormatRegion is the person's number and date format region; empty
+	// follows the default.
+	FormatRegion string
 }
 
 // Directory looks up accounts and acts as them. The composition root

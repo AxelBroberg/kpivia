@@ -43,7 +43,7 @@ func (a *App) newSchedule() error {
 	}
 	dir := schedule.NewDBDirectory(a.DB, func(ctx context.Context, u schedule.UserRef) context.Context {
 		return auth.WithPrincipal(ctx, &auth.Principal{
-			User:   auth.User{ID: u.ID, Kind: auth.KindUser, Email: u.Email, DisplayName: u.Name, Status: auth.StatusActive},
+			User:   auth.User{ID: u.ID, Kind: auth.KindUser, Email: u.Email, DisplayName: u.Name, Status: auth.StatusActive, FormatRegion: u.FormatRegion},
 			Method: auth.MethodPassword,
 		})
 	})

@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/report"
 	"github.com/AxelBroberg/kpivia/internal/report/layout"
@@ -147,7 +148,7 @@ func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supp
 	if err != nil {
 		return nil, false, err
 	}
-	pages, err := layout.WithSub(definition, tableRows(tbl), params, s.subreportFunc(ctx))
+	pages, err := layout.WithRegion(definition, tableRows(tbl), params, s.subreportFunc(ctx), formatRegion(ctx))
 	if err != nil {
 		if errors.Is(err, layout.ErrTooLarge) || errors.Is(err, layout.ErrInvalid) {
 			return nil, false, clientError(http.StatusUnprocessableEntity, err.Error())
@@ -289,4 +290,13 @@ func (r ReportRenderer) RenderPDF(ctx context.Context, item content.Item) ([]byt
 // CSV and Excel attachments.
 func (r ReportRenderer) RenderTable(ctx context.Context, item content.Item) (*schedule.Table, error) {
 	return r.s.reportTable(ctx, item, nil)
+}
+
+// formatRegion is the number and date format region of the person in ctx;
+// empty when there is none.
+func formatRegion(ctx context.Context) string {
+	if p, ok := auth.PrincipalFrom(ctx); ok {
+		return p.User.FormatRegion
+	}
+	return ""
 }

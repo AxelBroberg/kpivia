@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -58,12 +59,21 @@ func Render(pages []layout.Page, meta Meta) ([]byte, error) {
 		for _, it := range p.Items {
 			switch it.Kind {
 			case layout.KindText:
+				drawBox(f, it)
 				drawText(f, it, translate)
 			case layout.KindLine:
+				setDraw(f, it.BorderColour)
 				f.Line(it.X, it.Y, it.X+it.W, it.Y+it.H)
 			case layout.KindBox:
+				if it.Fill != "" {
+					setFill(f, it.Fill)
+					f.Rect(it.X, it.Y, it.W, it.H, "F")
+				}
+				setDraw(f, it.BorderColour)
 				f.Rect(it.X, it.Y, it.W, it.H, "D")
 			}
+			f.SetDrawColor(0, 0, 0)
+			f.SetLineWidth(0.2)
 		}
 	}
 	var buf bytes.Buffer
@@ -91,8 +101,24 @@ func drawText(f *fpdf.Fpdf, it layout.Item, translate func(string) string) {
 	if it.Bold {
 		style = "B"
 	}
-	f.SetFont("Helvetica", style, size)
-	text := fit(f, translate(strings.ReplaceAll(it.Text, "\n", " ")), it.W)
+	if it.Italic {
+		style += "I"
+	}
+	family := "Helvetica"
+	switch it.Font {
+	case "serif":
+		family = "Times"
+	case "mono":
+		family = "Courier"
+	}
+	f.SetFont(family, style, size)
+	if r, g, b, ok := rgb(it.Colour); ok {
+		f.SetTextColor(r, g, b)
+	} else {
+		f.SetTextColor(0, 0, 0)
+	}
+	// The built-in fonts have no narrow no-break space (French grouping).
+	text := fit(f, translate(strings.NewReplacer("\n", " ", "\u202f", "\u00a0").Replace(it.Text)), it.W)
 	align := "L"
 	switch it.Align {
 	case "right":
@@ -121,4 +147,57 @@ func fit(f *fpdf.Fpdf, s string, w float64) string {
 		}
 	}
 	return ""
+}
+
+// drawBox paints an item's fill and border.
+func drawBox(f *fpdf.Fpdf, it layout.Item) {
+	if it.Fill != "" {
+		setFill(f, it.Fill)
+		f.Rect(it.X, it.Y, it.W, it.H, "F")
+	}
+	if it.Border == "" {
+		return
+	}
+	setDraw(f, it.BorderColour)
+	f.SetLineWidth(it.BorderWidth)
+	for _, side := range it.Border {
+		switch side {
+		case 'l':
+			f.Line(it.X, it.Y, it.X, it.Y+it.H)
+		case 't':
+			f.Line(it.X, it.Y, it.X+it.W, it.Y)
+		case 'r':
+			f.Line(it.X+it.W, it.Y, it.X+it.W, it.Y+it.H)
+		case 'b':
+			f.Line(it.X, it.Y+it.H, it.X+it.W, it.Y+it.H)
+		}
+	}
+	f.SetLineWidth(0.2)
+	f.SetDrawColor(0, 0, 0)
+}
+
+func setFill(f *fpdf.Fpdf, hex string) {
+	if r, g, b, ok := rgb(hex); ok {
+		f.SetFillColor(r, g, b)
+	}
+}
+
+func setDraw(f *fpdf.Fpdf, hex string) {
+	if r, g, b, ok := rgb(hex); ok {
+		f.SetDrawColor(r, g, b)
+	} else {
+		f.SetDrawColor(0, 0, 0)
+	}
+}
+
+// rgb parses "#rrggbb".
+func rgb(hex string) (r, g, b int, ok bool) {
+	if len(hex) != 7 || hex[0] != '#' {
+		return 0, 0, 0, false
+	}
+	v, err := strconv.ParseUint(hex[1:], 16, 32)
+	if err != nil {
+		return 0, 0, 0, false
+	}
+	return int(v >> 16), int(v >> 8 & 0xff), int(v & 0xff), true
 }
