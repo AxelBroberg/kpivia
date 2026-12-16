@@ -7354,6 +7354,14 @@ type SessionInfo struct {
 	UserAgent  *string            `json:"userAgent,omitempty"`
 }
 
+// SetupChecklist Which first-run steps are done.
+type SetupChecklist struct {
+	Dashboard  bool `json:"dashboard"`
+	DataSource bool `json:"dataSource"`
+	Mail       bool `json:"mail"`
+	PublicUrl  bool `json:"publicUrl"`
+}
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	DisplayName DisplayName `json:"displayName"`
@@ -7628,10 +7636,13 @@ type SystemStatus struct {
 	MailConfigured bool `json:"mailConfigured"`
 
 	// Roles Roles of the answering process, such as "web,worker".
-	Roles              string      `json:"roles"`
-	Time               time.Time   `json:"time"`
-	UpdateCheckEnabled bool        `json:"updateCheckEnabled"`
-	Version            VersionInfo `json:"version"`
+	Roles string `json:"roles"`
+
+	// Setup Which first-run steps are done.
+	Setup              SetupChecklist `json:"setup"`
+	Time               time.Time      `json:"time"`
+	UpdateCheckEnabled bool           `json:"updateCheckEnabled"`
+	Version            VersionInfo    `json:"version"`
 }
 
 // TLSMode `verify-full` (default) verifies the certificate and host name; `verify-ca` only the

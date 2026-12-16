@@ -1,0 +1,12 @@
+version: 1
+kind: question
+id: 0198d000-0000-7000-8000-000000000001
+name: Revenue
+definition:
+  kind: semantic
+  model: orders
+  query:
+    measures: [orders.revenue]
+
+  visualisation:
+    type: kpi

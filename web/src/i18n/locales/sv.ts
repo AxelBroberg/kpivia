@@ -20,6 +20,28 @@ export const sv: Resources = {
     releaseNotes: 'Versionsnoteringar',
     dismiss: 'Dölj till nästa version',
   },
+  whatsNew: {
+    region: 'Nyheter',
+    body: 'Kpivia har uppdaterats till {{version}}.',
+    link: 'Se vad som är nytt',
+    dismiss: 'Stäng',
+  },
+  setup: {
+    title: 'Slutför installationen av Kpivia',
+    body: 'Några saker som en fungerande installation behöver.',
+    done: 'Klart',
+    todo: 'Inte klart ännu',
+    publicUrl: 'Ange den publika adressen',
+    publicUrlHint:
+      'Ange KPIVIA_PUBLIC_URL så att länkar i e-post, enkel inloggning och passkeys fungerar.',
+    mail: 'Ställ in e-post',
+    mailHint:
+      'Ange KPIVIA_SMTP_HOST och KPIVIA_SMTP_FROM och skicka sedan ett testmejl från Systemstatus.',
+    dataSource: 'Anslut en datakälla',
+    dataSourceHint: 'Kpivia behöver data att analysera.',
+    dashboard: 'Skapa en första instrumentpanel',
+    dashboardHint: 'Bygg en från en fråga eller importera en.',
+  },
   status: {
     title: 'Systemstatus',
     description: 'Version, hälsa och konfiguration för den här Kpivia-servern.',
