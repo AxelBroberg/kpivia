@@ -74,3 +74,6 @@ DELETE FROM sso_synced_roles WHERE user_id = $1 AND provider_id = $2 AND role_ke
 
 -- name: CountOtherSyncedRoleSources :one
 SELECT count(*) FROM sso_synced_roles WHERE user_id = $1 AND role_key = $2 AND provider_id <> $3;
+
+-- name: GetEnabledProviderByIssuer :one
+SELECT * FROM oidc_providers WHERE enabled AND issuer_url = $1 ORDER BY created_at LIMIT 1;

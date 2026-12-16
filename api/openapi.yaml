@@ -41,6 +41,8 @@ tags:
     description: Information about the running Kpivia server.
   - name: auth
     description: Sign-in, sessions, first-run setup, invites and password resets.
+  - name: embed
+    description: Microsoft 365 embedding (SharePoint and Teams), token exchange for embedded pages (ADR-0022).
   - name: users
     description: User administration.
   - name: settings
@@ -785,6 +787,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SsoLoginProviders"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/embed/config:
+    get:
+      operationId: getEmbedConfig
+      summary: Embedding settings for embedded pages
+      description: |
+        Public. Tells an embedded page whether the Microsoft 365 token exchange
+        is set up and which origins may host it (the `frame-ancestors`
+        allow-list, whose entries may start with `*.`). The page accepts
+        messages from its parent only from these origins.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The embedding settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedConfig"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/embed/microsoft/session:
+    post:
+      operationId: createMicrosoftEmbedSession
+      summary: Exchange a Microsoft Entra ID token for an embed session
+      description: |
+        Public (the Entra ID token is the credential). The host page (Teams or
+        SharePoint) obtains an Entra ID access token for Kpivia's API and the
+        embedded page sends it here. The token is verified (signature, issuer,
+        tenant, audience, expiry and delegated scope); the person is matched to
+        a Kpivia user by the rules of the OpenID Connect provider of the tenant,
+        and a short-lived, read-only embed session of that user is returned. The
+        session is a bearer token for the `Authorization` header; it carries
+        only the permissions to read dashboards and run their queries, and the
+        user's own row and column policies apply. No cookie is set or read.
+        Every problem with the token is answered alike (401); reasons are in the
+        audit log.
+      tags: [embed]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MicrosoftEmbedSessionRequest"
+      responses:
+        "200":
+          description: The embed session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmbedSession"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/auth/sso/{providerId}/start:
@@ -8835,6 +8898,43 @@ components:
           enum: [oidc, saml]
           description: Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
       required: [id, name, kind]
+    EmbedConfig:
+      type: object
+      properties:
+        microsoft:
+          type: boolean
+          description: The Microsoft 365 token exchange is set up (an audience is configured).
+        hostOrigins:
+          type: array
+          items:
+            type: string
+          description: Origins that may frame embedded pages, as configured in `KPIVIA_EMBED_FRAME_ANCESTORS`.
+      required: [microsoft, hostOrigins]
+    MicrosoftEmbedSessionRequest:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          maxLength: 16384
+          description: A Microsoft Entra ID v2.0 access token for Kpivia's API (delegated, with the `access_as_user` scope).
+      required: [accessToken]
+    EmbedSession:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Bearer token for the `Authorization` header. Keep it in memory only.
+        expiresAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+          description: Name of the Kpivia user the session acts as.
+        scopes:
+          type: array
+          items:
+            type: string
+      required: [token, expiresAt, displayName, scopes]
     SsoLoginProviders:
       type: object
       properties:

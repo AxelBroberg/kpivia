@@ -70,6 +70,11 @@ type User struct {
 // one unsafe endpoint that browsers legitimately call cross-site.
 const SAMLACSPath = "/api/v1/auth/saml/acs"
 
+// EmbedExchangePath exchanges a Microsoft Entra ID token for an embed
+// session. The token is the credential, so cookies are neither read nor
+// subject to the CSRF check on it, like the SAML ACS.
+const EmbedExchangePath = "/api/v1/embed/microsoft/session"
+
 // Method says how a principal authenticated.
 type Method string
 
@@ -100,6 +105,9 @@ type Principal struct {
 	TokenName string
 	// Scopes, when non-nil, limits an API token to these permissions.
 	Scopes []string
+	// Embed is set for embed sessions (Method MethodAPIToken, token kind
+	// embed): short-lived tokens from the Microsoft 365 token exchange.
+	Embed bool
 	// MFAEnrolmentRequired is set for sessions of users whom the instance's
 	// MFA policy requires to enrol a second factor but who have not yet
 	// done so. Such sessions may only use the enrolment operations.

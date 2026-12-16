@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { Aggregate, GridStep, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { ORDERED_QUICK } from '@/grid/engine'
+import { PivotBuilder, type PivotLayout } from './pivot-builder'
 import { aggExpr, formulaStep, parseAgg, quickStep, ref, text } from '@/grid/steps'
 import { Button } from '@/components/ui/button'
 import {
@@ -147,7 +148,8 @@ export function StepDialog({ request, result, onClose, onSubmit, serverPivot }: 
         {request.kind === 'bucket' && <BucketForm {...form} />}
         {request.kind === 'group' && <GroupForm {...form} />}
         {request.kind === 'topn' && <TopNForm {...form} />}
-        {request.kind === 'pivot' && <PivotForm {...form} />}
+        {request.kind === 'pivot' &&
+          (serverPivot ? <ServerPivotForm {...form} /> : <PivotForm {...form} />)}
         {request.kind === 'quick' && <QuickForm {...form} />}
       </DialogContent>
     </Dialog>
@@ -1003,46 +1005,98 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
 }
 
 const SHOW_AS = {
-  value: 'normal',
-  pct_row: 'percentOfRow',
-  pct_col: 'percentOfColumn',
-  pct_total: 'percentOfTotal',
-} as const
-const SHOW_FROM = {
-  normal: 'value',
-  percentOfRow: 'pct_row',
-  percentOfColumn: 'pct_col',
-  percentOfTotal: 'pct_total',
-  differenceFromPrevious: 'value',
+  normal: 'normal',
+  percentOfRow: 'percentOfRow',
+  percentOfColumn: 'percentOfColumn',
+  percentOfTotal: 'percentOfTotal',
 } as const
 
-function PivotForm({ request, result, onClose, onSubmit, serverPivot }: FormProps) {
+function ServerPivotForm({ request, result, onClose, onSubmit }: FormProps) {
   const { t } = useTranslation()
-  const id = useId()
   const spec = request.editing?.step.pivot
-  const specValue = spec?.values[0]
-  const specAgg = specValue ? parseAgg(specValue.expression) : null
-  const prev: PivotView | undefined =
-    request.pivot ??
-    (spec && specAgg
+  // When editing, the result already holds the pivoted columns; offer the original fields too.
+  const known = new Set(result.columns.map((c) => c.name))
+  const fromSpec = spec
+    ? [
+        ...spec.rows,
+        ...spec.columns,
+        ...spec.values.map((v) => parseAgg(v.expression)?.column ?? ''),
+      ]
+    : []
+  const fields = [
+    ...result.columns,
+    ...fromSpec.filter((n) => n && !known.has(n)).map((name) => ({ name, type: 'string' })),
+  ] as typeof result.columns
+  const firstNumeric = fields.find((c) => isNumericType(c.type))?.name ?? at(fields, 0).name
+  const [layout, setLayout] = useState<PivotLayout>(() =>
+    spec
       ? {
           rows: spec.rows,
           columns: spec.columns,
-          value: specAgg,
-          show: SHOW_FROM[specValue?.showAs ?? 'normal'],
-          totals: !!spec.totals?.grand,
+          values: spec.values.map((v) => ({
+            column: parseAgg(v.expression)?.column ?? firstNumeric,
+            fn: parseAgg(v.expression)?.fn ?? 'sum',
+            showAs: v.showAs === 'differenceFromPrevious' ? 'normal' : v.showAs,
+          })),
         }
-      : undefined)
-  // When editing a server pivot, the result already holds the pivoted columns.
-  const known = new Set(result.columns.map((c) => c.name))
-  const extra = [
-    ...(prev?.rows ?? []),
-    ...(prev?.columns ?? []),
-    ...(prev ? [prev.value.column] : []),
-  ]
-    .filter((n) => !known.has(n))
-    .map((name) => ({ name, type: 'string' }))
-  const columns = [...result.columns, ...extra] as typeof result.columns
+      : {
+          rows: [fields.find((c) => !isNumericType(c.type))?.name ?? at(fields, 0).name],
+          columns: [],
+          values: [{ column: firstNumeric, fn: 'sum', showAs: 'normal' }],
+        },
+  )
+  const [totals, setTotals] = useState(spec ? !!spec.totals?.grand : true)
+  const ok = layout.rows.length > 0 && layout.values.length > 0
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        onSubmit(
+          [
+            {
+              op: 'pivot',
+              pivot: {
+                rows: layout.rows,
+                columns: layout.columns,
+                values: layout.values.map((v) => ({
+                  name: `${t(`grid.agg.${v.fn}`)} ${v.column}`,
+                  expression: aggExpr(v.fn, v.column),
+                  showAs: SHOW_AS[v.showAs],
+                })),
+                totals: { rows: totals, columns: totals, grand: totals },
+                maxColumns: 50,
+                columnSort: 'key',
+              },
+            },
+          ],
+          request.editing?.id,
+        )
+        onClose()
+      }}
+    >
+      <PivotBuilder fields={fields} layout={layout} onChange={setLayout} />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={totals}
+          onChange={(e) => {
+            setTotals(e.target.checked)
+          }}
+        />
+        {t('grid.dialog.totals')}
+      </label>
+      <Footer onClose={onClose} editing={!!request.editing} disabled={!ok} />
+    </form>
+  )
+}
+
+function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
+  const { t } = useTranslation()
+  const id = useId()
+  const prev = request.pivot
+  const columns = result.columns
   const cats = columns.filter((c) => !isNumericType(c.type))
   const [row, setRow] = useState(prev?.rows[0] ?? cats[0]?.name ?? at(columns, 0).name)
   const [col, setCol] = useState(prev?.columns[0] ?? '')
@@ -1059,32 +1113,6 @@ function PivotForm({ request, result, onClose, onSubmit, serverPivot }: FormProp
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (serverPivot) {
-          onSubmit(
-            [
-              {
-                op: 'pivot',
-                pivot: {
-                  rows: [row],
-                  columns: col ? [col] : [],
-                  values: [
-                    {
-                      name: `${t(`grid.agg.${fn}`)} ${vcol}`,
-                      expression: aggExpr(fn, vcol),
-                      showAs: SHOW_AS[show],
-                    },
-                  ],
-                  totals: { rows: totals, columns: totals, grand: totals },
-                  maxColumns: 50,
-                  columnSort: 'key',
-                },
-              },
-            ],
-            request.editing?.id,
-          )
-          onClose()
-          return
-        }
         onSubmit([], undefined, {
           pivot: {
             rows: [row],

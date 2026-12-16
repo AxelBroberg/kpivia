@@ -29,6 +29,7 @@ type Querier interface {
 	DeleteExpiredSAMLLoginStates(ctx context.Context) (int64, error)
 	DeleteProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSAMLProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	GetEnabledProviderByIssuer(ctx context.Context, issuerUrl string) (OidcProvider, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (SsoIdentity, error)
 	GetProvider(ctx context.Context, id uuid.UUID) (OidcProvider, error)
 	GetSAMLProvider(ctx context.Context, id uuid.UUID) (SamlProvider, error)

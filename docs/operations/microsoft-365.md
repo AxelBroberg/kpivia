@@ -40,3 +40,41 @@ The first shows your origins in `frame-ancestors` and no `X-Frame-Options`; the 
 ## Cookies
 
 Embedded pages use no cookies. Browsers increasingly block or partition cookies in frames, and a cookie that works in a frame is exposed to clickjacking. The embed receives a short-lived access token from the Microsoft 365 host and keeps it in memory. Your normal Kpivia sign-in cookies are unchanged and still `HttpOnly`, `Secure` and `SameSite=Lax`.
+
+## Who the viewer is: Entra ID single sign-on pass-through
+
+An embedded page does not ask people to sign in again. The host (Teams or the SharePoint web part) gets a Microsoft Entra ID access token for Kpivia's API and the embedded page exchanges it at `POST /api/v1/embed/microsoft/session` for a short-lived Kpivia session of that person. Because the session belongs to a real Kpivia user, their roles, groups, user attributes and row and column policies apply exactly as in the Kpivia web app; two people looking at the same embedded dashboard see their own rows.
+
+### Set it up
+
+1. **Enable an OpenID Connect provider for the tenant** under *Settings → Single sign-on* (see [Sign-in](authentication.md#single-sign-on-oidc)). The issuer is `https://login.microsoftonline.com/<tenant-id>/v2.0`. The enabled providers are the tenants that may sign people in to embeds: a token from any other tenant is refused. The provider's just-in-time provisioning, default role, group mappings and "require verified email" settings apply to embeds too.
+2. **Register an app in Entra ID** (or reuse the one of the sign-in provider) that represents Kpivia's API:
+   - *Expose an API*: set the Application ID URI, for example `api://bi.example.com/<client-id>`, and add a delegated scope named `access_as_user` ("Access Kpivia as the signed-in user", admins and users can consent).
+   - *Manifest*: set `accessTokenAcceptedVersion` to `2`. Kpivia accepts only v2.0 tokens.
+   - *Authorized client applications* (for Teams): add the Teams client IDs `1fec8e78-bce4-4aaf-ab1b-5451cc387264` (Teams desktop and mobile) and `5e3ce6c0-2b1f-4285-8d4b-75ee78787346` (Teams web), each authorised for the `access_as_user` scope. For SharePoint, grant the web part's API permission in the SharePoint admin center (*Advanced → API access*).
+   - *Token configuration* (optional): add the optional claim `xms_edov` (email domain owner verified) and `email` to access tokens, and a groups claim (security groups, as group IDs) if you want to map groups to roles.
+3. **Tell Kpivia the audience**:
+
+   ```sh
+   KPIVIA_EMBED_MICROSOFT_AUDIENCES="api://bi.example.com/<client-id>,<client-id>"
+   KPIVIA_EMBED_MICROSOFT_SCOPE=access_as_user   # default
+   ```
+
+   Kpivia refuses to start with an audience but without `KPIVIA_EMBED_FRAME_ANCESTORS`.
+4. **Give embed viewers the permissions to read and query.** The built-in *Viewer* role can open dashboards but cannot run the queries behind them. Give the people (or the Entra groups mapped to roles) a role that has `content.read` and `query.builder` (the built-in *Analyst* role has both), ideally a dedicated read-only role without `content.create`.
+
+### What Kpivia checks
+
+Every token is checked for: signature against the tenant's published keys; issuer equal to an enabled provider; `tid` equal to the tenant in the issuer; audience in `KPIVIA_EMBED_MICROSOFT_AUDIENCES`; `ver` 2.0; not expired and not before; a delegated user token (`oid` present, `scp` contains the scope, not an app-only token). Any failure is a plain 401 for the caller; the audit log records `auth.embed.session.failed` with a reason such as `audience` or `tenant` (never the token).
+
+The person is found by their Entra object ID (stored as `entra:<tenant>:<object id>`). The first time:
+
+- an existing account is linked when the token's email matches **and** Entra marks the domain as verified (`xms_edov`), or the account was provisioned for this provider by [SCIM](scim.md);
+- otherwise a new user is created if the provider has just-in-time provisioning on, with the provider's default role;
+- otherwise the token is refused. Nobody becomes an administrator this way.
+
+Group mappings are applied from the token's `groups` claim on every exchange, like at sign-in. A token without a `groups` claim, or one that only references the groups (Entra does this for people in more than about 200 groups: the "overage" case), leaves the person's roles unchanged; use the Entra option to emit only groups assigned to the application to stay below the limit.
+
+### The session
+
+The embed session is a bearer token that lives at most 15 minutes, or as long as the Entra token if that is shorter, and is held in memory by the embedded page, which asks the host for a new Entra token before it expires. It can only read dashboards and run their queries (`content.read`, `query.builder`, `query.sql`), whatever else the person's roles allow; it cannot create or change anything, create API tokens or reach administration. It stops working when the account is disabled. Sessions do not appear in the person's API token list. Kpivia's MFA policy applies to sign-ins to Kpivia, not to embed sessions; enforce MFA for the Kpivia app registration with Conditional Access in Entra.

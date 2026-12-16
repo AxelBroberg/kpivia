@@ -380,6 +380,7 @@ func (a *App) routes() (http.Handler, error) {
 		AuditDB:               a.DB,
 		Semantic:              a.Semantic,
 		LineageBlockCertified: a.Config.Lineage.BlockCertified,
+		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
 	}
