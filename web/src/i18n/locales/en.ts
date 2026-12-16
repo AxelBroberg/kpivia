@@ -1254,8 +1254,11 @@ export const en = {
         threshold: 'Threshold',
         change: 'Change',
         missing: 'Missing data',
+        anomaly: 'Anomaly',
       },
       kindHints: {
+        anomaly:
+          'Fires when the latest point of a time series is unusual for its weekday or hour. The question must return a time column and a value column.',
         threshold: 'Fires when the value compares as chosen with a fixed number.',
         change:
           'Fires when the value changes since the previous check. The first check is the baseline.',
@@ -1287,6 +1290,15 @@ export const en = {
       describeThreshold: '{{target}} {{op}} {{value}}',
       describeChange: '{{target}}: {{direction}} of {{percent}}% or more',
       describeMissing: 'No data',
+      describeAnomaly:
+        '{{column}} over {{timeColumn}}: unusual values ({{sensitivity}} sensitivity)',
+      timeColumn: 'Time column',
+      sensitivity: 'Sensitivity',
+      sensitivities: {
+        low: 'Low (only large outliers)',
+        medium: 'Medium',
+        high: 'High (smaller outliers too)',
+      },
       repeatMinutes: 'Repeat every (minutes)',
       repeatHint: '0 notifies once per change.',
       notifyOnRecovery: 'Notify when back to normal',
