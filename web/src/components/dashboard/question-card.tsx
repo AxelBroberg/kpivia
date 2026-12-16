@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useQuery } from '@tanstack/react-query'
+import { type UseQueryOptions, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/api/client'
-import { questionRunOptions } from '@/api/dashboards'
+import { type QuestionRun, questionRunOptions, questionViewOptions } from '@/api/dashboards'
 import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
 import type { DashboardParameter, ParameterValues } from '@/components/dashboard/parameters'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
@@ -21,6 +21,7 @@ export function QuestionCardBody({
   values,
   parameters = [],
   parameterValues = {},
+  stored = false,
 }: {
   questionId: string
   /** The card's title; names a table for assistive technology. */
@@ -30,9 +31,21 @@ export function QuestionCardBody({
   values: FilterValues
   parameters?: readonly DashboardParameter[]
   parameterValues?: ParameterValues
+  /** Run the stored question through its own endpoint (no filters apply). */
+  stored?: boolean
 }) {
   const { t } = useTranslation()
-  const run = useQuery(questionRunOptions(questionId, filters, values, parameters, parameterValues))
+  const run = useQuery<QuestionRun>(
+    (stored
+      ? questionViewOptions(questionId)
+      : questionRunOptions(
+          questionId,
+          filters,
+          values,
+          parameters,
+          parameterValues,
+        )) as UseQueryOptions<QuestionRun>,
+  )
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />

@@ -84,6 +84,30 @@ export interface QuestionRun {
 }
 
 /**
+ * Runs a saved question as the viewer through its own endpoint, which needs
+ * only the right to read it (no `query.builder` or `query.sql`); the server
+ * reads the stored query. No dashboard filters apply.
+ */
+export const questionViewOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['question-view', id],
+    queryFn: async ({ signal, client }): Promise<QuestionRun> => {
+      const q = await client.query(questionOptions(id))
+      const viz = q.definition.visualisation as
+        { type?: VizType; settings?: VizSettings } | undefined
+      const result = unwrap(
+        await api.POST('/api/v1/questions/{questionId}/run', {
+          params: { path: { questionId: id } },
+          body: { cache: 'use' },
+          signal,
+        }),
+      )
+      return { result: result, type: viz?.type, settings: viz?.settings }
+    },
+    staleTime: 60_000,
+  })
+
+/**
  * Runs a saved question for the viewer. SQL questions run as written. Semantic
  * questions run through the semantic query endpoint (the viewer's own row and
  * column policies apply) with the dashboard filters that map a field of the

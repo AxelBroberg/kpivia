@@ -3083,6 +3083,37 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/questions/{questionId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a saved question
+     * @description Runs the saved question as the caller, so a viewer who may read it
+     *     sees its data without the `query.builder` or `query.sql` permissions.
+     *     The query is always read from the stored definition on the server; the
+     *     request cannot supply a query, and unknown body fields are ignored.
+     *     Only the caller's own access applies: a view grant on the question
+     *     and on its data source, and for semantic questions the row and column
+     *     policies of ADR-0007. Stored SQL runs as written; saving SQL into a
+     *     question needs `query.sql`, so only authors who could run it
+     *     themselves can store it. Results are cached per caller and every
+     *     execution is audited.
+     */
+    post: operations['runQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/documents/{documentId}/move': {
     parameters: {
       query?: never
@@ -7555,6 +7586,19 @@ export interface components {
     }
     /** @description Only how to run the stored query; it never carries a query. */
     RunDocumentQueryRequest: {
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
+    }
+    /** @description Only how to run the stored question; it never carries a query. */
+    RunQuestionRequest: {
       /**
        * Format: uuid
        * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
@@ -13654,6 +13698,41 @@ export interface operations {
     requestBody?: {
       content: {
         'application/json': components['schemas']['RunDocumentQueryRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunQuestionRequest']
       }
     }
     responses: {

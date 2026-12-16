@@ -1273,6 +1273,7 @@ export const fr: PartialResources = {
       'Supprimer cette question et son historique ? Cette action est irréversible.',
     definition: 'Définition',
     sqlOn: 'SQL',
+    result: 'Résultat',
     semanticOn: 'Requête sémantique',
     history: 'Historique des versions',
     versionLabel: 'Version {{version}}',

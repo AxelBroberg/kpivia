@@ -2666,6 +2666,27 @@ func (e RunDocumentQueryRequestCache) Valid() bool {
 	}
 }
 
+// Defines values for RunQuestionRequestCache.
+const (
+	RunQuestionRequestCacheBypass  RunQuestionRequestCache = "bypass"
+	RunQuestionRequestCacheRefresh RunQuestionRequestCache = "refresh"
+	RunQuestionRequestCacheUse     RunQuestionRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunQuestionRequestCache enum.
+func (e RunQuestionRequestCache) Valid() bool {
+	switch e {
+	case RunQuestionRequestCacheBypass:
+		return true
+	case RunQuestionRequestCacheRefresh:
+		return true
+	case RunQuestionRequestCacheUse:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RunSemanticQueryRequestCache.
 const (
 	RunSemanticQueryRequestCacheBypass  RunSemanticQueryRequestCache = "bypass"
@@ -7083,6 +7104,17 @@ type RunDocumentQueryRequest struct {
 // RunDocumentQueryRequestCache defines model for RunDocumentQueryRequest.Cache.
 type RunDocumentQueryRequestCache string
 
+// RunQuestionRequest Only how to run the stored question; it never carries a query.
+type RunQuestionRequest struct {
+	Cache *RunQuestionRequestCache `json:"cache,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunQuestionRequestCache defines model for RunQuestionRequest.Cache.
+type RunQuestionRequestCache string
+
 // RunQueued defines model for RunQueued.
 type RunQueued struct {
 	RunId openapi_types.UUID `json:"runId"`
@@ -8702,6 +8734,9 @@ type SetQuestionAccessJSONRequestBody = ResourceGrant
 // MoveQuestionJSONRequestBody defines body for MoveQuestion for application/json ContentType.
 type MoveQuestionJSONRequestBody = ContentMove
 
+// RunQuestionJSONRequestBody defines body for RunQuestion for application/json ContentType.
+type RunQuestionJSONRequestBody = RunQuestionRequest
+
 // RestoreQuestionVersionJSONRequestBody defines body for RestoreQuestionVersion for application/json ContentType.
 type RestoreQuestionVersionJSONRequestBody = VersionRestore
 
@@ -9768,6 +9803,9 @@ type ServerInterface interface {
 	// MoveQuestion Move a question to another collection
 	// (POST /api/v1/questions/{questionId}/move)
 	MoveQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
+	// RunQuestion Run a saved question
+	// (POST /api/v1/questions/{questionId}/run)
+	RunQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
 	// ListQuestionVersions List the version history of a question
 	// (GET /api/v1/questions/{questionId}/versions)
 	ListQuestionVersions(w http.ResponseWriter, r *http.Request, questionId QuestionId)
@@ -15259,6 +15297,32 @@ func (siw *ServerInterfaceWrapper) MoveQuestion(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// RunQuestion operation middleware
+func (siw *ServerInterfaceWrapper) RunQuestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "questionId" -------------
+	var questionId QuestionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "questionId", r.PathValue("questionId"), &questionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "questionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunQuestion(w, r, questionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListQuestionVersions operation middleware
 func (siw *ServerInterfaceWrapper) ListQuestionVersions(w http.ResponseWriter, r *http.Request) {
 
@@ -17809,6 +17873,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions/{version}", wrapper.GetDocumentVersion)
@@ -36966,6 +37031,160 @@ func (response MoveQuestiondefaultApplicationProblemPlusJSONResponse) VisitMoveQ
 	return err
 }
 
+type RunQuestionRequestObject struct {
+	QuestionId QuestionId `json:"questionId"`
+	Body       *RunQuestionJSONRequestBody
+}
+
+type RunQuestionResponseObject interface {
+	VisitRunQuestionResponse(w http.ResponseWriter) error
+}
+
+type RunQuestion200JSONResponse QueryResult
+
+func (response RunQuestion200JSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunQuestion400ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion401ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion403ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion404ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion409ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion422ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion429ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion504ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunQuestiondefaultApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListQuestionVersionsRequestObject struct {
 	QuestionId QuestionId `json:"questionId"`
 }
@@ -46474,6 +46693,9 @@ type StrictServerInterface interface {
 	// MoveQuestion Move a question to another collection
 	// (POST /api/v1/questions/{questionId}/move)
 	MoveQuestion(ctx context.Context, request MoveQuestionRequestObject) (MoveQuestionResponseObject, error)
+	// RunQuestion Run a saved question
+	// (POST /api/v1/questions/{questionId}/run)
+	RunQuestion(ctx context.Context, request RunQuestionRequestObject) (RunQuestionResponseObject, error)
 	// ListQuestionVersions List the version history of a question
 	// (GET /api/v1/questions/{questionId}/versions)
 	ListQuestionVersions(ctx context.Context, request ListQuestionVersionsRequestObject) (ListQuestionVersionsResponseObject, error)
@@ -52531,6 +52753,42 @@ func (sh *strictHandler) MoveQuestion(w http.ResponseWriter, r *http.Request, qu
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveQuestionResponseObject); ok {
 		if err := validResponse.VisitMoveQuestionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunQuestion operation middleware
+func (sh *strictHandler) RunQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	var request RunQuestionRequestObject
+
+	request.QuestionId = questionId
+
+	var body RunQuestionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunQuestion(ctx, request.(RunQuestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunQuestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunQuestionResponseObject); ok {
+		if err := validResponse.VisitRunQuestionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -30,6 +30,7 @@ function EmbeddedQuestion() {
         height={Math.max(120, height - 40)}
         filters={[]}
         values={{}}
+        stored
       />
     </div>
   )
