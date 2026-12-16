@@ -26,7 +26,7 @@ const contentUsage = `Usage:
   kpivia content promotions
   kpivia content rollback [-force] <promotion id>
 
-Keeps collections, questions, dashboards and analyses in sync with a directory
+Keeps collections, questions, dashboards, analyses and documents in sync with a directory
 in git (content as code, ADR-0023). Models and policies have their own command,
 kpivia models:
 
@@ -42,7 +42,7 @@ dashboard refers to its questions by id.
 push applies the directory to the database in one transaction. Collections are
 matched by their path of names, items by id. New ones are created, changed ones
 get a new version and unchanged ones are not touched, so pushing twice changes
-nothing. With -prune, questions, dashboards and analyses that are not in the
+nothing. With -prune, questions, dashboards, analyses and documents that are not in the
 directory are deleted, and then collections that are not in it and are empty.
 Everything is validated first; if anything is wrong nothing is stored. -dry-run
 validates and prints what would change.

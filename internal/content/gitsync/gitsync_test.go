@@ -54,6 +54,27 @@ func TestPortableReferencesRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDocumentReferencesRoundTrip(t *testing.T) {
+	n := testNames()
+	doc := map[string]any{"queries": []any{
+		map[string]any{"id": "q1", "query": map[string]any{"kind": "sql", "dataSourceId": wh.String(), "sql": "select 1"}},
+		map[string]any{"id": "q2", "query": map[string]any{"kind": "semantic", "measures": []any{"orders.revenue"}}},
+	}}
+	n.ToPortable("document", doc)
+	q1 := doc["queries"].([]any)[0].(map[string]any)["query"].(map[string]any)
+	if q1["dataSource"] != "Warehouse" || q1["dataSourceId"] != nil {
+		t.Fatalf("not portable: %v", q1)
+	}
+	if err := n.FromPortable("document", doc); err != nil || q1["dataSourceId"] != wh.String() || q1["dataSource"] != nil {
+		t.Fatalf("not restored: %v %v", err, q1)
+	}
+	q1["dataSource"], q1["dataSourceId"] = "nowhere", nil
+	delete(q1, "dataSourceId")
+	if err := n.FromPortable("document", doc); err == nil {
+		t.Fatal("unknown data source accepted")
+	}
+}
+
 func TestUnknownAndDeletedReferences(t *testing.T) {
 	n := testNames()
 	gone := uuid.NewString()
