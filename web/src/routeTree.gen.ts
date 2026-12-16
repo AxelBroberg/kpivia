@@ -29,6 +29,7 @@ import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminSecurityRouteImport } from './routes/admin_.security'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
+import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
@@ -135,6 +136,11 @@ const AdminServiceAccountsRoute = AdminServiceAccountsRouteImport.update({
   path: '/admin/service-accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSsoRoute = AdminSsoRouteImport.update({
+  id: '/admin_/sso',
+  path: '/admin/sso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin_/users',
   path: '/admin/users',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
+  '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
+  '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/security': typeof AdminSecurityRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
+  '/admin_/sso': typeof AdminSsoRoute
   '/admin_/users': typeof AdminUsersRoute
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/security'
     | '/admin/service-accounts'
+    | '/admin/sso'
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/security'
     | '/admin/service-accounts'
+    | '/admin/sso'
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/admin_/roles'
     | '/admin_/security'
     | '/admin_/service-accounts'
+    | '/admin_/sso'
     | '/admin_/users'
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
@@ -348,6 +360,7 @@ export interface RootRouteChildren {
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
+  AdminSsoRoute: typeof AdminSsoRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminServiceAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/sso': {
+      id: '/admin_/sso'
+      path: '/admin/sso'
+      fullPath: '/admin/sso'
+      preLoaderRoute: typeof AdminSsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/users': {
       id: '/admin_/users'
       path: '/admin/users'
@@ -556,6 +576,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRolesRoute: AdminRolesRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
+  AdminSsoRoute: AdminSsoRoute,
   AdminUsersRoute: AdminUsersRoute,
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,

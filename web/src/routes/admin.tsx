@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   KeyRound,
+  LogIn,
   type LucideIcon,
   ScrollText,
   ShieldCheck,
@@ -17,15 +18,28 @@ export const Route = createFileRoute('/admin')({
 })
 
 interface Area {
-  to: '/admin/users' | '/admin/roles' | '/admin/groups' | '/admin/audit' | '/admin/security'
+  to:
+    | '/admin/users'
+    | '/admin/roles'
+    | '/admin/groups'
+    | '/admin/audit'
+    | '/admin/security'
+    | '/admin/sso'
   icon: LucideIcon
-  title: 'users.title' | 'roles.title' | 'groups.title' | 'audit.title' | 'mfa.admin.title'
+  title:
+    | 'users.title'
+    | 'roles.title'
+    | 'groups.title'
+    | 'audit.title'
+    | 'mfa.admin.title'
+    | 'sso.admin.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
     | 'adminHome.groups'
     | 'adminHome.audit'
     | 'adminHome.security'
+    | 'adminHome.sso'
 }
 
 const areas: Area[] = [
@@ -39,6 +53,7 @@ const areas: Area[] = [
     title: 'mfa.admin.title',
     body: 'adminHome.security',
   },
+  { to: '/admin/sso', icon: LogIn, title: 'sso.admin.title', body: 'adminHome.sso' },
 ]
 
 function AdminPage() {
