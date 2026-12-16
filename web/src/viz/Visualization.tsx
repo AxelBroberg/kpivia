@@ -12,6 +12,7 @@ import { createVizContext } from './context'
 import type { ThemeMode } from './palette'
 import { loadVisualization } from './registry'
 import type { VizSettings, VizType } from './settings'
+import { useFormatRegion } from '@/lib/format-region'
 import { withLabels } from './result'
 import type { QueryResult } from './types'
 import type { Visualization as VizImpl, VizContext } from './visualization'
@@ -66,6 +67,7 @@ export function Visualization({
   tableToggle = true,
   className,
 }: VisualizationProps) {
+  const region = useFormatRegion()
   const appTheme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => 'light' as const)
   const mode = theme ?? appTheme
   const picked = useMemo(
@@ -83,9 +85,9 @@ export function Visualization({
       createVizContext(
         labelled,
         { ...picked.settings, ...(type ? {} : settings) },
-        { theme: mode, locale, decal },
+        { theme: mode, locale, formatLocale: locale ?? (region || undefined), decal },
       ),
-    [labelled, picked.settings, type, settings, mode, locale, decal],
+    [labelled, picked.settings, type, settings, mode, locale, decal, region],
   )
 
   const [state, setState] = useState<LoadState>({ status: 'loading' })
