@@ -66,6 +66,9 @@ type Querier interface {
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (int64, error)
 	RevokeAPIToken(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeUserAPITokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	// Active people whose display name (or, when match_email, email) contains the
+	// pattern. The pattern is already escaped for LIKE by the caller.
+	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	SetAuthSetting(ctx context.Context, arg SetAuthSettingParams) error
 	SetChallengeSessionData(ctx context.Context, arg SetChallengeSessionDataParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error

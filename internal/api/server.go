@@ -75,7 +75,8 @@ type Deps struct {
 
 // Server implements gen.StrictServerInterface.
 type Server struct {
-	deps Deps
+	deps           Deps
+	directoryLimit directoryLimiter
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)

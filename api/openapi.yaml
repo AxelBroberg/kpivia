@@ -2533,7 +2533,7 @@ paths:
       summary: List who may use a collection
       description: Grants apply to everything below the collection too. Needs `manage` on the collection.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this collection.
@@ -2556,7 +2556,7 @@ paths:
       summary: Grant or revoke access to a collection
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the collection.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -2617,6 +2617,55 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/directory:
+    get:
+      operationId: searchDirectory
+      summary: Look up users and groups to share with
+      description: |
+        Finds people and groups by name for the share dialog. Returns only an id
+        and a display name (plus the email for admins, who may also match on
+        it). `q` needs at least 2 characters; at most 20 results of each type.
+        Rate limited per caller. Inactive users are not returned.
+      tags: [access]
+      x-kpivia-permission: content.share
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: type
+          in: query
+          required: false
+          description: Only users or only groups; both when absent.
+          schema:
+            type: string
+            enum: [user, group]
+      responses:
+        "200":
+          description: Matches, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DirectoryEntry"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "429":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -2903,7 +2952,7 @@ paths:
       summary: List who may use a question
       description: Access also comes from the question's collection. Needs `manage` on the question.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this question itself.
@@ -2926,7 +2975,7 @@ paths:
       summary: Grant or revoke access to a question
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the question.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -3229,7 +3278,7 @@ paths:
       summary: List who may use a dashboard
       description: Access also comes from the dashboard's collection. Needs `manage` on the dashboard.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       responses:
         "200":
           description: The grants set on this dashboard itself.
@@ -3252,7 +3301,7 @@ paths:
       summary: Grant or revoke access to a dashboard
       description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the dashboard.
       tags: [access]
-      x-kpivia-permission: content.create
+      x-kpivia-permission: content.share
       requestBody:
         required: true
         content:
@@ -6083,6 +6132,21 @@ components:
             definition:
               $ref: "#/components/schemas/DashboardDefinition"
           required: [definition]
+    DirectoryEntry:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [user, group]
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          description: Only returned to administrators.
+      required: [type, id, displayName]
     ContentMove:
       type: object
       properties:

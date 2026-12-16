@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -60,6 +61,26 @@ func (s *Service) ListRoleAssignments(ctx context.Context, roleKey string) ([]Pr
 	out := make([]Principal, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Principal{Type: PrincipalType(r.PrincipalType), ID: r.PrincipalID})
+	}
+	return out, nil
+}
+
+// DirectoryGroup is the limited view of a group for the share dialog.
+type DirectoryGroup struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// SearchGroups finds groups whose name contains q (case-insensitive).
+func (s *Service) SearchGroups(ctx context.Context, q string, limit int) ([]DirectoryGroup, error) {
+	pattern := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
+	rows, err := queries.New(s.pool).SearchGroups(ctx, queries.SearchGroupsParams{Pattern: pattern, MaxRows: int32(limit)}) //nolint:gosec // limit is capped by the caller
+	if err != nil {
+		return nil, err
+	}
+	out := make([]DirectoryGroup, len(rows))
+	for i, r := range rows {
+		out[i] = DirectoryGroup{ID: r.ID, Name: r.Name}
 	}
 	return out, nil
 }

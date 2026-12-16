@@ -485,6 +485,24 @@ func (e DeliveryChannelInputKind) Valid() bool {
 	}
 }
 
+// Defines values for DirectoryEntryType.
+const (
+	DirectoryEntryTypeGroup DirectoryEntryType = "group"
+	DirectoryEntryTypeUser  DirectoryEntryType = "user"
+)
+
+// Valid indicates whether the value is a known member of the DirectoryEntryType enum.
+func (e DirectoryEntryType) Valid() bool {
+	switch e {
+	case DirectoryEntryTypeGroup:
+		return true
+	case DirectoryEntryTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExtractSourceKind.
 const (
 	ExtractSourceKindModel ExtractSourceKind = "model"
@@ -2081,6 +2099,24 @@ func (e ListContentParamsKind) Valid() bool {
 	}
 }
 
+// Defines values for SearchDirectoryParamsType.
+const (
+	SearchDirectoryParamsTypeGroup SearchDirectoryParamsType = "group"
+	SearchDirectoryParamsTypeUser  SearchDirectoryParamsType = "user"
+)
+
+// Valid indicates whether the value is a known member of the SearchDirectoryParamsType enum.
+func (e SearchDirectoryParamsType) Valid() bool {
+	switch e {
+	case SearchDirectoryParamsTypeGroup:
+		return true
+	case SearchDirectoryParamsTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchContentParamsTypes.
 const (
 	SearchContentParamsTypesCollection SearchContentParamsTypes = "collection"
@@ -2881,6 +2917,19 @@ type DeliveryChannelInput struct {
 
 // DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
 type DeliveryChannelInputKind string
+
+// DirectoryEntry defines model for DirectoryEntry.
+type DirectoryEntry struct {
+	DisplayName string `json:"displayName"`
+
+	// Email Only returned to administrators.
+	Email *string            `json:"email,omitempty"`
+	Id    openapi_types.UUID `json:"id"`
+	Type  DirectoryEntryType `json:"type"`
+}
+
+// DirectoryEntryType defines model for DirectoryEntry.Type.
+type DirectoryEntryType string
 
 // DisplayName defines model for DisplayName.
 type DisplayName = string
@@ -4908,6 +4957,17 @@ type PreviewUploadMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
 
+// SearchDirectoryParams defines parameters for SearchDirectory.
+type SearchDirectoryParams struct {
+	Q string `form:"q" json:"q"`
+
+	// Type Only users or only groups; both when absent.
+	Type *SearchDirectoryParamsType `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// SearchDirectoryParamsType defines parameters for SearchDirectory.
+type SearchDirectoryParamsType string
+
 // ListExtractsParams defines parameters for ListExtracts.
 type ListExtractsParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
@@ -5714,6 +5774,9 @@ type ServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// SearchDirectory Look up users and groups to share with
+	// (GET /api/v1/directory)
+	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(w http.ResponseWriter, r *http.Request, scopeKind string, scopeId openapi_types.UUID)
@@ -7838,6 +7901,52 @@ func (siw *ServerInterfaceWrapper) UpdateDeliveryChannel(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateDeliveryChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchDirectory operation middleware
+func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchDirectoryParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchDirectory(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10320,6 +10429,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/collections/{collectionId}/access", wrapper.ListCollectionAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/collections/{collectionId}/access", wrapper.SetCollectionAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/content", wrapper.ListContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/directory", wrapper.SearchDirectory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions", wrapper.CreateQuestion)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/questions/{questionId}", wrapper.DeleteQuestion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/questions/{questionId}", wrapper.GetQuestion)
@@ -17299,6 +17409,105 @@ type UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse) VisitUpdateDeliveryChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectoryRequestObject struct {
+	Params SearchDirectoryParams
+}
+
+type SearchDirectoryResponseObject interface {
+	VisitSearchDirectoryResponse(w http.ResponseWriter) error
+}
+
+type SearchDirectory200JSONResponse struct {
+	Items []DirectoryEntry `json:"items"`
+}
+
+func (response SearchDirectory200JSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SearchDirectory400ApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectory401ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchDirectory401ApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectory403ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchDirectory403ApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectory429ApplicationProblemPlusJSONResponse Problem
+
+func (response SearchDirectory429ApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchDirectorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SearchDirectorydefaultApplicationProblemPlusJSONResponse) VisitSearchDirectoryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -26619,6 +26828,9 @@ type StrictServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(ctx context.Context, request UpdateDeliveryChannelRequestObject) (UpdateDeliveryChannelResponseObject, error)
+	// SearchDirectory Look up users and groups to share with
+	// (GET /api/v1/directory)
+	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
 	// GetExtractMode Get the extract mode of a data source or model
 	// (GET /api/v1/extract-modes/{scopeKind}/{scopeId})
 	GetExtractMode(ctx context.Context, request GetExtractModeRequestObject) (GetExtractModeResponseObject, error)
@@ -29199,6 +29411,32 @@ func (sh *strictHandler) UpdateDeliveryChannel(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateDeliveryChannelResponseObject); ok {
 		if err := validResponse.VisitUpdateDeliveryChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchDirectory operation middleware
+func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams) {
+	var request SearchDirectoryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchDirectory(ctx, request.(SearchDirectoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchDirectory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchDirectoryResponseObject); ok {
+		if err := validResponse.VisitSearchDirectoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -45,6 +45,7 @@ type Querier interface {
 	ListVisibleResources(ctx context.Context, arg ListVisibleResourcesParams) ([]ListVisibleResourcesRow, error)
 	PutGrant(ctx context.Context, arg PutGrantParams) error
 	RemoveGroupMember(ctx context.Context, arg RemoveGroupMemberParams) (int64, error)
+	SearchGroups(ctx context.Context, arg SearchGroupsParams) ([]SearchGroupsRow, error)
 	UnassignRole(ctx context.Context, arg UnassignRoleParams) (int64, error)
 	UpdateCustomRole(ctx context.Context, arg UpdateCustomRoleParams) (int64, error)
 	UserExists(ctx context.Context, id uuid.UUID) (bool, error)

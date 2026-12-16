@@ -8,6 +8,7 @@ import {
   MonitorPlay,
   Pencil,
   Plus,
+  Share2,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,6 +18,7 @@ import { toast } from 'sonner'
 import { api, ApiError, unwrap } from '@/api/client'
 import { contentListOptions, dashboardOptions, type Dashboard } from '@/api/dashboards'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { ShareDashboardDialog } from '@/components/share/share-dialog'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
 import {
   type DashboardDefinition,
@@ -92,6 +94,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const [tabId, setTabId] = useState(dashboard.definition.tabs[0]?.id ?? '')
   const [textEdit, setTextEdit] = useState<string>()
   const [picking, setPicking] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [tv, setTv] = useState(false)
   const [full, setFull] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
@@ -275,6 +278,15 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                 <Pencil aria-hidden="true" />
                 {t('dashboards.edit')}
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSharing(true)
+                }}
+              >
+                <Share2 aria-hidden="true" />
+                {t('dashboards.share')}
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline">
@@ -382,6 +394,14 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           onApply={(patch) => {
             change((d) => updateCard(d, textEdit, patch))
             setTextEdit(undefined)
+          }}
+        />
+      )}
+      {sharing && (
+        <ShareDashboardDialog
+          dashboardId={dashboard.id}
+          onClose={() => {
+            setSharing(false)
           }}
         />
       )}

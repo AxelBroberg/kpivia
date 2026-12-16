@@ -21,8 +21,9 @@ func TestIntegrationContentAPI(t *testing.T) {
 	}
 	c := adminClient{t, testSubjects(a.Handler())}
 	ctx := t.Context()
-	alice, bob, viewer := db.NewUser(t), db.NewUser(t), db.NewUser(t)
-	for u, role := range map[uuid.UUID]string{alice: authz.RoleAnalyst, bob: authz.RoleAnalyst, viewer: authz.RoleViewer} {
+	alice, bob, carol, viewer := db.NewUser(t), db.NewUser(t), db.NewUser(t), db.NewUser(t)
+	// Sharing needs content.share (editor and above); bob is an analyst without it.
+	for u, role := range map[uuid.UUID]string{alice: authz.RoleEditor, bob: authz.RoleAnalyst, carol: authz.RoleEditor, viewer: authz.RoleViewer} {
 		if err := a.AuthzService.AssignRole(ctx, role, authz.UserPrincipal(u)); err != nil {
 			t.Fatal(err)
 		}
@@ -64,8 +65,13 @@ func TestIntegrationContentAPI(t *testing.T) {
 	if code, body := c.do(bob, http.MethodGet, "/api/v1/collections", ""); code != http.StatusOK || len(body["items"].([]any)) != 0 {
 		t.Errorf("bob list collections = %d %v", code, body)
 	}
-	if code, _ := c.do(bob, http.MethodPut, "/api/v1/collections/"+col+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, bob)); code != http.StatusNotFound {
-		t.Errorf("bob grant himself access = %d", code)
+	// Without content.share the request is refused outright; with it, a
+	// collection the caller cannot see is still a 404.
+	if code, _ := c.do(bob, http.MethodPut, "/api/v1/collections/"+col+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, bob)); code != http.StatusForbidden {
+		t.Errorf("analyst without content.share grants himself access = %d", code)
+	}
+	if code, _ := c.do(carol, http.MethodPut, "/api/v1/collections/"+col+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, carol)); code != http.StatusNotFound {
+		t.Errorf("carol grant herself access = %d", code)
 	}
 	if code, _ := c.do(alice, http.MethodPut, "/api/v1/collections/"+col+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, bob)); code != http.StatusNoContent {
 		t.Fatalf("alice grants bob view = %d", code)

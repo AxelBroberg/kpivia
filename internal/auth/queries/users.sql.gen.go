@@ -210,6 +210,49 @@ func (q *Queries) RecordLoginSuccess(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const searchUsers = `-- name: SearchUsers :many
+SELECT id, display_name, email FROM users
+WHERE kind = 'user' AND status = 'active'
+  AND (display_name ILIKE '%' || $1::text || '%' ESCAPE '\'
+       OR ($2::bool AND email ILIKE '%' || $1::text || '%' ESCAPE '\'))
+ORDER BY lower(display_name), id
+LIMIT $3::int
+`
+
+type SearchUsersParams struct {
+	Pattern    string
+	MatchEmail bool
+	MaxRows    int32
+}
+
+type SearchUsersRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Email       string
+}
+
+// Active people whose display name (or, when match_email, email) contains the
+// pattern. The pattern is already escaped for LIKE by the caller.
+func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error) {
+	rows, err := q.db.Query(ctx, searchUsers, arg.Pattern, arg.MatchEmail, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchUsersRow{}
+	for rows.Next() {
+		var i SearchUsersRow
+		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setPassword = `-- name: SetPassword :exec
 UPDATE users
 SET password_hash = $2, password_changed_at = now(), failed_login_count = 0, locked_until = NULL, updated_at = now()

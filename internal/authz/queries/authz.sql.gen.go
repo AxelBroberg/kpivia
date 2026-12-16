@@ -652,6 +652,43 @@ func (q *Queries) RemoveGroupMember(ctx context.Context, arg RemoveGroupMemberPa
 	return result.RowsAffected(), nil
 }
 
+const searchGroups = `-- name: SearchGroups :many
+SELECT id, name FROM groups
+WHERE name ILIKE '%' || $1::text || '%' ESCAPE '\'
+ORDER BY lower(name), id
+LIMIT $2::int
+`
+
+type SearchGroupsParams struct {
+	Pattern string
+	MaxRows int32
+}
+
+type SearchGroupsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) SearchGroups(ctx context.Context, arg SearchGroupsParams) ([]SearchGroupsRow, error) {
+	rows, err := q.db.Query(ctx, searchGroups, arg.Pattern, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchGroupsRow{}
+	for rows.Next() {
+		var i SearchGroupsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const unassignRole = `-- name: UnassignRole :execrows
 DELETE FROM role_assignments
 WHERE role_id = $1 AND principal_type = $2 AND principal_id = $3

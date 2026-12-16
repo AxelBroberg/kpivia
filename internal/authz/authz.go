@@ -265,6 +265,21 @@ func (a *Authorizer) deny(ctx context.Context, s Subject, targetType, targetID, 
 	return ErrDenied
 }
 
+// Has reports whether the subject in ctx holds p, without auditing a denial.
+// For choices that shape a response (for example whether to include emails),
+// not for authorising an operation: use Require for that.
+func (a *Authorizer) Has(ctx context.Context, p Permission) (bool, error) {
+	s, ok := a.subject(ctx)
+	if !ok {
+		return false, nil
+	}
+	g, err := a.load(ctx, s)
+	if err != nil {
+		return false, err
+	}
+	return g.perms[p] && s.scoped(p), nil
+}
+
 // PrivilegedPermissions are the permissions that make a user "privileged"
 // for the MFA policy: whoever holds one can create access for others.
 func PrivilegedPermissions() []Permission {

@@ -57,3 +57,9 @@ func strings256() string {
 	}
 	return string(b) + "@b.cd"
 }
+
+func TestEscapeLike(t *testing.T) {
+	if got, want := EscapeLike(`50%_off\`), `50\%\_off\\`; got != want {
+		t.Fatalf("EscapeLike = %q, want %q", got, want)
+	}
+}
