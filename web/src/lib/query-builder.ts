@@ -17,6 +17,8 @@ export interface BuilderField {
   modelLabel: string
   name: string
   label: string
+  /** What the model says the field means; shown as help in the query panel. */
+  description?: string
   kind: FieldKind
   /** Data type; metrics and most measures are numbers. */
   type: DataType
@@ -45,6 +47,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: d.name,
         label: d.label ?? d.name,
+        ...(d.description ? { description: d.description } : {}),
         kind: 'dimension',
         type: d.type,
         grains: (d.time_grains?.length ? d.time_grains : ALL_GRAINS).filter((g) =>
@@ -60,6 +63,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: m.name,
         label: m.label ?? m.name,
+        ...(m.description ? { description: m.description } : {}),
         kind: 'measure',
         type: m.agg === 'count' || m.agg === 'count_distinct' ? 'integer' : 'decimal',
         grains: [],
@@ -72,6 +76,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: m.name,
         label: m.label ?? m.name,
+        ...(m.description ? { description: m.description } : {}),
         kind: 'measure',
         type: 'decimal',
         grains: [],

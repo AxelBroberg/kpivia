@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { QueryResult as ApiResult } from '@/api/sql'
-import { QueryBuilder } from '@/components/explore/query-builder'
 import { SqlWorkbench } from '@/components/explore/sql-workbench'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +37,7 @@ import {
   type DocumentDefinition,
   type StoredQuery,
 } from './model'
+import { QueryDesigner } from './query-designer'
 import { questionQuery } from './question'
 import { QuestionPicker } from './question-picker'
 import { resultKey } from './use-results'
@@ -87,7 +87,7 @@ export function QueryPanel({
         showCloseButton={false}
         className={cn(
           'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-none p-4 sm:max-w-none',
-          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[90dvh] min-[1100px]:w-[96vw] min-[1100px]:max-w-[84rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[84rem]',
+          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[94dvh] min-[1100px]:w-[98vw] min-[1100px]:max-w-[110rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[110rem]',
         )}
       >
         <DialogHeader className="flex-row items-center gap-3 text-left">
@@ -106,7 +106,7 @@ export function QueryPanel({
             {t('documents.queries.done')}
           </Button>
         </DialogHeader>
-        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[15rem_minmax(0,1fr)]">
+        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[13rem_minmax(0,1fr)]">
           <nav
             aria-label={t('documents.queries.title')}
             className="flex min-h-0 flex-col gap-2 overflow-y-auto"
@@ -289,7 +289,11 @@ function QueryEditor({
   )
 
   return (
-    <div className="grid content-start gap-4">
+    <div
+      className={cn(
+        query.kind === 'sql' ? 'grid content-start gap-4' : 'flex h-full min-h-0 flex-col gap-3',
+      )}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid min-w-48 flex-1 gap-1">
           <label htmlFor="query-name" className="text-sm font-medium">
@@ -346,7 +350,7 @@ function QueryEditor({
           {t('documents.queries.refreshOnOpen')}
         </label>
       </div>
-      <div className={TOUCH}>
+      <div className={query.kind === 'sql' ? TOUCH : 'min-h-0 flex-1 overflow-y-auto'}>
         {query.kind === 'sql' ? (
           <SqlWorkbench
             key={`${stored.id}:sql`}
@@ -355,10 +359,9 @@ function QueryEditor({
             onResult={onSqlResult}
           />
         ) : (
-          <QueryBuilder
+          <QueryDesigner
             key={`${stored.id}:semantic`}
             initial={semanticBody(query)}
-            hideSave
             onQueryChange={(q) => {
               edit({ kind: 'semantic', measures: [], dimensions: [], ...q })
             }}

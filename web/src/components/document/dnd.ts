@@ -16,6 +16,8 @@ export type DragPayload =
   | { type: 'column'; blockId: string; field: string }
   | { type: 'slot'; blockId: string; slot: string; field: string }
   | { type: 'tree'; blockId: string }
+  /** An object of the query panel's tree, or a result object being reordered. */
+  | { type: 'field'; field: string; from?: 'tree' | 'result' }
 
 export interface Point {
   x: number

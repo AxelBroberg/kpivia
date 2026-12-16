@@ -134,14 +134,10 @@ describe('document query panel', () => {
       'Query 1',
     )
 
-    await user.click(await within(dialog).findByRole('checkbox', { name: 'Revenue' }))
-    await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: 'Add a grouping…' }),
-      'orders.status',
-    )
-    expect(await within(dialog).findByText('2 rows in 5 ms')).toBeVisible()
+    await user.click(await within(dialog).findByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
     // The quick result table, as in Explore.
-    await user.click(within(dialog).getByRole('button', { name: /table/i }))
+    expect(await within(dialog).findByText('Preview: 2 rows (at most 20).')).toBeVisible()
     expect(await within(dialog).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
     expect(await axeViolations()).toEqual([])
 
@@ -181,7 +177,9 @@ describe('document query panel', () => {
 
     // The builder query is kept while SQL is chosen.
     await user.click(within(dialog).getByRole('button', { name: 'Visual builder' }))
-    expect(await within(dialog).findByRole('checkbox', { name: 'Revenue' })).toBeChecked()
+    expect(
+      await within(dialog).findByRole('button', { name: 'Add Revenue to results' }),
+    ).toBeDisabled()
   })
 
   it('renames, duplicates and deletes queries', async () => {
