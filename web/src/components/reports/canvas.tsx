@@ -233,6 +233,9 @@ function ElementView({
         el.type === 'box' && 'border-solid border-foreground',
         selected && 'z-10 ring-2 ring-primary',
         el.bold && 'font-semibold',
+        el.italic && 'italic',
+        el.font === 'serif' && 'font-serif',
+        el.font === 'mono' && 'font-mono',
       )}
       style={{
         left: el.x * zoom,
@@ -240,6 +243,9 @@ function ElementView({
         width: el.w * zoom,
         height: isLine ? Math.max(el.h * zoom, 8) : el.h * zoom,
         textAlign: el.align,
+        color: el.colour,
+        backgroundColor: el.fill,
+        ...sideBorders(el),
         fontSize: el.size ? Math.max(9, el.size * 0.3528 * zoom * 0.9) : undefined,
       }}
     >
@@ -257,4 +263,18 @@ function ElementView({
       )}
     </div>
   )
+}
+
+/** Solid borders for the sides an element asks for (`l`, `t`, `r`, `b`). */
+function sideBorders(el: ReportElement): React.CSSProperties {
+  const b = el.border ?? ''
+  if (!b) return {}
+  const line = `1px solid ${el.borderColour ?? '#000000'}`
+  return {
+    borderLeft: b.includes('l') ? line : undefined,
+    borderTop: b.includes('t') ? line : undefined,
+    borderRight: b.includes('r') ? line : undefined,
+    borderBottom: b.includes('b') ? line : undefined,
+    borderStyle: 'solid',
+  }
 }
