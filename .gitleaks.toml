@@ -14,4 +14,7 @@ regexTarget = "line"
 regexes = [
   '''secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''',
   '''s3cret-from-the-idp''',
+  # internal/app/embed_integration_test.go: a malformed JWT header used as a
+  # negative test case ("issuer but no keys"); it carries no key material.
+  '''"eyJhbGciOiJSUzI1NiJ9\." \+ b64json''',
 ]
