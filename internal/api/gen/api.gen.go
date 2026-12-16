@@ -8277,6 +8277,9 @@ type ServerInterface interface {
 	// RestoreDataAppVersion Restore an earlier version
 	// (POST /api/v1/data-apps/{appId}/versions/{version}/restore)
 	RestoreDataAppVersion(w http.ResponseWriter, r *http.Request, appId AppId, version VersionNumber)
+	// GetDataAppViewer Which roles the caller has in a data app
+	// (GET /api/v1/data-apps/{appId}/viewer)
+	GetDataAppViewer(w http.ResponseWriter, r *http.Request, appId AppId)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(w http.ResponseWriter, r *http.Request)
@@ -11148,6 +11151,32 @@ func (siw *ServerInterfaceWrapper) RestoreDataAppVersion(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RestoreDataAppVersion(w, r, appId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataAppViewer operation middleware
+func (siw *ServerInterfaceWrapper) GetDataAppViewer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataAppViewer(w, r, appId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15398,6 +15427,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests", wrapper.SubmitAppRequest)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/actions", wrapper.ActOnAppRequest)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/events", wrapper.ListAppRequestEvents)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/viewer", wrapper.GetDataAppViewer)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage", wrapper.GetLineage)
@@ -23825,6 +23855,91 @@ type RestoreDataAppVersiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RestoreDataAppVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreDataAppVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataAppViewerRequestObject struct {
+	AppId AppId `json:"appId"`
+}
+
+type GetDataAppViewerResponseObject interface {
+	VisitGetDataAppViewerResponse(w http.ResponseWriter) error
+}
+
+type GetDataAppViewer200JSONResponse struct {
+	Roles []string `json:"roles"`
+}
+
+func (response GetDataAppViewer200JSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataAppViewer401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDataAppViewer401ApplicationProblemPlusJSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataAppViewer403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDataAppViewer403ApplicationProblemPlusJSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataAppViewer404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDataAppViewer404ApplicationProblemPlusJSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDataAppViewerdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDataAppViewerdefaultApplicationProblemPlusJSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -39779,6 +39894,9 @@ type StrictServerInterface interface {
 	// RestoreDataAppVersion Restore an earlier version
 	// (POST /api/v1/data-apps/{appId}/versions/{version}/restore)
 	RestoreDataAppVersion(ctx context.Context, request RestoreDataAppVersionRequestObject) (RestoreDataAppVersionResponseObject, error)
+	// GetDataAppViewer Which roles the caller has in a data app
+	// (GET /api/v1/data-apps/{appId}/viewer)
+	GetDataAppViewer(ctx context.Context, request GetDataAppViewerRequestObject) (GetDataAppViewerResponseObject, error)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(ctx context.Context, request ListDataSourceKindsRequestObject) (ListDataSourceKindsResponseObject, error)
@@ -42925,6 +43043,32 @@ func (sh *strictHandler) RestoreDataAppVersion(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreDataAppVersionResponseObject); ok {
 		if err := validResponse.VisitRestoreDataAppVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDataAppViewer operation middleware
+func (sh *strictHandler) GetDataAppViewer(w http.ResponseWriter, r *http.Request, appId AppId) {
+	var request GetDataAppViewerRequestObject
+
+	request.AppId = appId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDataAppViewer(ctx, request.(GetDataAppViewerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDataAppViewer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDataAppViewerResponseObject); ok {
+		if err := validResponse.VisitGetDataAppViewerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

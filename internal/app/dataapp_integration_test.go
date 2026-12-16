@@ -78,6 +78,11 @@ func TestIntegrationDataApps(t *testing.T) {
 	if items := body["items"].([]any); len(items) != 2 || items[0].(map[string]any)["action"] != "submit" || items[1].(map[string]any)["action"] != "comment" {
 		t.Fatalf("events = %v", body)
 	}
+	code, body = c.do("GET", base+"/viewer", nil)
+	expect(t, "viewer roles", code, 200, body)
+	if roles := body["roles"].([]any); len(roles) != 1 || roles[0] != "admin" {
+		t.Fatalf("roles = %v", body)
+	}
 	code, body = c.do("GET", "/api/v1/data-apps/00000000-0000-7000-8000-000000000000/requests", nil)
 	expect(t, "unknown app", code, 404, body)
 }

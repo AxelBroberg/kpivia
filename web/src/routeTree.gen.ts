@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AnalysisRouteImport } from './routes/analysis'
+import { Route as AppsRouteImport } from './routes/apps'
 import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DashboardsRouteImport } from './routes/dashboards'
@@ -38,6 +39,7 @@ import { Route as AdminSecurityRouteImport } from './routes/admin_.security'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
+import { Route as AppsAppIdRouteImport } from './routes/apps_.$appId'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
 import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
@@ -68,6 +70,11 @@ const AdminRoute = AdminRouteImport.update({
 const AnalysisRoute = AnalysisRouteImport.update({
   id: '/analysis',
   path: '/analysis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsRoute = AppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChartsRoute = ChartsRouteImport.update({
@@ -195,6 +202,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppsAppIdRoute = AppsAppIdRouteImport.update({
+  id: '/apps_/$appId',
+  path: '/apps/$appId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardsDashboardIdRoute = DashboardsDashboardIdRouteImport.update({
   id: '/dashboards_/$dashboardId',
   path: '/dashboards/$dashboardId',
@@ -258,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/analysis': typeof AnalysisRoute
+  '/apps': typeof AppsRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
@@ -283,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
+  '/apps/$appId': typeof AppsAppIdRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
@@ -300,6 +314,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/analysis': typeof AnalysisRoute
+  '/apps': typeof AppsRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
@@ -325,6 +340,7 @@ export interface FileRoutesByTo {
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
+  '/apps/$appId': typeof AppsAppIdRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
@@ -343,6 +359,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/analysis': typeof AnalysisRoute
+  '/apps': typeof AppsRoute
   '/charts': typeof ChartsRoute
   '/collections': typeof CollectionsRoute
   '/dashboards': typeof DashboardsRoute
@@ -368,6 +385,7 @@ export interface FileRoutesById {
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/sso': typeof AdminSsoRoute
   '/admin_/users': typeof AdminUsersRoute
+  '/apps_/$appId': typeof AppsAppIdRoute
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
   '/digests/preferences': typeof DigestsPreferencesRoute
@@ -387,6 +405,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/analysis'
+    | '/apps'
     | '/charts'
     | '/collections'
     | '/dashboards'
@@ -412,6 +431,7 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/sso'
     | '/admin/users'
+    | '/apps/$appId'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
@@ -429,6 +449,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/analysis'
+    | '/apps'
     | '/charts'
     | '/collections'
     | '/dashboards'
@@ -454,6 +475,7 @@ export interface FileRouteTypes {
     | '/admin/service-accounts'
     | '/admin/sso'
     | '/admin/users'
+    | '/apps/$appId'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
     | '/digests/preferences'
@@ -471,6 +493,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/analysis'
+    | '/apps'
     | '/charts'
     | '/collections'
     | '/dashboards'
@@ -496,6 +519,7 @@ export interface FileRouteTypes {
     | '/admin_/service-accounts'
     | '/admin_/sso'
     | '/admin_/users'
+    | '/apps_/$appId'
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
     | '/digests/preferences'
@@ -514,6 +538,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   AnalysisRoute: typeof AnalysisRoute
+  AppsRoute: typeof AppsRoute
   ChartsRoute: typeof ChartsRoute
   CollectionsRoute: typeof CollectionsRoute
   DashboardsRoute: typeof DashboardsRoute
@@ -539,6 +564,7 @@ export interface RootRouteChildren {
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminSsoRoute: typeof AdminSsoRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AppsAppIdRoute: typeof AppsAppIdRoute
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
   DigestsPreferencesRoute: typeof DigestsPreferencesRoute
@@ -576,6 +602,13 @@ declare module '@tanstack/react-router' {
       path: '/analysis'
       fullPath: '/analysis'
       preLoaderRoute: typeof AnalysisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps': {
+      id: '/apps'
+      path: '/apps'
+      fullPath: '/apps'
+      preLoaderRoute: typeof AppsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/charts': {
@@ -753,6 +786,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/apps_/$appId': {
+      id: '/apps_/$appId'
+      path: '/apps/$appId'
+      fullPath: '/apps/$appId'
+      preLoaderRoute: typeof AppsAppIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboards_/$dashboardId': {
       id: '/dashboards_/$dashboardId'
       path: '/dashboards/$dashboardId'
@@ -854,6 +894,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   AnalysisRoute: AnalysisRoute,
+  AppsRoute: AppsRoute,
   ChartsRoute: ChartsRoute,
   CollectionsRoute: CollectionsRoute,
   DashboardsRoute: DashboardsRoute,
@@ -879,6 +920,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminSsoRoute: AdminSsoRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AppsAppIdRoute: AppsAppIdRoute,
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
   DigestsPreferencesRoute: DigestsPreferencesRoute,

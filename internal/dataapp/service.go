@@ -461,3 +461,15 @@ func (s *Service) Events(ctx context.Context, appID, requestID uuid.UUID) ([]Eve
 	}
 	return out, nil
 }
+
+// ViewerRoles returns the role keys of the caller, for an app they may view.
+func (s *Service) ViewerRoles(ctx context.Context, appID uuid.UUID) ([]string, error) {
+	sub, err := s.subject(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, _, err := s.load(ctx, appID); err != nil {
+		return nil, err
+	}
+	return s.d.Roles.RoleKeys(ctx, sub.UserID)
+}
