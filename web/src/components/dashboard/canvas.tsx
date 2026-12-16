@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Markdown } from '@/lib/markdown'
 
+import type { DashboardFilter, FilterValues } from './filters'
 import { type DashboardCard, type Placement, GRID_COLUMNS } from './model'
 import { QuestionCardBody } from './question-card'
 
@@ -15,6 +16,8 @@ const MARGIN = 16
 
 interface CanvasProps {
   cards: DashboardCard[]
+  filters: readonly DashboardFilter[]
+  values: FilterValues
   editable: boolean
   onLayout: (layout: readonly Placement[]) => void
   onDuplicate: (id: string) => void
@@ -25,6 +28,8 @@ interface CanvasProps {
 /** The 12 column grid of one tab. Dragging and resizing only when editable. */
 export function DashboardCanvas({
   cards,
+  filters,
+  values,
   editable,
   onLayout,
   onDuplicate,
@@ -107,6 +112,9 @@ export function DashboardCanvas({
                   ) : (
                     <QuestionCardBody
                       questionId={card.questionId ?? ''}
+                      label={card.title}
+                      filters={filters}
+                      values={values}
                       height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 90)}
                     />
                   )}

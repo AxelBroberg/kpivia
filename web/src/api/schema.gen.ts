@@ -3532,12 +3532,47 @@ export interface components {
       schemaVersion: 1
       tabs: components['schemas']['DashboardTab'][]
       cards: components['schemas']['DashboardCard'][]
+      filters?: components['schemas']['DashboardFilter'][]
     } & {
       [key: string]: unknown
     }
     DashboardTab: {
       id: string
       name: string
+    }
+    /**
+     * @description A filter widget. The viewer's value is not stored. `mappings` give the
+     *     field to filter in each semantic model, so one widget can filter
+     *     questions built on different models; questions on a model without a
+     *     mapping are not filtered.
+     */
+    DashboardFilter: {
+      id: string
+      label: string
+      /** @enum {string} */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      /** @enum {string} */
+      op:
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'contains'
+        | 'starts_with'
+      /** @description Value used until the viewer picks one. */
+      default?: unknown
+      mappings: components['schemas']['DashboardFilterMapping'][]
+    }
+    DashboardFilterMapping: {
+      /** Format: uuid */
+      modelId: string
+      /** @description The field as `model.field`, as in a semantic query. */
+      field: string
     }
     DashboardCard: {
       id: string

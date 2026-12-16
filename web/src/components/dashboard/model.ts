@@ -93,3 +93,26 @@ export function removeTab(def: DashboardDefinition, id: string): DashboardDefini
     cards: def.cards.filter((c) => c.tab !== id),
   }
 }
+
+export type DashboardFilterDef = NonNullable<DashboardDefinition['filters']>[number]
+export const MAX_FILTERS = 20
+
+export function addFilter(
+  def: DashboardDefinition,
+  filter: Omit<DashboardFilterDef, 'id'>,
+): DashboardDefinition {
+  const filters = def.filters ?? []
+  if (filters.length >= MAX_FILTERS) return def
+  return { ...def, filters: [...filters, { ...filter, id: newId() }] }
+}
+
+export function updateFilter(
+  def: DashboardDefinition,
+  filter: DashboardFilterDef,
+): DashboardDefinition {
+  return { ...def, filters: (def.filters ?? []).map((f) => (f.id === filter.id ? filter : f)) }
+}
+
+export function removeFilter(def: DashboardDefinition, id: string): DashboardDefinition {
+  return { ...def, filters: (def.filters ?? []).filter((f) => f.id !== id) }
+}
