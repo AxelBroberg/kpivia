@@ -15,7 +15,7 @@ Generated files (`internal/api/gen/*.gen.go`, sqlc `models.gen.go`, `web/src/api
 ## Commands
 
 - `make dev` (server + Vite), `make build`, `make test`, `make test-integration` (Docker, Testcontainers Postgres 18), `make lint`, `make lint-api`, `make generate` (must leave no diff), `make docker`, `make compose-up`.
-- Web: `cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm build`; `pnpm storybook`.
+- Web: `cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm build`; `pnpm storybook`; iPad/touch tests: `pnpm test:e2e` after a build (see `web/e2e/README.md`).
 - Go 1.26.12 (`go` directive; CI uses GOTOOLCHAIN=local). Dev tools are pinned in `tools/go.mod` and run via `go tool -modfile=tools/go.mod <tool>`.
 
 ## Conventions

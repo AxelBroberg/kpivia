@@ -147,3 +147,78 @@ export function updateParameter(
 export function removeParameter(def: DashboardDefinition, id: string): DashboardDefinition {
   return { ...def, parameters: (def.parameters ?? []).filter((p) => p.id !== id) }
 }
+
+export type ArrangeAction =
+  'up' | 'down' | 'left' | 'right' | 'wider' | 'narrower' | 'taller' | 'shorter'
+
+function sharesColumn(a: Placement, b: Placement): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w
+}
+
+const MIN_CARD_W = 2
+const MIN_CARD_H = 2
+const MAX_CARD_H = 40
+
+/**
+ * Moves or resizes one card by a step, then packs the tab upwards as the
+ * grid does. The tap-and-keyboard alternative to dragging and resizing
+ * (WCAG 2.5.7), so touch and keyboard users can lay a dashboard out too.
+ */
+export function arrangeCard(
+  cards: readonly Placement[],
+  id: string,
+  action: ArrangeAction,
+): Placement[] {
+  const target = cards.find((c) => c.i === id)
+  if (!target) return [...cards]
+  let { x, w, h } = target
+  // Rank used to order cards while packing; a moved card wins ties.
+  let rank = target.y
+  switch (action) {
+    case 'up': {
+      // Just ahead of the nearest card above that shares a column.
+      const above = cards.filter((c) => c.i !== id && c.y < target.y && sharesColumn(c, target))
+      if (above.length > 0) rank = Math.max(...above.map((c) => c.y)) - 0.5
+      break
+    }
+    case 'down': {
+      // Just behind the nearest card below that shares a column.
+      const below = cards.filter((c) => c.i !== id && c.y > target.y && sharesColumn(c, target))
+      if (below.length > 0) rank = Math.min(...below.map((c) => c.y)) + 0.5
+      break
+    }
+    case 'left':
+      x = Math.max(0, x - 1)
+      break
+    case 'right':
+      x = Math.min(GRID_COLUMNS - w, x + 1)
+      break
+    case 'wider':
+      w = Math.min(GRID_COLUMNS, w + 1)
+      x = Math.min(x, GRID_COLUMNS - w)
+      break
+    case 'narrower':
+      w = Math.max(MIN_CARD_W, w - 1)
+      break
+    case 'taller':
+      h = Math.min(MAX_CARD_H, h + 1)
+      break
+    case 'shorter':
+      h = Math.max(MIN_CARD_H, h - 1)
+      break
+  }
+  const ranked = cards
+    .map((c) => (c.i === id ? { ...c, x, w, h, rank } : { ...c, rank: c.y }))
+    .sort((a, b) => a.rank - b.rank || a.x - b.x)
+  const placed: Placement[] = []
+  for (const card of ranked) {
+    let y = 0
+    // The lowest row at which the card overlaps nothing already placed.
+    for (const other of placed) {
+      const overlapsX = card.x < other.x + other.w && other.x < card.x + card.w
+      if (overlapsX) y = Math.max(y, other.y + other.h)
+    }
+    placed.push({ i: card.i, x: card.x, y, w: card.w, h: card.h })
+  }
+  return cards.map((c) => placed.find((p) => p.i === c.i) ?? c)
+}

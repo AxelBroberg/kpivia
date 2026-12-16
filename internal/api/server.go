@@ -30,6 +30,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
+	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
@@ -45,6 +46,9 @@ type Deps struct {
 	// DocsURL is the base URL of the user guide for in-app help links;
 	// empty hides them.
 	DocsURL string
+	// Updates reports whether a newer release exists; nil when the check is
+	// unavailable.
+	Updates *updatecheck.Checker
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service

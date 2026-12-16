@@ -7,6 +7,7 @@ import { PageTip } from '@/help/page-tip'
 import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
+import { UpdateNotice } from './update-notice'
 
 const loadCommandMenu = () => import('./command-menu')
 const CommandMenu = lazy(loadCommandMenu)
@@ -15,10 +16,13 @@ const SIDEBAR_STORAGE_KEY = 'kpivia-sidebar-collapsed'
 
 function readCollapsed() {
   try {
-    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
+    const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
+    if (stored !== null) return stored === 'true'
   } catch {
-    return false
+    // Fall through to the default.
   }
+  // No saved choice: give the page the width on tablets in portrait.
+  return globalThis.matchMedia('(min-width: 768px) and (max-width: 1023px)').matches
 }
 
 /**
@@ -90,6 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+            <UpdateNotice />
             <PageTip />
             {children}
           </div>

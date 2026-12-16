@@ -7257,6 +7257,33 @@ type UpdateServiceAccountRequest struct {
 	Name     *DisplayName `json:"name,omitempty"`
 }
 
+// UpdateStatus defines model for UpdateStatus.
+type UpdateStatus struct {
+	// CheckedAt Last successful check; absent before the first one.
+	CheckedAt      *time.Time `json:"checkedAt,omitempty"`
+	CurrentVersion string     `json:"currentVersion"`
+
+	// Enabled False when the update check is switched off.
+	Enabled bool `json:"enabled"`
+
+	// Error Why the last check failed; empty when it succeeded.
+	Error string `json:"error"`
+
+	// LatestVersion Newest released version; empty before the first successful check.
+	LatestVersion string `json:"latestVersion"`
+
+	// Notes Release notes in Markdown (truncated), to be shown as plain text.
+	Notes       string     `json:"notes"`
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
+
+	// ReleaseUrl Link to the release on GitHub; empty if unknown.
+	ReleaseUrl string `json:"releaseUrl"`
+
+	// Security True when the release notes flag the release as a security release.
+	Security        bool `json:"security"`
+	UpdateAvailable bool `json:"updateAvailable"`
+}
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Disabled    *bool        `json:"disabled,omitempty"`
@@ -7682,6 +7709,17 @@ type DiffQuestionVersionsParams struct {
 type DiffReportVersionsParams struct {
 	From int `form:"from" json:"from"`
 	To   int `form:"to" json:"to"`
+}
+
+// RenderReportPdfParams defines parameters for RenderReportPdf.
+type RenderReportPdfParams struct {
+	// Param A report parameter as `name=value`, repeated for several. The
+	// name must be declared by the report; the value is checked against
+	// its type (number, boolean, date as YYYY-MM-DD, or text). Without
+	// it the declared default applies. In a dataset query a value
+	// written `"@name"` is replaced by the typed parameter, and
+	// expressions read it as `@name`.
+	Param *[]string `form:"param,omitempty" json:"param,omitempty"`
 }
 
 // SearchContentParams defines parameters for SearchContent.
@@ -8395,6 +8433,9 @@ type ServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(w http.ResponseWriter, r *http.Request)
+	// GetUpdateStatus Show whether a newer Kpivia release exists
+	// (GET /api/v1/admin/update)
+	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams)
@@ -8991,7 +9032,7 @@ type ServerInterface interface {
 	MoveReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
 	// RenderReportPdf Run a report and download it as PDF
 	// (GET /api/v1/reports/{reportId}/pdf)
-	RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportPdfParams)
 	// ListReportVersions List the version history of an report
 	// (GET /api/v1/reports/{reportId}/versions)
 	ListReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId)
@@ -9269,6 +9310,20 @@ func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUpdateStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetUpdateStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUpdateStatus(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14434,8 +14489,24 @@ func (siw *ServerInterfaceWrapper) RenderReportPdf(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenderReportPdfParams
+
+	// ------------- Optional query parameter "param" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "param", r.URL.Query(), &params.Param, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "param"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "param", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RenderReportPdf(w, r, reportId)
+		siw.Handler.RenderReportPdf(w, r, reportId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16217,6 +16288,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/healthz", wrapper.GetHealthz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readyz", wrapper.GetReadyz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.GetSetupStatus)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/login", wrapper.Login)
@@ -16598,6 +16670,60 @@ type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatusRequestObject struct {
+}
+
+type GetUpdateStatusResponseObject interface {
+	VisitGetUpdateStatusResponse(w http.ResponseWriter) error
+}
+
+type GetUpdateStatus200JSONResponse UpdateStatus
+
+func (response GetUpdateStatus200JSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatus403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetUpdateStatus403ApplicationProblemPlusJSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatusdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetUpdateStatusdefaultApplicationProblemPlusJSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -35641,6 +35767,7 @@ func (response MoveReportdefaultApplicationProblemPlusJSONResponse) VisitMoveRep
 
 type RenderReportPdfRequestObject struct {
 	ReportId ReportId `json:"reportId"`
+	Params   RenderReportPdfParams
 }
 
 type RenderReportPdfResponseObject interface {
@@ -42449,6 +42576,9 @@ type StrictServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
+	// GetUpdateStatus Show whether a newer Kpivia release exists
+	// (GET /api/v1/admin/update)
+	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(ctx context.Context, request ListAlertsRequestObject) (ListAlertsResponseObject, error)
@@ -43361,6 +43491,30 @@ func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
 		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUpdateStatus operation middleware
+func (sh *strictHandler) GetUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetUpdateStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUpdateStatus(ctx, request.(GetUpdateStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUpdateStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUpdateStatusResponseObject); ok {
+		if err := validResponse.VisitGetUpdateStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -48995,10 +49149,11 @@ func (sh *strictHandler) MoveReport(w http.ResponseWriter, r *http.Request, repo
 }
 
 // RenderReportPdf operation middleware
-func (sh *strictHandler) RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+func (sh *strictHandler) RenderReportPdf(w http.ResponseWriter, r *http.Request, reportId ReportId, params RenderReportPdfParams) {
 	var request RenderReportPdfRequestObject
 
 	request.ReportId = reportId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.RenderReportPdf(ctx, request.(RenderReportPdfRequestObject))

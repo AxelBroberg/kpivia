@@ -302,7 +302,7 @@ function SubscriptionDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {subscription ? t('schedules.reports.editTitle') : t('schedules.reports.addTitle')}
@@ -409,7 +409,7 @@ function RunsDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('schedules.reports.runsTitle', { name: subscription.name })}</DialogTitle>
           <DialogDescription>{t('schedules.reports.runsDescription')}</DialogDescription>

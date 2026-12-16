@@ -12,7 +12,7 @@ const goodReport = `{"schemaVersion":1,"page":{"size":"A4","orientation":"portra
 "groups":[{"name":"customer","field":"customer","sort":"asc"}],
 "bands":[{"id":"ph","type":"pageHeader","height":15},
 {"id":"gh","type":"groupHeader","group":"customer","height":8},
-{"id":"d","type":"detail","height":6,"elements":[{"type":"field","field":"amount"}]},
+{"id":"d","type":"detail","height":6,"elements":[{"type":"field","field":"amount"},{"type":"expression","expr":"[amount]*2","visibleIf":"@year > 2000"}]},
 {"id":"gf","type":"groupFooter","group":"customer","height":8},
 {"id":"pf","type":"pageFooter","height":10}]}`
 
@@ -32,6 +32,10 @@ func TestValidateReport(t *testing.T) {
 		"dup band":  strings.Replace(goodReport, `"id":"pf","type":"pageFooter"`, `"id":"pf","type":"pageHeader"`, 1),
 		"band type": strings.Replace(goodReport, `"type":"detail"`, `"type":"sidebar"`, 1),
 		"height":    strings.Replace(goodReport, `"height":6`, `"height":-1`, 1),
+		"element":   strings.Replace(goodReport, `"type":"field"`, `"type":"script"`, 1),
+		"expr":      strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"expression","expr":"1 +"}`, 1),
+		"no expr":   strings.Replace(goodReport, `{"type":"field","field":"amount"}`, `{"type":"expression"}`, 1),
+		"visibleIf": strings.Replace(goodReport, `"id":"pf","type":"pageFooter"`, `"id":"pf","visibleIf":"[a","type":"pageFooter"`, 1),
 		"types":     `{"schemaVersion":"1"}`,
 		"too big":   goodReport + strings.Repeat(" ", MaxDefinitionSize),
 	}

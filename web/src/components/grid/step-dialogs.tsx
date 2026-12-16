@@ -138,7 +138,7 @@ export function StepDialog({ request, result, onClose, onSubmit, serverPivot }: 
         if (!o) onClose()
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-xl">
+      <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t(title as 'grid.dialog.filterTitle')}</DialogTitle>
           <DialogDescription>{t(desc as 'grid.dialog.filterDesc')}</DialogDescription>

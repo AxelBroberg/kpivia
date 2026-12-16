@@ -132,6 +132,26 @@ paths:
                 $ref: "#/components/schemas/VersionInfo"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/update:
+    get:
+      operationId: getUpdateStatus
+      summary: Show whether a newer Kpivia release exists
+      description: |
+        Result of the daily release check (`KPIVIA_UPDATE_CHECK`). When the
+        check is disabled, `enabled` is false and nothing else is filled in.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The update status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateStatus"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/auth/setup:
     get:
       operationId: getSetupStatus
@@ -4586,6 +4606,23 @@ paths:
         on the report.
       tags: [reports]
       x-kpivia-permission: export.download
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: |
+            A report parameter as `name=value`, repeated for several. The
+            name must be declared by the report; the value is checked against
+            its type (number, boolean, date as YYYY-MM-DD, or text). Without
+            it the declared default applies. In a dataset query a value
+            written `"@name"` is replaced by the typed parameter, and
+            expressions read it as `@name`.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              maxLength: 600
       responses:
         "200":
           description: The PDF document.
@@ -10184,6 +10221,39 @@ components:
           description: RFC 3339 build timestamp, if known.
           example: "2026-12-15T12:00:00Z"
       required: [version, commit, buildTime]
+    UpdateStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: False when the update check is switched off.
+        currentVersion:
+          type: string
+        latestVersion:
+          type: string
+          description: Newest released version; empty before the first successful check.
+        updateAvailable:
+          type: boolean
+        security:
+          type: boolean
+          description: True when the release notes flag the release as a security release.
+        releaseUrl:
+          type: string
+          description: Link to the release on GitHub; empty if unknown.
+        notes:
+          type: string
+          description: Release notes in Markdown (truncated), to be shown as plain text.
+        publishedAt:
+          type: string
+          format: date-time
+        checkedAt:
+          type: string
+          format: date-time
+          description: Last successful check; absent before the first one.
+        error:
+          type: string
+          description: Why the last check failed; empty when it succeeded.
+      required: [enabled, currentVersion, latestVersion, updateAvailable, security, releaseUrl, notes, error]
     QueryResult:
       type: object
       description: |

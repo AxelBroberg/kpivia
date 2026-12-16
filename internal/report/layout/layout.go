@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/AxelBroberg/kpivia/internal/report/expr"
 )
 
 // Limits that bound the work of one layout run.
@@ -58,28 +60,31 @@ type Page struct {
 }
 
 type element struct {
-	Type     string  `json:"type"`
-	X        float64 `json:"x"`
-	Y        float64 `json:"y"`
-	W        float64 `json:"w"`
-	H        float64 `json:"h"`
-	Text     string  `json:"text"`
-	Field    string  `json:"field"`
-	Fn       string  `json:"fn"`
-	Scope    string  `json:"scope"`
-	Decimals *int    `json:"decimals"`
-	Align    string  `json:"align"`
-	Bold     bool    `json:"bold"`
-	Size     float64 `json:"size"`
+	Type      string  `json:"type"`
+	X         float64 `json:"x"`
+	Y         float64 `json:"y"`
+	W         float64 `json:"w"`
+	H         float64 `json:"h"`
+	Text      string  `json:"text"`
+	Field     string  `json:"field"`
+	Fn        string  `json:"fn"`
+	Scope     string  `json:"scope"`
+	Decimals  *int    `json:"decimals"`
+	Align     string  `json:"align"`
+	Bold      bool    `json:"bold"`
+	Size      float64 `json:"size"`
+	Expr      string  `json:"expr"`
+	VisibleIf string  `json:"visibleIf"`
 }
 
 type band struct {
-	ID       string            `json:"id"`
-	Type     string            `json:"type"`
-	Group    string            `json:"group"`
-	Height   float64           `json:"height"`
-	Raw      []json.RawMessage `json:"elements"`
-	elements []element
+	ID        string            `json:"id"`
+	Type      string            `json:"type"`
+	Group     string            `json:"group"`
+	Height    float64           `json:"height"`
+	VisibleIf string            `json:"visibleIf"`
+	Raw       []json.RawMessage `json:"elements"`
+	elements  []element
 }
 
 type group struct {
@@ -110,11 +115,15 @@ var pageSizes = map[string][2]float64{
 type scope struct {
 	row  Row
 	rows []Row // rows of the nearest enclosing group
+	gpos int   // index of the current row within rows
+	pos  int   // index of the current row within the whole sorted report
 }
 
 type engine struct {
 	def       definition
-	all       []Row
+	all       []Row // all rows, sorted by the group fields
+	params    map[string]any
+	exprs     map[string]*expr.Expr
 	pages     []*Page
 	cur       *Page
 	y         float64 // next free y within the page, absolute
@@ -139,6 +148,12 @@ type activeHeader struct {
 // caller only if there are no groups: with groups, Layout sorts them stably
 // by the group fields.
 func Layout(def json.RawMessage, rows []Row) ([]Page, error) {
+	return With(def, rows, nil)
+}
+
+// With is Layout with the values of the report parameters, which
+// expressions read as @name.
+func With(def json.RawMessage, rows []Row, params map[string]any) ([]Page, error) {
 	var d definition
 	if err := json.Unmarshal(def, &d); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
@@ -153,7 +168,7 @@ func Layout(def json.RawMessage, rows []Row) ([]Page, error) {
 	if len(rows) > MaxRows {
 		return nil, ErrTooLarge
 	}
-	e := &engine{def: d, all: rows, headers: map[string]band{}, groupHead: map[string]band{}, groupFoot: map[string]band{}}
+	e := &engine{def: d, all: rows, params: params, exprs: map[string]*expr.Expr{}, headers: map[string]band{}, groupHead: map[string]band{}, groupFoot: map[string]band{}}
 	for i := range d.Bands {
 		b := d.Bands[i]
 		for _, raw := range b.Raw {
@@ -189,18 +204,30 @@ func Layout(def json.RawMessage, rows []Row) ([]Page, error) {
 		return nil, fmt.Errorf("%w: the page is too small for its margins and page bands", ErrInvalid)
 	}
 	sorted := e.sorted()
+	e.all = sorted
 	e.newPage(size)
 	if b, ok := e.headers["reportHeader"]; ok {
-		e.place(b, scope{rows: sorted}, size, 0)
+		e.place(b, e.reportScope(0), size, 0)
 	}
-	e.emitGroup(sorted, 0, size)
+	e.emitGroup(sorted, 0, 0, size)
 	if b, ok := e.headers["reportFooter"]; ok && e.err == nil {
-		e.place(b, scope{rows: sorted}, size, 0)
+		e.place(b, e.reportScope(len(sorted)-1), size, 0)
 	}
 	if e.err != nil {
 		return nil, e.err
 	}
 	return e.finish(), nil
+}
+
+// reportScope is the scope of report-level bands: the row at pos and the
+// whole report as its group.
+func (e *engine) reportScope(pos int) scope {
+	pos = max(pos, 0)
+	var row Row
+	if pos < len(e.all) {
+		row = e.all[pos]
+	}
+	return scope{row: row, rows: e.all, gpos: pos, pos: pos}
 }
 
 func (e *engine) sorted() []Row {
@@ -249,7 +276,7 @@ func (e *engine) newPage(size [2]float64) {
 	e.cur = p
 	e.y = e.top
 	if b, ok := e.headers["pageHeader"]; ok {
-		e.draw(b, scope{}, e.y)
+		e.draw(b, scope{rows: e.all}, e.y)
 		e.y += b.Height
 	}
 }
@@ -263,6 +290,9 @@ func (e *engine) room() float64 {
 // fit. need is extra height that must stay with it (keep with next).
 func (e *engine) place(b band, s scope, size [2]float64, need float64) {
 	if e.err != nil {
+		return
+	}
+	if b.VisibleIf != "" && !e.visible(b.VisibleIf, s) {
 		return
 	}
 	if b.Height+need > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
@@ -286,7 +316,8 @@ func (e *engine) breakPage(size [2]float64) {
 	}
 }
 
-func (e *engine) emitGroup(rows []Row, level int, size [2]float64) {
+// emitGroup lays out rows, which start at index off of the sorted report.
+func (e *engine) emitGroup(rows []Row, level, off int, size [2]float64) {
 	if e.err != nil {
 		return
 	}
@@ -294,8 +325,8 @@ func (e *engine) emitGroup(rows []Row, level int, size [2]float64) {
 		if e.detail == nil {
 			return
 		}
-		for _, r := range rows {
-			e.place(*e.detail, scope{row: r, rows: rows}, size, 0)
+		for i, r := range rows {
+			e.place(*e.detail, scope{row: r, rows: rows, gpos: i, pos: off + i}, size, 0)
 		}
 		return
 	}
@@ -306,7 +337,8 @@ func (e *engine) emitGroup(rows []Row, level int, size [2]float64) {
 			end++
 		}
 		run := rows[start:end]
-		s := scope{row: run[0], rows: run}
+		s := scope{row: run[0], rows: run, pos: off + start}
+		fs := scope{row: run[len(run)-1], rows: run, gpos: len(run) - 1, pos: off + end - 1}
 		if g.PageBreakBefore && start > 0 {
 			e.breakPage(size)
 		}
@@ -324,12 +356,12 @@ func (e *engine) emitGroup(rows []Row, level int, size [2]float64) {
 				pushed = true
 			}
 		}
-		e.emitGroup(run, level+1, size)
+		e.emitGroup(run, level+1, off+start, size)
 		if pushed {
 			e.repeat = e.repeat[:len(e.repeat)-1]
 		}
 		if f, ok := e.groupFoot[g.Name]; ok {
-			e.place(f, s, size, 0)
+			e.place(f, fs, size, 0)
 		}
 		if g.PageBreakAfter && end < len(rows) {
 			e.breakPage(size)
@@ -349,6 +381,9 @@ func (e *engine) nextHeader(level int) (band, bool) {
 // draw adds the elements of b at absolute y.
 func (e *engine) draw(b band, s scope, y float64) {
 	for _, el := range b.elements {
+		if el.VisibleIf != "" && !e.visible(el.VisibleIf, s) {
+			continue
+		}
 		it := Item{X: e.left + el.X, Y: y + el.Y, W: el.W, H: el.H, Align: el.Align, Bold: el.Bold, Size: el.Size}
 		switch el.Type {
 		case "text":
@@ -358,6 +393,9 @@ func (e *engine) draw(b band, s scope, y float64) {
 			it.Kind, it.Text = KindText, format(s.row[el.Field], el.Decimals)
 		case "summary":
 			it.Kind, it.Text = KindText, e.summary(el, s)
+		case "expression":
+			it.Kind, it.Text = KindText, e.expression(el, s)
+			it.pageNumbers = strings.Contains(it.Text, "{page")
 		case "line":
 			it.Kind = KindLine
 		case "box":
@@ -374,14 +412,26 @@ func (e *engine) summary(el element, s scope) string {
 	if el.Scope == "report" {
 		rows = e.all
 	}
+	v := aggregate(el.Fn, el.Field, rows)
+	d := el.Decimals
+	if d == nil && el.Fn == "avg" {
+		two := 2
+		d = &two
+	}
+	return format(v, d)
+}
+
+// aggregate is sum, count, min, max or avg of field over rows; unknown
+// functions give 0.
+func aggregate(fn, field string, rows []Row) float64 {
 	var sum, lo, hi float64
 	n := 0
 	for _, r := range rows {
-		if el.Fn == "count" {
+		if fn == "count" {
 			n++
 			continue
 		}
-		f, ok := toFloat(r[el.Field])
+		f, ok := toFloat(r[field])
 		if !ok {
 			continue
 		}
@@ -394,29 +444,76 @@ func (e *engine) summary(el element, s scope) string {
 		sum += f
 		n++
 	}
-	var v float64
-	switch el.Fn {
+	switch fn {
 	case "count":
-		v = float64(n)
+		return float64(n)
 	case "sum":
-		v = sum
+		return sum
 	case "min":
-		v = lo
+		return lo
 	case "max":
-		v = hi
+		return hi
 	case "avg":
 		if n > 0 {
-			v = sum / float64(n)
+			return sum / float64(n)
 		}
-	default:
-		return ""
 	}
-	d := el.Decimals
-	if d == nil && el.Fn == "avg" {
-		two := 2
-		d = &two
+	return 0
+}
+
+// rowEnv gives expressions the row, parameters and aggregates of a scope.
+type rowEnv struct {
+	e *engine
+	s scope
+}
+
+func (v rowEnv) Field(name string) any { return v.s.row[name] }
+func (v rowEnv) Param(name string) any { return v.e.params[name] }
+
+func (v rowEnv) Aggregate(fn, field, scp string) (float64, error) {
+	rows := v.s.rows
+	if scp == "report" {
+		rows = v.e.all
 	}
-	return format(v, d)
+	return aggregate(fn, field, rows), nil
+}
+
+func (v rowEnv) Running(field, scp string) (float64, error) {
+	if scp == "report" {
+		return aggregate("sum", field, v.e.all[:min(v.s.pos+1, len(v.e.all))]), nil
+	}
+	return aggregate("sum", field, v.s.rows[:min(v.s.gpos+1, len(v.s.rows))]), nil
+}
+
+// eval evaluates src for scope s. A broken expression prints as an error
+// marker instead of failing the whole report.
+func (e *engine) eval(src string, s scope) (any, error) {
+	x, ok := e.exprs[src]
+	if !ok {
+		var err error
+		if x, err = expr.Parse(src); err != nil {
+			return nil, err
+		}
+		e.exprs[src] = x
+	}
+	return x.Eval(rowEnv{e, s})
+}
+
+func (e *engine) expression(el element, s scope) string {
+	v, err := e.eval(el.Expr, s)
+	if err != nil {
+		return "#ERROR"
+	}
+	if f, ok := v.(float64); ok {
+		return format(f, el.Decimals)
+	}
+	return expr.Text(v)
+}
+
+// visible is false only when src evaluates to a false value without error.
+func (e *engine) visible(src string, s scope) bool {
+	v, err := e.eval(src, s)
+	return err != nil || expr.Truthy(v)
 }
 
 // finish draws the page footers and fills in page numbers.
@@ -425,7 +522,7 @@ func (e *engine) finish() []Page {
 	for i, p := range e.pages {
 		e.cur = p
 		if b, ok := e.headers["pageFooter"]; ok {
-			e.draw(b, scope{}, e.bot-b.Height)
+			e.draw(b, scope{rows: e.all}, e.bot-b.Height)
 		}
 		for j := range p.Items {
 			if p.Items[j].pageNumbers {

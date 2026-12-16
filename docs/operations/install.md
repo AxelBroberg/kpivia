@@ -46,6 +46,12 @@ Settings live in `.env` (see the comments in `.env.example`): the image (`KPIVIA
 
 The compose file publishes the port on loopback only. To serve users, put a TLS-terminating reverse proxy (Caddy, nginx, Traefik, a cloud load balancer) in front of it, or set `KPIVIA_TLS_CERT_FILE` and `KPIVIA_TLS_KEY_FILE` (mount the files read-only) and `KPIVIA_BIND=0.0.0.0`.
 
+### Update notices
+
+Once a day Kpivia asks GitHub for the latest release and, when it is newer than the running version, shows people with the `settings.manage` permission (administrators) a banner with the release notes and the upgrade commands. The request is one unauthenticated `GET` to `KPIVIA_UPDATE_CHECK_URL` (default: the GitHub releases API for Kpivia) that carries only a `User-Agent: kpivia/<version>`; no instance data is sent. Releases whose notes contain a `Security:` line or a "Security" heading are flagged as security releases and the banner cannot be dismissed.
+
+Set `KPIVIA_UPDATE_CHECK=false` to turn it off (air-gapped or privacy-sensitive installations), or point `KPIVIA_UPDATE_CHECK_URL` at an internal mirror that serves the same JSON. Local `dev` builds never report updates. Kpivia never updates itself; upgrading stays your decision (see below).
+
 ### Upgrading and backups
 
 ```sh

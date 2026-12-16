@@ -25,10 +25,18 @@ file format or branding.
   tree: report header and footer, page header and footer, group header and
   footer per grouping, and detail. Bands hold absolutely positioned elements
   (text, field, expression, line, box, image, chart later, subreport).
-- **Formulas and running totals** use the existing formula engine (ADR-0013)
-  extended with report scope (`page`, `pages`, `row`, group aggregates and
-  running sums that reset per group or per report). Evaluation is
-  deterministic and side-effect free.
+- **Formulas and running totals** use a small row-level expression language
+  (`internal/report/expr`), not the spreadsheet engine of ADR-0013: that one
+  compiles formulas to SQL over whole result sets, while a report needs
+  per-row and per-group evaluation with page and running state. Expressions
+  read `[field]`, `@parameter`, group or report aggregates and running sums;
+  they are side-effect free, size- and depth-limited, and cannot reach files,
+  the network or the database. A broken expression prints `#ERROR` rather than
+  failing the report; syntax is checked when the report is saved.
+- **Parameters** are declared in the definition (typed, with defaults) and
+  supplied at run time. In a dataset query the string `"@name"` is replaced by
+  the typed value before the semantic layer parses it, so values are bound by
+  the semantic layer and never interpolated into SQL.
 - **Layout engine** is pure Go and independent of the output format. It
   takes the definition and result rows and produces a list of pages with
   positioned primitives. Pagination rules: keep-together, page break before
