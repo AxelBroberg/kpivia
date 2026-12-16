@@ -236,6 +236,7 @@ const (
 	AnalysisKindApp       AnalysisKind = "app"
 	AnalysisKindDashboard AnalysisKind = "dashboard"
 	AnalysisKindQuestion  AnalysisKind = "question"
+	AnalysisKindReport    AnalysisKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the AnalysisKind enum.
@@ -248,6 +249,8 @@ func (e AnalysisKind) Valid() bool {
 	case AnalysisKindDashboard:
 		return true
 	case AnalysisKindQuestion:
+		return true
+	case AnalysisKindReport:
 		return true
 	default:
 		return false
@@ -494,6 +497,7 @@ const (
 	ContentItemKindApp       ContentItemKind = "app"
 	ContentItemKindDashboard ContentItemKind = "dashboard"
 	ContentItemKindQuestion  ContentItemKind = "question"
+	ContentItemKindReport    ContentItemKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the ContentItemKind enum.
@@ -507,6 +511,8 @@ func (e ContentItemKind) Valid() bool {
 		return true
 	case ContentItemKindQuestion:
 		return true
+	case ContentItemKindReport:
+		return true
 	default:
 		return false
 	}
@@ -518,6 +524,7 @@ const (
 	DashboardKindApp       DashboardKind = "app"
 	DashboardKindDashboard DashboardKind = "dashboard"
 	DashboardKindQuestion  DashboardKind = "question"
+	DashboardKindReport    DashboardKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the DashboardKind enum.
@@ -530,6 +537,8 @@ func (e DashboardKind) Valid() bool {
 	case DashboardKindDashboard:
 		return true
 	case DashboardKindQuestion:
+		return true
+	case DashboardKindReport:
 		return true
 	default:
 		return false
@@ -650,6 +659,7 @@ const (
 	DataAppKindApp       DataAppKind = "app"
 	DataAppKindDashboard DataAppKind = "dashboard"
 	DataAppKindQuestion  DataAppKind = "question"
+	DataAppKindReport    DataAppKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the DataAppKind enum.
@@ -662,6 +672,8 @@ func (e DataAppKind) Valid() bool {
 	case DataAppKindDashboard:
 		return true
 	case DataAppKindQuestion:
+		return true
+	case DataAppKindReport:
 		return true
 	default:
 		return false
@@ -1982,6 +1994,7 @@ const (
 	QuestionKindApp       QuestionKind = "app"
 	QuestionKindDashboard QuestionKind = "dashboard"
 	QuestionKindQuestion  QuestionKind = "question"
+	QuestionKindReport    QuestionKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the QuestionKind enum.
@@ -1994,6 +2007,8 @@ func (e QuestionKind) Valid() bool {
 	case QuestionKindDashboard:
 		return true
 	case QuestionKindQuestion:
+		return true
+	case QuestionKindReport:
 		return true
 	default:
 		return false
@@ -2093,6 +2108,168 @@ func (e RefreshJobInputKind) Valid() bool {
 	case RefreshJobInputKindCacheWarm:
 		return true
 	case RefreshJobInputKindMaterialise:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportKind.
+const (
+	ReportKindAnalysis  ReportKind = "analysis"
+	ReportKindApp       ReportKind = "app"
+	ReportKindDashboard ReportKind = "dashboard"
+	ReportKindQuestion  ReportKind = "question"
+	ReportKindReport    ReportKind = "report"
+)
+
+// Valid indicates whether the value is a known member of the ReportKind enum.
+func (e ReportKind) Valid() bool {
+	switch e {
+	case ReportKindAnalysis:
+		return true
+	case ReportKindApp:
+		return true
+	case ReportKindDashboard:
+		return true
+	case ReportKindQuestion:
+		return true
+	case ReportKindReport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionBandsType.
+const (
+	Detail       ReportDefinitionBandsType = "detail"
+	GroupFooter  ReportDefinitionBandsType = "groupFooter"
+	GroupHeader  ReportDefinitionBandsType = "groupHeader"
+	PageFooter   ReportDefinitionBandsType = "pageFooter"
+	PageHeader   ReportDefinitionBandsType = "pageHeader"
+	ReportFooter ReportDefinitionBandsType = "reportFooter"
+	ReportHeader ReportDefinitionBandsType = "reportHeader"
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionBandsType enum.
+func (e ReportDefinitionBandsType) Valid() bool {
+	switch e {
+	case Detail:
+		return true
+	case GroupFooter:
+		return true
+	case GroupHeader:
+		return true
+	case PageFooter:
+		return true
+	case PageHeader:
+		return true
+	case ReportFooter:
+		return true
+	case ReportHeader:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionGroupsSort.
+const (
+	Asc  ReportDefinitionGroupsSort = "asc"
+	Desc ReportDefinitionGroupsSort = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionGroupsSort enum.
+func (e ReportDefinitionGroupsSort) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionPageOrientation.
+const (
+	Landscape ReportDefinitionPageOrientation = "landscape"
+	Portrait  ReportDefinitionPageOrientation = "portrait"
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionPageOrientation enum.
+func (e ReportDefinitionPageOrientation) Valid() bool {
+	switch e {
+	case Landscape:
+		return true
+	case Portrait:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionPageSize.
+const (
+	A3     ReportDefinitionPageSize = "A3"
+	A4     ReportDefinitionPageSize = "A4"
+	A5     ReportDefinitionPageSize = "A5"
+	Legal  ReportDefinitionPageSize = "Legal"
+	Letter ReportDefinitionPageSize = "Letter"
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionPageSize enum.
+func (e ReportDefinitionPageSize) Valid() bool {
+	switch e {
+	case A3:
+		return true
+	case A4:
+		return true
+	case A5:
+		return true
+	case Legal:
+		return true
+	case Letter:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionParametersType.
+const (
+	ReportDefinitionParametersTypeBoolean ReportDefinitionParametersType = "boolean"
+	ReportDefinitionParametersTypeDate    ReportDefinitionParametersType = "date"
+	ReportDefinitionParametersTypeNumber  ReportDefinitionParametersType = "number"
+	ReportDefinitionParametersTypeString  ReportDefinitionParametersType = "string"
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionParametersType enum.
+func (e ReportDefinitionParametersType) Valid() bool {
+	switch e {
+	case ReportDefinitionParametersTypeBoolean:
+		return true
+	case ReportDefinitionParametersTypeDate:
+		return true
+	case ReportDefinitionParametersTypeNumber:
+		return true
+	case ReportDefinitionParametersTypeString:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportDefinitionSchemaVersion.
+const (
+	ReportDefinitionSchemaVersionN1 ReportDefinitionSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReportDefinitionSchemaVersion enum.
+func (e ReportDefinitionSchemaVersion) Valid() bool {
+	switch e {
+	case ReportDefinitionSchemaVersionN1:
 		return true
 	default:
 		return false
@@ -2984,6 +3161,7 @@ const (
 	ListContentParamsKindApp       ListContentParamsKind = "app"
 	ListContentParamsKindDashboard ListContentParamsKind = "dashboard"
 	ListContentParamsKindQuestion  ListContentParamsKind = "question"
+	ListContentParamsKindReport    ListContentParamsKind = "report"
 )
 
 // Valid indicates whether the value is a known member of the ListContentParamsKind enum.
@@ -2996,6 +3174,8 @@ func (e ListContentParamsKind) Valid() bool {
 	case ListContentParamsKindDashboard:
 		return true
 	case ListContentParamsKindQuestion:
+		return true
+	case ListContentParamsKindReport:
 		return true
 	default:
 		return false
@@ -6032,6 +6212,151 @@ type RenamePasskeyRequest struct {
 	Name string `json:"name"`
 }
 
+// Report defines model for Report.
+type Report struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	CreatedBy    string              `json:"createdBy"`
+
+	// Definition A paginated report design (ADR-0028); never data. Page setup,
+	// parameters, datasets (semantic queries), groups and bands holding
+	// positioned elements. Running it applies the viewer's own data
+	// permissions, so sharing a report never shares data. 256 KiB.
+	Definition  ReportDefinition   `json:"definition"`
+	Description string             `json:"description"`
+	Id          openapi_types.UUID `json:"id"`
+	Kind        ReportKind         `json:"kind"`
+	Name        string             `json:"name"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+	UpdatedBy   string             `json:"updatedBy"`
+	Version     int                `json:"version"`
+}
+
+// ReportKind defines model for Report.Kind.
+type ReportKind string
+
+// ReportCreate defines model for ReportCreate.
+type ReportCreate struct {
+	CollectionId *openapi_types.UUID `json:"collectionId"`
+	Comment      *string             `json:"comment,omitempty"`
+
+	// Definition A paginated report design (ADR-0028); never data. Page setup,
+	// parameters, datasets (semantic queries), groups and bands holding
+	// positioned elements. Running it applies the viewer's own data
+	// permissions, so sharing a report never shares data. 256 KiB.
+	Definition  ReportDefinition `json:"definition"`
+	Description *string          `json:"description,omitempty"`
+	Name        string           `json:"name"`
+}
+
+// ReportDefinition A paginated report design (ADR-0028); never data. Page setup,
+// parameters, datasets (semantic queries), groups and bands holding
+// positioned elements. Running it applies the viewer's own data
+// permissions, so sharing a report never shares data. 256 KiB.
+type ReportDefinition struct {
+	Bands []struct {
+		CanGrow  *bool             `json:"canGrow,omitempty"`
+		Elements *[]map[string]any `json:"elements,omitempty"`
+
+		// Group Name of the group, for group headers and footers.
+		Group *string `json:"group,omitempty"`
+
+		// Height Height in millimetres.
+		Height float32                   `json:"height"`
+		Id     string                    `json:"id"`
+		Type   ReportDefinitionBandsType `json:"type"`
+	} `json:"bands"`
+	Datasets []struct {
+		Name string `json:"name"`
+
+		// Query A semantic query, as for questions.
+		Query map[string]any `json:"query"`
+	} `json:"datasets"`
+
+	// Groups Grouping levels of the main dataset, outermost first.
+	Groups *[]struct {
+		Field           string                      `json:"field"`
+		KeepTogether    *bool                       `json:"keepTogether,omitempty"`
+		Name            string                      `json:"name"`
+		PageBreakAfter  *bool                       `json:"pageBreakAfter,omitempty"`
+		PageBreakBefore *bool                       `json:"pageBreakBefore,omitempty"`
+		RepeatHeader    *bool                       `json:"repeatHeader,omitempty"`
+		Sort            *ReportDefinitionGroupsSort `json:"sort,omitempty"`
+	} `json:"groups,omitempty"`
+	Page struct {
+		// Margins Margins in millimetres.
+		Margins *struct {
+			Bottom *float32 `json:"bottom,omitempty"`
+			Left   *float32 `json:"left,omitempty"`
+			Right  *float32 `json:"right,omitempty"`
+			Top    *float32 `json:"top,omitempty"`
+		} `json:"margins,omitempty"`
+		Orientation ReportDefinitionPageOrientation `json:"orientation"`
+		Size        ReportDefinitionPageSize        `json:"size"`
+	} `json:"page"`
+	Parameters *[]struct {
+		Default any                            `json:"default,omitempty"`
+		Label   *string                        `json:"label,omitempty"`
+		Name    string                         `json:"name"`
+		Type    ReportDefinitionParametersType `json:"type"`
+	} `json:"parameters,omitempty"`
+	SchemaVersion ReportDefinitionSchemaVersion `json:"schemaVersion"`
+}
+
+// ReportDefinitionBandsType defines model for ReportDefinition.Bands.Type.
+type ReportDefinitionBandsType string
+
+// ReportDefinitionGroupsSort defines model for ReportDefinition.Groups.Sort.
+type ReportDefinitionGroupsSort string
+
+// ReportDefinitionPageOrientation defines model for ReportDefinition.Page.Orientation.
+type ReportDefinitionPageOrientation string
+
+// ReportDefinitionPageSize defines model for ReportDefinition.Page.Size.
+type ReportDefinitionPageSize string
+
+// ReportDefinitionParametersType defines model for ReportDefinition.Parameters.Type.
+type ReportDefinitionParametersType string
+
+// ReportDefinitionSchemaVersion defines model for ReportDefinition.SchemaVersion.
+type ReportDefinitionSchemaVersion int
+
+// ReportUpdate defines model for ReportUpdate.
+type ReportUpdate struct {
+	// Comment Shown in the version history.
+	Comment *string `json:"comment,omitempty"`
+
+	// Definition A paginated report design (ADR-0028); never data. Page setup,
+	// parameters, datasets (semantic queries), groups and bands holding
+	// positioned elements. Running it applies the viewer's own data
+	// permissions, so sharing a report never shares data. 256 KiB.
+	Definition  ReportDefinition `json:"definition"`
+	Description *string          `json:"description,omitempty"`
+	Name        string           `json:"name"`
+
+	// Version The version this change is based on.
+	Version int `json:"version"`
+}
+
+// ReportVersion defines model for ReportVersion.
+type ReportVersion struct {
+	Comment   string    `json:"comment"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Definition A paginated report design (ADR-0028); never data. Page setup,
+	// parameters, datasets (semantic queries), groups and bands holding
+	// positioned elements. Running it applies the viewer's own data
+	// permissions, so sharing a report never shares data. 256 KiB.
+	Definition  ReportDefinition `json:"definition"`
+	Description string           `json:"description"`
+	Name        string           `json:"name"`
+
+	// RestoredFrom The version this one restored, if any.
+	RestoredFrom *int `json:"restoredFrom"`
+	Version      int  `json:"version"`
+}
+
 // ResourceGrant defines model for ResourceGrant.
 type ResourceGrant struct {
 	Level     ResourceGrantLevel `json:"level"`
@@ -7126,6 +7451,9 @@ type QuestionId = openapi_types.UUID
 // RefreshJobId defines model for RefreshJobId.
 type RefreshJobId = openapi_types.UUID
 
+// ReportId defines model for ReportId.
+type ReportId = openapi_types.UUID
+
 // RoleKey defines model for RoleKey.
 type RoleKey = string
 
@@ -7343,6 +7671,12 @@ type ListQueryHistoryParams struct {
 
 // DiffQuestionVersionsParams defines parameters for DiffQuestionVersions.
 type DiffQuestionVersionsParams struct {
+	From int `form:"from" json:"from"`
+	To   int `form:"to" json:"to"`
+}
+
+// DiffReportVersionsParams defines parameters for DiffReportVersions.
+type DiffReportVersionsParams struct {
 	From int `form:"from" json:"from"`
 	To   int `form:"to" json:"to"`
 }
@@ -7603,6 +7937,21 @@ type CreateRefreshJobJSONRequestBody = RefreshJobInput
 
 // UpdateRefreshJobJSONRequestBody defines body for UpdateRefreshJob for application/json ContentType.
 type UpdateRefreshJobJSONRequestBody = RefreshJobInput
+
+// CreateReportJSONRequestBody defines body for CreateReport for application/json ContentType.
+type CreateReportJSONRequestBody = ReportCreate
+
+// UpdateReportJSONRequestBody defines body for UpdateReport for application/json ContentType.
+type UpdateReportJSONRequestBody = ReportUpdate
+
+// SetReportAccessJSONRequestBody defines body for SetReportAccess for application/json ContentType.
+type SetReportAccessJSONRequestBody = ResourceGrant
+
+// MoveReportJSONRequestBody defines body for MoveReport for application/json ContentType.
+type MoveReportJSONRequestBody = ContentMove
+
+// RestoreReportVersionJSONRequestBody defines body for RestoreReportVersion for application/json ContentType.
+type RestoreReportVersionJSONRequestBody = VersionRestore
 
 // CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
 type CreateRoleJSONRequestBody = RoleInput
@@ -8613,6 +8962,39 @@ type ServerInterface interface {
 	// RunRefreshJob Run a refresh job now
 	// (POST /api/v1/refresh-jobs/{jobId}/run)
 	RunRefreshJob(w http.ResponseWriter, r *http.Request, jobId RefreshJobId)
+	// CreateReport Save an report
+	// (POST /api/v1/reports)
+	CreateReport(w http.ResponseWriter, r *http.Request)
+	// DeleteReport Delete an report and its history
+	// (DELETE /api/v1/reports/{reportId})
+	DeleteReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// GetReport Get an report
+	// (GET /api/v1/reports/{reportId})
+	GetReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// UpdateReport Save a new version of an report
+	// (PUT /api/v1/reports/{reportId})
+	UpdateReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// ListReportAccess List who may use an report
+	// (GET /api/v1/reports/{reportId}/access)
+	ListReportAccess(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// SetReportAccess Grant or revoke access to an report
+	// (PUT /api/v1/reports/{reportId}/access)
+	SetReportAccess(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// DiffReportVersions Compare two versions of an report
+	// (GET /api/v1/reports/{reportId}/diff)
+	DiffReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId, params DiffReportVersionsParams)
+	// MoveReport Move an report to another collection
+	// (POST /api/v1/reports/{reportId}/move)
+	MoveReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// ListReportVersions List the version history of an report
+	// (GET /api/v1/reports/{reportId}/versions)
+	ListReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId)
+	// GetReportVersion Get one version of an report
+	// (GET /api/v1/reports/{reportId}/versions/{version})
+	GetReportVersion(w http.ResponseWriter, r *http.Request, reportId ReportId, version VersionNumber)
+	// RestoreReportVersion Restore an earlier version
+	// (POST /api/v1/reports/{reportId}/versions/{version}/restore)
+	RestoreReportVersion(w http.ResponseWriter, r *http.Request, reportId ReportId, version VersionNumber)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request)
@@ -13806,6 +14188,327 @@ func (siw *ServerInterfaceWrapper) RunRefreshJob(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CreateReport operation middleware
+func (siw *ServerInterfaceWrapper) CreateReport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateReport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteReport operation middleware
+func (siw *ServerInterfaceWrapper) DeleteReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteReport(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReport operation middleware
+func (siw *ServerInterfaceWrapper) GetReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReport(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateReport operation middleware
+func (siw *ServerInterfaceWrapper) UpdateReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateReport(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListReportAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListReportAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReportAccess(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetReportAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetReportAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetReportAccess(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiffReportVersions operation middleware
+func (siw *ServerInterfaceWrapper) DiffReportVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiffReportVersionsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiffReportVersions(w, r, reportId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveReport operation middleware
+func (siw *ServerInterfaceWrapper) MoveReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveReport(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListReportVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListReportVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReportVersions(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReportVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetReportVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReportVersion(w, r, reportId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreReportVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreReportVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId ReportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", r.PathValue("reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version VersionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreReportVersion(w, r, reportId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoles operation middleware
 func (siw *ServerInterfaceWrapper) ListRoles(w http.ResponseWriter, r *http.Request) {
 
@@ -15640,6 +16343,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/diff", wrapper.DiffAnalysisVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/access", wrapper.ListAnalysisAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/analyses/{analysisId}/access", wrapper.SetAnalysisAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports", wrapper.CreateReport)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.DeleteReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.GetReport)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.UpdateReport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/move", wrapper.MoveReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions", wrapper.ListReportVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}", wrapper.GetReportVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}/restore", wrapper.RestoreReportVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/diff", wrapper.DiffReportVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/access", wrapper.ListReportAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/reports/{reportId}/access", wrapper.SetReportAccess)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps", wrapper.CreateDataApp)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/data-apps/{appId}", wrapper.DeleteDataApp)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}", wrapper.GetDataApp)
@@ -34094,6 +34808,1114 @@ func (response RunRefreshJobdefaultApplicationProblemPlusJSONResponse) VisitRunR
 	return err
 }
 
+type CreateReportRequestObject struct {
+	Body *CreateReportJSONRequestBody
+}
+
+type CreateReportResponseObject interface {
+	VisitCreateReportResponse(w http.ResponseWriter) error
+}
+
+type CreateReport201JSONResponse Report
+
+func (response CreateReport201JSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateReport400ApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReport401ApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReport403ApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReport404ApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReport422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReport422ApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateReportdefaultApplicationProblemPlusJSONResponse) VisitCreateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReportRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+}
+
+type DeleteReportResponseObject interface {
+	VisitDeleteReportResponse(w http.ResponseWriter) error
+}
+
+type DeleteReport204Response struct {
+}
+
+func (response DeleteReport204Response) VisitDeleteReportResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteReport401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReport401ApplicationProblemPlusJSONResponse) VisitDeleteReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReport403ApplicationProblemPlusJSONResponse) VisitDeleteReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReport404ApplicationProblemPlusJSONResponse) VisitDeleteReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteReportdefaultApplicationProblemPlusJSONResponse) VisitDeleteReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+}
+
+type GetReportResponseObject interface {
+	VisitGetReportResponse(w http.ResponseWriter) error
+}
+
+type GetReport200JSONResponse Report
+
+func (response GetReport200JSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReport400ApplicationProblemPlusJSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReport401ApplicationProblemPlusJSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReport403ApplicationProblemPlusJSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReport404ApplicationProblemPlusJSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetReportdefaultApplicationProblemPlusJSONResponse) VisitGetReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReportRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Body     *UpdateReportJSONRequestBody
+}
+
+type UpdateReportResponseObject interface {
+	VisitUpdateReportResponse(w http.ResponseWriter) error
+}
+
+type UpdateReport200JSONResponse Report
+
+func (response UpdateReport200JSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateReport400ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateReport401ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateReport403ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateReport404ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateReport409ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReport422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateReport422ApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateReportdefaultApplicationProblemPlusJSONResponse) VisitUpdateReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccessRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+}
+
+type ListReportAccessResponseObject interface {
+	VisitListReportAccessResponse(w http.ResponseWriter) error
+}
+
+type ListReportAccess200JSONResponse ResourceGrantList
+
+func (response ListReportAccess200JSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListReportAccess400ApplicationProblemPlusJSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportAccess401ApplicationProblemPlusJSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportAccess403ApplicationProblemPlusJSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportAccess404ApplicationProblemPlusJSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListReportAccessdefaultApplicationProblemPlusJSONResponse) VisitListReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetReportAccessRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Body     *SetReportAccessJSONRequestBody
+}
+
+type SetReportAccessResponseObject interface {
+	VisitSetReportAccessResponse(w http.ResponseWriter) error
+}
+
+type SetReportAccess204Response struct {
+}
+
+func (response SetReportAccess204Response) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetReportAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetReportAccess400ApplicationProblemPlusJSONResponse) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetReportAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetReportAccess401ApplicationProblemPlusJSONResponse) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetReportAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetReportAccess403ApplicationProblemPlusJSONResponse) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetReportAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetReportAccess404ApplicationProblemPlusJSONResponse) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetReportAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetReportAccessdefaultApplicationProblemPlusJSONResponse) VisitSetReportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersionsRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Params   DiffReportVersionsParams
+}
+
+type DiffReportVersionsResponseObject interface {
+	VisitDiffReportVersionsResponse(w http.ResponseWriter) error
+}
+
+type DiffReportVersions200JSONResponse struct {
+	Items []VersionChange `json:"items"`
+}
+
+func (response DiffReportVersions200JSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiffReportVersions400ApplicationProblemPlusJSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffReportVersions401ApplicationProblemPlusJSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffReportVersions403ApplicationProblemPlusJSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiffReportVersions404ApplicationProblemPlusJSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiffReportVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DiffReportVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReportRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+	Body     *MoveReportJSONRequestBody
+}
+
+type MoveReportResponseObject interface {
+	VisitMoveReportResponse(w http.ResponseWriter) error
+}
+
+type MoveReport200JSONResponse Report
+
+func (response MoveReport200JSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveReport400ApplicationProblemPlusJSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveReport401ApplicationProblemPlusJSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveReport403ApplicationProblemPlusJSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response MoveReport404ApplicationProblemPlusJSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveReportdefaultApplicationProblemPlusJSONResponse) VisitMoveReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersionsRequestObject struct {
+	ReportId ReportId `json:"reportId"`
+}
+
+type ListReportVersionsResponseObject interface {
+	VisitListReportVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListReportVersions200JSONResponse struct {
+	Items []VersionSummary `json:"items"`
+}
+
+func (response ListReportVersions200JSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersions400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListReportVersions400ApplicationProblemPlusJSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersions401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportVersions401ApplicationProblemPlusJSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersions403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportVersions403ApplicationProblemPlusJSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersions404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReportVersions404ApplicationProblemPlusJSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReportVersionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListReportVersionsdefaultApplicationProblemPlusJSONResponse) VisitListReportVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersionRequestObject struct {
+	ReportId ReportId      `json:"reportId"`
+	Version  VersionNumber `json:"version"`
+}
+
+type GetReportVersionResponseObject interface {
+	VisitGetReportVersionResponse(w http.ResponseWriter) error
+}
+
+type GetReportVersion200JSONResponse ReportVersion
+
+func (response GetReportVersion200JSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReportVersion400ApplicationProblemPlusJSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReportVersion401ApplicationProblemPlusJSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReportVersion403ApplicationProblemPlusJSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReportVersion404ApplicationProblemPlusJSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetReportVersiondefaultApplicationProblemPlusJSONResponse) VisitGetReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersionRequestObject struct {
+	ReportId ReportId      `json:"reportId"`
+	Version  VersionNumber `json:"version"`
+	Body     *RestoreReportVersionJSONRequestBody
+}
+
+type RestoreReportVersionResponseObject interface {
+	VisitRestoreReportVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreReportVersion200JSONResponse Report
+
+func (response RestoreReportVersion200JSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreReportVersion400ApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreReportVersion401ApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreReportVersion403ApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreReportVersion404ApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RestoreReportVersion409ApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReportVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreReportVersiondefaultApplicationProblemPlusJSONResponse) VisitRestoreReportVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRolesRequestObject struct {
 }
 
@@ -41047,6 +42869,39 @@ type StrictServerInterface interface {
 	// RunRefreshJob Run a refresh job now
 	// (POST /api/v1/refresh-jobs/{jobId}/run)
 	RunRefreshJob(ctx context.Context, request RunRefreshJobRequestObject) (RunRefreshJobResponseObject, error)
+	// CreateReport Save an report
+	// (POST /api/v1/reports)
+	CreateReport(ctx context.Context, request CreateReportRequestObject) (CreateReportResponseObject, error)
+	// DeleteReport Delete an report and its history
+	// (DELETE /api/v1/reports/{reportId})
+	DeleteReport(ctx context.Context, request DeleteReportRequestObject) (DeleteReportResponseObject, error)
+	// GetReport Get an report
+	// (GET /api/v1/reports/{reportId})
+	GetReport(ctx context.Context, request GetReportRequestObject) (GetReportResponseObject, error)
+	// UpdateReport Save a new version of an report
+	// (PUT /api/v1/reports/{reportId})
+	UpdateReport(ctx context.Context, request UpdateReportRequestObject) (UpdateReportResponseObject, error)
+	// ListReportAccess List who may use an report
+	// (GET /api/v1/reports/{reportId}/access)
+	ListReportAccess(ctx context.Context, request ListReportAccessRequestObject) (ListReportAccessResponseObject, error)
+	// SetReportAccess Grant or revoke access to an report
+	// (PUT /api/v1/reports/{reportId}/access)
+	SetReportAccess(ctx context.Context, request SetReportAccessRequestObject) (SetReportAccessResponseObject, error)
+	// DiffReportVersions Compare two versions of an report
+	// (GET /api/v1/reports/{reportId}/diff)
+	DiffReportVersions(ctx context.Context, request DiffReportVersionsRequestObject) (DiffReportVersionsResponseObject, error)
+	// MoveReport Move an report to another collection
+	// (POST /api/v1/reports/{reportId}/move)
+	MoveReport(ctx context.Context, request MoveReportRequestObject) (MoveReportResponseObject, error)
+	// ListReportVersions List the version history of an report
+	// (GET /api/v1/reports/{reportId}/versions)
+	ListReportVersions(ctx context.Context, request ListReportVersionsRequestObject) (ListReportVersionsResponseObject, error)
+	// GetReportVersion Get one version of an report
+	// (GET /api/v1/reports/{reportId}/versions/{version})
+	GetReportVersion(ctx context.Context, request GetReportVersionRequestObject) (GetReportVersionResponseObject, error)
+	// RestoreReportVersion Restore an earlier version
+	// (POST /api/v1/reports/{reportId}/versions/{version}/restore)
+	RestoreReportVersion(ctx context.Context, request RestoreReportVersionRequestObject) (RestoreReportVersionResponseObject, error)
 	// ListRoles List roles
 	// (GET /api/v1/roles)
 	ListRoles(ctx context.Context, request ListRolesRequestObject) (ListRolesResponseObject, error)
@@ -46744,6 +48599,328 @@ func (sh *strictHandler) RunRefreshJob(w http.ResponseWriter, r *http.Request, j
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RunRefreshJobResponseObject); ok {
 		if err := validResponse.VisitRunRefreshJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateReport operation middleware
+func (sh *strictHandler) CreateReport(w http.ResponseWriter, r *http.Request) {
+	var request CreateReportRequestObject
+
+	var body CreateReportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateReport(ctx, request.(CreateReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateReportResponseObject); ok {
+		if err := validResponse.VisitCreateReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteReport operation middleware
+func (sh *strictHandler) DeleteReport(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request DeleteReportRequestObject
+
+	request.ReportId = reportId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteReport(ctx, request.(DeleteReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteReportResponseObject); ok {
+		if err := validResponse.VisitDeleteReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReport operation middleware
+func (sh *strictHandler) GetReport(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request GetReportRequestObject
+
+	request.ReportId = reportId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReport(ctx, request.(GetReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReportResponseObject); ok {
+		if err := validResponse.VisitGetReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateReport operation middleware
+func (sh *strictHandler) UpdateReport(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request UpdateReportRequestObject
+
+	request.ReportId = reportId
+
+	var body UpdateReportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateReport(ctx, request.(UpdateReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateReportResponseObject); ok {
+		if err := validResponse.VisitUpdateReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListReportAccess operation middleware
+func (sh *strictHandler) ListReportAccess(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request ListReportAccessRequestObject
+
+	request.ReportId = reportId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListReportAccess(ctx, request.(ListReportAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListReportAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListReportAccessResponseObject); ok {
+		if err := validResponse.VisitListReportAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetReportAccess operation middleware
+func (sh *strictHandler) SetReportAccess(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request SetReportAccessRequestObject
+
+	request.ReportId = reportId
+
+	var body SetReportAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetReportAccess(ctx, request.(SetReportAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetReportAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetReportAccessResponseObject); ok {
+		if err := validResponse.VisitSetReportAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiffReportVersions operation middleware
+func (sh *strictHandler) DiffReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId, params DiffReportVersionsParams) {
+	var request DiffReportVersionsRequestObject
+
+	request.ReportId = reportId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiffReportVersions(ctx, request.(DiffReportVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiffReportVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiffReportVersionsResponseObject); ok {
+		if err := validResponse.VisitDiffReportVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveReport operation middleware
+func (sh *strictHandler) MoveReport(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request MoveReportRequestObject
+
+	request.ReportId = reportId
+
+	var body MoveReportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveReport(ctx, request.(MoveReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveReportResponseObject); ok {
+		if err := validResponse.VisitMoveReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListReportVersions operation middleware
+func (sh *strictHandler) ListReportVersions(w http.ResponseWriter, r *http.Request, reportId ReportId) {
+	var request ListReportVersionsRequestObject
+
+	request.ReportId = reportId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListReportVersions(ctx, request.(ListReportVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListReportVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListReportVersionsResponseObject); ok {
+		if err := validResponse.VisitListReportVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReportVersion operation middleware
+func (sh *strictHandler) GetReportVersion(w http.ResponseWriter, r *http.Request, reportId ReportId, version VersionNumber) {
+	var request GetReportVersionRequestObject
+
+	request.ReportId = reportId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReportVersion(ctx, request.(GetReportVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReportVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReportVersionResponseObject); ok {
+		if err := validResponse.VisitGetReportVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreReportVersion operation middleware
+func (sh *strictHandler) RestoreReportVersion(w http.ResponseWriter, r *http.Request, reportId ReportId, version VersionNumber) {
+	var request RestoreReportVersionRequestObject
+
+	request.ReportId = reportId
+	request.Version = version
+
+	var body RestoreReportVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreReportVersion(ctx, request.(RestoreReportVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreReportVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreReportVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreReportVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
