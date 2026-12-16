@@ -27,16 +27,23 @@ import {
   type DashboardDefinition,
   addCard,
   addFilter,
+  addParameter,
   addTab,
   applyLayout,
   duplicateCard,
   removeCard,
   removeFilter,
+  removeParameter,
   removeTab,
   renameTab,
   updateCard,
   updateFilter,
+  updateParameter,
 } from '@/components/dashboard/model'
+import { InputTablePickerDialog } from '@/components/dashboard/input-table-picker'
+import { ParameterBar } from '@/components/dashboard/parameter-bar'
+import { ParameterEditorDialog } from '@/components/dashboard/parameter-editor'
+import { defaultParameterValues, type ParameterValues } from '@/components/dashboard/parameters'
 import { DashboardFreshness } from '@/components/dashboard/dashboard-freshness'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
@@ -103,6 +110,11 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const [picking, setPicking] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [editingFilters, setEditingFilters] = useState(false)
+  const [editingParams, setEditingParams] = useState(false)
+  const [pickingInput, setPickingInput] = useState<'input_form' | 'input_table'>()
+  const [paramValues, setParamValues] = useState<ParameterValues>(() =>
+    defaultParameterValues(dashboard.definition.parameters ?? []),
+  )
   const [values, setValues] = useState<FilterValues>(() =>
     defaultValues(dashboard.definition.filters ?? []),
   )
@@ -114,6 +126,12 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const activeTab = def.tabs.some((x) => x.id === tabId) ? tabId : (def.tabs[0]?.id ?? '')
   const cards = def.cards.filter((c) => c.tab === activeTab)
   const filters = def.filters ?? []
+  const parameters = def.parameters ?? []
+  // Values of parameters that no longer exist are ignored; new ones start at their default.
+  const effectiveParamValues: ParameterValues = {
+    ...defaultParameterValues(parameters),
+    ...paramValues,
+  }
 
   const save = useMutation({
     mutationFn: async () =>
@@ -258,6 +276,22 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                     <LayoutDashboard aria-hidden="true" />
                     {t('dashboards.addQuestion')}
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setPickingInput('input_form')
+                    }}
+                  >
+                    <FileText aria-hidden="true" />
+                    {t('dashboards.addInputForm')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setPickingInput('input_table')
+                    }}
+                  >
+                    <LayoutDashboard aria-hidden="true" />
+                    {t('dashboards.addInputTable')}
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button
@@ -267,6 +301,14 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                 }}
               >
                 {t('dashboards.editFilters')}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditingParams(true)
+                }}
+              >
+                {t('dashboards.editParameters')}
               </Button>
               <Button
                 variant="outline"
@@ -288,7 +330,13 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
             </>
           ) : (
             <>
-              <DashboardFreshness cards={cards} filters={filters} values={values} />
+              <DashboardFreshness
+                cards={cards}
+                filters={filters}
+                values={values}
+                parameters={parameters}
+                parameterValues={effectiveParamValues}
+              />
               <Button
                 variant="outline"
                 onClick={() => {
@@ -365,6 +413,16 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
             setValues({})
           }}
         />
+        <ParameterBar
+          params={parameters}
+          values={effectiveParamValues}
+          onChange={(id, v) => {
+            setParamValues((cur) => ({ ...cur, [id]: v }))
+          }}
+          onReset={() => {
+            setParamValues(defaultParameterValues(parameters))
+          }}
+        />
         <Tabs value={activeTab} onValueChange={setTabId} className="gap-0">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <TabsList aria-label={t('dashboards.tabs')}>
@@ -402,6 +460,8 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                 cards={cards}
                 filters={filters}
                 values={values}
+                parameters={parameters}
+                parameterValues={effectiveParamValues}
                 editable={editing}
                 onLayout={(layout) => {
                   if (editing) change((d) => applyLayout(d, activeTab, layout))
@@ -444,6 +504,36 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           }}
           onClose={() => {
             setEditingFilters(false)
+          }}
+        />
+      )}
+      {editingParams && (
+        <ParameterEditorDialog
+          params={parameters}
+          onAdd={(p) => {
+            change((d) => addParameter(d, p))
+          }}
+          onUpdate={(p) => {
+            change((d) => updateParameter(d, p))
+          }}
+          onRemove={(id) => {
+            change((d) => removeParameter(d, id))
+          }}
+          onClose={() => {
+            setEditingParams(false)
+          }}
+        />
+      )}
+      {pickingInput && (
+        <InputTablePickerDialog
+          onClose={() => {
+            setPickingInput(undefined)
+          }}
+          onPick={(id, name) => {
+            change((d) =>
+              addCard(d, activeTab, { type: pickingInput, inputTableId: id, title: name }),
+            )
+            setPickingInput(undefined)
           }}
         />
       )}
