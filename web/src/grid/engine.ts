@@ -492,6 +492,10 @@ function applyStep(t: Table, s: GridStep): Table {
     case 'select':
       need(s.select)
       return applySelect(t, s)
+    case 'pivot':
+      // Pivots run on the server (POST /api/v1/grid/query); the in-memory
+      // engine only previews the other steps.
+      throw stepError('Pivot steps run on the server', 'pivot')
   }
 }
 
