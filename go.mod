@@ -14,6 +14,7 @@ require (
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/exaring/otelpgx v0.14.0
 	github.com/fxamacker/cbor/v2 v2.9.4
+	github.com/go-pdf/fpdf v0.9.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
