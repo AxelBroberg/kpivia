@@ -575,7 +575,7 @@ func validatePivot(p *PivotStep) []error {
 	if p.ColumnSort != "" && p.ColumnSort != "key" && p.ColumnSort != "valueDesc" {
 		add(`pivot.columnSort must be "key" or "valueDesc"`)
 	}
-	if p.Totals.Grand && !(p.Totals.Rows && p.Totals.Columns) {
+	if p.Totals.Grand && (!p.Totals.Rows || !p.Totals.Columns) {
 		add("pivot.totals.grand needs both rows and columns totals")
 	}
 	seen := map[string]bool{}
