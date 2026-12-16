@@ -31,7 +31,7 @@ const result: QueryResult = {
 }
 
 beforeAll(async () => {
-  await ensureSections('grid')
+  await ensureSections('grid', 'format')
 })
 
 describe('GridTable formats', () => {

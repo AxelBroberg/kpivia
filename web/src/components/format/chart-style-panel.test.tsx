@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll } from 'vitest'
 
 import '@/i18n'
+import { ensureSections } from '@/i18n/sections'
 
 import { getVizPalette } from '@/viz/palette'
 
@@ -14,6 +15,10 @@ const columns = [
   { name: 'region', type: 'string' as const },
   { name: 'revenue', type: 'float' as const, label: 'Revenue' },
 ]
+
+beforeAll(async () => {
+  await ensureSections('format')
+})
 
 describe('ChartStylePanel', () => {
   it('sets a series colour and an axis title', () => {
