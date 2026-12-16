@@ -150,6 +150,7 @@ for (const lang of ["en", "sv"]) {
   await page.waitForSelector("svg, canvas, table", { timeout: 30000 });
   await shot(page, lang, "08-query-builder");
 
+
   await page.getByRole("button", { name: /Save question|Spara fråga/ }).first().click();
   const save = page.getByRole("dialog");
   await save.getByLabel(/^(Name|Namn)$/).fill(lang === "sv" ? "Intäkter per månad" : "Revenue by month");
@@ -160,6 +161,15 @@ for (const lang of ["en", "sv"]) {
   } else {
     await page.keyboard.press("Escape");
   }
+
+  // Narrow it down: only orders from Sweden, best months first.
+  await page.getByRole("button", { name: /Add a filter|Lägg till filter/ }).click();
+  await page.getByLabel(/^(Field to filter on|Fält att filtrera på)$/).selectOption({ label: "Country" });
+  await page.getByLabel(/^(Value for|Värde för) Country$/).fill("Sweden");
+  await page.getByLabel(/^(Sort by|Sortera efter)$/).selectOption({ index: 1 });
+  await page.waitForSelector("[data-sonner-toast]", { state: "detached" }).catch(() => {});
+  await page.waitForTimeout(800);
+  await shot(page, lang, "12-builder-filter");
 
   // 4. The same data with SQL.
   await page.goto(`${base}/explore/sql`);
@@ -173,10 +183,52 @@ for (const lang of ["en", "sv"]) {
   await page.keyboard.press("Escape"); // close the autocomplete popup
   await shot(page, lang, "10-sql-editor");
 
+  // Variables: {{name}} becomes an input next to the editor.
+  const withVar = "SELECT channel, round(sum(amount), 0) AS revenue\nFROM shop.orders\nWHERE country = {{country}}\nGROUP BY channel\nORDER BY revenue DESC";
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.insertText(withVar);
+  await page.keyboard.press("Escape");
+  await page.locator("#param-country").fill("Norway");
+  await page.getByRole("button", { name: /^(Run|Kör)$/ }).click();
+  await page.waitForSelector("text=/\\d+ rows? in|\\d+ rader? på/", { timeout: 30000 });
+  await shot(page, lang, "13-sql-variables");
+  await page.getByRole("tab", { name: /^(History|Historik)$/ }).click();
+  await page.waitForTimeout(500);
+  await shot(page, lang, "14-sql-history");
+
   // 5. Find the saved question again.
   await page.goto(`${base}/collections`);
   await page.waitForLoadState("networkidle");
   await shot(page, lang, "11-collections");
+
+  // 6. Upload a file. The server needs KPIVIA_DATA_DIR for uploads.
+  await page.goto(`${base}/data-sources`);
+  await page.waitForLoadState("networkidle");
+  const uploadName = "Uploaded files";
+  const haveUploads = (await page.getByText(uploadName, { exact: true }).count()) > 0;
+  await page.getByRole("button", { name: /Add data source|Lägg till datakälla/ }).first().click();
+  const udialog = page.getByRole("dialog");
+  await udialog.getByLabel(/^(Type|Typ)$/).selectOption({ value: "uploads" });
+  await udialog.getByLabel(/^(Name|Namn)$/).fill(uploadName);
+  await shot(page, lang, "15-upload-source");
+  if (haveUploads) {
+    await page.keyboard.press("Escape");
+    await page.getByText(uploadName, { exact: true }).first().click();
+  } else {
+    await udialog.getByRole("button", { name: /Add data source|Lägg till datakälla/ }).click();
+  }
+  await page.waitForURL(/data-sources\/[0-9a-f-]+/);
+  await page.locator("input[type=file]").setInputFiles(join(here, "demo", "customers.csv"));
+  await page.getByRole("button", { name: /^(Preview|Förhandsvisa)$/ }).click();
+  await page.waitForSelector("text=/Nordic|Customer 1/");
+  await shot(page, lang, "16-upload-preview");
+  if (!haveUploads) {
+    await page.getByRole("button", { name: /^(Upload|Ladda upp)$/ }).click();
+    await page.waitForSelector("text=/customers/ >> nth=1");
+  }
+  await page.waitForTimeout(500);
+  await shot(page, lang, "17-uploaded-tables");
 
   await page.context().close();
 }
