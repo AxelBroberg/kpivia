@@ -39,6 +39,13 @@ linters:
               desc: platform packages must not depend on the API layer
             - pkg: github.com/AxelBroberg/kpivia/internal/app
               desc: platform packages must not depend on the composition root
+        input:
+          files:
+            - "**/internal/input/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/AxelBroberg/kpivia/internal/datasource
+              desc: input tables live in Kpivia's own database; write-back to a data source needs its own reviewed design (ADR-0021)
     misspell:
       locale: UK
       # US spellings in third-party identifiers, e.g. pgx.Identifier.Sanitize.

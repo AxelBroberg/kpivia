@@ -307,6 +307,10 @@ export const sv: Resources = {
       max: 'Maximum',
       median: 'Median',
     },
+    pivotTotal: 'Totalt',
+    pivotTruncated:
+      '{{count}} pivotkolumner till visas inte. Begränsa data eller välj en kolumn med färre värden.',
+    other: 'Övrigt',
     dialog: {
       cancel: 'Avbryt',
       apply: 'Lägg till steg',
@@ -354,6 +358,8 @@ export const sv: Resources = {
       topnDesc: 'Behåll raderna med högst eller lägst värde, totalt eller inom varje grupp.',
       count: 'Hur många',
       direction: 'Vilka',
+      lumpOther: 'Samla resten som ”Övrigt”',
+      lumpBy: 'Gruppera efter',
       within: 'Inom varje',
       withinNone: 'Hela tabellen',
       quickTitle: 'Snabbberäkning',

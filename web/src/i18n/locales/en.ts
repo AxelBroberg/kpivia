@@ -304,6 +304,10 @@ export const en = {
       max: 'Maximum',
       median: 'Median',
     },
+    pivotTotal: 'Total',
+    pivotTruncated:
+      '{{count}} more pivot columns are not shown. Narrow the data or pick a column with fewer values.',
+    other: 'Other',
     dialog: {
       cancel: 'Cancel',
       apply: 'Add step',
@@ -351,6 +355,8 @@ export const en = {
       topnDesc: 'Keep the highest or lowest rows, overall or within each group.',
       count: 'How many',
       direction: 'Which',
+      lumpOther: 'Group the rest as “Other”',
+      lumpBy: 'Group by',
       within: 'Within each',
       withinNone: 'Whole table',
       quickTitle: 'Quick calculation',

@@ -25,6 +25,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	"github.com/AxelBroberg/kpivia/internal/extract/route"
+	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -45,6 +46,9 @@ type Deps struct {
 	Schedule *schedule.Service
 	// Extracts manages extract definitions; nil without a database.
 	Extracts *extract.Service
+	// Input manages governed input tables and their rows; nil without a
+	// database.
+	Input *input.Service
 	// ExtractRouter answers semantic queries from extracts when a data
 	// source or model is in extract or auto mode; nil runs everything live.
 	ExtractRouter *route.Router

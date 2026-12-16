@@ -100,6 +100,26 @@ describe('analysis grid', () => {
     expect(cells).toContain('500 and over')
   })
 
+  it('keeps the top groups and lumps the rest into Other', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Column menu for Revenue' }))
+    await user.click(await screen.findByRole('menuitem', { name: /Top or bottom N/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.clear(within(dialog).getByLabelText('How many'))
+    await user.type(within(dialog).getByLabelText('How many'), '2')
+    await user.click(within(dialog).getByRole('checkbox', { name: /Group the rest/ }))
+    await user.selectOptions(within(dialog).getByLabelText('Group by'), 'Region')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    expect(
+      await screen.findByRole('columnheader', { name: /Region \(top 2\)/ }),
+    ).toBeInTheDocument()
+    const cells = screen.getAllByRole('gridcell').map((c) => c.textContent)
+    expect(cells).toContain('Other')
+    // two named regions plus Other
+    expect(screen.getAllByRole('row').length).toBeLessThanOrEqual(5)
+  })
+
   it('adds a running total ordered by date from the column menu', async () => {
     const user = userEvent.setup()
     await open()
@@ -329,6 +349,11 @@ describe('analysis grid on the server engine', () => {
       ],
       steps: [],
       totalRows: 2,
+      pivot: {
+        rowColumns: ['region'],
+        cells: [{ column: 'revenue', value: 'Sum revenue', key: [2024] }],
+        truncatedColumns: 3,
+      },
     }
     const spy = mockApi({
       'GET /api/v1/semantic/models': () =>
@@ -372,6 +397,9 @@ describe('analysis grid on the server engine', () => {
       expect((await queryBodies()).at(-1)?.steps[0]?.op).toBe('pivot')
     })
     const bodies = await queryBodies()
+    expect(await screen.findByText('2024')).toBeInTheDocument()
+    expect(screen.getByText('Sum revenue')).toBeInTheDocument()
+    expect(screen.getByText(/3 more pivot columns/)).toBeInTheDocument()
     const last = must(bodies.at(-1))
     expect(last.steps[0]).toMatchObject({
       op: 'pivot',

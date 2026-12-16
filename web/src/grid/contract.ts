@@ -16,6 +16,7 @@ export type GridResult = S['GridResult']
 export type GridColumn = S['GridColumn']
 export type GridDiagnostic = S['GridDiagnostic']
 export type GridStepStatus = S['GridStepStatus']
+export type GridPivotInfo = S['GridPivotInfo']
 export type GridBucketStep = S['GridBucketStep']
 export type GridFunction = S['GridFunction']
 

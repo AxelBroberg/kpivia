@@ -284,6 +284,10 @@ export const nl: PartialResources = {
       max: 'Maximum',
       median: 'Mediaan',
     },
+    pivotTotal: 'Totaal',
+    pivotTruncated:
+      '{{count}} extra draaitabelkolommen worden niet getoond. Beperk de gegevens of kies een kolom met minder waarden.',
+    other: 'Overig',
     dialog: {
       cancel: 'Annuleren',
       apply: 'Stap toevoegen',
@@ -331,6 +335,8 @@ export const nl: PartialResources = {
       topnDesc: 'Behoud de rijen met de hoogste of laagste waarde, in totaal of binnen elke groep.',
       count: 'Hoeveel',
       direction: 'Welke',
+      lumpOther: 'De rest groeperen als ‘Overig’',
+      lumpBy: 'Groeperen op',
       within: 'Binnen elke',
       withinNone: 'Hele tabel',
       pivotTitle: 'Draaitabel',

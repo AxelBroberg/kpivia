@@ -289,6 +289,10 @@ export const fr: PartialResources = {
       max: 'Maximum',
       median: 'Médiane',
     },
+    pivotTotal: 'Total',
+    pivotTruncated:
+      '{{count}} colonnes de tableau croisé supplémentaires ne sont pas affichées. Restreignez les données ou choisissez une colonne avec moins de valeurs.',
+    other: 'Autres',
     dialog: {
       cancel: 'Annuler',
       apply: 'Ajouter l’étape',
@@ -337,6 +341,8 @@ export const fr: PartialResources = {
         'Gardez les lignes aux valeurs les plus hautes ou les plus basses, au total ou dans chaque groupe.',
       count: 'Combien',
       direction: 'Lesquelles',
+      lumpOther: 'Regrouper le reste en « Autres »',
+      lumpBy: 'Regrouper par',
       within: 'Dans chaque',
       withinNone: 'Toute la table',
       pivotTitle: 'Tableau croisé',

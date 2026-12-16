@@ -48,3 +48,18 @@ An extract is a scheduled copy of a source table or semantic model in an embedde
 - **Staleness is a feature.** A result from an extract can be older than the source by design. The freshness is part of every result and `auto` mode never serves an extract older than its maximum staleness.
 - **Administrators can bypass policies on the source** (the `Unrestricted` principal). They cannot read a column from an extract that was never extracted, so such queries run on the source, as they always did.
 - **Backups of the extracts volume** keep encrypted files; destroying the key is what makes them unreadable, and the keys live in PostgreSQL. Back up and restore PostgreSQL and the volume consistently, and treat a restore as bringing old generations back (see the GDPR runbook).
+
+## Input tables (ADR-0021)
+
+Input tables are the first place where Kpivia users write data. The rows live in Kpivia's database and may hold personal data typed in by users.
+
+| Threat | Mitigation |
+| --- | --- |
+| Editing rows or tables one may not (IDOR, privilege escalation) | Permission (`input.*`) and per-table grant both required; tables one cannot see are 404; write scope `own` limits editors to their rows; schema, grants, history and erasure need `manage`; tests for every level |
+| Changing a restricted column (approval flag) as an editor | Restricted columns are hidden from and refused to non-managers; an editor's update keeps the stored value |
+| Lost updates when two people edit | Row and table versions; stale writes are 409; rows are locked while changed |
+| Invalid or hostile values (oversized, wrong type, regex abuse) | Server-side typed validation, row size cap, RE2 patterns (linear time) with length caps; values are bound parameters, never SQL text |
+| Tampering with the record of changes | History is written in the same transaction as the change and is append-only (trigger); audit events hash-chained |
+| Personal data lingering in history or audit | Audit events hold identifiers and column names only; personal columns are removed from rows and history by the erasure endpoint; per-table retention purges history |
+| Writing to a customer's database through Kpivia | Not possible: the module cannot import data source code (depguard) and Kpivia holds no write credentials |
+| Exfiltration of input data around the policies | Rows are readable only through this API's grants and scopes; the semantic exposure (where ADR-0007 policies apply) is a later change, so no other path exists |

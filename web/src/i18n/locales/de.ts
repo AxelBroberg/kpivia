@@ -292,6 +292,10 @@ export const de: PartialResources = {
       max: 'Maximum',
       median: 'Median',
     },
+    pivotTotal: 'Gesamt',
+    pivotTruncated:
+      '{{count}} weitere Pivot-Spalten werden nicht angezeigt. Grenzen Sie die Daten ein oder wählen Sie eine Spalte mit weniger Werten.',
+    other: 'Sonstige',
     dialog: {
       cancel: 'Abbrechen',
       apply: 'Schritt hinzufügen',
@@ -339,6 +343,8 @@ export const de: PartialResources = {
       topnDesc: 'Behalten Sie die höchsten oder niedrigsten Zeilen, insgesamt oder je Gruppe.',
       count: 'Wie viele',
       direction: 'Welche',
+      lumpOther: 'Den Rest als „Sonstige“ zusammenfassen',
+      lumpBy: 'Gruppieren nach',
       within: 'Innerhalb jeder',
       withinNone: 'Gesamte Tabelle',
       pivotTitle: 'Pivot',
