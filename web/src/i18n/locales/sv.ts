@@ -443,6 +443,8 @@ export const sv: Resources = {
     summary_one: '{{count}} rad på {{ms}} ms',
     summary_other: '{{count}} rader på {{ms}} ms',
     cached: 'Cachad',
+    extract: 'Extrakt',
+    extractAsOf: 'Extrakt, per {{time}}',
     truncated: 'Radgränsen nåddes',
     tabs: { schema: 'Schema', history: 'Historik', snippets: 'Snuttar' },
     params: {
