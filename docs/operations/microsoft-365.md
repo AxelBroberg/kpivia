@@ -116,6 +116,18 @@ The Teams app has a personal tab (the person's dashboards, `/embed/home`) and a 
 
 Silent sign-in: Teams hands the tab an Entra token for `api://<host>/<client id>` without a prompt when the person has signed in to Teams and the Teams client IDs are authorised on the app registration. If Entra needs consent, an administrator grants it once for the tenant on the app registration (*API permissions → Grant admin consent*).
 
+## SharePoint
+
+The web part shows a dashboard, a question or a KPI tile on any SharePoint page (and in Teams tabs that host SharePoint pages). It is an `<iframe>` of the Kpivia `/embed/` page; the web part asks SharePoint for an Entra token for your Kpivia API and passes it to the frame, so each reader sees their own data under the same row and column policies as in Kpivia.
+
+1. Finish the Entra setup above. In *Expose an API → Authorized client applications* also add the **SharePoint Online Client Extensibility Web Application Principal** (client ID `08e18876-6177-487e-b8b5-cf950c1e598c`) with the `access_as_user` scope, or have a SharePoint administrator approve the API request instead. The package itself requests no API permissions and holds no tenant addresses or secrets.
+2. Add `https://<tenant>.sharepoint.com` to `KPIVIA_EMBED_FRAME_ANCESTORS` (or use the `office` preset) and restart.
+3. Get `kpivia.sppkg` from the release assets of the Kpivia version you run (or build it, see `integrations/sharepoint/README.md`).
+4. Upload it to the tenant App Catalog (*SharePoint admin center → More features → Apps → Open → Apps for SharePoint*) and choose *Deploy*. Leave "Make this solution available to all sites" on, or add it per site.
+5. Edit a page, add the **Kpivia** web part and open its property pane: Kpivia address (`https://bi.example.com`), API resource (`api://bi.example.com/<client id>`), content type, dashboard or question (address or ID), optional filter values as JSON, theme and height.
+
+Filter values in the property pane are visible to everyone who can edit the page; they narrow what is shown, they never widen access.
+
 ## Manual test plan
 
 Real tenant behaviour cannot be tested in CI. After setting up, check:
@@ -132,3 +144,14 @@ Real tenant behaviour cannot be tested in CI. After setting up, check:
 | 8 | Disable the person in Kpivia, reload the tab | The tab shows the sign-in error; their old session no longer works |
 | 9 | Remove the Teams hosts from `KPIVIA_EMBED_FRAME_ANCESTORS`, restart, reload the tab | Teams shows a blocked frame; nothing is rendered |
 | 10 | In the browser dev tools of the tab, look at cookies and storage for the Kpivia origin | No Kpivia cookie is set or sent by the embed; no token in storage or in any address |
+
+SharePoint (after the steps above):
+
+| # | Do | Expect |
+|---|---|---|
+| 11 | Upload `kpivia.sppkg` to the App Catalog and add the web part to a page | The web part shows in the toolbox with its property pane |
+| 12 | Set address, API resource and a dashboard, publish, open as a Kpivia user | The dashboard shows without a sign-in prompt |
+| 13 | Open the page as two people with different row policy attributes | Each sees only their own rows |
+| 14 | Set a wrong API resource | A readable error in the frame, no data |
+| 15 | Switch the SharePoint site theme to dark | The embedded page follows it |
+| 16 | Edit the page, change the address to a server not in the frame ancestor list | The browser blocks the frame; nothing is rendered |

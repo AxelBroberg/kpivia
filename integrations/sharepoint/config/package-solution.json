@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "kpivia-client-side-solution",
+    "id": "6f0c1b9c-2d3a-4a56-9c10-0d8d4b1a7e11",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "Kpivia",
+      "websiteUrl": "https://github.com/AxelBroberg/kpivia",
+      "privacyUrl": "https://github.com/AxelBroberg/kpivia/blob/main/SECURITY.md",
+      "termsOfUseUrl": "https://github.com/AxelBroberg/kpivia/blob/main/LICENSE",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": { "default": "Show Kpivia dashboards, questions and KPI tiles on SharePoint pages." },
+      "longDescription": {
+        "default": "Embeds Kpivia content in a SharePoint page. Each viewer signs in with their Microsoft 365 account and sees only the data their own Kpivia account allows. The package contains no tenant addresses or secrets; the Kpivia address and the API resource are set per web part."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Kpivia",
+        "description": "The Kpivia web part.",
+        "id": "3c0a0d2a-8d1b-4d5e-9f6a-7b8c9d0e1f23",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/kpivia.sppkg"
+  }
+}

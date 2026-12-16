@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "b7d1c2e4-5f60-4a71-8b92-c3d4e5f60718",
+  "alias": "KpiviaEmbedWebPart",
+  "componentType": "WebPart",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage"],
+  "supportsThemeVariants": true,
+  "preconfiguredEntries": [
+    {
+      "groupId": "5c03119e-3074-46fd-976b-c60198311f70",
+      "group": { "default": "Other" },
+      "title": { "default": "Kpivia" },
+      "description": { "default": "Show a Kpivia dashboard, question or KPI tile." },
+      "officeFabricIconFontName": "BarChartVertical",
+      "properties": {
+        "kpiviaUrl": "",
+        "resource": "",
+        "contentType": "dashboard",
+        "content": "",
+        "filters": "",
+        "showTitle": true,
+        "theme": "auto",
+        "heightMode": "fixed",
+        "height": 600
+      }
+    }
+  ]
+}
