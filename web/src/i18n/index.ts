@@ -2,7 +2,7 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import { en } from './locales/en'
-import { LANGUAGES, loadLocale, type Language } from './locales/registry'
+import { catalogueOf, LANGUAGES, loadLocale, type Language } from './locales/registry'
 
 export { LANGUAGES, NATIVE_NAMES } from './locales/registry'
 export type { Language } from './locales/registry'
@@ -23,6 +23,9 @@ export function detectLanguage(): Language {
     // Storage unavailable.
   }
   for (const tag of navigator.languages) {
+    // Exact regional match first (nl-BE), then the base language (nl-NL -> nl).
+    const exact = LANGUAGES.find((l) => l.toLowerCase() === tag.toLowerCase())
+    if (exact) return exact
     const base = tag.toLowerCase().split('-')[0]
     if (isLanguage(base)) return base
   }
@@ -41,8 +44,10 @@ export async function changeLanguage(language: Language) {
 
 /** Fetches the locale chunk (once) and registers it with i18next. */
 async function ensureLoaded(language: Language) {
-  if (i18n.hasResourceBundle(language, 'translation')) return
-  i18n.addResourceBundle(language, 'translation', await loadLocale(language), true, true)
+  const catalogue = catalogueOf(language)
+  if (!i18n.hasResourceBundle(catalogue, 'translation')) {
+    i18n.addResourceBundle(catalogue, 'translation', await loadLocale(catalogue), true, true)
+  }
 }
 
 i18n.on('languageChanged', (language) => {
