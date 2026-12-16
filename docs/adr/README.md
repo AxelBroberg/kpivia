@@ -21,3 +21,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0015](0015-multi-factor-authentication.md) | Multi-factor authentication | Accepted |
 | [0016](0016-oidc-sso.md) | OpenID Connect single sign-on | Accepted |
 | [0017](0017-insights.md) | Insights: driver analysis, anomaly detection and metric digests | Accepted |
+| [0018](0018-lineage.md) | Lineage and impact analysis | Accepted |

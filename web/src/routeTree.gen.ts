@@ -21,6 +21,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ExtractsRouteImport } from './routes/extracts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as LineageRouteImport } from './routes/lineage'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelsRouteImport } from './routes/models'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -100,6 +101,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const InviteRoute = InviteRouteImport.update({
   id: '/invite',
   path: '/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LineageRoute = LineageRouteImport.update({
+  id: '/lineage',
+  path: '/lineage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
+  '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
+  '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invite': typeof InviteRoute
+  '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -321,6 +330,7 @@ export interface FileRouteTypes {
     | '/extracts'
     | '/forgot-password'
     | '/invite'
+    | '/lineage'
     | '/login'
     | '/models'
     | '/reset-password'
@@ -355,6 +365,7 @@ export interface FileRouteTypes {
     | '/extracts'
     | '/forgot-password'
     | '/invite'
+    | '/lineage'
     | '/login'
     | '/models'
     | '/reset-password'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/extracts'
     | '/forgot-password'
     | '/invite'
+    | '/lineage'
     | '/login'
     | '/models'
     | '/reset-password'
@@ -424,6 +436,7 @@ export interface RootRouteChildren {
   ExtractsRoute: typeof ExtractsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   InviteRoute: typeof InviteRoute
+  LineageRoute: typeof LineageRoute
   LoginRoute: typeof LoginRoute
   ModelsRoute: typeof ModelsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -530,6 +543,13 @@ declare module '@tanstack/react-router' {
       path: '/invite'
       fullPath: '/invite'
       preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lineage': {
+      id: '/lineage'
+      path: '/lineage'
+      fullPath: '/lineage'
+      preLoaderRoute: typeof LineageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -688,6 +708,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExtractsRoute: ExtractsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   InviteRoute: InviteRoute,
+  LineageRoute: LineageRoute,
   LoginRoute: LoginRoute,
   ModelsRoute: ModelsRoute,
   ResetPasswordRoute: ResetPasswordRoute,

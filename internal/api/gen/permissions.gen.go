@@ -79,6 +79,8 @@ var Operations = map[string]Operation{
 	"GetExtractSettings":            {Method: "GET", Path: "/api/v1/extracts/settings", Permission: "extracts.read"},
 	"GetFollow":                     {Method: "GET", Path: "/api/v1/follows/{followId}", Permission: "schedules.manage"},
 	"GetHealthz":                    {Method: "GET", Path: "/healthz", Permission: "public"},
+	"GetLineage":                    {Method: "GET", Path: "/api/v1/lineage", Permission: "content.read"},
+	"GetLineageImpact":              {Method: "GET", Path: "/api/v1/lineage/impact", Permission: "content.read"},
 	"GetMfaPasskeyOptions":          {Method: "POST", Path: "/api/v1/auth/mfa/passkey/options", Permission: "public"},
 	"GetMfaSettings":                {Method: "GET", Path: "/api/v1/settings/mfa", Permission: "settings.manage"},
 	"GetMfaStatus":                  {Method: "GET", Path: "/api/v1/auth/mfa", Permission: "authenticated"},

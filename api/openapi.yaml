@@ -19,6 +19,8 @@ servers:
   - url: /
     description: Same origin as the web UI.
 tags:
+  - name: lineage
+    description: Lineage and impact analysis across sources, models, questions and dashboards.
   - name: content
     description: Collections and content items.
   - name: extracts
@@ -3744,6 +3746,93 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/lineage:
+    get:
+      operationId: getLineage
+      summary: Lineage graph
+      description: >-
+        What feeds what: data sources, tables, columns, semantic models and their fields, saved
+        questions, dashboards, extracts, alerts and subscriptions. Only objects you can see are
+        included, and so are edges between them; lineage never reveals other objects. Edges found
+        by parsing saved SQL are best effort and carry a confidence. Without focus, the whole graph
+        without columns; with focus, that object, what it depends on (up) and what depends on it (down).
+      tags: [lineage]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: focus
+          in: query
+          description: Node ID, for example question:0194c7a6-0000-7000-8000-000000000001.
+          schema:
+            type: string
+            maxLength: 300
+        - name: up
+          in: query
+          description: Steps to follow upstream from the focus (default 2, at most 20; 0 for none).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20
+        - name: down
+          in: query
+          description: Steps to follow downstream from the focus (default 2, at most 20; 0 for none).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20
+      responses:
+        "200":
+          description: The graph.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineageGraph"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/lineage/impact:
+    get:
+      operationId: getLineageImpact
+      summary: Impact of changing an object
+      description: >-
+        Everything you can see that depends, directly or not, on a node, nearest first, with counts
+        per kind. Objects you cannot see are not listed or counted.
+      tags: [lineage]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: node
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        "200":
+          description: The affected objects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineageImpact"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -9534,6 +9623,91 @@ components:
           type: string
           format: date-time
       required: [generationId, sizeBytes, rowCount, refreshedAt]
+    LineageKind:
+      type: string
+      enum: [datasource, table, column, model, dimension, measure, metric, question, dashboard, extract, alert, subscription]
+    LineageNode:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Stable node ID, kind and key separated by a colon.
+        kind:
+          $ref: "#/components/schemas/LineageKind"
+        name:
+          type: string
+        ref:
+          type: string
+          description: ID of the object itself when it has a page.
+        detail:
+          type: string
+      required: [id, kind, name]
+    LineageEdge:
+      type: object
+      description: "from feeds to: a change to the source can affect the target."
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        relation:
+          type: string
+          enum: [contains, reads, defines, derives, joins, uses, card, filter, target, extracts, runs_on]
+        confidence:
+          type: string
+          enum: [exact, best_effort]
+        score:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 1 for exact edges, the parser's confidence for best-effort edges.
+      required: [from, to, relation, confidence, score]
+    LineageGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageEdge"
+        truncated:
+          type: boolean
+          description: True when the graph was cut at the node limit; focus on an object to see more.
+        focus:
+          type: string
+      required: [nodes, edges, truncated]
+    LineageAffected:
+      type: object
+      properties:
+        node:
+          $ref: "#/components/schemas/LineageNode"
+        distance:
+          type: integer
+        confidence:
+          type: string
+          enum: [exact, best_effort]
+        score:
+          type: number
+          format: double
+      required: [node, distance, confidence, score]
+    LineageImpact:
+      type: object
+      properties:
+        root:
+          $ref: "#/components/schemas/LineageNode"
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageAffected"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+      required: [root, affected, counts]
     Extract:
       allOf:
         - $ref: "#/components/schemas/ExtractInput"
