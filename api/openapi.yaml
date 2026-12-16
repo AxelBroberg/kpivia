@@ -10486,6 +10486,29 @@ components:
           items:
             $ref: "#/components/schemas/SemanticFilter"
       required: [name, filters]
+    SemanticParameter:
+      type: object
+      description: A typed what-if input of a model (docs/semantic/models.md).
+      properties:
+        name:
+          $ref: "#/components/schemas/SemanticName"
+        label:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [number, integer]
+        default:
+          type: number
+          format: double
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+      required: [name, type, default]
     SemanticModelDefinition:
       type: object
       description: |
@@ -10538,6 +10561,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SemanticSegment"
+        parameters:
+          type: array
+          description: What-if parameters that derived metrics use as `${param:name}`.
+          items:
+            $ref: "#/components/schemas/SemanticParameter"
         owner:
           type: string
         certified:
@@ -10676,6 +10704,12 @@ components:
           type: array
           items:
             type: string
+        parameters:
+          type: object
+          description: Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated.
+          additionalProperties:
+            type: number
+            format: double
         sort:
           type: array
           items:

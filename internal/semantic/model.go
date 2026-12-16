@@ -1,5 +1,11 @@
 package semantic
 
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+)
+
 // CurrentVersion is the version of the model definition format. Files declare
 // it as `version: 1`; the loader rejects versions it does not know.
 const CurrentVersion = 1
@@ -35,6 +41,10 @@ type Model struct {
 	Metrics    []*Metric    `json:"metrics,omitempty" yaml:"metrics,omitempty"`
 	Joins      []*Join      `json:"joins,omitempty" yaml:"joins,omitempty"`
 	Segments   []*Segment   `json:"segments,omitempty" yaml:"segments,omitempty"`
+	// Parameters declare what-if inputs that derived metrics use as
+	// ${param:name}. Queries supply typed values; the default applies
+	// otherwise.
+	Parameters []*Parameter `json:"parameters,omitempty" yaml:"parameters,omitempty"`
 
 	// Owner is an optional contact (user or team) responsible for the model.
 	Owner string `json:"owner,omitempty" yaml:"owner,omitempty"`
@@ -44,6 +54,71 @@ type Model struct {
 	// built on it is flagged in lineage and search.
 	Deprecated bool     `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
 	Tags       []string `json:"tags,omitempty" yaml:"tags,omitempty"`
+}
+
+// ParameterType is the type of a what-if parameter.
+type ParameterType string
+
+// Parameter types.
+const (
+	ParamNumber  ParameterType = "number"
+	ParamInteger ParameterType = "integer"
+)
+
+// Parameter is a typed what-if input of a model: a growth rate, a price
+// change, a forecast assumption. Values reach SQL only as bound parameters of
+// derived metrics, never as SQL text.
+type Parameter struct {
+	Name        string        `json:"name" yaml:"name"`
+	Label       string        `json:"label,omitempty" yaml:"label,omitempty"`
+	Description string        `json:"description,omitempty" yaml:"description,omitempty"`
+	Type        ParameterType `json:"type" yaml:"type"`
+	// Default applies when a query does not set the parameter.
+	Default float64  `json:"default" yaml:"default"`
+	Min     *float64 `json:"min,omitempty" yaml:"min,omitempty"`
+	Max     *float64 `json:"max,omitempty" yaml:"max,omitempty"`
+}
+
+// Parameter returns the parameter called name, or nil.
+func (m *Model) Parameter(name string) *Parameter {
+	for _, x := range m.Parameters {
+		if x != nil && x.Name == name {
+			return x
+		}
+	}
+	return nil
+}
+
+// Check validates a value against the parameter's type and range and returns
+// it as a float64.
+func (x *Parameter) Check(v any) (float64, error) {
+	var f float64
+	switch n := v.(type) {
+	case float64:
+		f = n
+	case int:
+		f = float64(n)
+	case int64:
+		f = float64(n)
+	case json.Number:
+		g, err := n.Float64()
+		if err != nil {
+			return 0, fmt.Errorf("parameter %q must be a number", x.Name)
+		}
+		f = g
+	default:
+		return 0, fmt.Errorf("parameter %q must be a number", x.Name)
+	}
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0, fmt.Errorf("parameter %q must be a finite number", x.Name)
+	}
+	if x.Type == ParamInteger && f != math.Trunc(f) {
+		return 0, fmt.Errorf("parameter %q must be a whole number", x.Name)
+	}
+	if (x.Min != nil && f < *x.Min) || (x.Max != nil && f > *x.Max) {
+		return 0, fmt.Errorf("parameter %q is outside its allowed range", x.Name)
+	}
+	return f, nil
 }
 
 // TableRef names a table in a data source.

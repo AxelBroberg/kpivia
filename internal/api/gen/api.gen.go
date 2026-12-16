@@ -2447,6 +2447,24 @@ func (e SemanticPIIKind) Valid() bool {
 	}
 }
 
+// Defines values for SemanticParameterType.
+const (
+	SemanticParameterTypeInteger SemanticParameterType = "integer"
+	SemanticParameterTypeNumber  SemanticParameterType = "number"
+)
+
+// Valid indicates whether the value is a known member of the SemanticParameterType enum.
+func (e SemanticParameterType) Valid() bool {
+	switch e {
+	case SemanticParameterTypeInteger:
+		return true
+	case SemanticParameterTypeNumber:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SemanticTimeGrain.
 const (
 	SemanticTimeGrainDay     SemanticTimeGrain = "day"
@@ -5950,10 +5968,13 @@ type SemanticModelDefinition struct {
 	Metrics     *[]SemanticMetric    `json:"metrics,omitempty"`
 
 	// Name Lowercase identifier.
-	Name       SemanticName       `json:"name"`
-	Owner      *string            `json:"owner,omitempty"`
-	PrimaryKey *[]string          `json:"primary_key,omitempty"`
-	Segments   *[]SemanticSegment `json:"segments,omitempty"`
+	Name  SemanticName `json:"name"`
+	Owner *string      `json:"owner,omitempty"`
+
+	// Parameters What-if parameters that derived metrics use as `${param:name}`.
+	Parameters *[]SemanticParameter `json:"parameters,omitempty"`
+	PrimaryKey *[]string            `json:"primary_key,omitempty"`
+	Segments   *[]SemanticSegment   `json:"segments,omitempty"`
 
 	// Sql A SELECT statement used as the model's source.
 	Sql   *string `json:"sql,omitempty"`
@@ -5983,6 +6004,22 @@ type SemanticName = string
 // SemanticPIIKind defines model for SemanticPIIKind.
 type SemanticPIIKind string
 
+// SemanticParameter A typed what-if input of a model (docs/semantic/models.md).
+type SemanticParameter struct {
+	Default     float64  `json:"default"`
+	Description *string  `json:"description,omitempty"`
+	Label       *string  `json:"label,omitempty"`
+	Max         *float64 `json:"max,omitempty"`
+	Min         *float64 `json:"min,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName          `json:"name"`
+	Type SemanticParameterType `json:"type"`
+}
+
+// SemanticParameterType defines model for SemanticParameter.Type.
+type SemanticParameterType string
+
 // SemanticQuery A semantic query (docs/semantic/queries.md); fields are model.field.
 type SemanticQuery struct {
 	Dimensions *[]struct {
@@ -5997,8 +6034,11 @@ type SemanticQuery struct {
 	Limit    *int64    `json:"limit,omitempty"`
 	Measures *[]string `json:"measures,omitempty"`
 	Offset   *int64    `json:"offset,omitempty"`
-	Segments *[]string `json:"segments,omitempty"`
-	Sort     *[]struct {
+
+	// Parameters Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated.
+	Parameters *map[string]float64 `json:"parameters,omitempty"`
+	Segments   *[]string           `json:"segments,omitempty"`
+	Sort       *[]struct {
 		Desc  *bool              `json:"desc,omitempty"`
 		Field string             `json:"field"`
 		Grain *SemanticTimeGrain `json:"grain,omitempty"`
