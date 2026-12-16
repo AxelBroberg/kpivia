@@ -230,6 +230,57 @@ for (const lang of ["en", "sv"]) {
   await page.waitForTimeout(500);
   await shot(page, lang, "17-uploaded-tables");
 
+  // 7. The analysis grid: a spreadsheet-like view with steps.
+  await page.goto(`${base}/analysis`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("checkbox", { name: /^Country/ }).check();
+  await page.getByRole("checkbox", { name: /^Sales channel/ }).check();
+  await page.getByRole("checkbox", { name: /^Revenue/ }).check();
+  await page.getByRole("checkbox", { name: /^Orders\s+Orders/ }).check();
+  await shot(page, lang, "18-analysis-start");
+  await page.getByRole("button", { name: /^(Open in the grid|Öppna i rutnätet)/ }).click();
+  await page.waitForSelector("[role=columnheader], th");
+  await page.waitForTimeout(800);
+  await shot(page, lang, "19-analysis-grid");
+
+  // Pivot: countries down the side, channels across the top.
+  await page.getByRole("button", { name: /^(Pivot|Pivot)/ }).first().click();
+  const pivot = page.getByRole("dialog");
+  await pivot.locator("select").nth(1).selectOption({ label: "orders.channel" }).catch(() => {});
+  await shot(page, lang, "20-pivot-dialog");
+  await pivot.getByRole("button", { name: /^(Add step|Lägg till steg)/ }).click();
+  await page.waitForTimeout(1200);
+  await shot(page, lang, "21-pivot-result");
+  await page.getByRole("button", { name: /^(Undo|Ångra)/ }).click();
+
+  // Group and sum by country, then a share-of-total column.
+  await page.getByRole("button", { name: /^(Group and sum|Gruppera och summera)/ }).first().click();
+  const groupDlg = page.getByRole("dialog");
+  await groupDlg.getByRole("checkbox", { name: "orders.country" }).check();
+  await shot(page, lang, "22-group-sum");
+  await groupDlg.getByRole("button", { name: /^(Add step|Lägg till steg)/ }).click();
+  await page.waitForTimeout(1000);
+  await page.getByPlaceholder(/^(Column name|Kolumnnamn)/).fill(lang === "sv" ? "Andel" : "Share");
+  await page.locator("input[placeholder^=\"Type a formula\"], input[placeholder^=\"Skriv en formel\"]").fill(lang === "sv" ? "[Summa orders.revenue] / SUM([Summa orders.revenue])" : "[Sum orders.revenue] / SUM([Sum orders.revenue])");
+  await page.waitForTimeout(600);
+  await shot(page, lang, "23-formula");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1000);
+  await page.waitForTimeout(600);
+  await shot(page, lang, "24-analysis-steps");
+
+  // Save it (once) so that it can be opened again.
+  await page.getByRole("button", { name: /^(Save|Spara)$/ }).first().click();
+  const saveAnalysis = page.getByRole("dialog");
+  await saveAnalysis.getByLabel(/^(Name|Namn)$/).fill(lang === "sv" ? "Intäkter per land" : "Revenue by country");
+  await shot(page, lang, "25-save-analysis");
+  if (lang === "en") {
+    await saveAnalysis.getByRole("button", { name: /^Save/ }).last().click();
+    await page.waitForSelector("text=/Analysis saved/");
+  } else {
+    await page.keyboard.press("Escape");
+  }
+
   await page.context().close();
 }
 
