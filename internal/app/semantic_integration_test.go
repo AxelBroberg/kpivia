@@ -102,6 +102,12 @@ func TestIntegrationSemanticAPI(t *testing.T) {
 		t.Fatalf("problem = %v", body)
 	}
 
+	// Running needs the model's data source; "dw" is not connected in this test.
+	code, body = c.do("POST", "/api/v1/semantic/query", map[string]any{"query": map[string]any{"measures": []string{"orders.revenue"}}})
+	expect(t, "run without data source", code, 422, body)
+	code, body = c.do("POST", "/api/v1/semantic/query", map[string]any{"query": map[string]any{}})
+	expect(t, "run empty query", code, 422, body)
+
 	// Data policies.
 	code, body = c.do("GET", "/api/v1/semantic/policies", nil)
 	expect(t, "get policies", code, 200, body)
