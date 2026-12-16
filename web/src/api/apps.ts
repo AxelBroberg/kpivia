@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { api, unwrap } from './client'
+import { api, expectOk, unwrap } from './client'
 import type { components } from './schema.gen'
 
 export type DataApp = components['schemas']['DataApp']
@@ -84,4 +84,35 @@ export async function actOnAppRequest(
 /** True when a visibleTo list shows something to a person with these roles. */
 export function visibleTo(list: readonly string[] | undefined, roles: readonly string[]): boolean {
   return !list || list.length === 0 || roles.some((r) => list.includes(r))
+}
+
+export type DataAppWebhookStatus = components['schemas']['DataAppWebhookStatus']
+
+export const appWebhooksOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['data-app', id, 'webhooks'],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/api/v1/data-apps/{appId}/webhooks', {
+          params: { path: { appId: id } },
+          signal,
+        }),
+      ).items,
+  })
+
+/** Creates a new signing secret; the returned value is shown once. */
+export async function rotateWebhookSecret(appId: string, webhookId: string): Promise<string> {
+  return unwrap(
+    await api.PUT('/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret', {
+      params: { path: { appId, webhookId } },
+    }),
+  ).secret
+}
+
+export async function clearWebhookSecret(appId: string, webhookId: string): Promise<void> {
+  expectOk(
+    await api.DELETE('/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret', {
+      params: { path: { appId, webhookId } },
+    }),
+  )
 }

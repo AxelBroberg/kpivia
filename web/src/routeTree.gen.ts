@@ -22,6 +22,7 @@ import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ExtractsRouteImport } from './routes/extracts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as InputTablesRouteImport } from './routes/input-tables'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LineageRouteImport } from './routes/lineage'
 import { Route as LoginRouteImport } from './routes/login'
@@ -115,6 +116,11 @@ const ExtractsRoute = ExtractsRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InputTablesRoute = InputTablesRouteImport.update({
+  id: '/input-tables',
+  path: '/input-tables',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteRoute = InviteRouteImport.update({
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/input-tables': typeof InputTablesRoute
   '/invite': typeof InviteRoute
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
@@ -323,6 +330,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/input-tables': typeof InputTablesRoute
   '/invite': typeof InviteRoute
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
@@ -368,6 +376,7 @@ export interface FileRoutesById {
   '/explore': typeof ExploreRoute
   '/extracts': typeof ExtractsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/input-tables': typeof InputTablesRoute
   '/invite': typeof InviteRoute
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/extracts'
     | '/forgot-password'
+    | '/input-tables'
     | '/invite'
     | '/lineage'
     | '/login'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/extracts'
     | '/forgot-password'
+    | '/input-tables'
     | '/invite'
     | '/lineage'
     | '/login'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/extracts'
     | '/forgot-password'
+    | '/input-tables'
     | '/invite'
     | '/lineage'
     | '/login'
@@ -547,6 +559,7 @@ export interface RootRouteChildren {
   ExploreRoute: typeof ExploreRoute
   ExtractsRoute: typeof ExtractsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  InputTablesRoute: typeof InputTablesRoute
   InviteRoute: typeof InviteRoute
   LineageRoute: typeof LineageRoute
   LoginRoute: typeof LoginRoute
@@ -665,6 +678,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/input-tables': {
+      id: '/input-tables'
+      path: '/input-tables'
+      fullPath: '/input-tables'
+      preLoaderRoute: typeof InputTablesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite': {
@@ -903,6 +923,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreRoute: ExploreRoute,
   ExtractsRoute: ExtractsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  InputTablesRoute: InputTablesRoute,
   InviteRoute: InviteRoute,
   LineageRoute: LineageRoute,
   LoginRoute: LoginRoute,

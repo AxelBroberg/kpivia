@@ -27,6 +27,8 @@ type Querier interface {
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
 	MarkOutboxSent(ctx context.Context, id uuid.UUID) error
+	// Secrets of apps that no longer exist (the content item was deleted).
+	PurgeOrphanSecrets(ctx context.Context) (int64, error)
 	PurgeOutbox(ctx context.Context, before time.Time) (int64, error)
 	SetWebhookSecret(ctx context.Context, arg SetWebhookSecretParams) error
 	TouchRequest(ctx context.Context, id uuid.UUID) (AppRequest, error)

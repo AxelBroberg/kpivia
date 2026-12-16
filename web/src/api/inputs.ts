@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { api, expectOk, unwrap } from './client'
+import { api, ApiError, expectOk, unwrap } from './client'
 import type { components } from './schema.gen'
 
 export type InputTable = components['schemas']['InputTable']
@@ -76,6 +76,49 @@ export async function deleteInputRow(
   expectOk(
     await api.DELETE('/api/v1/input-tables/{tableId}/rows/{rowId}', {
       params: { path: { tableId, rowId }, query: { version } },
+    }),
+  )
+}
+
+export type InputPublication = components['schemas']['InputPublication']
+
+/** Where a table is published to the semantic layer; null when it is not. */
+export const inputPublicationOptions = (tableId: string) =>
+  queryOptions({
+    queryKey: ['input-table', tableId, 'publication'],
+    queryFn: async ({ signal }): Promise<InputPublication | null> => {
+      try {
+        return unwrap(
+          await api.GET('/api/v1/input-tables/{tableId}/publication', {
+            params: { path: { tableId } },
+            signal,
+          }),
+        )
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null
+        throw e
+      }
+    },
+    refetchInterval: 20_000,
+  })
+
+export async function publishInputTable(
+  tableId: string,
+  sourceId: string,
+  table: string,
+): Promise<InputPublication> {
+  return unwrap(
+    await api.PUT('/api/v1/input-tables/{tableId}/publication', {
+      params: { path: { tableId } },
+      body: { sourceId, table },
+    }),
+  )
+}
+
+export async function unpublishInputTable(tableId: string): Promise<void> {
+  expectOk(
+    await api.DELETE('/api/v1/input-tables/{tableId}/publication', {
+      params: { path: { tableId } },
     }),
   )
 }

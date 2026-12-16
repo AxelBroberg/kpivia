@@ -85,5 +85,7 @@ app).
 **Apps** in the sidebar lists the apps you may open. An app shows its pages
 as tabs, only those your role may see. A `requests` card holds the approval
 inbox: submit a row, approve, reject, comment or assign, and open the trail of
-each request. **Edit definition** edits the stored JSON (needs edit access to
+each request. **Webhooks** (for managers of an app with webhooks) creates, replaces or removes signing secrets; a new secret is shown once. **Edit definition** edits the stored JSON (needs edit access to
 the app; the server validates it). A visual builder is a later step.
+
+Signing secrets of deleted apps are removed by a daily cleanup.

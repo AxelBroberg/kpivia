@@ -63,3 +63,8 @@ model over the table like over any other and its row and column policies
 apply. `GET` shows whether changes are still pending or the last refresh
 failed; `DELETE` stops publishing and drops the copy. Deleting the table drops
 it too. See ADR-0027.
+
+In the web app, **Input tables** (under Manage) lists the tables you can see;
+for tables you manage, **Publishing** opens a dialog to choose an uploads data
+source and table name, shows whether the copy is up to date and stops
+publishing.
