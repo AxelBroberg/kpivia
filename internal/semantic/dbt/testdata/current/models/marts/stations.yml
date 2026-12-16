@@ -1,0 +1,25 @@
+models:
+  - name: stations
+    description: Docking stations.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: station_id
+        entity:
+          type: primary
+          name: station
+      - name: district
+        dimension:
+          type: categorical
+      - name: opened_on
+        data_type: date
+        granularity: day
+        dimension:
+          type: time
+    metrics:
+      - name: docks
+        type: simple
+        agg: sum
+        expr: dock_count
+  - name: stg_stations
+    description: Not a semantic model.

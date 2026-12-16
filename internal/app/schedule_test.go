@@ -100,4 +100,57 @@ func TestIntegrationSubscriptionsAPI(t *testing.T) {
 	if code, _ := c.do(alice, http.MethodDelete, "/api/v1/subscriptions/"+id, ""); code != http.StatusNoContent {
 		t.Errorf("delete = %d", code)
 	}
+
+	// Alerts: same ownership and permission rules.
+	al := fmt.Sprintf(`{"name":"Low","targetId":%q,"condition":{"kind":"threshold","column":"n","op":"lt","value":10},"cron":"*/15 * * * *","timezone":"UTC","recipients":[{"kind":"user","userId":%q}]}`, q, alice)
+	if code, _ := c.do(uuid.Nil, http.MethodGet, "/api/v1/alerts", ""); code != http.StatusUnauthorized {
+		t.Errorf("anonymous alerts = %d", code)
+	}
+	if code, _ := c.do(viewer, http.MethodPost, "/api/v1/alerts", al); code != http.StatusForbidden {
+		t.Errorf("viewer create alert = %d", code)
+	}
+	code, body = c.do(alice, http.MethodPost, "/api/v1/alerts", al)
+	if code != http.StatusCreated {
+		t.Fatalf("create alert = %d %v", code, body)
+	}
+	aid := body["id"].(string)
+	if code, _ := c.do(alice, http.MethodPost, "/api/v1/alerts", `{"name":"x","targetId":"`+q+`","condition":{"kind":"threshold","column":"n"},"cron":"*/15 * * * *","timezone":"UTC","recipients":[{"kind":"user","userId":"`+alice.String()+`"}]}`); code != http.StatusUnprocessableEntity {
+		t.Errorf("invalid condition = %d", code)
+	}
+	for _, m := range []string{http.MethodGet, http.MethodDelete} {
+		if code, _ := c.do(bob, m, "/api/v1/alerts/"+aid, ""); code != http.StatusNotFound {
+			t.Errorf("bob %s alert = %d", m, code)
+		}
+	}
+	if code, _ := c.do(bob, http.MethodPut, "/api/v1/alerts/"+aid+"/snooze", `{"until":null}`); code != http.StatusNotFound {
+		t.Errorf("bob snooze = %d", code)
+	}
+	if code, _ := c.do(alice, http.MethodPut, "/api/v1/alerts/"+aid+"/snooze", `{"until":"2000-01-01T00:00:00Z"}`); code != http.StatusUnprocessableEntity {
+		t.Errorf("snooze in the past = %d", code)
+	}
+	if code, _ := c.do(alice, http.MethodPut, "/api/v1/alerts/"+aid+"/snooze", `{"until":null}`); code != http.StatusOK {
+		t.Errorf("unsnooze = %d", code)
+	}
+	if code, body := c.do(alice, http.MethodGet, "/api/v1/alerts/"+aid+"/history", ""); code != http.StatusOK || len(body["items"].([]any)) != 0 {
+		t.Errorf("history = %d %v", code, body)
+	}
+	if code, _ := c.do(alice, http.MethodDelete, "/api/v1/alerts/"+aid, ""); code != http.StatusNoContent {
+		t.Errorf("delete alert = %d", code)
+	}
+
+	// Refresh jobs are admin-only.
+	rj := fmt.Sprintf(`{"name":"Warm","kind":"cache_warm","targetId":%q,"cron":"*/30 * * * *","timezone":"UTC","warmUserIds":[%q]}`, q, alice)
+	if code, _ := c.do(alice, http.MethodGet, "/api/v1/refresh-jobs", ""); code != http.StatusForbidden {
+		t.Errorf("analyst list refresh jobs = %d", code)
+	}
+	if code, _ := c.do(alice, http.MethodPost, "/api/v1/refresh-jobs", rj); code != http.StatusForbidden {
+		t.Errorf("analyst create refresh job = %d", code)
+	}
+	code, body = c.do(admin, http.MethodPost, "/api/v1/refresh-jobs", rj)
+	if code != http.StatusCreated {
+		t.Fatalf("admin create refresh job = %d %v", code, body)
+	}
+	if code, _ := c.do(admin, http.MethodDelete, "/api/v1/refresh-jobs/"+body["id"].(string), ""); code != http.StatusNoContent {
+		t.Errorf("admin delete refresh job = %d", code)
+	}
 }
