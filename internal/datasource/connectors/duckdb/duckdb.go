@@ -348,3 +348,10 @@ func each(ctx context.Context, db *sql.DB, query string, fn func(*sql.Rows) erro
 	}
 	return errors.Join(rows.Err(), rows.Close())
 }
+
+// QueryDB runs q on an open DuckDB database (for example an extract
+// generation) and returns the rows with the same type mapping as a DuckDB
+// data source. onClose runs when the stream is closed.
+func QueryDB(ctx context.Context, db *sql.DB, q datasource.Query, onClose func() error) (datasource.ResultStream, error) {
+	return sqlexec.Query(ctx, db, q, sqlexec.Options{MapType: mapType, Normalise: normalise, OnClose: onClose})
+}

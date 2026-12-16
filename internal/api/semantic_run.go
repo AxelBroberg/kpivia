@@ -11,6 +11,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
+	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect"
@@ -100,12 +101,20 @@ func (s *Server) semanticRequest(ctx context.Context, in gen.SemanticQuery) (que
 	if err != nil {
 		return query.Request{}, err
 	}
-	c, err := semantic.Compile(p, d, q, semantic.CompileOptions{
+	opts := semantic.CompileOptions{
 		Policies: pol.Set,
 		Principal: &semantic.Principal{
 			UserID: user.ID.String(), Groups: pc.Groups, Attributes: pc.Attributes, Unrestricted: pc.Unrestricted,
 		},
-	})
+	}
+	// An extract answers when the data source or model opted in and the
+	// extract covers the query; the same policies are compiled in.
+	if dec := s.deps.ExtractRouter.Plan(ctx, route.Input{
+		Project: p, Query: q, DataSourceID: src.ID, DataSourceName: src.Name, Options: opts,
+	}); dec != nil {
+		return query.Request{DataSourceID: src.ID, SQL: dec.Compiled.SQL, Args: dec.Compiled.Args, Route: dec.Route}, nil
+	}
+	c, err := semantic.Compile(p, d, q, opts)
 	if err != nil {
 		return query.Request{}, err
 	}

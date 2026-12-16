@@ -4,6 +4,7 @@ package duckdb
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
@@ -17,5 +18,10 @@ func (Connector) Open(context.Context, datasource.Config, datasource.Env) (datas
 
 // OpenFile is not available without cgo; see Open.
 func OpenFile(string, datasource.Config) (datasource.Conn, error) {
+	return nil, fmt.Errorf("%w: this Kpivia binary was built without cgo, which DuckDB needs", datasource.ErrInvalidConfig)
+}
+
+// QueryDB is not available without cgo; see Open.
+func QueryDB(context.Context, *sql.DB, datasource.Query, func() error) (datasource.ResultStream, error) {
 	return nil, fmt.Errorf("%w: this Kpivia binary was built without cgo, which DuckDB needs", datasource.ErrInvalidConfig)
 }
