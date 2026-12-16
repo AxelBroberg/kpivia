@@ -12,12 +12,27 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .banner{background:var(--ink);color:var(--paper);text-align:center;padding:.4rem 1rem;font-size:.85rem}
 @view-transition{navigation:auto}
 
-/* Navigation */
-.bar{position:sticky;top:.75rem;z-index:5;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;max-width:calc(68rem + 2.5rem);margin:.75rem auto 0;padding:.55rem 1.1rem;border:1px solid var(--rule);border-radius:99px;background:color-mix(in oklab,var(--paper) 84%,transparent);backdrop-filter:blur(14px)}
-.bar nav,.foot nav{display:flex;flex-wrap:wrap;gap:1.25rem}
-.bar a,.foot a{color:var(--ink);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .25s}
-.bar a:hover,.foot a:hover{background-size:100% 1px}
+/* Navigation: one compact row at every width; menu and language are <details> (no JS needed) */
+.bar{position:sticky;top:.5rem;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:1rem;width:calc(100% - 1.5rem);max-width:68rem;margin:.5rem auto 0;padding:.4rem .5rem .4rem 1.1rem;border:1px solid var(--rule);border-radius:99px;background:color-mix(in oklab,var(--paper) 88%,transparent);backdrop-filter:blur(14px)}
+.bar a,.foot a{color:var(--ink);text-decoration:none}
+.desk,.foot nav{display:flex;flex-wrap:wrap;gap:1.5rem}
+.desk a,.foot a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .25s}
+.desk a:hover,.foot a:hover{background-size:100% 1px}
 [aria-current=page]{font-weight:600}.logo{font-weight:700;letter-spacing:-.03em;font-size:1.1rem}
+.tools{display:flex;align-items:center;gap:.25rem;position:relative}
+.bar summary{list-style:none;cursor:pointer;display:grid;place-items:center;min-width:2.5rem;height:2.5rem;border-radius:99px}
+.bar summary::-webkit-details-marker{display:none}.bar summary:hover{background:color-mix(in oklab,var(--ink) 8%,transparent)}
+.lang,.menu{position:relative}
+.lang ul{position:absolute;right:0;top:calc(100% + .5rem);z-index:6;list-style:none;margin:0;padding:.35rem;background:var(--paper);border:1px solid var(--rule);border-radius:.75rem;box-shadow:0 12px 30px -10px rgba(0,0,0,.25)}
+.lang li a{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:.5rem}.lang li a:hover,.lang li a[aria-current]{background:color-mix(in oklab,var(--ink) 8%,transparent)}
+.lang svg{display:block;border-radius:2px;box-shadow:0 0 0 1px var(--rule)}
+.bars,.bars::before,.bars::after{display:block;width:1.1rem;height:2px;background:currentColor;border-radius:2px;position:relative;transition:transform .2s,top .2s}
+.bars::before,.bars::after{content:"";position:absolute;left:0}.bars::before{top:-6px}.bars::after{top:6px}
+.menu[open] .bars{background:transparent}.menu[open] .bars::before{top:0;transform:rotate(45deg)}.menu[open] .bars::after{top:0;transform:rotate(-45deg)}
+.menu{display:none}
+.menu nav{position:absolute;right:0;top:calc(100% + .5rem);z-index:6;display:grid;min-width:min(18rem,calc(100vw - 2rem));padding:.5rem;background:var(--paper);border:1px solid var(--rule);border-radius:1rem;box-shadow:0 12px 30px -10px rgba(0,0,0,.25)}
+.menu nav a{padding:.8rem 1rem;font-size:1.2rem;font-weight:600;letter-spacing:-.02em;border-radius:.6rem}.menu nav a:hover{background:color-mix(in oklab,var(--ink) 8%,transparent)}
+@media (max-width:48rem){.desk{display:none}.menu{display:block}.banner{font-size:.78rem;padding:.35rem .75rem}}
 
 /* Type */
 h1,h2,h3{font-weight:600;margin:0}
@@ -129,4 +144,4 @@ h1,h2,h3{font-weight:600;margin:0}
  .sec-h,.ph-h{animation:tight linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
  @keyframes tight{from{opacity:.15;letter-spacing:-.02em}}
 }}
-@media (prefers-reduced-motion:reduce){.track{animation:none}}
+@media (prefers-reduced-motion:reduce){.track{animation:none}.bars,.bars::before,.bars::after,.desk a,.foot a{transition:none}}

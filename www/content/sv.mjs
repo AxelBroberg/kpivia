@@ -1,7 +1,7 @@
 export default {
   lang: 'sv', label: 'Svenska', other: 'en',
   meta: { tagline: 'Egenhostad business intelligence med full kontroll' },
-  nav: { features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt' },
+  nav: { features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt', menu: 'Meny', language: 'Språk' },
   skip: 'Hoppa till innehållet',
   draftBanner: 'Arbetsutkast: produktnamn, domän, bolag och priser är inte slutliga.',
   home: {
