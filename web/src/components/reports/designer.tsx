@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 
 import { DatasetPicker } from './dataset-picker'
+import { ElementStyleFields } from './element-style'
 import { tl } from './labels'
 import { ReportPreviewPanel } from './preview'
 
@@ -540,7 +541,19 @@ function ElementPanel({
               onPatch({ bold })
             }}
           />
+          <ElementStyleFields
+            element={element}
+            numeric={
+              element.type === 'field' ||
+              element.type === 'summary' ||
+              element.type === 'expression'
+            }
+            onPatch={onPatch}
+          />
         </>
+      )}
+      {!hasText && element.type !== 'subreport' && (
+        <ElementStyleFields element={element} numeric={false} onPatch={onPatch} />
       )}
       <TextField
         label={t('reports.props.visibleIf')}
