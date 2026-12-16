@@ -16,10 +16,15 @@ import (
 // policyContext is the cache partition of a request: the caller's own
 // unless the request names the policies that shaped it.
 func policyContext(p Principal, req Request) string {
+	pc := "principal:" + p.Key
 	if req.PolicyContext != "" {
-		return "policy:" + req.PolicyContext
+		pc = "policy:" + req.PolicyContext
 	}
-	return "principal:" + p.Key
+	if req.Route != nil {
+		// Entries never cross generations (ADR-0010).
+		pc += "|generation:" + req.Route.GenerationID.String()
+	}
+	return pc
 }
 
 func (e *Engine) cacheKey(p Principal, req Request) (cache.Key, bool) {
@@ -37,7 +42,7 @@ func (e *Engine) cacheKey(p Principal, req Request) (cache.Key, bool) {
 func (e *Engine) serveCached(p Principal, req Request, started time.Time, ent *cache.Entry) (*Execution, error) {
 	x := &Execution{
 		ID: req.ID, StartedAt: started, engine: e, principal: p, req: req, cancel: func(error) {},
-		release: func() {}, Cached: true, CachedAt: ent.CreatedAt,
+		release: func() {}, Cached: true, CachedAt: ent.CreatedAt, Route: req.Route,
 	}
 	if err := e.register(x); err != nil {
 		ent.Release()

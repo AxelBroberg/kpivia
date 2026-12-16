@@ -3,7 +3,7 @@
 // people and groups into Kpivia.
 //
 // The protocol is served by hand-written handlers under /scim/v2 (see
-// docs/adr/0017-scim-provisioning.md for why it is not generated from
+// docs/adr/0019-scim-provisioning.md for why it is not generated from
 // api/openapi.yaml). Requests authenticate with one dedicated bearer token
 // that an administrator creates in the admin console; the token has no
 // other power, is stored as a SHA-256 hash and is compared in constant time.

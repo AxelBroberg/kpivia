@@ -1213,6 +1213,7 @@ export const sv: Resources = {
     tabs: {
       reports: 'Rapporter',
       alerts: 'Larm',
+      follows: 'Följda mått',
       channels: 'Kanaler',
       refresh: 'Uppdateringsjobb',
     },
@@ -1294,6 +1295,30 @@ export const sv: Resources = {
       skipped: 'Överhoppad',
       failed: 'Misslyckades',
     },
+    follows: {
+      add: 'Följ ett mått',
+      addTitle: 'Följ ett mått',
+      editTitle: 'Redigera följt mått',
+      formDescription:
+        'Få ett sammandrag med värdet, förändringen sedan föregående period, en trend och de viktigaste orsakerna. Varje mottagare får siffror byggda enbart på sin egen behörighet.',
+      emptyTitle: 'Inga följda mått',
+      emptyBody: 'Följ ett mått för att regelbundet få veta hur det rört sig och varför.',
+      saved: 'Sparade {{name}}.',
+      deleted: 'Slutade följa {{name}}.',
+      sendNow: 'Skicka {{name}} nu',
+      sendQueued: 'Köade ett sammandrag av {{name}}.',
+      metric: 'Mått',
+      timeDimension: 'Tidsdimension',
+      choose: 'Välj…',
+      frequency: 'Frekvens',
+      frequencies: { daily: 'Dagligen', weekly: 'Varje vecka', monthly: 'Varje månad' },
+      hour: 'Timme på dagen',
+      recipients: 'Mottagare',
+      recipientCount_one: '{{count}} mottagare',
+      recipientCount_other: '{{count}} mottagare',
+      recipientsHint:
+        'Lämna mottagare tomt för ett personligt sammandrag. Varje meddelande har länkar för att ändra frekvens eller avsluta prenumerationen.',
+    },
     alerts: {
       add: 'Nytt larm',
       addTitle: 'Nytt larm',
@@ -1312,8 +1337,11 @@ export const sv: Resources = {
         threshold: 'Tröskelvärde',
         change: 'Förändring',
         missing: 'Saknade data',
+        anomaly: 'Avvikelse',
       },
       kindHints: {
+        anomaly:
+          'Larmar när den senaste punkten i en tidsserie är ovanlig för veckodagen eller timmen. Frågan måste returnera en tidskolumn och en värdekolumn.',
         threshold: 'Larmar när värdet jämförs som valt med ett fast tal.',
         change:
           'Larmar när värdet ändrats sedan föregående kontroll. Första kontrollen är utgångsläget.',
@@ -1345,6 +1373,15 @@ export const sv: Resources = {
       describeThreshold: '{{target}} {{op}} {{value}}',
       describeChange: '{{target}}: {{direction}} på {{percent}} % eller mer',
       describeMissing: 'Inga data',
+      describeAnomaly:
+        '{{column}} över {{timeColumn}}: ovanliga värden (känslighet {{sensitivity}})',
+      timeColumn: 'Tidskolumn',
+      sensitivity: 'Känslighet',
+      sensitivities: {
+        low: 'Låg (bara stora avvikelser)',
+        medium: 'Medel',
+        high: 'Hög (även mindre avvikelser)',
+      },
       repeatMinutes: 'Upprepa var (minuter)',
       repeatHint: '0 meddelar en gång per förändring.',
       notifyOnRecovery: 'Meddela när det är normalt igen',
@@ -1422,6 +1459,17 @@ export const sv: Resources = {
       destTableHint: 'Gemener, siffror och understreck.',
       retentionDays: 'Behåll tabellen i (dagar)',
       retentionHint: 'Dagar efter senaste uppdateringen. 0 behåller den.',
+    },
+  },
+  digests: {
+    preferences: {
+      title: 'Ditt sammandrag',
+      invalid: 'Länken är inte giltig längre.',
+      frequency: 'Hur ofta vill du ha det?',
+      default: '(som skickas)',
+      unsubscribe: 'Avsluta prenumeration',
+      unsubscribed: 'Du har avslutat prenumerationen och får inte längre det här sammandraget.',
+      resubscribe: 'Prenumerera igen',
     },
   },
   dataSources: {

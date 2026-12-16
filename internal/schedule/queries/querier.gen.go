@@ -12,14 +12,18 @@ import (
 
 type Querier interface {
 	AdvanceAlert(ctx context.Context, arg AdvanceAlertParams) error
+	AdvanceFollow(ctx context.Context, arg AdvanceFollowParams) error
 	AdvanceRefreshJob(ctx context.Context, arg AdvanceRefreshJobParams) error
 	AdvanceSubscription(ctx context.Context, arg AdvanceSubscriptionParams) error
 	ClaimDueAlerts(ctx context.Context, arg ClaimDueAlertsParams) ([]Alert, error)
+	ClaimDueFollows(ctx context.Context, arg ClaimDueFollowsParams) ([]MetricFollow, error)
 	ClaimDueRefreshJobs(ctx context.Context, arg ClaimDueRefreshJobsParams) ([]RefreshJob, error)
 	ClaimDueSubscriptions(ctx context.Context, arg ClaimDueSubscriptionsParams) ([]ReportSubscription, error)
 	DeleteAlert(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAlertRecipients(ctx context.Context, alertID uuid.UUID) error
 	DeleteChannel(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteFollow(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteFollowRecipient(ctx context.Context, arg DeleteFollowRecipientParams) error
 	DeleteRecipients(ctx context.Context, subscriptionID uuid.UUID) error
 	DeleteRefreshJob(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSubscription(ctx context.Context, id uuid.UUID) (int64, error)
@@ -28,6 +32,8 @@ type Querier interface {
 	GetAlert(ctx context.Context, id uuid.UUID) (Alert, error)
 	GetAlertState(ctx context.Context, arg GetAlertStateParams) (AlertState, error)
 	GetChannel(ctx context.Context, id uuid.UUID) (DeliveryChannel, error)
+	GetFollow(ctx context.Context, id uuid.UUID) (MetricFollow, error)
+	GetFollowRecipient(ctx context.Context, id uuid.UUID) (FollowRecipient, error)
 	GetRefreshJob(ctx context.Context, id uuid.UUID) (RefreshJob, error)
 	GetRun(ctx context.Context, id uuid.UUID) (ReportRun, error)
 	GetSubscription(ctx context.Context, id uuid.UUID) (ReportSubscription, error)
@@ -38,6 +44,8 @@ type Querier interface {
 	InsertAlertEvent(ctx context.Context, arg InsertAlertEventParams) error
 	InsertAlertRecipient(ctx context.Context, arg InsertAlertRecipientParams) error
 	InsertChannel(ctx context.Context, arg InsertChannelParams) (DeliveryChannel, error)
+	InsertFollow(ctx context.Context, arg InsertFollowParams) (MetricFollow, error)
+	InsertFollowRecipient(ctx context.Context, arg InsertFollowRecipientParams) error
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) error
 	InsertRefreshJob(ctx context.Context, arg InsertRefreshJobParams) (RefreshJob, error)
 	InsertRun(ctx context.Context, arg InsertRunParams) (ReportRun, error)
@@ -47,18 +55,24 @@ type Querier interface {
 	ListAlerts(ctx context.Context, ownerID *uuid.UUID) ([]Alert, error)
 	ListChannels(ctx context.Context) ([]DeliveryChannel, error)
 	ListDeliveries(ctx context.Context, runID uuid.UUID) ([]ReportDelivery, error)
+	ListFollowDeliveries(ctx context.Context, arg ListFollowDeliveriesParams) ([]ListFollowDeliveriesRow, error)
+	ListFollowRecipients(ctx context.Context, followID uuid.UUID) ([]ListFollowRecipientsRow, error)
+	ListFollows(ctx context.Context, ownerID *uuid.UUID) ([]MetricFollow, error)
 	ListRecipients(ctx context.Context, subscriptionID uuid.UUID) ([]ListRecipientsRow, error)
 	ListRefreshJobs(ctx context.Context) ([]RefreshJob, error)
 	ListRuns(ctx context.Context, arg ListRunsParams) ([]ReportRun, error)
 	ListSubscriptions(ctx context.Context, ownerID *uuid.UUID) ([]ReportSubscription, error)
+	SetFollowRecipientPreferences(ctx context.Context, arg SetFollowRecipientPreferencesParams) error
 	SnoozeAlert(ctx context.Context, arg SnoozeAlertParams) (Alert, error)
 	StartRun(ctx context.Context, id uuid.UUID) error
 	UpdateAlert(ctx context.Context, arg UpdateAlertParams) (Alert, error)
 	UpdateChannel(ctx context.Context, arg UpdateChannelParams) (DeliveryChannel, error)
+	UpdateFollow(ctx context.Context, arg UpdateFollowParams) (MetricFollow, error)
 	UpdateRefreshJob(ctx context.Context, arg UpdateRefreshJobParams) (RefreshJob, error)
 	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (ReportSubscription, error)
 	UpsertAlertState(ctx context.Context, arg UpsertAlertStateParams) error
 	UpsertDelivery(ctx context.Context, arg UpsertDeliveryParams) error
+	UpsertFollowDelivery(ctx context.Context, arg UpsertFollowDeliveryParams) error
 }
 
 var _ Querier = (*Queries)(nil)

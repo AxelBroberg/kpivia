@@ -2,6 +2,7 @@ package extract
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -92,8 +93,11 @@ type sweepWorker struct {
 }
 
 func (w *sweepWorker) Work(ctx context.Context, _ *river.Job[SweepArgs]) error {
+	// Retention first, so what it retires is destroyed after the grace
+	// period by this and later sweeps.
+	retErr := w.r.EnforceRetention(ctx)
 	_, err := w.r.deps.Generations.Sweep(ctx)
-	return err
+	return errors.Join(retErr, err)
 }
 
 // riverEnqueuer adapts the River client found in a worker's context.

@@ -19,6 +19,11 @@ import (
 )
 
 // ContentType is the media type of SCIM responses (RFC 7644 section 3.1).
+// maxStartIndex bounds startIndex so paging offsets always fit the database's
+// 32-bit integers.
+const maxStartIndex = 1_000_000
+
+// ContentType is the SCIM media type.
 const ContentType = "application/scim+json"
 
 // Schema URNs.
@@ -229,7 +234,7 @@ func listParams(r *http.Request) (ListQuery, error) {
 	lq := ListQuery{Start: 1, Count: defaultCount}
 	if s := q.Get("startIndex"); s != "" {
 		if n, err := strconv.Atoi(s); err == nil && n > 1 {
-			lq.Start = n
+			lq.Start = min(n, maxStartIndex)
 		}
 	}
 	if s := q.Get("count"); s != "" {

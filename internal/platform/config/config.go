@@ -39,6 +39,7 @@
 //	KPIVIA_METRICS_ADDR               (unset)           Prometheus /metrics listen address (host:port); unset disables it
 //	KPIVIA_ENCRYPTION_KEYS            (unset)           key encryption keyring "id:base64key,..." (first is active); serve requires it or _FILE
 //	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
+//	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
@@ -77,6 +78,7 @@
 //	KPIVIA_EXTRACTS_GRACE             10m               how long a retired generation stays readable before it is destroyed
 //	KPIVIA_EXTRACTS_ENCRYPTION        required          required (native, OpenSSL), mbedtls (native, built-in crypto) or volume (admin accepts volume-level encryption)
 //	KPIVIA_EXTRACTS_EXTENSION_DIR     (unset)           directory of bundled DuckDB extensions (httpfs); the container image sets it
+//	KPIVIA_EXTRACTS_MAX_AGE           2160h             retires a generation older than this even if refreshes fail (0 = never)
 //	KPIVIA_EXTRACTS_REFRESH_TIMEOUT   2h                bounds one refresh of one extract (also the source statement timeout for it)
 //	KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE 1         refreshes reading one data source at the same time
 //	KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND 0               throttle for reading from a source; 0 is unlimited
@@ -109,6 +111,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -116,6 +119,10 @@ import (
 
 // Prefix is prepended to every environment variable name.
 const Prefix = "KPIVIA_"
+
+// SupportedLanguages are the UI languages the web app ships (keep in sync
+// with web/src/i18n/locales/registry.ts).
+var SupportedLanguages = []string{"en", "sv", "de", "fr", "nl", "nl-BE", "fr-BE", "de-BE"}
 
 // Config is the complete runtime configuration.
 type Config struct {
@@ -127,17 +134,20 @@ type Config struct {
 	AuditExport AuditExport
 	// PublicURL is the externally visible base URL, without a trailing
 	// slash. Empty: links in emails cannot be generated.
-	PublicURL  string
-	Auth       Auth
-	SMTP       SMTP
-	Audit      Audit
-	Roles      Roles
-	Jobs       Jobs
-	DataSource DataSource
-	Delivery   Delivery
-	Schedule   Schedule
-	QueryCache QueryCache
-	Extracts   Extracts
+	PublicURL string
+	// DefaultLanguage is the UI language for people who have not chosen
+	// one (a value of SupportedLanguages); empty follows the browser.
+	DefaultLanguage string
+	Auth            Auth
+	SMTP            SMTP
+	Audit           Audit
+	Roles           Roles
+	Jobs            Jobs
+	DataSource      DataSource
+	Delivery        Delivery
+	Schedule        Schedule
+	QueryCache      QueryCache
+	Extracts        Extracts
 }
 
 // Schedule configures scheduled reports and alerts (internal/schedule).
@@ -197,6 +207,8 @@ type Extracts struct {
 	ExtensionDir string
 	// RefreshTimeout bounds one refresh of one extract.
 	RefreshTimeout time.Duration
+	// MaxAge retires a generation older than this; 0 disables the limit.
+	MaxAge time.Duration
 	// MaxConcurrentPerSource bounds simultaneous refreshes reading one data
 	// source.
 	MaxConcurrentPerSource int
@@ -517,7 +529,7 @@ func Default() Config {
 			MinFreeMB:      1024,
 			Grace:          10 * time.Minute,
 			Encryption:     "required",
-			RefreshTimeout: 2 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
+			RefreshTimeout: 2 * time.Hour, MaxAge: 90 * 24 * time.Hour, MaxConcurrentPerSource: 1, MaxShrinkPercent: 50,
 		},
 		DataSource: DataSource{
 			UploadMaxMB:   1024,
@@ -576,6 +588,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("METRICS_ADDR", &cfg.Telemetry.MetricsAddr)
 	p.string("PUBLIC_URL", &cfg.PublicURL)
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
+	p.string("DEFAULT_LANGUAGE", &cfg.DefaultLanguage)
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
@@ -615,6 +628,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("EXTRACTS_ENCRYPTION", &cfg.Extracts.Encryption)
 	p.string("EXTRACTS_EXTENSION_DIR", &cfg.Extracts.ExtensionDir)
 	p.duration("EXTRACTS_REFRESH_TIMEOUT", &cfg.Extracts.RefreshTimeout)
+	p.duration("EXTRACTS_MAX_AGE", &cfg.Extracts.MaxAge)
 	p.int("EXTRACTS_MAX_CONCURRENT_PER_SOURCE", &cfg.Extracts.MaxConcurrentPerSource)
 	p.int("EXTRACTS_MAX_ROWS_PER_SECOND", &cfg.Extracts.MaxRowsPerSecond)
 	p.int("EXTRACTS_MAX_SHRINK_PERCENT", &cfg.Extracts.MaxShrinkPercent)
@@ -707,6 +721,9 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.ExtensionDir != "" && !filepath.IsAbs(c.Extracts.ExtensionDir) {
 		add("EXTRACTS_EXTENSION_DIR", "must be an absolute path")
+	}
+	if c.Extracts.MaxAge < 0 || (c.Extracts.MaxAge > 0 && c.Extracts.MaxAge < time.Hour) {
+		add("EXTRACTS_MAX_AGE", "must be 0 or at least 1h, got %s", c.Extracts.MaxAge)
 	}
 	if c.Extracts.RefreshTimeout < time.Minute || c.Extracts.RefreshTimeout > 24*time.Hour {
 		add("EXTRACTS_REFRESH_TIMEOUT", "must be between 1m and 24h, got %s", c.Extracts.RefreshTimeout)
@@ -808,6 +825,9 @@ func (c Config) Validate() error {
 		}
 	}
 
+	if l := c.DefaultLanguage; l != "" && !slices.Contains(SupportedLanguages, l) {
+		add("DEFAULT_LANGUAGE", "must be one of %s, got %q", strings.Join(SupportedLanguages, ", "), l)
+	}
 	if c.PublicURL != "" {
 		u, err := url.Parse(c.PublicURL)
 		switch {

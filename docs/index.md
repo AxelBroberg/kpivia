@@ -19,11 +19,11 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 
 ## Model and query
 
-- [Semantic models](semantic/models.md), [queries](semantic/queries.md) and [data policies](semantic/policies.md).
+- [Semantic models](semantic/models.md), [queries](semantic/queries.md), [data policies](semantic/policies.md) and [driver analysis](semantic/drivers.md).
 
 ## Security and compliance
 
-- [Security and compliance design](security-compliance.md)
+- [Security and compliance design](security-compliance.md) and [threat model](threat-model.md)
 - [Compliance pack](compliance/README.md): hardening guide and ISO 27001, NIS2, GDPR and CRA mappings.
 - [Report a vulnerability](https://github.com/AxelBroberg/kpivia/blob/main/SECURITY.md)
 

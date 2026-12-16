@@ -1,4 +1,4 @@
-# ADR-0017: SCIM 2.0 provisioning
+# ADR-0019: SCIM 2.0 provisioning
 
 - Status: Accepted
 - Date: 2026-12-16

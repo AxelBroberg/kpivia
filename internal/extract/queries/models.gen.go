@@ -47,6 +47,7 @@ type ExtractDefinition struct {
 	RefreshStartedAt    pgtype.Timestamptz
 	ProgressRows        int64
 	CancelRequested     bool
+	EraseRequestedAt    pgtype.Timestamptz
 }
 
 type ExtractDefinitionVersion struct {

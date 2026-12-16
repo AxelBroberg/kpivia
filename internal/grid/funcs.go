@@ -38,6 +38,10 @@ type FuncDef struct {
 
 	row func(c *ectx, call *formula.Call, a []*ex) (*ex, *Diagnostic)
 	agg func(c *ectx, a []*ex) (aggSQL string, typ semantic.DataType, windowable bool, err error)
+	// win builds a window function. over holds the PARTITION BY and ORDER BY
+	// text; needOrder says the function is meaningless without ORDER BY.
+	win       func(c *ectx, a []*ex, o winOver) (sql string, typ semantic.DataType, err error)
+	needOrder bool
 }
 
 // LibraryVersion changes whenever the function set does.
@@ -109,11 +113,18 @@ func (c *ectx) call(n *formula.Call) (*ex, *Diagnostic) {
 		return nil, d
 	}
 	isAgg := f.agg != nil
-	if !isAgg && (n.HasBy || len(n.OrderBy) > 0) {
+	isWin := f.win != nil
+	if !isAgg && !isWin && (n.HasBy || len(n.OrderBy) > 0) {
 		return nil, errAt(n.P, "by_not_allowed", "%s works on one row at a time, so BY and ORDER BY do not apply. They are for aggregates such as SUM(x BY region).", f.Name)
 	}
-	if len(n.OrderBy) > 0 {
+	if len(n.OrderBy) > 0 && !isWin {
 		return nil, errAt(n.P, "order_not_allowed", "%s does not take ORDER BY.", f.Name)
+	}
+	if isWin && c.mode == modeAgg {
+		return nil, errAt(n.P, "window_in_group", "%s keeps every row, so it cannot be used inside a group step's aggregates. Use it in a formula step, before or after the group.", f.Name)
+	}
+	if isWin && f.needOrder && len(n.OrderBy) == 0 {
+		return nil, errAt(n.P, "order_needed", "%s needs an order, for example %s ORDER BY month.", f.Name, strings.TrimSuffix(f.Signature, ")")+" ORDER BY ...)")
 	}
 	lo, hi := f.arity()
 	if len(n.Args) < lo || len(n.Args) > hi {
@@ -130,7 +141,7 @@ func (c *ectx) call(n *formula.Call) (*ex, *Diagnostic) {
 
 	// Arguments of an aggregate are evaluated per row, whatever the outer mode.
 	argc := c
-	if isAgg {
+	if isAgg || isWin {
 		cp := *c
 		cp.mode = modeRow
 		cp.hoist = nil
@@ -143,7 +154,7 @@ func (c *ectx) call(n *formula.Call) (*ex, *Diagnostic) {
 		if d != nil {
 			return nil, d
 		}
-		if isAgg && e.kind != kindRow {
+		if (isAgg || isWin) && e.kind != kindRow {
 			return nil, errAt(an.Span(), "nested_aggregate", "An aggregate cannot be used inside another aggregate (%s).", f.Name)
 		}
 		def := f.argDef(i)
@@ -168,6 +179,9 @@ func (c *ectx) call(n *formula.Call) (*ex, *Diagnostic) {
 		args[i] = e
 	}
 
+	if isWin {
+		return c.window(f, n, args, argc)
+	}
 	if !isAgg {
 		out, d := f.row(c, n, args)
 		if d != nil {
@@ -263,4 +277,73 @@ func (c *ectx) maybeHoist(e *ex) *ex {
 	*c.hoist = append(*c.hoist, hoisted{name: name, sql: e.sql})
 	q, _ := c.d.QuoteIdent(name)
 	return &ex{sql: q, typ: e.typ, kind: kindRow}
+}
+
+// winOver is the compiled OVER clause of a window function.
+type winOver struct {
+	partition []string // value expressions
+	order     []string // ORDER BY terms with direction and NULL placement
+}
+
+func (o winOver) clause(frame string) string {
+	var parts []string
+	if len(o.partition) > 0 {
+		parts = append(parts, "PARTITION BY "+strings.Join(o.partition, ", "))
+	}
+	if len(o.order) > 0 {
+		parts = append(parts, "ORDER BY "+strings.Join(o.order, ", "))
+		if frame != "" {
+			parts = append(parts, frame)
+		}
+	}
+	return "OVER (" + strings.Join(parts, " ") + ")"
+}
+
+func (c *ectx) window(f *FuncDef, n *formula.Call, args []*ex, argc *ectx) (*ex, *Diagnostic) {
+	var o winOver
+	for _, bn := range n.By {
+		b, d := argc.node(bn)
+		if d != nil {
+			return nil, d
+		}
+		if b.kind != kindRow {
+			return nil, errAt(bn.Span(), "nested_aggregate", "BY needs columns or row-level formulas, not aggregates.")
+		}
+		v, err := c.toValue(b)
+		if err != nil {
+			return nil, errAt(bn.Span(), "unsupported", "%v", err)
+		}
+		o.partition = append(o.partition, v.sql)
+	}
+	for _, name := range c.implicitBy {
+		if len(n.By) == 0 {
+			q, d := c.qi(name)
+			if d != nil {
+				return nil, d
+			}
+			o.partition = append(o.partition, q)
+		}
+	}
+	for _, ob := range n.OrderBy {
+		x, d := argc.node(ob.X)
+		if d != nil {
+			return nil, d
+		}
+		if x.kind != kindRow {
+			return nil, errAt(ob.X.Span(), "nested_aggregate", "ORDER BY needs columns or row-level formulas, not aggregates.")
+		}
+		v, err := c.toValue(x)
+		if err != nil {
+			return nil, errAt(ob.X.Span(), "unsupported", "%v", err)
+		}
+		o.order = append(o.order, c.d.OrderBy(v.sql, ob.Desc, semantic.NullsLast))
+	}
+	if !c.d.Capabilities().WindowFunctions {
+		return nil, errAt(n.P, "unsupported", "%s needs window functions, which %s does not have.", f.Name, c.d.Name())
+	}
+	sql, typ, err := f.win(c, args, o)
+	if err != nil {
+		return nil, errAt(n.P, "unsupported", "%s: %v", f.Name, err)
+	}
+	return c.maybeHoist(&ex{sql: sql, typ: typ, kind: kindWin}), nil
 }

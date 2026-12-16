@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import type { QueryResult, VizSettings, VizType } from '@/viz'
+import type { VizSettings, VizType } from '@/viz'
 
 import {
   type DashboardFilter,
@@ -11,6 +11,7 @@ import {
 import { api, unwrap } from './client'
 import { runSemanticQuery, type SemanticQuery } from './semantic'
 import type { components } from './schema.gen'
+import type { QueryResult } from './sql'
 
 export type ContentItem = components['schemas']['ContentItem']
 export type Dashboard = components['schemas']['Dashboard']

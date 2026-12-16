@@ -1205,6 +1205,7 @@ export const en = {
     tabs: {
       reports: 'Reports',
       alerts: 'Alerts',
+      follows: 'Followed metrics',
       channels: 'Channels',
       refresh: 'Refresh jobs',
     },
@@ -1284,6 +1285,30 @@ export const en = {
       skipped: 'Skipped',
       failed: 'Failed',
     },
+    follows: {
+      add: 'Follow a metric',
+      addTitle: 'Follow a metric',
+      editTitle: 'Edit followed metric',
+      formDescription:
+        'Get a digest with the value, the change since the previous period, a trend and the top drivers. Each recipient gets numbers built from their own access only.',
+      emptyTitle: 'No followed metrics',
+      emptyBody: 'Follow a metric to get a regular digest of how it moved and why.',
+      saved: 'Saved {{name}}.',
+      deleted: 'Stopped following {{name}}.',
+      sendNow: 'Send {{name}} now',
+      sendQueued: 'Queued a digest of {{name}}.',
+      metric: 'Metric',
+      timeDimension: 'Time dimension',
+      choose: 'Choose…',
+      frequency: 'Frequency',
+      frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' },
+      hour: 'Hour of day',
+      recipients: 'Recipients',
+      recipientCount_one: '{{count}} recipient',
+      recipientCount_other: '{{count}} recipients',
+      recipientsHint:
+        'Leave recipients empty for a personal digest. Every message has links to change the frequency or unsubscribe.',
+    },
     alerts: {
       add: 'New alert',
       addTitle: 'New alert',
@@ -1302,8 +1327,11 @@ export const en = {
         threshold: 'Threshold',
         change: 'Change',
         missing: 'Missing data',
+        anomaly: 'Anomaly',
       },
       kindHints: {
+        anomaly:
+          'Fires when the latest point of a time series is unusual for its weekday or hour. The question must return a time column and a value column.',
         threshold: 'Fires when the value compares as chosen with a fixed number.',
         change:
           'Fires when the value changes since the previous check. The first check is the baseline.',
@@ -1335,6 +1363,15 @@ export const en = {
       describeThreshold: '{{target}} {{op}} {{value}}',
       describeChange: '{{target}}: {{direction}} of {{percent}}% or more',
       describeMissing: 'No data',
+      describeAnomaly:
+        '{{column}} over {{timeColumn}}: unusual values ({{sensitivity}} sensitivity)',
+      timeColumn: 'Time column',
+      sensitivity: 'Sensitivity',
+      sensitivities: {
+        low: 'Low (only large outliers)',
+        medium: 'Medium',
+        high: 'High (smaller outliers too)',
+      },
       repeatMinutes: 'Repeat every (minutes)',
       repeatHint: '0 notifies once per change.',
       notifyOnRecovery: 'Notify when back to normal',
@@ -1409,6 +1446,17 @@ export const en = {
       destTableHint: 'Lowercase letters, digits and underscores.',
       retentionDays: 'Keep table for (days)',
       retentionHint: 'Days after the last refresh. 0 keeps it.',
+    },
+  },
+  digests: {
+    preferences: {
+      title: 'Your digest',
+      invalid: 'This link is not valid any more.',
+      frequency: 'How often do you want it?',
+      default: '(as sent)',
+      unsubscribe: 'Unsubscribe',
+      unsubscribed: 'You are unsubscribed and will not get this digest.',
+      resubscribe: 'Subscribe again',
     },
   },
   dataSources: {

@@ -1,6 +1,6 @@
 # SCIM provisioning (Entra ID and other identity providers)
 
-Kpivia implements the server side of SCIM 2.0 ([RFC 7643](https://www.rfc-editor.org/rfc/rfc7643), [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644)) at `/scim/v2`, so that an identity provider can create people and groups, keep them up to date and, above all, switch them off when they leave. People sign in with single sign-on ([OpenID Connect](authentication.md#single-sign-on-oidc)); SCIM never creates passwords. The design is in [ADR-0017](../adr/0017-scim-provisioning.md).
+Kpivia implements the server side of SCIM 2.0 ([RFC 7643](https://www.rfc-editor.org/rfc/rfc7643), [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644)) at `/scim/v2`, so that an identity provider can create people and groups, keep them up to date and, above all, switch them off when they leave. People sign in with single sign-on ([OpenID Connect](authentication.md#single-sign-on-oidc)); SCIM never creates passwords. The design is in [ADR-0019](../adr/0019-scim-provisioning.md).
 
 ## What it does
 

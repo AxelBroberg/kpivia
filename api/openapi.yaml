@@ -4037,6 +4037,72 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/extracts/erase:
+    post:
+      operationId: eraseExtractData
+      summary: Propagate an erasure at the source to extracts
+      description: |
+        Call after personal data was erased at the source (GDPR). Every
+        affected extract stops serving at once (queries run on the source),
+        a full refresh is queued, and when it has replaced the data the old
+        generations are destroyed without a grace period. Extracts of
+        semantic models are always included. Needs manage access to the data
+        source.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractEraseRequest"
+      responses:
+        "202":
+          description: The extracts that were queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractEraseResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/extracts/{extractId}/purge:
+    parameters:
+      - $ref: "#/components/parameters/ExtractId"
+    post:
+      operationId: purgeExtractData
+      summary: Destroy an extract's stored data
+      description: Destroys every generation now (keys first) and pauses the extract. The definition stays; resume it to build a new copy.
+      tags: [extracts]
+      x-kpivia-permission: extracts.manage
+      responses:
+        "200":
+          description: The paused extract.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts/{extractId}/cancel:
     parameters:
       - $ref: "#/components/parameters/ExtractId"
@@ -4867,6 +4933,52 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/semantic/drivers:
+    post:
+      operationId: analyseMetricDrivers
+      summary: Explain why a metric moved between two periods
+      description: |
+        Ranks the dimension values that contributed most to the change of a
+        measure or ratio metric between two periods. A sum or count splits
+        into one change per value; a ratio splits into a rate effect and a
+        mix effect per value. The contributions of all values (with `other`)
+        add up to the total change exactly. Every query runs as the caller
+        through the semantic compiler, so row and column policies apply and a
+        dimension the caller may not read is an error. Dimensions with more
+        values than `maxValues` are skipped and reported. Personal data
+        dimensions are never analysed. The caller needs a view grant on the
+        data source.
+      tags: [semantic]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverAnalysisRequest"
+      responses:
+        "200":
+          description: The ranked drivers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverAnalysis"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/semantic/policies:
     get:
       operationId: getDataPolicies
@@ -5120,6 +5232,246 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows:
+    get:
+      operationId: listFollows
+      summary: List followed metrics
+      description: Your followed metrics. With `all=true` and `schedules.admin`, everyone's.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Follows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Follow"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createFollow
+      summary: Follow a metric
+      description: |
+        Sends a digest of a semantic measure or metric (value, change against
+        the previous period, trend and top drivers) on a daily, weekly or
+        monthly schedule. Without recipients it is a personal digest for you.
+        The digest is built once per recipient, as that recipient, so nobody
+        receives more than their own row and column policies allow; a
+        recipient without an account only gets a notice without numbers.
+        Every message carries unsubscribe and frequency links, so
+        `KPIVIA_PUBLIC_URL` must be set.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "201":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    get:
+      operationId: getFollow
+      summary: Get a followed metric
+      description: Owner or `schedules.admin`; others get 404.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateFollow
+      summary: Replace a follow's settings
+      description: Recipients who stay keep their own choices (unsubscribed, frequency).
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowInput"
+      responses:
+        "200":
+          description: The follow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Follow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteFollow
+      summary: Stop following a metric
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/follows/{followId}/send:
+    parameters:
+      - $ref: "#/components/parameters/FollowId"
+    post:
+      operationId: sendFollowNow
+      summary: Send a digest now
+      description: Queues an immediate digest for the last complete period.
+      tags: [schedules]
+      x-kpivia-permission: schedules.manage
+      responses:
+        "202":
+          description: Queued.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences/lookup:
+    post:
+      operationId: getDigestPreferences
+      summary: Read a digest recipient's choices
+      description: |
+        Behind the link in every digest. The token in the link is the
+        credential; it only gives access to these choices, never to data. It
+        is posted, not put in the URL, so that it stays out of server logs.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 200
+              required: [token]
+      responses:
+        "200":
+          description: The choices.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/digests/preferences:
+    post:
+      operationId: setDigestPreferences
+      summary: Unsubscribe from a digest or change its frequency
+      description: |
+        Unsubscribes, subscribes again, or sets a frequency no more frequent
+        than the follow's own. Audited. No session is needed; the token is
+        the credential.
+      tags: [schedules]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DigestPreferenceChange"
+      responses:
+        "200":
+          description: The choices after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestPreferences"
         "404":
           $ref: "#/components/responses/Problem"
         "422":
@@ -5437,6 +5789,13 @@ components:
         format: uuid
     AlertId:
       name: alertId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FollowId:
+      name: followId
       in: path
       required: true
       schema:
@@ -6940,6 +7299,9 @@ components:
         passkeyLogin:
           type: boolean
           description: Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
+        defaultLanguage:
+          type: string
+          description: The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins.
       required: [required, passwordMinLength]
     Email:
       type: string
@@ -8894,6 +9256,163 @@ components:
           enum: [use, refresh, bypass]
           default: use
       required: [query]
+    DriverPeriod:
+      type: object
+      description: A half-open time range, from inclusive and to exclusive.
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+      required: [from, to]
+    DriverAnalysisRequest:
+      type: object
+      properties:
+        measure:
+          type: string
+          description: "`model.name` of a sum or count measure, or of a ratio metric over such measures."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension the periods apply to."
+        current:
+          $ref: "#/components/schemas/DriverPeriod"
+        previous:
+          $ref: "#/components/schemas/DriverPeriod"
+        dimensions:
+          type: array
+          description: Dimensions to analyse; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        timeZone:
+          type: string
+        topValues:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Values listed per dimension; the rest are summed as other. Default 5.
+        maxDimensions:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Dimensions analysed at most. Default 6.
+        maxValues:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Distinct values a dimension may have before it is skipped. Default 500.
+      required: [measure, timeDimension, current, previous]
+    Driver:
+      type: object
+      properties:
+        value:
+          type: string
+        previous:
+          type: [number, "null"]
+          format: double
+          description: The value's own metric in the previous period; null without data.
+        current:
+          type: [number, "null"]
+          format: double
+        change:
+          type: number
+          format: double
+          description: Contribution to the total change.
+        rate:
+          type: number
+          format: double
+          description: Part of the change caused by the value's own rate (ratios only).
+        mix:
+          type: number
+          format: double
+          description: Part of the change caused by its weight shifting (ratios only).
+        share:
+          type: number
+          format: double
+          description: Change divided by the total change; 0 when that is 0.
+      required: [value, previous, current, change, rate, mix, share]
+    DimensionDrivers:
+      type: object
+      properties:
+        dimension:
+          type: string
+        label:
+          type: string
+        values:
+          type: integer
+          description: Distinct values found in either period.
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Driver"
+        other:
+          $ref: "#/components/schemas/Driver"
+        concentration:
+          type: number
+          format: double
+          description: Share of all absolute movement the listed drivers account for.
+      required: [dimension, label, values, drivers, concentration]
+    DriverAnalysis:
+      type: object
+      properties:
+        measure:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [additive, ratio]
+        previous:
+          type: number
+          format: double
+        current:
+          type: number
+          format: double
+        change:
+          type: number
+          format: double
+        changePercent:
+          type: number
+          format: double
+          description: Relative change in percent; absent when the previous value is 0.
+        dimensions:
+          type: array
+          description: Ranked by concentration, most explanatory first.
+          items:
+            $ref: "#/components/schemas/DimensionDrivers"
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension:
+                type: string
+              reason:
+                type: string
+            required: [dimension, reason]
+        summary:
+          type: string
+          description: Plain-language account in English.
+      required: [measure, label, kind, previous, current, change, dimensions, skipped, summary]
     CompiledSemanticQuery:
       type: object
       properties:
@@ -9037,6 +9556,30 @@ components:
           items:
             $ref: "#/components/schemas/ResourceGrant"
       required: [grants]
+    ExtractEraseRequest:
+      type: object
+      properties:
+        dataSourceId:
+          type: string
+          format: uuid
+        schema:
+          type: string
+          maxLength: 200
+          description: Limits the erasure to one source table together with `table`; optional.
+        table:
+          type: string
+          maxLength: 200
+          description: Source table the data was erased from. Empty means every extract of the data source.
+      required: [dataSourceId]
+    ExtractEraseResult:
+      type: object
+      properties:
+        extractIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [extractIds]
     ExtractSettings:
       type: object
       properties:
@@ -9449,14 +9992,185 @@ components:
           maxLength: 256
           description: Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned.
       required: [name, kind]
+    DigestFrequency:
+      type: string
+      enum: [daily, weekly, monthly]
+    FollowInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        measure:
+          type: string
+          description: "`model.name` of a measure or metric."
+        timeDimension:
+          type: string
+          description: "`model.name` of the date or timestamp dimension periods are cut on."
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        dimensions:
+          type: array
+          maxItems: 10
+          description: Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions.
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          default: 7
+          description: Local hour of the day digests are sent.
+        timezone:
+          type: string
+          example: Europe/Stockholm
+        sendAsOwner:
+          type: boolean
+          default: false
+          description: Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+        enabled:
+          type: boolean
+          default: true
+        recipients:
+          type: array
+          maxItems: 50
+          description: Empty means you alone.
+          items:
+            $ref: "#/components/schemas/SubscriptionRecipient"
+      required: [name, measure, timeDimension, frequency, timezone]
+    FollowRecipient:
+      allOf:
+        - $ref: "#/components/schemas/SubscriptionRecipient"
+        - type: object
+          properties:
+            frequency:
+              $ref: "#/components/schemas/DigestFrequency"
+            unsubscribed:
+              type: boolean
+          required: [unsubscribed]
+    Follow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        measure:
+          type: string
+        timeDimension:
+          type: string
+        filters:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              op:
+                $ref: "#/components/schemas/SemanticFilterOp"
+              values:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [field, op]
+        segments:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        hour:
+          type: integer
+        timezone:
+          type: string
+        sendAsOwner:
+          type: boolean
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: [string, "null"]
+          format: date-time
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowRecipient"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, measure, timeDimension, filters, segments, dimensions, frequency, hour, timezone, sendAsOwner, enabled, nextRunAt, lastRunAt, recipients, createdAt, updatedAt]
+    DigestPreferences:
+      type: object
+      properties:
+        name:
+          type: string
+        measure:
+          type: string
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        defaultFrequency:
+          $ref: "#/components/schemas/DigestFrequency"
+        unsubscribed:
+          type: boolean
+        allowedFrequencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/DigestFrequency"
+      required: [name, measure, frequency, defaultFrequency, unsubscribed, allowedFrequencies]
+    DigestPreferenceChange:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        action:
+          type: string
+          enum: [unsubscribe, resubscribe, frequency]
+        frequency:
+          $ref: "#/components/schemas/DigestFrequency"
+      required: [token, action]
     AlertCondition:
       type: object
       description: |
-        `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+        `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
       properties:
         kind:
           type: string
-          enum: [threshold, change, missing]
+          enum: [threshold, change, missing, anomaly]
         column:
           type: string
           maxLength: 200
@@ -9477,6 +10191,47 @@ components:
           type: number
           format: double
           minimum: 0
+        timeColumn:
+          type: string
+          maxLength: 200
+          description: Anomaly only. The date or timestamp column of the series.
+        sensitivity:
+          type: string
+          enum: [low, medium, high]
+          description: Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+        season:
+          type: string
+          enum: [none, day_of_week, hour_of_day]
+          description: Anomaly only. Defaults to the pattern the spacing of the points suggests.
+        minHistory:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Anomaly only. Points needed before anything is flagged; default 14.
+        consecutive:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Anomaly only. How many latest points must all be anomalous; default 1.
+        skipLast:
+          type: boolean
+          description: Anomaly only. Leave out the newest period, which is still in progress.
+        suppress:
+          type: array
+          maxItems: 50
+          description: Anomaly only. Annotations of known causes, which are neither learned from nor flagged.
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+                description: A date (the whole day) or an RFC 3339 timestamp.
+              to:
+                type: string
+              label:
+                type: string
+                maxLength: 100
+            required: [from, to]
       required: [kind]
     AlertInput:
       type: object

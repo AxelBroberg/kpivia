@@ -128,6 +128,14 @@ func toAPISession(p *auth.Principal) gen.Session {
 
 func boolPtr(b bool) *bool { return &b }
 
+// stringPtrOrNil returns nil for the empty string.
+func stringPtrOrNil(v string) *string {
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
 func (s *Server) sessionCreated(ctx context.Context, ns *auth.NewSession) gen.SessionCreatedJSONResponse {
 	auth.SetSessionCookie(ctx, s.deps.Cookies, ns)
 	return gen.SessionCreatedJSONResponse{Body: toAPISession(ns.Principal)}
@@ -143,7 +151,7 @@ func (s *Server) GetSetupStatus(ctx context.Context, _ gen.GetSetupStatusRequest
 	if err != nil {
 		return nil, err
 	}
-	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength(), PasskeyLogin: boolPtr(a.PasskeysAvailable())}, nil
+	return gen.GetSetupStatus200JSONResponse{Required: req, PasswordMinLength: a.PasswordMinLength(), PasskeyLogin: boolPtr(a.PasskeysAvailable()), DefaultLanguage: stringPtrOrNil(s.deps.DefaultLanguage)}, nil
 }
 
 // CompleteSetup creates the first administrator.
