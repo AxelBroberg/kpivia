@@ -21,6 +21,14 @@ export const permissionsQueryOptions = queryOptions({
   staleTime: Infinity,
 })
 
+/** The permissions the caller holds; only for hiding what would be refused, the server decides. */
+export const myPermissionsQueryOptions = queryOptions({
+  queryKey: ['access', 'permissions', 'mine'],
+  queryFn: async ({ signal }) =>
+    unwrap(await api.GET('/api/v1/permissions/mine', { signal })).permissions.map((p) => p.key),
+  staleTime: 5 * 60_000,
+})
+
 export const rolesQueryOptions = queryOptions({
   queryKey: ['access', 'roles'],
   queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/roles', { signal })).roles,

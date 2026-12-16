@@ -2591,6 +2591,27 @@ func (e ResultFreshnessMode) Valid() bool {
 	}
 }
 
+// Defines values for RunDocumentQueryRequestCache.
+const (
+	RunDocumentQueryRequestCacheBypass  RunDocumentQueryRequestCache = "bypass"
+	RunDocumentQueryRequestCacheRefresh RunDocumentQueryRequestCache = "refresh"
+	RunDocumentQueryRequestCacheUse     RunDocumentQueryRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunDocumentQueryRequestCache enum.
+func (e RunDocumentQueryRequestCache) Valid() bool {
+	switch e {
+	case RunDocumentQueryRequestCacheBypass:
+		return true
+	case RunDocumentQueryRequestCacheRefresh:
+		return true
+	case RunDocumentQueryRequestCacheUse:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RunSemanticQueryRequestCache.
 const (
 	RunSemanticQueryRequestCacheBypass  RunSemanticQueryRequestCache = "bypass"
@@ -6972,6 +6993,17 @@ type RoleUpdate struct {
 	Permissions []string `json:"permissions"`
 }
 
+// RunDocumentQueryRequest Only how to run the stored query; it never carries a query.
+type RunDocumentQueryRequest struct {
+	Cache *RunDocumentQueryRequestCache `json:"cache,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunDocumentQueryRequestCache defines model for RunDocumentQueryRequest.Cache.
+type RunDocumentQueryRequestCache string
+
 // RunQueued defines model for RunQueued.
 type RunQueued struct {
 	RunId openapi_types.UUID `json:"runId"`
@@ -8513,6 +8545,9 @@ type SetDocumentAccessJSONRequestBody = ResourceGrant
 // MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
 type MoveDocumentJSONRequestBody = ContentMove
 
+// RunDocumentQueryJSONRequestBody defines body for RunDocumentQuery for application/json ContentType.
+type RunDocumentQueryJSONRequestBody = RunDocumentQueryRequest
+
 // RestoreDocumentVersionJSONRequestBody defines body for RestoreDocumentVersion for application/json ContentType.
 type RestoreDocumentVersionJSONRequestBody = VersionRestore
 
@@ -9444,6 +9479,9 @@ type ServerInterface interface {
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// RunDocumentQuery Run a query stored in a document
+	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
+	RunDocumentQuery(w http.ResponseWriter, r *http.Request, documentId DocumentId, queryId string)
 	// ListDocumentVersions List the version history of a document
 	// (GET /api/v1/documents/{documentId}/versions)
 	ListDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -9615,6 +9653,9 @@ type ServerInterface interface {
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// ListMyPermissions List the caller's permissions
+	// (GET /api/v1/permissions/mine)
+	ListMyPermissions(w http.ResponseWriter, r *http.Request)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
@@ -13269,6 +13310,41 @@ func (siw *ServerInterfaceWrapper) MoveDocument(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// RunDocumentQuery operation middleware
+func (siw *ServerInterfaceWrapper) RunDocumentQuery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "queryId" -------------
+	var queryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "queryId", r.PathValue("queryId"), &queryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunDocumentQuery(w, r, documentId, queryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListDocumentVersions operation middleware
 func (siw *ServerInterfaceWrapper) ListDocumentVersions(w http.ResponseWriter, r *http.Request) {
 
@@ -14751,6 +14827,20 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListPermissions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyPermissions operation middleware
+func (siw *ServerInterfaceWrapper) ListMyPermissions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyPermissions(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17558,6 +17648,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries/{queryId}/cancel", wrapper.CancelQuery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/query-history", wrapper.ListQueryHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/permissions", wrapper.ListPermissions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/permissions/mine", wrapper.ListMyPermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/roles", wrapper.ListRoles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/roles", wrapper.CreateRole)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/roles/{roleKey}", wrapper.DeleteRole)
@@ -17638,6 +17729,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.DeleteDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions/{version}", wrapper.GetDocumentVersion)
@@ -29486,6 +29578,161 @@ func (response MoveDocumentdefaultApplicationProblemPlusJSONResponse) VisitMoveD
 	return err
 }
 
+type RunDocumentQueryRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	QueryId    string     `json:"queryId"`
+	Body       *RunDocumentQueryJSONRequestBody
+}
+
+type RunDocumentQueryResponseObject interface {
+	VisitRunDocumentQueryResponse(w http.ResponseWriter) error
+}
+
+type RunDocumentQuery200JSONResponse QueryResult
+
+func (response RunDocumentQuery200JSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunDocumentQuery400ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery401ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery403ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery404ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery409ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery422ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery429ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery504ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunDocumentQuerydefaultApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListDocumentVersionsRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 }
@@ -35488,6 +35735,60 @@ type ListPermissionsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListPermissionsdefaultApplicationProblemPlusJSONResponse) VisitListPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyPermissionsRequestObject struct {
+}
+
+type ListMyPermissionsResponseObject interface {
+	VisitListMyPermissionsResponse(w http.ResponseWriter) error
+}
+
+type ListMyPermissions200JSONResponse PermissionList
+
+func (response ListMyPermissions200JSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyPermissions401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListMyPermissions401ApplicationProblemPlusJSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyPermissionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListMyPermissionsdefaultApplicationProblemPlusJSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -45884,6 +46185,9 @@ type StrictServerInterface interface {
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
+	// RunDocumentQuery Run a query stored in a document
+	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
+	RunDocumentQuery(ctx context.Context, request RunDocumentQueryRequestObject) (RunDocumentQueryResponseObject, error)
 	// ListDocumentVersions List the version history of a document
 	// (GET /api/v1/documents/{documentId}/versions)
 	ListDocumentVersions(ctx context.Context, request ListDocumentVersionsRequestObject) (ListDocumentVersionsResponseObject, error)
@@ -46055,6 +46359,9 @@ type StrictServerInterface interface {
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// ListMyPermissions List the caller's permissions
+	// (GET /api/v1/permissions/mine)
+	ListMyPermissions(ctx context.Context, request ListMyPermissionsRequestObject) (ListMyPermissionsResponseObject, error)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
@@ -50172,6 +50479,43 @@ func (sh *strictHandler) MoveDocument(w http.ResponseWriter, r *http.Request, do
 	}
 }
 
+// RunDocumentQuery operation middleware
+func (sh *strictHandler) RunDocumentQuery(w http.ResponseWriter, r *http.Request, documentId DocumentId, queryId string) {
+	var request RunDocumentQueryRequestObject
+
+	request.DocumentId = documentId
+	request.QueryId = queryId
+
+	var body RunDocumentQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunDocumentQuery(ctx, request.(RunDocumentQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunDocumentQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunDocumentQueryResponseObject); ok {
+		if err := validResponse.VisitRunDocumentQueryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListDocumentVersions operation middleware
 func (sh *strictHandler) ListDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
 	var request ListDocumentVersionsRequestObject
@@ -51764,6 +52108,30 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListPermissionsResponseObject); ok {
 		if err := validResponse.VisitListPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMyPermissions operation middleware
+func (sh *strictHandler) ListMyPermissions(w http.ResponseWriter, r *http.Request) {
+	var request ListMyPermissionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMyPermissions(ctx, request.(ListMyPermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyPermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyPermissionsResponseObject); ok {
+		if err := validResponse.VisitListMyPermissionsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

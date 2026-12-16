@@ -548,7 +548,8 @@ interface ObjectsPanelProps {
   readOnly: boolean
   onSelectQuery: (id: string) => void
   onAdd: (object: DataObject) => void
-  onEditQueries: () => void
+  /** Absent when the caller may not edit queries (no query builder). */
+  onEditQueries?: () => void
 }
 
 /** Dimensions and measures of the selected query: search, tap to add, drag onto the page, a block or a slot. */
@@ -574,10 +575,12 @@ export function ObjectsPanel({
   return (
     <div className="flex min-h-0 flex-col">
       <div className="grid gap-2 border-b p-3">
-        <Button variant="outline" className="min-h-11 justify-start" onClick={onEditQueries}>
-          <Pencil aria-hidden="true" />
-          {t('documents.objects.editQueries')}
-        </Button>
+        {onEditQueries && (
+          <Button variant="outline" className="min-h-11 justify-start" onClick={onEditQueries}>
+            <Pencil aria-hidden="true" />
+            {t('documents.objects.editQueries')}
+          </Button>
+        )}
         {queries.length > 1 && (
           <NativeSelect
             aria-label={t('documents.queries.title')}

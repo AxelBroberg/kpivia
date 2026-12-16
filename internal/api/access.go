@@ -37,6 +37,21 @@ func (s *Server) ListPermissions(context.Context, gen.ListPermissionsRequestObje
 	return out, nil
 }
 
+// ListMyPermissions implements gen.StrictServerInterface.
+func (s *Server) ListMyPermissions(ctx context.Context, _ gen.ListMyPermissionsRequestObject) (gen.ListMyPermissionsResponseObject, error) {
+	out := gen.ListMyPermissions200JSONResponse{Permissions: []gen.Permission{}}
+	for _, p := range authz.All() {
+		ok, err := s.has(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			out.Permissions = append(out.Permissions, gen.Permission{Key: string(p), Description: authz.Description(p)})
+		}
+	}
+	return out, nil
+}
+
 // ListRoles implements gen.StrictServerInterface.
 func (s *Server) ListRoles(ctx context.Context, _ gen.ListRolesRequestObject) (gen.ListRolesResponseObject, error) {
 	svc, err := s.access()

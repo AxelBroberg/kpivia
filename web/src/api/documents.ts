@@ -59,3 +59,18 @@ export async function saveDocument(input: {
     }),
   )
 }
+
+/**
+ * Runs a query stored in the saved document, as the caller. Needs only the
+ * right to read the document; the server reads the query from the saved
+ * definition, so nothing but its ID is sent.
+ */
+export async function runDocumentQuery(documentId: string, queryId: string, signal?: AbortSignal) {
+  return unwrap(
+    await api.POST('/api/v1/documents/{documentId}/queries/{queryId}/run', {
+      params: { path: { documentId, queryId } },
+      body: { cache: 'use' },
+      signal,
+    }),
+  )
+}

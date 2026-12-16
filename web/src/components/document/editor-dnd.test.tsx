@@ -83,6 +83,14 @@ function definition(queries: unknown[], blocks: unknown[] = []) {
 function setup(def: unknown) {
   return mockApi({
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
+    'GET /api/v1/permissions/mine': () =>
+      jsonResponse({
+        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
+          key,
+          description: key,
+        })),
+      }),
+    [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
     'POST /api/v1/semantic/query': () => jsonResponse(result),
   })
@@ -158,7 +166,7 @@ describe('document editor drag and drop', () => {
     setup(definition([]))
     await renderApp(`/documents/${id}`)
     expect(await screen.findByText('Start by choosing data')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Choose data' }))
+    await user.click(await screen.findByRole('button', { name: 'Choose data' }))
     expect(await screen.findByRole('dialog', { name: 'Queries' })).toBeVisible()
   })
 
@@ -213,6 +221,7 @@ describe('document editor drag and drop', () => {
     const user = userEvent.setup()
     setup(definition([query]))
     await renderApp(`/documents/${id}`)
+    await objectButton('status')
     await user.click(
       within(await screen.findByRole('toolbar', { name: 'Ribbon' })).getByRole('button', {
         name: 'Vertical',

@@ -81,6 +81,14 @@ function setup(def: unknown) {
   return mockApi({
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
     [`PUT /api/v1/documents/${id}`]: () => jsonResponse({ ...base, version: 3, definition: def }),
+    'GET /api/v1/permissions/mine': () =>
+      jsonResponse({
+        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
+          key,
+          description: key,
+        })),
+      }),
+    [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
     'POST /api/v1/semantic/query': () => jsonResponse(result),
     'GET /api/v1/datasources': () => jsonResponse({ items: [source] }),
@@ -238,11 +246,46 @@ describe('document query panel', () => {
     await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
       name: /status/i,
     })
-    const before = calls(fetchMock, 'POST', '/api/v1/semantic/query').length
+    const runPath = `/api/v1/documents/${id}/queries/q1/run`
+    const before = calls(fetchMock, 'POST', runPath).length
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => {
-      expect(calls(fetchMock, 'POST', '/api/v1/semantic/query').length).toBeGreaterThan(before)
+      expect(calls(fetchMock, 'POST', runPath).length).toBeGreaterThan(before)
     })
+  })
+
+  it('lets a viewer see a saved document run through the document endpoint only', async () => {
+    const fetchMock = setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status'] } }],
+      ),
+    )
+    // A viewer holds neither query.builder nor query.sql.
+    fetchMock.mockClear()
+    const impl = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(String(input), init)
+      const { pathname } = new URL(request.url)
+      if (pathname === '/api/v1/permissions/mine') {
+        return jsonResponse({ permissions: [{ key: 'content.read', description: 'Read' }] })
+      }
+      if (
+        ['/api/v1/semantic/query', '/api/v1/queries', '/api/v1/semantic/models'].includes(pathname)
+      ) {
+        return jsonResponse({ type: 'about:blank', title: 'Forbidden', status: 403 }, 403)
+      }
+      return impl ? impl(input, init) : new Response(null, { status: 404 })
+    })
+    await renderApp(`/documents/${id}`)
+    await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
+      name: /status/i,
+    })
+    expect(calls(fetchMock, 'POST', `/api/v1/documents/${id}/queries/q1/run`)).toHaveLength(1)
+    expect(calls(fetchMock, 'POST', '/api/v1/semantic/query')).toHaveLength(0)
+    expect(calls(fetchMock, 'POST', '/api/v1/queries')).toHaveLength(0)
+    expect(calls(fetchMock, 'GET', '/api/v1/semantic/models')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Edit queries…' })).not.toBeInTheDocument()
   })
 
   it('has no axe violations with the panel closed and a block showing data', async () => {

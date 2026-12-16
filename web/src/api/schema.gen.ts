@@ -1780,6 +1780,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/permissions/mine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the caller's permissions
+     * @description The instance-wide permissions the caller holds through their roles, so a client can hide what would be refused. Not an authorisation decision; the server checks every request.
+     */
+    get: operations['listMyPermissions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/roles': {
     parameters: {
       query?: never
@@ -3023,6 +3043,41 @@ export interface paths {
      * @description Needs `manage`.
      */
     delete: operations['deleteDocument']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/queries/{queryId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a query inside the document definition (not an execution ID). */
+        queryId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a query stored in a document
+     * @description Runs one of the queries stored in the saved document, as the caller,
+     *     so a viewer who may read the document sees its data without the
+     *     `query.builder` or `query.sql` permissions (ADR-0029). The query is
+     *     always read from the stored definition on the server; the request
+     *     cannot supply a query, and unknown body fields are ignored. Only the
+     *     caller's own access applies: a view grant on the document and on the
+     *     query's data source, and for semantic queries the row and column
+     *     policies of ADR-0007. A stored SQL query runs as written (raw SQL is
+     *     not subject to semantic policies, as with `POST /api/v1/queries`);
+     *     saving SQL into a document needs `query.sql`, so only authors who
+     *     could run it themselves can store it. Results are cached per caller
+     *     like other queries and every execution is audited.
+     */
+    post: operations['runDocumentQuery']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -7481,6 +7536,19 @@ export interface components {
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
     }
+    /** @description Only how to run the stored query; it never carries a query. */
+    RunDocumentQueryRequest: {
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
+    }
     RunSemanticQueryRequest: {
       query: components['schemas']['SemanticQuery']
       /**
@@ -11227,6 +11295,28 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  listMyPermissions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The permissions the caller holds. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PermissionList']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   listRoles: {
     parameters: {
       query?: never
@@ -13530,6 +13620,43 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runDocumentQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a query inside the document definition (not an execution ID). */
+        queryId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunDocumentQueryRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

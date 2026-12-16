@@ -82,5 +82,16 @@ query panel (issue #368, `Refs #368`):
 
 Notes: a query set to refresh on open always asks the server again; other
 queries reuse a result up to five minutes old in the browser (the server cache
-still applies). Blocks run only with the viewer's own permissions through the
-existing endpoints.
+still applies). Blocks run only with the viewer's own permissions.
+
+Running stored queries: `POST /api/v1/documents/{id}/queries/{queryId}/run`
+(permission `content.read`) loads the query from the saved definition on the
+server and runs it as the caller, so a viewer without `query.builder` or
+`query.sql` sees the document's data. The request cannot carry a query. The
+caller still needs a view grant on the document and on the data source, and
+semantic queries get the caller's row and column policies (ADR-0007). Raw SQL
+is not subject to semantic policies, so saving a new or changed SQL query into
+a document needs `query.sql`; only authors who could run the statement
+themselves can put it in front of others. Edited, unsaved queries in the editor
+use the ad hoc endpoints and so need `query.builder`; the editor hides Edit
+queries without it (`GET /api/v1/permissions/mine`).
