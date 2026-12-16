@@ -384,6 +384,8 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
   const [enabled, setEnabled] = useState(provider?.enabled ?? true)
   const [jit, setJit] = useState(provider?.jitProvisioning ?? false)
   const [verified, setVerified] = useState(provider?.requireEmailVerified ?? true)
+  const [trustEmail, setTrustEmail] = useState(provider?.trustEmail ?? false)
+  const [privLink, setPrivLink] = useState(provider?.allowPrivilegedLinking ?? false)
   const [rows, setRows] = useState<MappingRow[]>(
     (provider?.groupRoleMappings ?? []).map((m, i) => ({ key: i, ...m })),
   )
@@ -450,6 +452,8 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
               enabled,
               jitProvisioning: jit,
               requireEmailVerified: verified,
+              trustEmail,
+              allowPrivilegedLinking: privLink,
               defaultRole: formText(form, 'defaultRole'),
               emailClaim: formText(form, 'emailClaim'),
               nameClaim: formText(form, 'nameClaim'),
@@ -552,6 +556,20 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
               hint={t('sso.admin.requireVerifiedHint')}
               checked={verified}
               onChange={setVerified}
+            />
+            <CheckField
+              id="sso-trust-email"
+              label={t('sso.admin.trustEmail')}
+              hint={t('sso.admin.trustEmailHint')}
+              checked={trustEmail}
+              onChange={setTrustEmail}
+            />
+            <CheckField
+              id="sso-priv-link"
+              label={t('sso.admin.allowPrivilegedLinking')}
+              hint={t('sso.admin.allowPrivilegedLinkingHint')}
+              checked={privLink}
+              onChange={setPrivLink}
             />
           </div>
           <div className="grid gap-2">

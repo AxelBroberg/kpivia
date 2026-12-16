@@ -42,4 +42,4 @@ sliders bound to parameters that a semantic model declares (see
 `docs/semantic/models.md`). Cards enforce the same permissions as the API:
 viewers with only view access see a read-only table, restricted columns are
 hidden unless you manage the table, and a conflicting edit is rejected with a
-prompt to reload. See ADR-0022.
+prompt to reload. See ADR-0023.

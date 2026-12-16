@@ -23,6 +23,8 @@ const provider = {
   groupsClaim: 'groups',
   groupRoleMappings: [],
   requireEmailVerified: false,
+  trustEmail: false,
+  allowPrivilegedLinking: false,
   createdAt: '2026-12-15T10:00:00Z',
   updatedAt: '2026-12-15T10:00:00Z',
 } satisfies SsoProvider

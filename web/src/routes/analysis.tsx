@@ -128,6 +128,7 @@ function AnalysisPage() {
             docs={docs}
             checkFormula={checkGridFormula}
             serverPivot
+            explainable
           />
         </Suspense>
       )}

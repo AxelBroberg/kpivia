@@ -30,6 +30,10 @@ type OidcProvider struct {
 	CreatedBy            *uuid.UUID
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	// The provider only issues verified addresses in the configured email claim. Needed to trust email_verified or link by email when that claim is not "email".
+	TrustEmail bool
+	// Allow linking a verified address to an existing account that holds privileged permissions. Off by default: such accounts need an explicit administrator action.
+	AllowPrivilegedLinking bool
 }
 
 // Pending SAML logins (RelayState hash and request ID). Single use; rows past expires_at are purged.
@@ -65,6 +69,8 @@ type SamlProvider struct {
 	CreatedBy         *uuid.UUID
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	// Allow linking a trusted address to an existing account that holds privileged permissions. Off by default.
+	AllowPrivilegedLinking bool
 }
 
 // Links a provider subject to a Kpivia user. Created only by matching a verified email or by JIT provisioning.

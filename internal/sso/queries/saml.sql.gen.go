@@ -73,30 +73,31 @@ const createSAMLProvider = `-- name: CreateSAMLProvider :one
 INSERT INTO saml_providers (
     id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute,
     name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role,
-    group_role_mappings, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-RETURNING id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at
+    group_role_mappings, created_by, allow_privileged_linking
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+RETURNING id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at, allow_privileged_linking
 `
 
 type CreateSAMLProviderParams struct {
-	ID                uuid.UUID
-	Name              string
-	IdpEntityID       string
-	SsoUrl            string
-	MetadataUrl       *string
-	SigningCerts      []string
-	NameIDFormat      string
-	SubjectAttribute  string
-	EmailAttribute    string
-	NameAttribute     string
-	GroupsAttribute   string
-	TrustEmail        bool
-	TrustIdpMfa       bool
-	Enabled           bool
-	JitProvisioning   bool
-	DefaultRole       *string
-	GroupRoleMappings []byte
-	CreatedBy         *uuid.UUID
+	ID                     uuid.UUID
+	Name                   string
+	IdpEntityID            string
+	SsoUrl                 string
+	MetadataUrl            *string
+	SigningCerts           []string
+	NameIDFormat           string
+	SubjectAttribute       string
+	EmailAttribute         string
+	NameAttribute          string
+	GroupsAttribute        string
+	TrustEmail             bool
+	TrustIdpMfa            bool
+	Enabled                bool
+	JitProvisioning        bool
+	DefaultRole            *string
+	GroupRoleMappings      []byte
+	CreatedBy              *uuid.UUID
+	AllowPrivilegedLinking bool
 }
 
 func (q *Queries) CreateSAMLProvider(ctx context.Context, arg CreateSAMLProviderParams) (SamlProvider, error) {
@@ -119,6 +120,7 @@ func (q *Queries) CreateSAMLProvider(ctx context.Context, arg CreateSAMLProvider
 		arg.DefaultRole,
 		arg.GroupRoleMappings,
 		arg.CreatedBy,
+		arg.AllowPrivilegedLinking,
 	)
 	var i SamlProvider
 	err := row.Scan(
@@ -142,6 +144,7 @@ func (q *Queries) CreateSAMLProvider(ctx context.Context, arg CreateSAMLProvider
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }
@@ -183,7 +186,7 @@ func (q *Queries) DeleteSAMLProvider(ctx context.Context, id uuid.UUID) (int64, 
 }
 
 const getSAMLProvider = `-- name: GetSAMLProvider :one
-SELECT id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at FROM saml_providers WHERE id = $1
+SELECT id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at, allow_privileged_linking FROM saml_providers WHERE id = $1
 `
 
 func (q *Queries) GetSAMLProvider(ctx context.Context, id uuid.UUID) (SamlProvider, error) {
@@ -210,6 +213,7 @@ func (q *Queries) GetSAMLProvider(ctx context.Context, id uuid.UUID) (SamlProvid
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }
@@ -244,7 +248,7 @@ func (q *Queries) ListEnabledSAMLProviders(ctx context.Context) ([]ListEnabledSA
 }
 
 const listSAMLProviders = `-- name: ListSAMLProviders :many
-SELECT id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at FROM saml_providers ORDER BY lower(name)
+SELECT id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at, allow_privileged_linking FROM saml_providers ORDER BY lower(name)
 `
 
 func (q *Queries) ListSAMLProviders(ctx context.Context) ([]SamlProvider, error) {
@@ -277,6 +281,7 @@ func (q *Queries) ListSAMLProviders(ctx context.Context) ([]SamlProvider, error)
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AllowPrivilegedLinking,
 		); err != nil {
 			return nil, err
 		}
@@ -313,29 +318,30 @@ UPDATE saml_providers SET
     name = $2, idp_entity_id = $3, sso_url = $4, metadata_url = $5, signing_certs = $6, name_id_format = $7,
     subject_attribute = $8, email_attribute = $9, name_attribute = $10, groups_attribute = $11, trust_email = $12,
     trust_idp_mfa = $13, enabled = $14, jit_provisioning = $15, default_role = $16, group_role_mappings = $17,
-    updated_at = now()
+    allow_privileged_linking = $18, updated_at = now()
 WHERE id = $1
-RETURNING id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at
+RETURNING id, name, idp_entity_id, sso_url, metadata_url, signing_certs, name_id_format, subject_attribute, email_attribute, name_attribute, groups_attribute, trust_email, trust_idp_mfa, enabled, jit_provisioning, default_role, group_role_mappings, created_by, created_at, updated_at, allow_privileged_linking
 `
 
 type UpdateSAMLProviderParams struct {
-	ID                uuid.UUID
-	Name              string
-	IdpEntityID       string
-	SsoUrl            string
-	MetadataUrl       *string
-	SigningCerts      []string
-	NameIDFormat      string
-	SubjectAttribute  string
-	EmailAttribute    string
-	NameAttribute     string
-	GroupsAttribute   string
-	TrustEmail        bool
-	TrustIdpMfa       bool
-	Enabled           bool
-	JitProvisioning   bool
-	DefaultRole       *string
-	GroupRoleMappings []byte
+	ID                     uuid.UUID
+	Name                   string
+	IdpEntityID            string
+	SsoUrl                 string
+	MetadataUrl            *string
+	SigningCerts           []string
+	NameIDFormat           string
+	SubjectAttribute       string
+	EmailAttribute         string
+	NameAttribute          string
+	GroupsAttribute        string
+	TrustEmail             bool
+	TrustIdpMfa            bool
+	Enabled                bool
+	JitProvisioning        bool
+	DefaultRole            *string
+	GroupRoleMappings      []byte
+	AllowPrivilegedLinking bool
 }
 
 func (q *Queries) UpdateSAMLProvider(ctx context.Context, arg UpdateSAMLProviderParams) (SamlProvider, error) {
@@ -357,6 +363,7 @@ func (q *Queries) UpdateSAMLProvider(ctx context.Context, arg UpdateSAMLProvider
 		arg.JitProvisioning,
 		arg.DefaultRole,
 		arg.GroupRoleMappings,
+		arg.AllowPrivilegedLinking,
 	)
 	var i SamlProvider
 	err := row.Scan(
@@ -380,6 +387,7 @@ func (q *Queries) UpdateSAMLProvider(ctx context.Context, arg UpdateSAMLProvider
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AllowPrivilegedLinking,
 	)
 	return i, err
 }

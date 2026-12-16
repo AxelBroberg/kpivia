@@ -376,6 +376,7 @@ function ProviderDialog({ provider, onClose }: { provider?: SamlProvider; onClos
   const [jit, setJit] = useState(provider?.jitProvisioning ?? false)
   const [trustEmail, setTrustEmail] = useState(provider?.trustEmail ?? false)
   const [trustMfa, setTrustMfa] = useState(provider?.trustIdpMfa ?? false)
+  const [privLink, setPrivLink] = useState(provider?.allowPrivilegedLinking ?? false)
   const [rows, setRows] = useState<MappingRow[]>(
     (provider?.groupRoleMappings ?? []).map((m, i) => ({ key: i, ...m })),
   )
@@ -458,6 +459,7 @@ function ProviderDialog({ provider, onClose }: { provider?: SamlProvider; onClos
               jitProvisioning: jit,
               trustEmail,
               trustIdpMfa: trustMfa,
+              allowPrivilegedLinking: privLink,
               defaultRole: formText(form, 'defaultRole'),
               groupRoleMappings: rows
                 .filter((r) => r.group.trim() !== '' && r.role !== '')
@@ -683,6 +685,13 @@ function ProviderDialog({ provider, onClose }: { provider?: SamlProvider; onClos
               hint={t('saml.admin.trustMfaHint')}
               checked={trustMfa}
               onChange={setTrustMfa}
+            />
+            <CheckField
+              id="saml-priv-link"
+              label={t('saml.admin.allowPrivilegedLinking')}
+              hint={t('saml.admin.allowPrivilegedLinkingHint')}
+              checked={privLink}
+              onChange={setPrivLink}
             />
           </div>
           <div className="grid gap-2">

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -76,6 +77,28 @@ type SecurityHeaderOptions struct {
 	// HSTS adds Strict-Transport-Security. Enable it only when clients reach
 	// the server over HTTPS (in-process TLS, or a TLS-terminating proxy).
 	HSTS bool
+	// EmbedFrameAncestors are the origins allowed to frame the embed routes
+	// (EmbedPathPrefix). Empty keeps them unframeable too. They are
+	// validated by config.ValidateFrameAncestor; no other route is affected.
+	EmbedFrameAncestors []string
+}
+
+// EmbedPathPrefix is the only route tree that may be framed by other sites
+// (ADR-0022). The API and every other page keep frame-ancestors 'none'.
+const EmbedPathPrefix = "/embed"
+
+// isEmbedPath reports whether the path is /embed or below it. It compares
+// the path as the router sees it, so "/embedded" and "/embed/../x" (cleaned
+// by the mux before routing) are not embed routes.
+func isEmbedPath(p string) bool {
+	return p == EmbedPathPrefix || strings.HasPrefix(p, EmbedPathPrefix+"/")
+}
+
+// embedCSP is ContentSecurityPolicy with frame-ancestors set to the
+// allow-list. Everything else stays as strict as the global policy.
+func embedCSP(ancestors []string) string {
+	return strings.Replace(ContentSecurityPolicy, "frame-ancestors 'none'",
+		"frame-ancestors "+strings.Join(ancestors, " "), 1)
 }
 
 // ContentSecurityPolicy is the policy sent with every response. It allows
@@ -83,8 +106,9 @@ type SecurityHeaderOptions struct {
 // plugins, framing and base-URI changes. Data URIs are allowed for images
 // only (inline SVG icons and chart exports).
 //
-// Embedding (signed embeds, roadmap) will need a per-route frame-ancestors
-// allow-list; do not relax this global policy for it.
+// Embedding gets a per-route frame-ancestors allow-list on /embed only
+// (SecurityHeaderOptions.EmbedFrameAncestors); do not relax this global policy
+// for it.
 const ContentSecurityPolicy = "default-src 'self'; " +
 	"script-src 'self'; " +
 	"style-src 'self'; " +
@@ -98,12 +122,23 @@ const ContentSecurityPolicy = "default-src 'self'; " +
 
 // SecurityHeaders sets defensive response headers on every response.
 func SecurityHeaders(opts SecurityHeaderOptions) Middleware {
+	embedPolicy := ""
+	if len(opts.EmbedFrameAncestors) > 0 {
+		embedPolicy = embedCSP(opts.EmbedFrameAncestors)
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			h := w.Header()
-			h.Set("Content-Security-Policy", ContentSecurityPolicy)
+			if embedPolicy != "" && isEmbedPath(r.URL.Path) {
+				// X-Frame-Options cannot express an allow-list and its
+				// ALLOW-FROM form is obsolete, so it is left out here;
+				// frame-ancestors is supported by every current browser.
+				h.Set("Content-Security-Policy", embedPolicy)
+			} else {
+				h.Set("Content-Security-Policy", ContentSecurityPolicy)
+				h.Set("X-Frame-Options", "DENY")
+			}
 			h.Set("X-Content-Type-Options", "nosniff")
-			h.Set("X-Frame-Options", "DENY")
 			h.Set("Referrer-Policy", "no-referrer")
 			h.Set("Cross-Origin-Opener-Policy", "same-origin")
 			h.Set("Cross-Origin-Resource-Policy", "same-origin")

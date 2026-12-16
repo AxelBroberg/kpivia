@@ -1,4 +1,4 @@
-# ADR-0022: Dashboard input widgets and what-if parameters
+# ADR-0023: Dashboard input widgets and what-if parameters
 
 - Status: Accepted
 - Date: 2026-12-16

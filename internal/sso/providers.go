@@ -40,8 +40,13 @@ type Provider struct {
 	GroupsClaim          string
 	GroupRoleMappings    []GroupRole
 	RequireEmailVerified bool
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
+	// TrustEmail: the provider only issues verified addresses in EmailClaim.
+	TrustEmail bool
+	// AllowPrivilegedLinking lets a sign-in link by email to an account that
+	// holds privileged permissions.
+	AllowPrivilegedLinking bool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
 }
 
 // ProviderInput is what administrators submit.
@@ -51,16 +56,18 @@ type ProviderInput struct {
 	ClientID  string
 	// ClientSecret replaces the stored secret when non-nil; nil keeps it
 	// (on update) or means a public client (on create).
-	ClientSecret         *string
-	Scopes               []string
-	Enabled              bool
-	JITProvisioning      bool
-	DefaultRole          string
-	EmailClaim           string
-	NameClaim            string
-	GroupsClaim          string
-	GroupRoleMappings    []GroupRole
-	RequireEmailVerified bool
+	ClientSecret           *string
+	Scopes                 []string
+	Enabled                bool
+	JITProvisioning        bool
+	DefaultRole            string
+	EmailClaim             string
+	NameClaim              string
+	GroupsClaim            string
+	GroupRoleMappings      []GroupRole
+	RequireEmailVerified   bool
+	TrustEmail             bool
+	AllowPrivilegedLinking bool
 }
 
 // Defaults for claim names and scopes.
@@ -92,7 +99,8 @@ func toProvider(r queries.OidcProvider) Provider {
 		ID: r.ID, Name: r.Name, IssuerURL: r.IssuerUrl, ClientID: r.ClientID, SecretSet: len(r.ClientSecret) > 0,
 		Scopes: r.Scopes, Enabled: r.Enabled, JITProvisioning: r.JitProvisioning,
 		EmailClaim: r.EmailClaim, NameClaim: r.NameClaim, GroupsClaim: r.GroupsClaim,
-		RequireEmailVerified: r.RequireEmailVerified, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		RequireEmailVerified: r.RequireEmailVerified, TrustEmail: r.TrustEmail, AllowPrivilegedLinking: r.AllowPrivilegedLinking,
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 	if r.DefaultRole != nil {
 		p.DefaultRole = *r.DefaultRole
@@ -322,6 +330,7 @@ func (s *Service) Create(ctx context.Context, in ProviderInput) (Provider, error
 			Enabled: in.Enabled, JitProvisioning: in.JITProvisioning, DefaultRole: nilIfEmpty(in.DefaultRole),
 			EmailClaim: in.EmailClaim, NameClaim: in.NameClaim, GroupsClaim: in.GroupsClaim, GroupRoleMappings: v.mappings,
 			RequireEmailVerified: in.RequireEmailVerified, CreatedBy: by,
+			TrustEmail: in.TrustEmail, AllowPrivilegedLinking: in.AllowPrivilegedLinking,
 		})
 		if isUniqueViolation(err) {
 			return ErrConflict
@@ -353,6 +362,7 @@ func providerDetails(in ProviderInput, secretChanged bool) map[string]any {
 	return map[string]any{
 		"name": in.Name, "issuer": in.IssuerURL, "enabled": in.Enabled, "jit_provisioning": in.JITProvisioning,
 		"mappings": len(in.GroupRoleMappings), "secret_changed": secretChanged,
+		"trust_email": in.TrustEmail, "allow_privileged_linking": in.AllowPrivilegedLinking,
 	}
 }
 
@@ -386,7 +396,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in ProviderInput) (P
 			ID: id, Name: in.Name, IssuerUrl: in.IssuerURL, ClientID: in.ClientID, ClientSecret: secret, Scopes: in.Scopes,
 			Enabled: in.Enabled, JitProvisioning: in.JITProvisioning, DefaultRole: nilIfEmpty(in.DefaultRole),
 			EmailClaim: in.EmailClaim, NameClaim: in.NameClaim, GroupsClaim: in.GroupsClaim, GroupRoleMappings: v.mappings,
-			RequireEmailVerified: in.RequireEmailVerified,
+			RequireEmailVerified: in.RequireEmailVerified, TrustEmail: in.TrustEmail, AllowPrivilegedLinking: in.AllowPrivilegedLinking,
 		})
 		if isUniqueViolation(err) {
 			return ErrConflict

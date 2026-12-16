@@ -76,7 +76,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 		}))
 	}
 	if a.AuthzService != nil {
-		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser))
+		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser), auth.WithAdminGuard(a.AuthzService.WithAdminGuard))
 	}
 	return auth.NewService(a.DB, cfg, opts...), nil
 }
@@ -150,6 +150,12 @@ func (a *App) newSSO() *sso.Service {
 	}
 	d := sso.Deps{
 		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
+	}
+	if a.Authz != nil {
+		az := a.Authz
+		d.Privileged = func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return az.HoldsAny(ctx, id, authz.PrivilegedPermissions()...)
+		}
 	}
 	if a.SCIM != nil {
 		d.Directory = a.SCIM

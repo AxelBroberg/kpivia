@@ -41,7 +41,11 @@ interface Props {
   checkFormula?: (req: GridFormulaCheckRequest, signal: AbortSignal) => Promise<GridFormulaCheck>
   /** Pivot as a server step (set with the server engine). */
   serverPivot?: boolean
+  /** The engine can return the compiled SQL (server engine). */
+  explainable?: boolean
 }
+
+const PAGE_SIZE = 1000
 
 export function Workbook({
   engine,
@@ -51,6 +55,7 @@ export function Workbook({
   docs,
   checkFormula,
   serverPivot,
+  explainable,
 }: Props) {
   const { t } = useTranslation()
   const [history, dispatch] = useReducer(historyReducer, {
@@ -65,6 +70,7 @@ export function Workbook({
   const [totals, setTotals] = useState(initial?.totals ?? false)
   const [pivot, setPivot] = useState<PivotView | null>(null)
 
+  // The saved/shared query has no page or explain flag; they only shape what is fetched.
   const gridQuery: GridQuery = {
     base,
     steps: history.steps,
@@ -72,6 +78,16 @@ export function Workbook({
     offset: 0,
     totals,
     explain: false,
+  }
+  const [showSql, setShowSql] = useState(false)
+  const shapeKey = useMemo(() => ({}), [base, history.steps, sort, totals]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [pageState, setPageState] = useState({ key: shapeKey, page: 0 })
+  const page = pageState.key === shapeKey ? pageState.page : 0
+  const runQuery: GridQuery = {
+    ...gridQuery,
+    offset: page * PAGE_SIZE,
+    limit: PAGE_SIZE,
+    explain: showSql,
   }
 
   useEffect(() => {
@@ -81,8 +97,8 @@ export function Workbook({
   }, [base, history.steps, sort, totals])
 
   const query = useQuery({
-    queryKey: ['grid', base, history.steps, sort, totals],
-    queryFn: ({ signal }) => engine.run(gridQuery, signal),
+    queryKey: ['grid', base, history.steps, sort, totals, page, showSql],
+    queryFn: ({ signal }) => engine.run(runQuery, signal),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   })
@@ -268,11 +284,76 @@ export function Workbook({
                   )
                 }}
               />
-              <p className="text-xs text-muted-foreground" role="status">
-                {data.totalRows !== result.rowCount
-                  ? t('grid.rowsOf', { shown: result.rowCount, count: data.totalRows })
-                  : t('grid.rows', { count: result.rowCount })}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <p role="status">
+                  {data.totalRows !== undefined && data.totalRows > result.rowCount
+                    ? t('grid.page.range', {
+                        from: page * PAGE_SIZE + 1,
+                        to: page * PAGE_SIZE + result.rowCount,
+                        count: data.totalRows,
+                      })
+                    : t('grid.rows', { count: result.rowCount })}
+                </p>
+                {(page > 0 || (data.totalRows ?? 0) > (page + 1) * PAGE_SIZE) && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page === 0}
+                      onClick={() => {
+                        setPageState({ key: shapeKey, page: page - 1 })
+                      }}
+                    >
+                      {t('grid.page.prev')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={(data.totalRows ?? 0) <= (page + 1) * PAGE_SIZE}
+                      onClick={() => {
+                        setPageState({ key: shapeKey, page: page + 1 })
+                      }}
+                    >
+                      {t('grid.page.next')}
+                    </Button>
+                  </>
+                )}
+                {explainable && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={showSql}
+                    onClick={() => {
+                      setShowSql((v) => !v)
+                    }}
+                  >
+                    {showSql ? t('grid.sql.hide') : t('grid.sql.show')}
+                  </Button>
+                )}
+              </div>
+              {showSql && data.plan && (
+                <section
+                  aria-label={t('grid.sql.title')}
+                  className="space-y-1 rounded-md border p-2"
+                >
+                  <p className="text-xs text-muted-foreground">
+                    {t('grid.sql.ran', { where: data.plan.execution })}
+                  </p>
+                  {data.plan.sql && (
+                    <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap">
+                      <code>{data.plan.sql}</code>
+                    </pre>
+                  )}
+                  {data.plan.fallbackSteps?.map((f) => (
+                    <p key={f.id} className="text-xs text-muted-foreground">
+                      {f.id}: {f.reason}
+                    </p>
+                  ))}
+                </section>
+              )}
               {!!data.pivot?.truncatedColumns && (
                 <p className="text-xs text-muted-foreground" role="status">
                   {t('grid.pivotTruncated', { count: data.pivot.truncatedColumns })}

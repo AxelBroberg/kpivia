@@ -73,6 +73,10 @@ type Deps struct {
 	Roles  Roles
 	Cipher Cipher
 	Audit  Auditor
+	// Privileged reports whether a user holds privileged permissions
+	// (authz.PrivilegedPermissions). Without it no existing account is linked
+	// by email.
+	Privileged func(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Directory is optional: SCIM provisioning.
 	Directory Directory
 	Logger    *slog.Logger
@@ -86,16 +90,17 @@ type Deps struct {
 
 // Service manages identity providers and performs OIDC sign-ins.
 type Service struct {
-	pool      *pgxpool.Pool
-	q         *queries.Queries
-	auth      *auth.Service
-	roles     Roles
-	cipher    Cipher
-	audit     Auditor
-	directory Directory
-	logger    *slog.Logger
-	publicURL string
-	client    *http.Client
+	pool       *pgxpool.Pool
+	q          *queries.Queries
+	auth       *auth.Service
+	roles      Roles
+	cipher     Cipher
+	audit      Auditor
+	directory  Directory
+	privileged func(ctx context.Context, userID uuid.UUID) (bool, error)
+	logger     *slog.Logger
+	publicURL  string
+	client     *http.Client
 
 	mu        sync.Mutex
 	discovery map[string]discovered
@@ -112,7 +117,7 @@ const discoveryTTL = 10 * time.Minute
 // New returns a Service.
 func New(d Deps) *Service {
 	s := &Service{
-		pool: d.DB, q: queries.New(d.DB), auth: d.Auth, roles: d.Roles, cipher: d.Cipher, audit: d.Audit, directory: d.Directory,
+		pool: d.DB, q: queries.New(d.DB), auth: d.Auth, roles: d.Roles, cipher: d.Cipher, audit: d.Audit, directory: d.Directory, privileged: d.Privileged,
 		logger: d.Logger, publicURL: d.PublicURL, client: d.HTTPClient, discovery: map[string]discovered{},
 	}
 	if s.logger == nil {

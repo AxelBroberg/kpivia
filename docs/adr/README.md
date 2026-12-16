@@ -25,4 +25,5 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0019](0019-scim-provisioning.md) | SCIM 2.0 provisioning | Accepted |
 | [0020](0020-saml-sso.md) | SAML 2.0 single sign-on | Accepted |
 | [0021](0021-input-tables.md) | Governed input tables (write-back foundation) | Accepted |
-| [0022](0022-dashboard-inputs-and-parameters.md) | Dashboard input widgets and what-if parameters | Accepted |
+| [0022](0022-microsoft-365-embedding.md) | Microsoft 365 embedding (SharePoint, Teams) | Accepted |
+| [0023](0023-dashboard-inputs-and-parameters.md) | Dashboard input widgets and what-if parameters | Accepted |

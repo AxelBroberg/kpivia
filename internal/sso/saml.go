@@ -68,18 +68,21 @@ type SAMLProvider struct {
 	Certificates []SAMLCertificate
 	NameIDFormat string
 	// Attribute names; empty means the NameID or the well-known names.
-	SubjectAttribute  string
-	EmailAttribute    string
-	NameAttribute     string
-	GroupsAttribute   string
-	TrustEmail        bool
-	TrustIDPMFA       bool
-	Enabled           bool
-	JITProvisioning   bool
-	DefaultRole       string
-	GroupRoleMappings []GroupRole
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	SubjectAttribute string
+	EmailAttribute   string
+	NameAttribute    string
+	GroupsAttribute  string
+	TrustEmail       bool
+	TrustIDPMFA      bool
+	// AllowPrivilegedLinking lets a sign-in link by email to an account that
+	// holds privileged permissions.
+	AllowPrivilegedLinking bool
+	Enabled                bool
+	JITProvisioning        bool
+	DefaultRole            string
+	GroupRoleMappings      []GroupRole
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
 }
 
 // SAMLProviderInput is what administrators submit.
@@ -90,25 +93,26 @@ type SAMLProviderInput struct {
 	MetadataURL string
 	// Certificates are PEM (or bare base64 DER) certificates; the stored
 	// list is replaced by them.
-	Certificates      []string
-	NameIDFormat      string
-	SubjectAttribute  string
-	EmailAttribute    string
-	NameAttribute     string
-	GroupsAttribute   string
-	TrustEmail        bool
-	TrustIDPMFA       bool
-	Enabled           bool
-	JITProvisioning   bool
-	DefaultRole       string
-	GroupRoleMappings []GroupRole
+	Certificates           []string
+	NameIDFormat           string
+	SubjectAttribute       string
+	EmailAttribute         string
+	NameAttribute          string
+	GroupsAttribute        string
+	TrustEmail             bool
+	TrustIDPMFA            bool
+	AllowPrivilegedLinking bool
+	Enabled                bool
+	JITProvisioning        bool
+	DefaultRole            string
+	GroupRoleMappings      []GroupRole
 }
 
 func (p SAMLProvider) policy() policy {
 	// The identity provider's email address is only "verified" when the
 	// administrator vouches for it (TrustEmail); a provisioned person
 	// is created either way, an existing account is never linked without it.
-	return policy{ID: p.ID, JIT: p.JITProvisioning, DefaultRole: p.DefaultRole, Mappings: p.GroupRoleMappings, RequireEmailVerified: false}
+	return policy{ID: p.ID, JIT: p.JITProvisioning, DefaultRole: p.DefaultRole, Mappings: p.GroupRoleMappings, RequireEmailVerified: false, AllowPrivilegedLinking: p.AllowPrivilegedLinking}
 }
 
 // SPEntityID is the entity ID of Kpivia as a service provider, and the
@@ -161,7 +165,7 @@ func toSAMLProvider(r queries.SamlProvider) SAMLProvider {
 	p := SAMLProvider{
 		ID: r.ID, Name: r.Name, IDPEntityID: r.IdpEntityID, SSOURL: r.SsoUrl, NameIDFormat: r.NameIDFormat,
 		SubjectAttribute: r.SubjectAttribute, EmailAttribute: r.EmailAttribute, NameAttribute: r.NameAttribute,
-		GroupsAttribute: r.GroupsAttribute, TrustEmail: r.TrustEmail, TrustIDPMFA: r.TrustIdpMfa, Enabled: r.Enabled,
+		GroupsAttribute: r.GroupsAttribute, TrustEmail: r.TrustEmail, TrustIDPMFA: r.TrustIdpMfa, AllowPrivilegedLinking: r.AllowPrivilegedLinking, Enabled: r.Enabled,
 		JITProvisioning: r.JitProvisioning, GroupRoleMappings: parseMappings(r.GroupRoleMappings),
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
@@ -322,6 +326,7 @@ func samlDetails(in SAMLProviderInput) map[string]any {
 	return map[string]any{
 		"kind": KindSAML, "name": in.Name, "idp_entity_id": in.IDPEntityID, "enabled": in.Enabled, "jit_provisioning": in.JITProvisioning,
 		"mappings": len(in.GroupRoleMappings), "certificates": len(in.Certificates), "trust_email": in.TrustEmail, "trust_idp_mfa": in.TrustIDPMFA,
+		"allow_privileged_linking": in.AllowPrivilegedLinking,
 	}
 }
 
@@ -380,7 +385,7 @@ func (s *Service) CreateSAML(ctx context.Context, in SAMLProviderInput) (SAMLPro
 			SigningCerts: v.certs, NameIDFormat: in.NameIDFormat, SubjectAttribute: in.SubjectAttribute, EmailAttribute: in.EmailAttribute,
 			NameAttribute: in.NameAttribute, GroupsAttribute: in.GroupsAttribute, TrustEmail: in.TrustEmail, TrustIdpMfa: in.TrustIDPMFA,
 			Enabled: in.Enabled, JitProvisioning: in.JITProvisioning, DefaultRole: nilIfEmpty(in.DefaultRole),
-			GroupRoleMappings: v.mappings, CreatedBy: by,
+			GroupRoleMappings: v.mappings, CreatedBy: by, AllowPrivilegedLinking: in.AllowPrivilegedLinking,
 		})
 		if isUniqueViolation(err) {
 			return ErrConflict
@@ -420,6 +425,7 @@ func (s *Service) UpdateSAML(ctx context.Context, id uuid.UUID, in SAMLProviderI
 			SigningCerts: v.certs, NameIDFormat: in.NameIDFormat, SubjectAttribute: in.SubjectAttribute, EmailAttribute: in.EmailAttribute,
 			NameAttribute: in.NameAttribute, GroupsAttribute: in.GroupsAttribute, TrustEmail: in.TrustEmail, TrustIdpMfa: in.TrustIDPMFA,
 			Enabled: in.Enabled, JitProvisioning: in.JITProvisioning, DefaultRole: nilIfEmpty(in.DefaultRole), GroupRoleMappings: v.mappings,
+			AllowPrivilegedLinking: in.AllowPrivilegedLinking,
 		})
 		if isUniqueViolation(err) {
 			return ErrConflict

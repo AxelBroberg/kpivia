@@ -36,7 +36,12 @@ var errNoSubject = errors.New("sso: token has no subject")
 
 // MapClaims extracts an Identity from the claims of a verified ID token,
 // using the claim names configured for the provider.
-func MapClaims(emailClaim, nameClaim, groupsClaim string, claims map[string]any) (Identity, error) {
+//
+// The standard email_verified claim describes the "email" claim only. When
+// the provider is configured to read the address from another claim, the
+// address counts as verified only if the administrator says the provider
+// vouches for it (trustEmail).
+func MapClaims(emailClaim, nameClaim, groupsClaim string, trustEmail bool, claims map[string]any) (Identity, error) {
 	var id Identity
 	sub, _ := claims["sub"].(string)
 	if sub == "" || len(sub) > 255 || !utf8.ValidString(sub) {
@@ -44,7 +49,11 @@ func MapClaims(emailClaim, nameClaim, groupsClaim string, claims map[string]any)
 	}
 	id.Subject = sub
 	id.Email = strings.TrimSpace(stringClaim(claims, emailClaim))
-	id.EmailVerified = boolClaim(claims["email_verified"])
+	if emailClaim == "" || emailClaim == "email" {
+		id.EmailVerified = boolClaim(claims["email_verified"])
+	} else {
+		id.EmailVerified = trustEmail
+	}
 	id.Name = strings.TrimSpace(stringClaim(claims, nameClaim))
 	id.Groups = stringsClaim(lookupClaim(claims, groupsClaim))
 	id.MFAAsserted = amrAssertsMFA(stringsClaim(claims["amr"]))

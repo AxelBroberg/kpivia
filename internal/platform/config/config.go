@@ -41,6 +41,7 @@
 //	KPIVIA_PUBLIC_URL                 (unset)           external base URL (https://bi.example.com) used in emailed links, OIDC and passkeys
 //	KPIVIA_DEFAULT_LANGUAGE           (unset)           default UI language for people who have not chosen one: en, sv, de, fr, nl, nl-BE, fr-BE or de-BE; unset follows the browser
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
+//	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -411,6 +412,10 @@ type HTTP struct {
 	// TrustedProxies are networks whose X-Forwarded-For header is believed
 	// when determining the client IP (for audit, rate limits, sessions).
 	TrustedProxies []netip.Prefix
+	// EmbedFrameAncestors are the origins that may frame the embed routes
+	// (/embed/...), after presets are expanded. Empty means nothing may
+	// frame them. Every other route is never frameable.
+	EmbedFrameAncestors []string
 }
 
 // TLS configures in-process TLS termination. When both files are empty the
@@ -599,6 +604,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
 	p.string("DEFAULT_LANGUAGE", &cfg.DefaultLanguage)
 	p.prefixes("HTTP_TRUSTED_PROXIES", &cfg.HTTP.TrustedProxies)
+	p.list("EMBED_FRAME_ANCESTORS", &cfg.HTTP.EmbedFrameAncestors)
+	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -837,6 +844,9 @@ func (c Config) Validate() error {
 
 	if l := c.DefaultLanguage; l != "" && !slices.Contains(SupportedLanguages, l) {
 		add("DEFAULT_LANGUAGE", "must be one of %s, got %q", strings.Join(SupportedLanguages, ", "), l)
+	}
+	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
+		add("EMBED_FRAME_ANCESTORS", "%v", err)
 	}
 	if c.PublicURL != "" {
 		u, err := url.Parse(c.PublicURL)
