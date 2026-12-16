@@ -66,6 +66,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/update': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show whether a newer Kpivia release exists
+     * @description Result of the daily release check (`KPIVIA_UPDATE_CHECK`). When the
+     *     check is disabled, `enabled` is false and nothing else is filled in.
+     */
+    get: operations['getUpdateStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/setup': {
     parameters: {
       query?: never
@@ -5494,6 +5515,29 @@ export interface components {
        */
       buildTime: string
     }
+    UpdateStatus: {
+      /** @description False when the update check is switched off. */
+      enabled: boolean
+      currentVersion: string
+      /** @description Newest released version; empty before the first successful check. */
+      latestVersion: string
+      updateAvailable: boolean
+      /** @description True when the release notes flag the release as a security release. */
+      security: boolean
+      /** @description Link to the release on GitHub; empty if unknown. */
+      releaseUrl: string
+      /** @description Release notes in Markdown (truncated), to be shown as plain text. */
+      notes: string
+      /** Format: date-time */
+      publishedAt?: string
+      /**
+       * Format: date-time
+       * @description Last successful check; absent before the first one.
+       */
+      checkedAt?: string
+      /** @description Why the last check failed; empty when it succeeded. */
+      error: string
+    }
     /**
      * @description Columnar query result, the input of every visualisation. Values are
      *     column-major: `data[c][r]` is row `r` of column `c`. Encoding is
@@ -7914,6 +7958,27 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['VersionInfo']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  getUpdateStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The update status. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UpdateStatus']
         }
       }
       default: components['responses']['Problem']

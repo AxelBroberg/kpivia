@@ -32,12 +32,14 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
 	"github.com/AxelBroberg/kpivia/internal/input"
+	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
+	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -71,6 +73,8 @@ type App struct {
 	Queries *query.Engine
 	// queryCache keeps query results; nil when disabled.
 	queryCache *cache.Cache
+	// updates checks for new releases; its Run returns at once when disabled.
+	updates *updatecheck.Checker
 	// Catalog keeps the data source catalogue (schema sync); nil without a
 	// database.
 	Catalog *catalog.Service
@@ -217,6 +221,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Telemetry = tel
 	}
 	tel := a.Telemetry
+	a.updates = updatecheck.New(cfg.UpdateCheck, cfg.UpdateCheckURL, buildinfo.Get().Version, logger)
 	if a.DB != nil {
 		a.Readiness.Register("database", a.DB.Ping)
 	}
@@ -371,6 +376,7 @@ func (a *App) routes() (http.Handler, error) {
 	deps := api.Deps{
 		DefaultLanguage:       a.Config.DefaultLanguage,
 		DocsURL:               a.Config.DocsURL,
+		Updates:               a.updates,
 		Logger:                a.Logger,
 		Readiness:             a.Readiness,
 		Auth:                  a.Auth,
@@ -445,7 +451,7 @@ func (a *App) Run(ctx context.Context) error {
 			_ = c()
 		}
 	}()
-	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics}
+	servers := []func(context.Context) error{a.server.Run, a.Telemetry.ServeMetrics, a.updates.Run}
 	if a.queryCache != nil {
 		servers = append(servers, a.queryCache.Run)
 	}

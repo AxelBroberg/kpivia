@@ -7,6 +7,7 @@ import { PageTip } from '@/help/page-tip'
 import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
+import { UpdateNotice } from './update-notice'
 
 const loadCommandMenu = () => import('./command-menu')
 const CommandMenu = lazy(loadCommandMenu)
@@ -90,6 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+            <UpdateNotice />
             <PageTip />
             {children}
           </div>
