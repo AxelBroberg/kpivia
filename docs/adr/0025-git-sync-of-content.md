@@ -1,4 +1,4 @@
-# ADR-0024: Git sync of content: ids kept, references by name
+# ADR-0025: Git sync of content: ids kept, references by name
 
 - Status: Accepted
 - Date: 2026-12-16

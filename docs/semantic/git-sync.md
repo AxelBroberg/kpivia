@@ -76,7 +76,7 @@ Run `kpivia validate` on pull requests, and `push` only after merging.
 
 ## Questions, dashboards and analyses: `kpivia content`
 
-Content is synced the same way, with its own command and directory ([ADR-0024](../adr/0024-git-sync-of-content.md)). Push the models first: content refers to them by name.
+Content is synced the same way, with its own command and directory ([ADR-0025](../adr/0025-git-sync-of-content.md)). Push the models first: content refers to them by name.
 
 ```text
 analytics/
