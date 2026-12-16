@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { TextStyleFields } from '@/components/dashboard/text-style'
+import type { TextStyle } from '@/components/dashboard/text-style-css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
@@ -570,11 +572,12 @@ function TextCardDialog({
 }: {
   card: DashboardDefinition['cards'][number] | undefined
   onClose: () => void
-  onApply: (patch: { title: string; markdown: string }) => void
+  onApply: (patch: { title: string; markdown: string; textStyle: TextStyle | undefined }) => void
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState(card?.title ?? '')
   const [markdown, setMarkdown] = useState(card?.markdown ?? '')
+  const [style, setStyle] = useState<TextStyle>(card?.textStyle ?? {})
   return (
     <Dialog
       open
@@ -587,7 +590,11 @@ function TextCardDialog({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            onApply({ title, markdown })
+            onApply({
+              title,
+              markdown,
+              textStyle: Object.keys(style).length > 0 ? style : undefined,
+            })
           }}
         >
           <DialogHeader>
@@ -618,6 +625,7 @@ function TextCardDialog({
               className="rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             />
           </div>
+          <TextStyleFields style={style} onChange={setStyle} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('dashboards.cancel')}

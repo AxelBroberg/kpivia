@@ -63,7 +63,7 @@ export function removeCard(def: DashboardDefinition, id: string): DashboardDefin
 export function updateCard(
   def: DashboardDefinition,
   id: string,
-  patch: Partial<Pick<DashboardCard, 'title' | 'markdown'>>,
+  patch: Partial<Pick<DashboardCard, 'title' | 'markdown' | 'textStyle'>>,
 ): DashboardDefinition {
   return { ...def, cards: def.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) }
 }
