@@ -53,9 +53,7 @@ export function UpdateNotice() {
             })}
           </p>
           <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">
-              {t('updates.howTo')}
-            </summary>
+            <summary className="cursor-pointer text-muted-foreground">{t('updates.howTo')}</summary>
             <p className="mt-2">{t('updates.compose')}</p>
             <pre className="mt-1 overflow-x-auto rounded-md bg-muted p-2 text-xs">
               docker compose pull &amp;&amp; docker compose up -d --wait
@@ -66,7 +64,7 @@ export function UpdateNotice() {
             </pre>
             <p className="mt-2 text-muted-foreground">{t('updates.backup')}</p>
             {data.notes ? (
-              <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs">
+              <pre className="mt-2 max-h-48 overflow-auto text-xs whitespace-pre-wrap">
                 {data.notes}
               </pre>
             ) : null}
