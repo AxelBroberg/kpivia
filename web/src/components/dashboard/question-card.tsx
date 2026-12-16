@@ -3,13 +3,24 @@ import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/api/client'
 import { questionRunOptions } from '@/api/dashboards'
+import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visualization } from '@/viz'
 
 /** The body of a question card: runs the question as the viewer and draws it. */
-export function QuestionCardBody({ questionId, height }: { questionId: string; height: number }) {
+export function QuestionCardBody({
+  questionId,
+  height,
+  filters,
+  values,
+}: {
+  questionId: string
+  height: number
+  filters: readonly DashboardFilter[]
+  values: FilterValues
+}) {
   const { t } = useTranslation()
-  const run = useQuery(questionRunOptions(questionId))
+  const run = useQuery(questionRunOptions(questionId, filters, values))
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />

@@ -6024,6 +6024,11 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/DashboardCard"
+        filters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DashboardFilter"
       required: [schemaVersion, tabs, cards]
       additionalProperties: true
     DashboardTab:
@@ -6038,6 +6043,48 @@ components:
           minLength: 1
           maxLength: 100
       required: [id, name]
+    DashboardFilter:
+      type: object
+      description: |
+        A filter widget. The viewer's value is not stored. `mappings` give the
+        field to filter in each semantic model, so one widget can filter
+        questions built on different models; questions on a model without a
+        mapping are not filtered.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, starts_with]
+        default:
+          description: Value used until the viewer picks one.
+        mappings:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/DashboardFilterMapping"
+      required: [id, label, type, op, mappings]
+    DashboardFilterMapping:
+      type: object
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The field as `model.field`, as in a semantic query.
+      required: [modelId, field]
     DashboardCard:
       type: object
       properties:
