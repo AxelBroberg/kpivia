@@ -47,6 +47,8 @@ interface Props {
   result: QueryResult
   onClose: () => void
   onSubmit: (steps: StepDraft[], editingId?: string, opts?: SubmitOptions) => void
+  /** Pivot runs as a server step (otherwise a client-side view over the result). */
+  serverPivot?: boolean
 }
 
 const AGGS: Aggregate[] = ['sum', 'avg', 'count', 'countd', 'min', 'max', 'median']
@@ -114,7 +116,7 @@ function ColumnSelect({
   )
 }
 
-export function StepDialog({ request, result, onClose, onSubmit }: Props) {
+export function StepDialog({ request, result, onClose, onSubmit, serverPivot }: Props) {
   const { t } = useTranslation()
   if (!request) return null
   const titles: Record<DialogKind, [string, string]> = {
@@ -127,7 +129,7 @@ export function StepDialog({ request, result, onClose, onSubmit }: Props) {
     quick: ['grid.dialog.quickTitle', 'grid.dialog.quickDesc'],
   } as const
   const [title, desc] = titles[request.kind]
-  const form = { request, result, onClose, onSubmit }
+  const form = { request, result, onClose, onSubmit, serverPivot }
   return (
     <Dialog
       open
@@ -869,18 +871,53 @@ function TopNForm({ request, result, onClose, onSubmit }: FormProps) {
   )
 }
 
-function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
+const SHOW_AS = {
+  value: 'normal',
+  pct_row: 'percentOfRow',
+  pct_col: 'percentOfColumn',
+  pct_total: 'percentOfTotal',
+} as const
+const SHOW_FROM = {
+  normal: 'value',
+  percentOfRow: 'pct_row',
+  percentOfColumn: 'pct_col',
+  percentOfTotal: 'pct_total',
+  differenceFromPrevious: 'value',
+} as const
+
+function PivotForm({ request, result, onClose, onSubmit, serverPivot }: FormProps) {
   const { t } = useTranslation()
   const id = useId()
-  const prev = request.pivot
-  const cats = result.columns.filter((c) => !isNumericType(c.type))
-  const [row, setRow] = useState(prev?.rows[0] ?? cats[0]?.name ?? at(result.columns, 0).name)
+  const spec = request.editing?.step.pivot
+  const specValue = spec?.values[0]
+  const specAgg = specValue ? parseAgg(specValue.expression) : null
+  const prev: PivotView | undefined =
+    request.pivot ??
+    (spec && specAgg
+      ? {
+          rows: spec.rows,
+          columns: spec.columns,
+          value: specAgg,
+          show: SHOW_FROM[specValue?.showAs ?? 'normal'],
+          totals: !!spec.totals?.grand,
+        }
+      : undefined)
+  // When editing a server pivot, the result already holds the pivoted columns.
+  const known = new Set(result.columns.map((c) => c.name))
+  const extra = [
+    ...(prev?.rows ?? []),
+    ...(prev?.columns ?? []),
+    ...(prev ? [prev.value.column] : []),
+  ]
+    .filter((n) => !known.has(n))
+    .map((name) => ({ name, type: 'string' }))
+  const columns = [...result.columns, ...extra] as typeof result.columns
+  const cats = columns.filter((c) => !isNumericType(c.type))
+  const [row, setRow] = useState(prev?.rows[0] ?? cats[0]?.name ?? at(columns, 0).name)
   const [col, setCol] = useState(prev?.columns[0] ?? '')
   const [fn, setFn] = useState<Aggregate>(prev?.value.fn ?? 'sum')
   const [vcol, setVcol] = useState(
-    prev?.value.column ??
-      result.columns.find((c) => isNumericType(c.type))?.name ??
-      at(result.columns, 0).name,
+    prev?.value.column ?? columns.find((c) => isNumericType(c.type))?.name ?? at(columns, 0).name,
   )
   const [show, setShow] = useState<'value' | 'pct_row' | 'pct_col' | 'pct_total'>(
     prev?.show ?? 'value',
@@ -891,6 +928,32 @@ function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (serverPivot) {
+          onSubmit(
+            [
+              {
+                op: 'pivot',
+                pivot: {
+                  rows: [row],
+                  columns: col ? [col] : [],
+                  values: [
+                    {
+                      name: `${t(`grid.agg.${fn}`)} ${vcol}`,
+                      expression: aggExpr(fn, vcol),
+                      showAs: SHOW_AS[show],
+                    },
+                  ],
+                  totals: { rows: totals, columns: totals, grand: totals },
+                  maxColumns: 50,
+                  columnSort: 'key',
+                },
+              },
+            ],
+            request.editing?.id,
+          )
+          onClose()
+          return
+        }
         onSubmit([], undefined, {
           pivot: {
             rows: [row],
@@ -904,14 +967,14 @@ function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
       }}
     >
       <Field id={`${id}-r`} label={t('grid.dialog.pivotRows')}>
-        <ColumnSelect id={`${id}-r`} value={row} onChange={setRow} columns={result.columns} />
+        <ColumnSelect id={`${id}-r`} value={row} onChange={setRow} columns={columns} />
       </Field>
       <Field id={`${id}-c`} label={t('grid.dialog.pivotColumns')}>
         <ColumnSelect
           id={`${id}-c`}
           value={col}
           onChange={setCol}
-          columns={result.columns.filter((c) => c.name !== row)}
+          columns={columns.filter((c) => c.name !== row)}
           none={t('grid.dialog.none')}
         />
       </Field>
@@ -932,7 +995,7 @@ function PivotForm({ request, result, onClose, onSubmit }: FormProps) {
           </NativeSelect>
         </Field>
         <Field id={`${id}-v`} label={t('grid.dialog.column')}>
-          <ColumnSelect id={`${id}-v`} value={vcol} onChange={setVcol} columns={result.columns} />
+          <ColumnSelect id={`${id}-v`} value={vcol} onChange={setVcol} columns={columns} />
         </Field>
       </div>
       <Field id={`${id}-s`} label={t('grid.dialog.show')}>

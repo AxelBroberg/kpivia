@@ -307,4 +307,75 @@ describe('analysis grid on the server engine', () => {
     await user.click(await screen.findByRole('button', { name: 'Regions' }))
     expect(await screen.findByText(/Keep rows where \[region\] = "north"/)).toBeInTheDocument()
   })
+  it('pivots on the server as a step', async () => {
+    const user = userEvent.setup()
+    const result = {
+      columns: [
+        { name: 'region', type: 'string' },
+        { name: 'revenue', type: 'integer' },
+      ],
+      data: [
+        ['north', 'south'],
+        [10, 20],
+      ],
+      rowCount: 2,
+      truncated: false,
+    }
+    const gridResult = {
+      result,
+      columns: [
+        { name: 'region', type: 'string', origin: 'base' },
+        { name: 'revenue', type: 'integer', origin: 'base' },
+      ],
+      steps: [],
+      totalRows: 2,
+    }
+    const spy = mockApi({
+      'GET /api/v1/semantic/models': () =>
+        jsonResponse([
+          {
+            id: '01940000-0000-7000-8000-000000000001',
+            version: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+            model: {
+              name: 'orders',
+              label: 'Orders',
+              dimensions: [{ name: 'region', label: 'Region', type: 'string' }],
+              measures: [
+                { name: 'revenue', label: 'Revenue', type: 'decimal', aggregation: 'sum' },
+              ],
+            },
+          },
+        ]),
+      'GET /api/v1/grid/functions': () => jsonResponse({ version: '1', functions: [] }),
+      'POST /api/v1/grid/query': () => jsonResponse(gridResult),
+    })
+    await renderApp('/analysis')
+    await user.click(await screen.findByRole('checkbox', { name: /Region/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Revenue/ }))
+    await user.click(screen.getByRole('button', { name: 'Open in the grid' }))
+    await screen.findByRole('grid', { name: 'Data grid' })
+    await user.click(screen.getByRole('button', { name: 'Pivot' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    const queryBodies = async () =>
+      Promise.all(
+        spy.mock.calls
+          .map(([input, init]) =>
+            input instanceof Request ? input : new Request(String(input), init),
+          )
+          .filter((r) => r.url.endsWith('/grid/query'))
+          .map((r) => r.clone().json() as Promise<{ steps: { op: string }[] }>),
+      )
+    await waitFor(async () => {
+      expect((await queryBodies()).at(-1)?.steps[0]?.op).toBe('pivot')
+    })
+    const bodies = await queryBodies()
+    const last = must(bodies.at(-1))
+    expect(last.steps[0]).toMatchObject({
+      op: 'pivot',
+      pivot: { rows: ['region'], values: [{ expression: 'SUM([revenue])', showAs: 'normal' }] },
+    })
+  })
 })

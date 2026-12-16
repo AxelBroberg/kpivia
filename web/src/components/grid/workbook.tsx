@@ -39,9 +39,19 @@ interface Props {
   onQueryChange?: (query: GridQuery) => void
   /** Server formula check (columns in scope are added here). */
   checkFormula?: (req: GridFormulaCheckRequest, signal: AbortSignal) => Promise<GridFormulaCheck>
+  /** Pivot as a server step (set with the server engine). */
+  serverPivot?: boolean
 }
 
-export function Workbook({ engine, base, initial, onQueryChange, docs, checkFormula }: Props) {
+export function Workbook({
+  engine,
+  base,
+  initial,
+  onQueryChange,
+  docs,
+  checkFormula,
+  serverPivot,
+}: Props) {
   const { t } = useTranslation()
   const [history, dispatch] = useReducer(historyReducer, {
     ...initialHistory,
@@ -287,7 +297,9 @@ export function Workbook({ engine, base, initial, onQueryChange, docs, checkForm
                         : 'bucket'
                       : s.op === 'topN'
                         ? 'topn'
-                        : 'filter'
+                        : s.op === 'pivot'
+                          ? 'pivot'
+                          : 'filter'
                 setDialog({ kind, editing: { id: s.id, step: s } })
               }}
               onRemove={(id) => {
@@ -312,6 +324,7 @@ export function Workbook({ engine, base, initial, onQueryChange, docs, checkForm
             setDialog(null)
           }}
           onSubmit={add}
+          serverPivot={serverPivot}
         />
       )}
     </div>

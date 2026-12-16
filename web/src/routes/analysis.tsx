@@ -127,6 +127,7 @@ function AnalysisPage() {
             onQueryChange={setLatest}
             docs={docs}
             checkFormula={checkGridFormula}
+            serverPivot
           />
         </Suspense>
       )}
