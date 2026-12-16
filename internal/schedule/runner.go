@@ -55,19 +55,7 @@ func (r SQLRunner) Run(ctx context.Context, q content.Item, maxRows int64) (*Tab
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = x.Close(ctx) }()
-	cols := query.Columns(x.Schema())
-	data := make([][]any, len(cols))
-	for i := range data {
-		data[i] = []any{}
-	}
-	for x.Stream.Next() {
-		data = query.AppendColumns(data, x.Stream.RecordBatch())
-	}
-	if err := x.Stream.Err(); err != nil {
-		return nil, err
-	}
-	return &Table{Columns: cols, Data: data, Rows: x.Rows(), Truncated: x.Stream.Truncated()}, nil
+	return CollectTable(ctx, x)
 }
 
 // Warmer refreshes a question's cached result for the subject in ctx.
@@ -97,8 +85,63 @@ func (r SQLRunner) Warm(ctx context.Context, q content.Item, ttl time.Duration) 
 	if err != nil {
 		return err
 	}
+	return Drain(ctx, x)
+}
+
+// CollectTable reads an execution to the end into a Table and closes it.
+func CollectTable(ctx context.Context, x *query.Execution) (*Table, error) {
+	defer func() { _ = x.Close(ctx) }()
+	cols := query.Columns(x.Schema())
+	data := make([][]any, len(cols))
+	for i := range data {
+		data[i] = []any{}
+	}
+	for x.Stream.Next() {
+		data = query.AppendColumns(data, x.Stream.RecordBatch())
+	}
+	if err := x.Stream.Err(); err != nil {
+		return nil, err
+	}
+	return &Table{Columns: cols, Data: data, Rows: x.Rows(), Truncated: x.Stream.Truncated()}, nil
+}
+
+// Drain reads an execution to the end, discarding the rows, and closes it.
+func Drain(ctx context.Context, x *query.Execution) error {
 	defer func() { _ = x.Close(ctx) }()
 	for x.Stream.Next() {
 	}
 	return x.Stream.Err()
+}
+
+// Chain tries each runner in turn and moves on when one answers
+// ErrUnsupported, so SQL and semantic questions each reach their runner.
+// Runners that are also Warmers are chained for Warm in the same way.
+type Chain []Runner
+
+// Run implements Runner.
+func (c Chain) Run(ctx context.Context, q content.Item, maxRows int64) (*Table, error) {
+	for _, r := range c {
+		t, err := r.Run(ctx, q, maxRows)
+		if errors.Is(err, ErrUnsupported) {
+			continue
+		}
+		return t, err
+	}
+	return nil, ErrUnsupported
+}
+
+// Warm implements Warmer.
+func (c Chain) Warm(ctx context.Context, q content.Item, ttl time.Duration) error {
+	for _, r := range c {
+		w, ok := r.(Warmer)
+		if !ok {
+			continue
+		}
+		err := w.Warm(ctx, q, ttl)
+		if errors.Is(err, ErrUnsupported) {
+			continue
+		}
+		return err
+	}
+	return ErrUnsupported
 }
