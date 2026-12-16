@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package redshift implements semantic.Dialect for Amazon Redshift
 // (provisioned and Serverless). Redshift speaks the PostgreSQL wire
 // protocol and shares most syntax with PostgreSQL 8.0.2, so the dialect

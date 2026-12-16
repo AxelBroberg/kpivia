@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package lineage builds a dependency graph of what feeds what in Kpivia:
 // data sources, tables and columns, semantic models and their dimensions,
 // measures and metrics, saved questions, dashboards, extracts, alerts and

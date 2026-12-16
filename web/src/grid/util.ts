@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Index access that fails loudly instead of yielding `undefined`. */
 export function at<T>(a: ArrayLike<T> | Readonly<Record<string, T>>, i: number | string): T {
   const v = (a as Record<string | number, T | undefined>)[i]

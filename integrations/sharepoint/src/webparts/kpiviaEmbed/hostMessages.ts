@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The messages between the web part and the embedded Kpivia page. Everything
 // that arrives is validated; see docs/operations/microsoft-365.md.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package pdf draws laid-out report pages (internal/report/layout) as a PDF.
 // It is pure Go: no browser, no network and no files are used, and the same
 // input gives the same bytes (fixed creation date), so output can be tested

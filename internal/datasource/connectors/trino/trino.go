@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package trino connects Kpivia to Trino and Starburst through the Trino
 // client REST protocol. It uses no driver dependency: api.go is a small
 // database/sql driver and the connector reuses internal/datasource/sqlexec.

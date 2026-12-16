@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Builds kpivia-teams.zip, the Teams app package for one Kpivia server.
 //
 //   node integrations/teams/scripts/build.mjs \

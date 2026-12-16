@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package buildinfo exposes version information about the running binary.
 //
 // Release builds set the variables with -ldflags, for example:

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, Pause, Pencil, Play, Plus, Send, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'

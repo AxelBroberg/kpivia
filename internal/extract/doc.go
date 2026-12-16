@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package extract manages extract definitions: which table or semantic model
 // of a data source is copied into embedded DuckDB, how often, and how long
 // the copy may be used (ADR-0010).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Reusable SQL snippets: a few built in, the rest saved in this browser. */
 
 export interface Snippet {

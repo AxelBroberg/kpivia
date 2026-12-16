@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package redshift connects Kpivia to Amazon Redshift (provisioned clusters
 // and Serverless workgroups) over its PostgreSQL wire protocol. It reuses
 // the postgres connector for connection handling, read-only transactions,

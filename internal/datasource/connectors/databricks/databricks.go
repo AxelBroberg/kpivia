@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package databricks connects Kpivia to Databricks SQL warehouses through
 // the SQL Statement Execution API with a personal access token or OAuth
 // access token. It does not use the official driver, so Kpivia gains no

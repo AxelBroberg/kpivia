@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package route decides whether a semantic query can be answered from an
 // extract and, if so, compiles it against the extract (ADR-0010).
 //

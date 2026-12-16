@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   Filter,

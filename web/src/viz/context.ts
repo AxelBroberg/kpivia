@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createFormatters } from './format'
 import { createTranslator, defaultLocale } from './i18n'
 import { getVizPalette, type ThemeMode } from './palette'

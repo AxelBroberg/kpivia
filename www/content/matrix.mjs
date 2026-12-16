@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Single source for the feature matrix on the pricing page.
 // status: 'available' (shipped), 'planned' (on the roadmap, not built).
 // tiers: which plan includes it. Everything shipped today stays in Community.

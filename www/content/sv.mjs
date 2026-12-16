@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 export default {
   lang: 'sv', label: 'Svenska', other: 'en',
   meta: { tagline: 'Egenhostad business intelligence med full kontroll' },
@@ -66,7 +69,7 @@ export default {
   contact: {
     title: 'Kontakt och provperiod',
     lead: 'Berätta om era behov, eller be om besked när provperioder öppnar.',
-    notice: 'Formuläret är en förhandsvisning: inget skickas någonstans ännu. Ange inga riktiga personuppgifter.',
+    notice: 'Formuläret är en förhandsvisning: inget skickas någonstans ännu. Ange inga riktiga personuppgifter. Vill du nå oss, mejla hello@kpivia.com.',
     name: 'Namn', email: 'E-post', company: 'Företag (valfritt)', topic: 'Jag vill',
     topics: ['Prata med någon', 'Få en provnyckel när den finns', 'Ställa en fråga'],
     message: 'Meddelande', send: 'Skicka',
@@ -98,14 +101,14 @@ export default {
     ctaTitle: 'Ta en titt', ctaText: 'Öppna demon, eller berätta vad ni behöver.',
   },
   legal: {
-    draft: 'UTKAST för juridisk granskning. Inte juridiskt bindande. Platshållare är markerade TODO.',
+    draft: 'Väntar på juridisk granskning. Texten beskriver hur vi arbetar i dag och kan ändras.',
     privacy: {
       title: 'Integritetspolicy',
       sections: [
-        ['Personuppgiftsansvarig', 'TODO: juridisk person, organisationsnummer, adress och kontaktmejl.'],
-        ['Vad webbplatsen samlar in', 'Webbplatsen sätter inga cookies och laddar inga typsnitt eller inbäddningar från tredje part. För sammanlagd trafikstatistik används Cloudflare Web Analytics, som enligt Cloudflare varken använder cookies eller lokal lagring och inte spårar enskilda besökare mellan webbplatser; tjänsten tar emot sidadress, hänvisare, webbläsaruppgifter och landsnivå för plats. TODO: jurist ska bekräfta rättslig grund (berättigat intresse) och Cloudflares roll. Vår driftleverantör kan behandla IP-adresser i serverloggar för säkerhet och drift. TODO: ange leverantör och lagringstid.'],
-        ['Kontaktformulär', 'När formuläret kopplas på behandlas namn, e-post och meddelande för att besvara dig. Rättslig grund: berättigat intresse eller åtgärder före avtal (GDPR art. 6.1 f/b). TODO: personuppgiftsbiträde, lagringstid, mottagare.'],
-        ['Dina rättigheter', 'Du kan begära tillgång, rättelse, radering, begränsning och portabilitet, invända mot behandling samt klaga hos Integritetsskyddsmyndigheten (IMY). TODO: kontaktväg.'],
+        ['Personuppgiftsansvarig', 'Personuppgiftsansvarig för den här webbplatsen är Erik Axel Broberg, privatperson i Sverige; något bolag är inte registrerat ännu. Kontakt: hello@kpivia.com. E-post till adressen vidarebefordras till den ansvarige via Cloudflare Email Routing. Om ett bolag bildas anges det på den här sidan.'],
+        ['Vad webbplatsen samlar in', 'Webbplatsen sätter inga cookies och laddar inga typsnitt eller inbäddningar från tredje part. För sammanlagd trafikstatistik används Cloudflare Web Analytics, som enligt Cloudflare varken använder cookies eller lokal lagring och inte spårar enskilda besökare mellan webbplatser; tjänsten tar emot sidadress, hänvisare, webbläsaruppgifter och landsnivå för plats. Den rättsliga grunden är vårt berättigade intresse av att förstå hur webbplatsen används (GDPR art. 6.1 f); Cloudflare är vårt personuppgiftsbiträde och kan behandla uppgifter i USA med stöd av EU–US Data Privacy Framework eller standardavtalsklausuler. Webbplatsen ligger på GitHub Pages (GitHub, Inc., ett Microsoft-bolag), som kan behandla IP-adresser i serverloggar för säkerhet och drift enligt sina egna villkor. Vi sätter inga cookies, bygger inga besökarprofiler och säljer inga uppgifter, och vi får inga uppgifter på individnivå från statistiken.'],
+        ['Kontaktformulär', 'Kontaktformuläret är en förhandsvisning och skickar ingenting. Om du mejlar hello@kpivia.com använder vi din adress och ditt meddelande bara för att svara dig (GDPR art. 6.1 f, eller art. 6.1 b för åtgärder före avtal), sparar dem så länge samtalet kräver och högst 24 månader efter sista meddelandet, och delar dem inte med någon annan än de e-postleverantörer som vidarebefordrar och lagrar dem (Cloudflare och mottagande brevlådeleverantör).'],
+        ['Dina rättigheter', 'Du kan begära tillgång, rättelse, radering, begränsning och portabilitet, invända mot behandling samt klaga hos Integritetsskyddsmyndigheten (IMY). Skriv till hello@kpivia.com för att utöva dina rättigheter. Det är frivilligt att lämna personuppgifter till oss.'],
       ],
     },
     cookies: {
@@ -119,8 +122,8 @@ export default {
       title: 'Webbplatsvillkor',
       sections: [
         ['Endast information', 'Innehållet beskriver en produkt under utveckling och är inget erbjudande. Funktioner, planer och priser kan ändras.'],
-        ['Programlicens', 'Community-utgåvan är licensierad under AGPL-3.0-only; se repositoriet. TODO: kommersiell licens och EULA, ska skrivas.'],
-        ['Ansvar och tillämplig lag', 'TODO: för jurist.'],
+        ['Programlicens', 'Community-utgåvan är licensierad under AGPL-3.0-only; se repositoriet. Någon kommersiell licens erbjuds inte ännu; om en införs publiceras villkoren här.'],
+        ['Ansvar och tillämplig lag', 'Webbplatsen tillhandahålls i befintligt skick. Programvaran tillhandahålls under AGPL-3.0-only utan garanti och utan ansvar, enligt avsnitt 15 och 16 i licensen. Inget här begränsar ansvar som enligt lag inte kan begränsas, eller tvingande konsumenträttigheter. Svensk lag gäller och svenska domstolar har behörighet, med förbehåll för tvingande regler som ger dig andra rättigheter.'],
       ],
     },
   },

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sources manages the data sources configured in Kpivia: it stores
 // their settings in the metadata database with secrets envelope-encrypted
 // (internal/crypto), validates them against the connector registry, tests

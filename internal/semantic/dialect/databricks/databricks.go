@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package databricks implements semantic.Dialect for Databricks SQL
 // (Spark SQL on SQL warehouses). It assumes the warehouse's session time
 // zone is UTC, the default; the semantic layer converts to other zones

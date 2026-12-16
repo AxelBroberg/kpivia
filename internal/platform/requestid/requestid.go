@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package requestid stores and retrieves per-request correlation IDs.
 //
 // The HTTP server assigns an ID to every request (see httpserver.RequestID);

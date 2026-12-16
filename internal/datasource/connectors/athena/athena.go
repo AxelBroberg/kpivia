@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package athena connects Kpivia to Amazon Athena through its HTTP API with
 // AWS access keys (Signature Version 4). It does not use the AWS SDK, so
 // Kpivia gains no dependencies; api.go is a small database/sql driver and the

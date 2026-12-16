@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package semantic is Kpivia's semantic layer: model definitions, validation,
 // the metric graph and the compiler that turns a semantic query (metrics ×
 // dimensions × filters × time grain) into dialect SQL. See ADR-0003.

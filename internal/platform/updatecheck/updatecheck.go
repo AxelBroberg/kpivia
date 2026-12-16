@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package updatecheck tells administrators that a newer Kpivia release
 // exists. Once a day it reads the latest GitHub release (an unauthenticated
 // GET that carries no instance data, only a User-Agent with this build's

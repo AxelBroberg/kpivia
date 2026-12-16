@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * CSP-safe stand-in for `react-style-singleton` (aliased in vite.config.ts).
  *

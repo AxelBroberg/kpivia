@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package passwords hashes and checks local account passwords.
 //
 // Hashes use Argon2id with OWASP's recommended parameters, encoded in the

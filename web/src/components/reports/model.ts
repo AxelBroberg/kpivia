@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { ReportDefinition } from '@/api/reports'
 
 export type Band = ReportDefinition['bands'][number]

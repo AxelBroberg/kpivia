@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package pgtest runs integration tests against a real PostgreSQL server in
 // Docker, started with Testcontainers.
 //
