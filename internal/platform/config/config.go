@@ -70,6 +70,7 @@
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
 //	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
+//	KPIVIA_SCHEDULE_ALLOWED_EMAIL_DOMAINS (unset)       comma-separated domains that report emails may go to when the address has no Kpivia account (e.g. example.com); unset allows any address
 //	KPIVIA_QUERY_CACHE_TTL            5m                how long query results are reused (0 disables the result cache; at most 24h)
 //	KPIVIA_QUERY_CACHE_MEMORY_MB      256               in-memory result cache size per process (0 disables the memory tier)
 //	KPIVIA_QUERY_CACHE_DIR            (unset)           directory for the Parquet result cache tier; unset disables it
@@ -185,6 +186,9 @@ type Schedule struct {
 	// SendAsOwner permits subscriptions that query as their owner for
 	// recipients without an account. Off by default.
 	SendAsOwner bool
+	// AllowedEmailDomains restricts email recipients that have no account
+	// to these domains (lower case, no @). Empty allows any address.
+	AllowedEmailDomains []string
 }
 
 // SSO configures single sign-on egress (internal/sso).
@@ -670,6 +674,10 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
+	p.list("SCHEDULE_ALLOWED_EMAIL_DOMAINS", &cfg.Schedule.AllowedEmailDomains)
+	for i, d := range cfg.Schedule.AllowedEmailDomains {
+		cfg.Schedule.AllowedEmailDomains[i] = strings.ToLower(strings.TrimPrefix(d, "@"))
+	}
 	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
 	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)

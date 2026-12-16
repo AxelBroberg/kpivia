@@ -41,6 +41,13 @@ turn on for a subscription, and is audited (`schedule.create` and
 Leave it off unless the audience of the channel is meant to see everything the
 owner sees.
 
+**Limit external addresses.** Any email address can be a recipient, but an
+address without an account only gets a notice unless *send as owner* is on.
+`KPIVIA_SCHEDULE_ALLOWED_EMAIL_DOMAINS=example.com,partner.org` restricts such
+addresses to those domains: saving a subscription with another domain fails,
+and a run skips it (`no_access`). Addresses of accounts are not affected.
+Unset (the default) allows any address.
+
 ## Permissions
 
 | Permission | Built-in roles | Allows |

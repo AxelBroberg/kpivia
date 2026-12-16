@@ -263,6 +263,8 @@ func (s *Service) resolve(ctx context.Context, sendAsOwner bool, owner UserRef, 
 			return nil, target, "skipped", reasonInactive
 		case ok:
 			return &u, target, "", ""
+		case !s.domainAllowed(addr):
+			return nil, target, "skipped", reasonNoAccess
 		case asOwner:
 			return &owner, target, "", ""
 		}
