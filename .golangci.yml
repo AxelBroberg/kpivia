@@ -46,6 +46,13 @@ linters:
           deny:
             - pkg: github.com/AxelBroberg/kpivia/internal/datasource
               desc: input tables live in Kpivia's own database; write-back to a data source needs its own reviewed design (ADR-0021)
+        dataapp:
+          files:
+            - "**/internal/dataapp/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/AxelBroberg/kpivia/internal/datasource
+              desc: data apps act on Kpivia's own input tables; they never reach a data source (ADR-0024)
     misspell:
       locale: UK
       # US spellings in third-party identifiers, e.g. pgx.Identifier.Sanitize.

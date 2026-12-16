@@ -59,6 +59,8 @@ tags:
     description: The tamper-evident audit log.
   - name: semantic
     description: Semantic models, query compilation and data policies.
+  - name: apps
+    description: Data apps - pages of cards with actions, approval flows and webhooks.
   - name: grid
     description: Spreadsheet-style analysis with formulas, groups and steps.
   - name: scim
@@ -3377,7 +3379,7 @@ paths:
         required: false
         schema:
           type: string
-          enum: [question, dashboard, analysis]
+          enum: [question, dashboard, analysis, app]
       responses:
         "200":
           description: Items you can see, by name.
@@ -4425,6 +4427,504 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps:
+    post:
+      operationId: createDataApp
+      summary: Save a data app
+      description: "An data app is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history."
+      tags: [apps]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataAppCreate"
+      responses:
+        "201":
+          description: The saved data app (version 1).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataApp"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: getDataApp
+      summary: Get a data app
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The data app.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataApp"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateDataApp
+      summary: Save a new version of a data app
+      description: Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+      tags: [apps]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataAppUpdate"
+      responses:
+        "200":
+          description: The data app; a new version unless nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataApp"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDataApp
+      summary: Delete a data app and its history
+      description: Needs `manage`.
+      tags: [apps]
+      x-kpivia-permission: content.create
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/move:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    post:
+      operationId: moveDataApp
+      summary: Move a data app to another collection
+      description: Needs `edit` on the data app and on the destination. Moving creates no version.
+      tags: [apps]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentMove"
+      responses:
+        "200":
+          description: The moved data app.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataApp"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: listDataAppVersions
+      summary: List the version history of a data app
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: Versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionSummary"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/VersionNumber"
+    get:
+      operationId: getDataAppVersion
+      summary: Get one version of a data app
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The version with its definition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataAppVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/versions/{version}/restore:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/VersionNumber"
+    post:
+      operationId: restoreDataAppVersion
+      summary: Restore an earlier version
+      description: Saves the content of this version as a new version; history is kept. Needs `edit`.
+      tags: [apps]
+      x-kpivia-permission: content.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRestore"
+      responses:
+        "200":
+          description: The data app, now at a new version with the restored content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataApp"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/diff:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: diffDataAppVersions
+      summary: Compare two versions of a data app
+      tags: [apps]
+      x-kpivia-permission: content.read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: What changed from `from` to `to`, member by member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VersionChange"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/access:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: listDataAppAccess
+      summary: List who may use a data app
+      description: Access also comes from the data app's collection. Needs `manage` on the data app.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The grants set on this data app itself.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceGrantList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDataAppAccess
+      summary: Grant or revoke access to a data app
+      description: Sets one user's or group's level; `none` revokes it. Needs `manage` on the data app.
+      tags: [access]
+      x-kpivia-permission: content.share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceGrant"
+      responses:
+        "204":
+          description: The grant was set.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: listAppRequests
+      summary: List the approval requests of a data app
+      description: Newest first. Needs `view` on the app. Requests hold ids only; the row itself is read through the input table, with the caller's own access.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: after
+          in: query
+          description: The ID of the last request of the previous page.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppRequest"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: submitAppRequest
+      summary: Ask for approval of a row
+      description: |
+        Runs a `submit` action of the app: opens a request for one row of the
+        app's input table. The caller needs `view` on the app, `edit` on the
+        table and must be able to read the row. A row has at most one open
+        request. The action is added to the request's trail and audited, and
+        the action's webhooks are queued.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRequestSubmit"
+      responses:
+        "201":
+          description: The open request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests/{requestId}/actions:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/AppRequestId"
+    post:
+      operationId: actOnAppRequest
+      summary: Approve, reject, comment on or assign a request
+      description: |
+        Runs an action of the app on a request. Approving and rejecting need
+        one of the app's approver roles and are refused to the person who
+        submitted the request. Every action is appended to the trail, audited
+        and queues the action's webhooks. Actions hidden from the caller's role
+        by the app do not exist for them.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRequestAction"
+      responses:
+        "200":
+          description: The request after the action.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests/{requestId}/events:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/AppRequestId"
+    get:
+      operationId: listAppRequestEvents
+      summary: Read the trail of a request
+      description: The append-only history of a request, oldest first. Comments are text people wrote; nothing here is row data.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The trail.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppRequestEvent"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -7158,6 +7658,20 @@ components:
       schema:
         type: string
         format: uuid
+    AppId:
+      name: appId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AppRequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     VersionNumber:
       name: version
       in: path
@@ -8083,7 +8597,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [question, dashboard, analysis]
+          enum: [question, dashboard, analysis, app]
         collectionId:
           type: [string, "null"]
           format: uuid
@@ -8474,6 +8988,270 @@ components:
             definition:
               $ref: "#/components/schemas/AnalysisDefinition"
           required: [definition]
+    DataAppDefinition:
+      type: object
+      description: |
+        A data app: pages of cards with role-based visibility, actions, an
+        optional approval flow and outbound webhooks (ADR-0024). `visibleTo`
+        lists only narrow what the interface shows; they never grant access,
+        every read and write still passes the viewer's own permissions and data
+        policies. Webhook URLs must be https; private and metadata addresses
+        are refused when a webhook fires, as for scheduled deliveries. Signing
+        secrets are not part of the definition. Up to 20 pages, 200 cards,
+        20 actions and 10 webhooks, 256 KiB.
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        pages:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DataAppPage"
+        cards:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DataAppCard"
+        actions:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/DataAppAction"
+        approval:
+          $ref: "#/components/schemas/DataAppApproval"
+        webhooks:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/DataAppWebhook"
+      required: [schemaVersion, pages]
+    DataAppRoles:
+      type: array
+      description: Built-in roles the page, card or action is shown to. Empty or absent means everyone who can open the app.
+      maxItems: 5
+      items:
+        type: string
+        enum: [viewer, analyst, editor, admin, auditor]
+    DataAppPage:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        visibleTo:
+          $ref: "#/components/schemas/DataAppRoles"
+      required: [id, name]
+    DataAppCard:
+      allOf:
+        - $ref: "#/components/schemas/DashboardCard"
+        - type: object
+          description: The `tab` of the card is the id of its page. A `requests` card lists the approval requests and offers the app's actions.
+          properties:
+            type:
+              type: string
+              enum: [question, text, input_form, input_table, requests]
+            visibleTo:
+              $ref: "#/components/schemas/DataAppRoles"
+    DataAppAction:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        type:
+          type: string
+          enum: [submit, approve, reject, comment, assign]
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        visibleTo:
+          $ref: "#/components/schemas/DataAppRoles"
+        requireComment:
+          type: boolean
+        webhooks:
+          type: array
+          description: Ids of the webhooks fired after the action is recorded.
+          maxItems: 10
+          items:
+            type: string
+      required: [id, type, label]
+    DataAppApproval:
+      type: object
+      description: The approval flow. Requests are rows of this input table; only people with an approver role (and write access to the table) may approve or reject.
+      properties:
+        inputTableId:
+          type: string
+          format: uuid
+        approverRoles:
+          $ref: "#/components/schemas/DataAppRoles"
+      required: [inputTableId, approverRoles]
+    DataAppWebhook:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        url:
+          type: string
+          maxLength: 2048
+          description: An https URL without credentials.
+      required: [id, name, url]
+    DataApp:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DataAppDefinition"
+          required: [definition]
+    DataAppCreate:
+      type: object
+      properties:
+        collectionId:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DataAppDefinition"
+        comment:
+          type: string
+          maxLength: 500
+      required: [name, definition]
+    DataAppUpdate:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version this change is based on.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/DataAppDefinition"
+        comment:
+          type: string
+          maxLength: 500
+          description: Shown in the version history.
+      required: [version, name, definition]
+    DataAppVersion:
+      allOf:
+        - $ref: "#/components/schemas/VersionSummary"
+        - type: object
+          properties:
+            definition:
+              $ref: "#/components/schemas/DataAppDefinition"
+          required: [definition]
+    AppRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        tableId:
+          type: string
+          format: uuid
+        rowId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [pending, approved, rejected]
+        submittedBy:
+          type: string
+          format: uuid
+        assigneeId:
+          type: [string, "null"]
+          format: uuid
+        decidedBy:
+          type: [string, "null"]
+          format: uuid
+        decidedAt:
+          type: [string, "null"]
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, appId, tableId, rowId, state, submittedBy, version, createdAt, updatedAt]
+    AppRequestSubmit:
+      type: object
+      properties:
+        actionId:
+          type: string
+          description: The id of a `submit` action of the app.
+        rowId:
+          type: string
+          format: uuid
+        comment:
+          type: string
+          maxLength: 2000
+      required: [actionId, rowId]
+    AppRequestAction:
+      type: object
+      properties:
+        actionId:
+          type: string
+          description: The id of an approve, reject, comment or assign action of the app.
+        comment:
+          type: string
+          maxLength: 2000
+        assignee:
+          type: string
+          format: uuid
+          description: Required for an assign action.
+      required: [actionId]
+    AppRequestEvent:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int64
+        action:
+          type: string
+          enum: [submit, approve, reject, comment, assign]
+        actorId:
+          type: string
+          format: uuid
+        comment:
+          type: string
+        assigneeId:
+          type: [string, "null"]
+          format: uuid
+        at:
+          type: string
+          format: date-time
+      required: [seq, action, actorId, comment, at]
     DirectoryEntry:
       type: object
       properties:

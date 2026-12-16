@@ -64,6 +64,20 @@ Input tables are the first place where Kpivia users write data. The rows live in
 | Writing to a customer's database through Kpivia | Not possible: the module cannot import data source code (depguard) and Kpivia holds no write credentials |
 | Exfiltration of input data around the policies | Rows are readable only through this API's grants and scopes; the semantic exposure (where ADR-0007 policies apply) is a later change, so no other path exists |
 
+## Data apps (ADR-0024)
+
+Data apps add actions, approvals and outbound webhooks on top of input tables.
+
+| Threat | Mitigation |
+| --- | --- |
+| Using an app to reach rows or actions one may not | An app grants nothing: every read and write passes the caller's own permissions, the grants on the input table and ADR-0007 policies; `visibleTo` only narrows, and hidden actions are 404 in the API |
+| Approving one's own request, or without the role | Only the app's approver roles may decide; the submitter never can (four eyes); refusals are audited as `denied` |
+| Rewriting the approval trail | `app_request_events` refuses UPDATE, DELETE and TRUNCATE (trigger); requests cannot be deleted while a trail exists; each action also goes to the hash-chained audit log |
+| SSRF through a webhook URL | https only, no credentials; the delivery egress policy refuses private, loopback and metadata addresses at connection time (after DNS resolution, redirects not followed), and a refused destination is given up at once |
+| Data leaving through webhooks | Payloads hold ids and the action only, never row values or comments |
+| Replayed or duplicated deliveries | At-least-once delivery with a unique message id per delivery; webhooks are not signed yet, so receivers should keep an unguessable token in the URL |
+| Personal data in comments | Comments are free text kept as evidence; documented as not for personal data; trail and audit log hold ids, never values |
+
 ## Microsoft 365 embedding (ADR-0022)
 
 Kpivia pages run inside iframes of SharePoint and Teams, and viewers are identified by Entra ID tokens that the host page obtains and passes on.

@@ -2576,6 +2576,262 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/data-apps': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a data app
+     * @description An data app is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createDataApp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /** Get a data app */
+    get: operations['getDataApp']
+    /**
+     * Save a new version of a data app
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateDataApp']
+    post?: never
+    /**
+     * Delete a data app and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteDataApp']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move a data app to another collection
+     * @description Needs `edit` on the data app and on the destination. Moving creates no version.
+     */
+    post: operations['moveDataApp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /** List the version history of a data app */
+    get: operations['listDataAppVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of a data app */
+    get: operations['getDataAppVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreDataAppVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of a data app */
+    get: operations['diffDataAppVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use a data app
+     * @description Access also comes from the data app's collection. Needs `manage` on the data app.
+     */
+    get: operations['listDataAppAccess']
+    /**
+     * Grant or revoke access to a data app
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the data app.
+     */
+    put: operations['setDataAppAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the approval requests of a data app
+     * @description Newest first. Needs `view` on the app. Requests hold ids only; the row itself is read through the input table, with the caller's own access.
+     */
+    get: operations['listAppRequests']
+    put?: never
+    /**
+     * Ask for approval of a row
+     * @description Runs a `submit` action of the app: opens a request for one row of the
+     *     app's input table. The caller needs `view` on the app, `edit` on the
+     *     table and must be able to read the row. A row has at most one open
+     *     request. The action is added to the request's trail and audited, and
+     *     the action's webhooks are queued.
+     */
+    post: operations['submitAppRequest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/requests/{requestId}/actions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Approve, reject, comment on or assign a request
+     * @description Runs an action of the app on a request. Approving and rejecting need
+     *     one of the app's approver roles and are refused to the person who
+     *     submitted the request. Every action is appended to the trail, audited
+     *     and queues the action's webhooks. Actions hidden from the caller's role
+     *     by the app do not exist for them.
+     */
+    post: operations['actOnAppRequest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/requests/{requestId}/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    /**
+     * Read the trail of a request
+     * @description The append-only history of a request, oldest first. Comments are text people wrote; nothing here is row data.
+     */
+    get: operations['listAppRequestEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -4384,7 +4640,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard' | 'analysis'
+      kind: 'question' | 'dashboard' | 'analysis' | 'app'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -4593,6 +4849,137 @@ export interface components {
     }
     AnalysisVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['AnalysisDefinition']
+    }
+    /**
+     * @description A data app: pages of cards with role-based visibility, actions, an
+     *     optional approval flow and outbound webhooks (ADR-0024). `visibleTo`
+     *     lists only narrow what the interface shows; they never grant access,
+     *     every read and write still passes the viewer's own permissions and data
+     *     policies. Webhook URLs must be https; private and metadata addresses
+     *     are refused when a webhook fires, as for scheduled deliveries. Signing
+     *     secrets are not part of the definition. Up to 20 pages, 200 cards,
+     *     20 actions and 10 webhooks, 256 KiB.
+     */
+    DataAppDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      pages: components['schemas']['DataAppPage'][]
+      cards?: components['schemas']['DataAppCard'][]
+      actions?: components['schemas']['DataAppAction'][]
+      approval?: components['schemas']['DataAppApproval']
+      webhooks?: components['schemas']['DataAppWebhook'][]
+    }
+    /** @description Built-in roles the page, card or action is shown to. Empty or absent means everyone who can open the app. */
+    DataAppRoles: ('viewer' | 'analyst' | 'editor' | 'admin' | 'auditor')[]
+    DataAppPage: {
+      id: string
+      name: string
+      visibleTo?: components['schemas']['DataAppRoles']
+    }
+    DataAppCard: components['schemas']['DashboardCard'] & {
+      /** @enum {string} */
+      type?: 'question' | 'text' | 'input_form' | 'input_table' | 'requests'
+      visibleTo?: components['schemas']['DataAppRoles']
+    }
+    DataAppAction: {
+      id: string
+      /** @enum {string} */
+      type: 'submit' | 'approve' | 'reject' | 'comment' | 'assign'
+      label: string
+      visibleTo?: components['schemas']['DataAppRoles']
+      requireComment?: boolean
+      /** @description Ids of the webhooks fired after the action is recorded. */
+      webhooks?: string[]
+    }
+    /** @description The approval flow. Requests are rows of this input table; only people with an approver role (and write access to the table) may approve or reject. */
+    DataAppApproval: {
+      /** Format: uuid */
+      inputTableId: string
+      approverRoles: components['schemas']['DataAppRoles']
+    }
+    DataAppWebhook: {
+      id: string
+      name: string
+      /** @description An https URL without credentials. */
+      url: string
+    }
+    DataApp: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['DataAppDefinition']
+    }
+    DataAppCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['DataAppDefinition']
+      comment?: string
+    }
+    DataAppUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['DataAppDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    DataAppVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['DataAppDefinition']
+    }
+    AppRequest: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      appId: string
+      /** Format: uuid */
+      tableId: string
+      /** Format: uuid */
+      rowId: string
+      /** @enum {string} */
+      state: 'pending' | 'approved' | 'rejected'
+      /** Format: uuid */
+      submittedBy: string
+      /** Format: uuid */
+      assigneeId?: string | null
+      /** Format: uuid */
+      decidedBy?: string | null
+      /** Format: date-time */
+      decidedAt?: string | null
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    AppRequestSubmit: {
+      /** @description The id of a `submit` action of the app. */
+      actionId: string
+      /** Format: uuid */
+      rowId: string
+      comment?: string
+    }
+    AppRequestAction: {
+      /** @description The id of an approve, reject, comment or assign action of the app. */
+      actionId: string
+      comment?: string
+      /**
+       * Format: uuid
+       * @description Required for an assign action.
+       */
+      assignee?: string
+    }
+    AppRequestEvent: {
+      /** Format: int64 */
+      seq: number
+      /** @enum {string} */
+      action: 'submit' | 'approve' | 'reject' | 'comment' | 'assign'
+      /** Format: uuid */
+      actorId: string
+      comment: string
+      /** Format: uuid */
+      assigneeId?: string | null
+      /** Format: date-time */
+      at: string
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -7031,6 +7418,8 @@ export interface components {
     QuestionId: string
     DashboardId: string
     AnalysisId: string
+    AppId: string
+    AppRequestId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
@@ -10360,7 +10749,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard' | 'analysis'
+        kind?: 'question' | 'dashboard' | 'analysis' | 'app'
       }
       header?: never
       path?: never
@@ -11383,6 +11772,464 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createDataApp: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataAppCreate']
+      }
+    }
+    responses: {
+      /** @description The saved data app (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataApp']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataApp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The data app. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataApp']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateDataApp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataAppUpdate']
+      }
+    }
+    responses: {
+      /** @description The data app; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataApp']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteDataApp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveDataApp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved data app. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataApp']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDataAppVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDataAppVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataAppVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreDataAppVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The data app, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataApp']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffDataAppVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDataAppAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this data app itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDataAppAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAppRequests: {
+    parameters: {
+      query?: {
+        state?: 'pending' | 'approved' | 'rejected'
+        /** @description The ID of the last request of the previous page. */
+        after?: string
+        limit?: number
+      }
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Requests. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AppRequest'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  submitAppRequest: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppRequestSubmit']
+      }
+    }
+    responses: {
+      /** @description The open request. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppRequest']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  actOnAppRequest: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppRequestAction']
+      }
+    }
+    responses: {
+      /** @description The request after the action. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppRequest']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAppRequestEvents: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The trail. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AppRequestEvent'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
