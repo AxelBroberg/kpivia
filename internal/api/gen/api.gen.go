@@ -5697,6 +5697,9 @@ type GridQuery struct {
 	// Explain Include the compiled SQL and the plan in the result. Requires the same permission, never exposes parameter values.
 	Explain *bool `json:"explain,omitempty"`
 
+	// Formats Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values.
+	Formats *map[string]map[string]any `json:"formats,omitempty"`
+
 	// Limit Page size. The server also applies its own row cap.
 	Limit  *int64 `json:"limit,omitempty"`
 	Offset *int64 `json:"offset,omitempty"`

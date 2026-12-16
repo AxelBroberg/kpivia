@@ -37,10 +37,19 @@ interface Props {
   onDialog: (kind: DialogKind) => void
   onQuick: (calc: QuickCalc) => void
   onHide: () => void
+  onFormat: () => void
 }
 
 /** Header menu: every common group, threshold and calculation is two clicks away. */
-export function ColumnMenu({ column, trigger, onSort, onDialog, onQuick, onHide }: Props) {
+export function ColumnMenu({
+  column,
+  trigger,
+  onSort,
+  onDialog,
+  onQuick,
+  onHide,
+  onFormat,
+}: Props) {
   const { t } = useTranslation()
   const numeric = isNumericType(column.type)
   return (
@@ -120,6 +129,9 @@ export function ColumnMenu({ column, trigger, onSort, onDialog, onQuick, onHide 
           </DropdownMenuSub>
         )}
         <DropdownMenuSeparator />
+        {numeric && (
+          <DropdownMenuItem onSelect={onFormat}>{t('grid.menu.format')}</DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={onHide}>{t('grid.menu.hide')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

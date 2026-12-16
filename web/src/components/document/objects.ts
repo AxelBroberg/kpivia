@@ -4,6 +4,8 @@
 import { isMeasure } from '@/viz/result'
 import type { QueryResult } from '@/viz/types'
 
+import type { Classify } from './slots'
+
 export interface DataObject {
   /** The result column name; what a block's assignment stores. */
   name: string
@@ -19,3 +21,11 @@ export function objectsOf(result: QueryResult | undefined): DataObject[] {
     kind: isMeasure(c) ? 'measure' : 'dimension',
   }))
 }
+
+/** Says dimension or measure from the result's own columns. */
+export const classifyIn =
+  (result: QueryResult): Classify =>
+  (_q, field) => {
+    const c = result.columns.find((x) => x.name === field)
+    return c ? (isMeasure(c) ? 'measure' : 'dimension') : undefined
+  }

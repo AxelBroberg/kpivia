@@ -1,29 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { cn } from '@/lib/utils'
 import { Visualization } from '@/viz/Visualization'
-import { isDimension, isMeasure } from '@/viz/result'
-import type { VizSettings } from '@/viz/settings'
+import { createFormatter } from '@/viz/format'
+import { pivot } from '@/viz/pivot-data'
+import { columnLabel, getColumn, isMeasure, toNumber } from '@/viz/result'
+import type { QueryResult, ResultColumn } from '@/viz/types'
 
-import { vizFor } from './block-viz'
-import { assignedFields, findQuery, type DocumentBlock, type DocumentDefinition } from './model'
-import { projectColumns, useQueryResult } from './use-results'
+import { settingsFor, vizFor } from './block-viz'
+import type { DragPayload } from './dnd'
+import { dropRing, useDraggable, useDropTarget } from './dnd-context'
+import { findQuery, type DocumentBlock, type DocumentDefinition } from './model'
+import { classifyIn } from './objects'
+import { readSlots } from './slots'
+import { useQueryResult } from './use-results'
 
-/** A table or chart block with real data, as the viewer is allowed to see it. */
-export function BlockData({
-  definition,
-  block,
-}: {
+const MAX_ROWS = 500
+
+interface Props {
   definition: DocumentDefinition
   block: DocumentBlock
-}) {
-  const { t } = useTranslation()
-  const map = vizFor(block)
+  readOnly: boolean
+  /** An object or column was dropped on a header: insert it at this index of the block's list. */
+  onInsert?: (payload: DragPayload, index: number) => void
+}
+
+/** A table, chart or number block with real data, as the viewer is allowed to see it. */
+export function BlockData({ definition, block, readOnly, onInsert }: Props) {
+  const { t, i18n } = useTranslation()
   const stored = block.queryId ? findQuery(definition, block.queryId) : undefined
   const result = useQueryResult(stored)
-  if (!map) return null
   if (result.isError) {
     return (
       <p role="alert" className="p-3 text-xs text-destructive">
@@ -38,25 +48,329 @@ export function BlockData({
       </p>
     )
   }
-  const data = projectColumns(result.data, assignedFields(block))
-  if (data.columns.length === 0) {
-    return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.error')}</p>
+  const data = result.data
+  const slots = readSlots(block, classifyIn(data))
+  const known = (names: string[] | undefined) =>
+    (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
+  const locale = i18n.language
+
+  if (block.type === 'cell') {
+    return <NumberValue result={data} field={known(slots.values)[0]} locale={locale} />
   }
-  const settings: VizSettings = { ...map.settings }
-  if (map.type !== 'table') {
-    const dim = data.columns.find(isDimension)
-    const measures = data.columns.filter((c) => isMeasure(c)).map((c) => c.name)
-    if (dim) settings.dimension = dim.name
-    if (measures.length > 0) settings.measures = measures
+  if (block.type === 'table') {
+    if (block.kind === 'cross') {
+      return (
+        <CrossTable
+          result={data}
+          rows={known(slots.rows)}
+          columns={known(slots.columns)}
+          measure={known(slots.values)[0]}
+          locale={locale}
+        />
+      )
+    }
+    return (
+      <FieldTable
+        result={data}
+        fields={known(slots.fields)}
+        layout={
+          block.kind === 'horizontal' ? 'horizontal' : block.kind === 'form' ? 'form' : 'vertical'
+        }
+        blockId={block.id}
+        readOnly={readOnly}
+        locale={locale}
+        onInsert={onInsert}
+      />
+    )
   }
+  const map = vizFor(block)
+  const values = known(slots.values)
+  if (!map || values.length === 0) {
+    return (
+      <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needValues')}</p>
+    )
+  }
+  const settings = settingsFor(block, {
+    category: known(slots.category),
+    series: known(slots.series),
+    values,
+  })
+  const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
   return (
     <Visualization
-      result={data}
+      result={project(data, cols)}
       type={map.type}
       settings={settings}
       height={Math.max(block.h - 16, 40)}
       tableToggle={false}
       className="h-full overflow-auto p-1"
     />
+  )
+}
+
+function project(result: QueryResult, names: readonly string[]): QueryResult {
+  const idx = names.map((n) => result.columns.findIndex((c) => c.name === n)).filter((i) => i >= 0)
+  return {
+    ...result,
+    columns: idx.map((i) => result.columns[i]) as ResultColumn[],
+    data: idx.map((i) => result.data[i] ?? []),
+  }
+}
+
+function NumberValue({
+  result,
+  field,
+  locale,
+}: {
+  result: QueryResult
+  field: string | undefined
+  locale: string
+}) {
+  const { t } = useTranslation()
+  if (!field) {
+    return (
+      <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needMeasure')}</p>
+    )
+  }
+  const col = getColumn(result, field)
+  const values = result.data[result.columns.indexOf(col)] ?? []
+  const total = values.reduce<number>((sum, v) => sum + (toNumber(v) ?? 0), 0)
+  const text = createFormatter(col, locale)(total)
+  return (
+    <div className="flex h-full flex-col justify-center px-3">
+      <span className="truncate text-[10px] font-medium text-muted-foreground uppercase">
+        {columnLabel(col)}
+      </span>
+      <span className="truncate text-2xl font-semibold" data-testid="number-value">
+        {text}
+      </span>
+    </div>
+  )
+}
+
+function CrossTable({
+  result,
+  rows,
+  columns,
+  measure,
+  locale,
+}: {
+  result: QueryResult
+  rows: string[]
+  columns: string[]
+  measure: string | undefined
+  locale: string
+}) {
+  const { t } = useTranslation()
+  const table = useMemo(
+    () =>
+      measure && rows.length + columns.length > 0 ? pivot(result, rows, columns, measure) : null,
+    [result, rows, columns, measure],
+  )
+  if (!table || !measure) {
+    return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needCross')}</p>
+  }
+  const fmt = createFormatter(getColumn(result, measure), locale)
+  const keyFmt = (names: string[]) =>
+    names.map((n) =>
+      createFormatter(
+        getColumn(result, n),
+        locale,
+        {},
+        result.data[result.columns.findIndex((c) => c.name === n)],
+      ),
+    )
+  const rowFmt = keyFmt(rows)
+  const colFmt = keyFmt(columns)
+  const label = (key: (string | number | boolean | null)[], f: ReturnType<typeof keyFmt>) =>
+    key.map((k, i) => f[i]?.(k) ?? String(k)).join(' / ')
+  return (
+    <div className="h-full overflow-auto p-1">
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr>
+            <th scope="col" className="border-b px-2 py-1 text-left font-semibold">
+              {rows.map((r) => columnLabel(getColumn(result, r))).join(' / ')}
+            </th>
+            {table.colKeys.map((k, c) => (
+              <th key={c} scope="col" className="border-b px-2 py-1 text-right font-semibold">
+                {columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure))}
+              </th>
+            ))}
+            {columns.length > 0 && (
+              <th scope="col" className="border-b px-2 py-1 text-right font-semibold">
+                {t('documents.blockData.total')}
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rowKeys.slice(0, MAX_ROWS).map((k, r) => (
+            <tr key={r} className="odd:bg-muted/30">
+              <th scope="row" className="px-2 py-1 text-left font-medium">
+                {rows.length > 0 ? label(k, rowFmt) : ''}
+              </th>
+              {table.colKeys.map((_, c) => (
+                <td key={c} className="px-2 py-1 text-right tabular-nums">
+                  {fmt(table.cell(r, c))}
+                </td>
+              ))}
+              {columns.length > 0 && (
+                <td className="px-2 py-1 text-right font-medium tabular-nums">
+                  {fmt(table.rowTotal(r))}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** A header (or row label) that can be dragged to reorder and takes dropped objects at its position. */
+function FieldHeader({
+  field,
+  index,
+  axis,
+  blockId,
+  label,
+  readOnly,
+  onInsert,
+  className,
+}: {
+  field: string
+  index: number
+  axis: 'x' | 'y'
+  blockId: string
+  label: string
+  readOnly: boolean
+  onInsert?: (payload: DragPayload, index: number) => void
+  className?: string
+}) {
+  const drag = useDraggable({ type: 'column', blockId, field }, label, readOnly)
+  const [dropRef, drop] = useDropTarget<HTMLTableCellElement>({
+    accepts: (p) =>
+      !readOnly &&
+      (p.type === 'object' || (p.type === 'column' && p.blockId === blockId && p.field !== field)),
+    onDrop: (p, at, el) => {
+      const r = el.getBoundingClientRect()
+      const after = axis === 'x' ? at.x > (r.left + r.right) / 2 : at.y > (r.top + r.bottom) / 2
+      onInsert?.(p, after ? index + 1 : index)
+    },
+    priority: 2,
+  })
+  return (
+    <th
+      ref={dropRef}
+      scope={axis === 'x' ? 'col' : 'row'}
+      {...drag}
+      className={cn(
+        'border-b px-2 text-left font-semibold select-none',
+        !readOnly && 'h-11 cursor-grab touch-manipulation [-webkit-touch-callout:none]',
+        dropRing(drop),
+        className,
+      )}
+    >
+      {label}
+    </th>
+  )
+}
+
+function FieldTable({
+  result,
+  fields,
+  layout,
+  blockId,
+  readOnly,
+  locale,
+  onInsert,
+}: {
+  result: QueryResult
+  fields: string[]
+  layout: 'vertical' | 'horizontal' | 'form'
+  blockId: string
+  readOnly: boolean
+  locale: string
+  onInsert?: (payload: DragPayload, index: number) => void
+}) {
+  const { t } = useTranslation()
+  const cols = fields.map((f) => getColumn(result, f))
+  const formatters = cols.map((c) =>
+    createFormatter(c, locale, {}, result.data[result.columns.indexOf(c)]),
+  )
+  const cell = (ci: number, r: number) => {
+    const col = cols[ci]
+    const values = col ? (result.data[result.columns.indexOf(col)] ?? []) : []
+    return formatters[ci]?.(values[r] ?? null) ?? ''
+  }
+  const rowCount = Math.min(result.rowCount, MAX_ROWS)
+  const header = (c: ResultColumn, i: number, axis: 'x' | 'y') => (
+    <FieldHeader
+      key={c.name}
+      field={c.name}
+      index={i}
+      axis={axis}
+      blockId={blockId}
+      label={columnLabel(c)}
+      readOnly={readOnly}
+      onInsert={onInsert}
+    />
+  )
+  return (
+    <div className="h-full overflow-auto p-1">
+      <table className="w-full border-collapse text-xs">
+        {layout === 'vertical' && (
+          <>
+            <thead>
+              <tr>{cols.map((c, i) => header(c, i, 'x'))}</tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: rowCount }, (_, r) => (
+                <tr key={r} className="odd:bg-muted/30">
+                  {cols.map((c, ci) => (
+                    <td
+                      key={c.name}
+                      className={cn('px-2 py-1', isMeasure(c) && 'text-right tabular-nums')}
+                    >
+                      {cell(ci, r)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </>
+        )}
+        {layout === 'horizontal' && (
+          <tbody>
+            {cols.map((c, ci) => (
+              <tr key={c.name} className="odd:bg-muted/30">
+                {header(c, ci, 'y')}
+                {Array.from({ length: Math.min(rowCount, 50) }, (_, r) => (
+                  <td
+                    key={r}
+                    className={cn('px-2 py-1', isMeasure(c) && 'text-right tabular-nums')}
+                  >
+                    {cell(ci, r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        )}
+        {layout === 'form' && (
+          <tbody>
+            {cols.map((c, ci) => (
+              <tr key={c.name} className="odd:bg-muted/30">
+                {header(c, ci, 'y')}
+                <td className="px-2 py-1">
+                  {rowCount === 0 ? t('documents.blockData.noRecord') : cell(ci, 0)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        )}
+      </table>
+    </div>
   )
 }

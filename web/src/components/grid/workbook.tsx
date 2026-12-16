@@ -23,7 +23,9 @@ import type { GridFormulaCheck, GridFormulaCheckRequest } from '@/api/grid'
 import type { FnDoc, Scope } from '@/grid/formula'
 import { historyReducer, initialHistory, newStepId } from '@/grid/history'
 import { Button } from '@/components/ui/button'
+import type { FormatOptions } from '@/viz/format'
 
+import { ColumnFormatDialog } from './column-format-dialog'
 import { ColumnMenu } from './column-menu'
 import { FormulaBar } from './formula-bar'
 import { GridTable } from './grid-table'
@@ -71,6 +73,10 @@ export function Workbook({
     initial?.sort?.[0] ? { column: initial.sort[0].column, desc: !!initial.sort[0].desc } : null,
   )
   const [totals, setTotals] = useState(initial?.totals ?? false)
+  const [formats, setFormats] = useState(
+    () => (initial?.formats ?? {}) as Record<string, FormatOptions>,
+  )
+  const [formatting, setFormatting] = useState<string | null>(null)
   const [pivot, setPivot] = useState<PivotView | null>(null)
 
   // The saved/shared query has no page or explain flag; they only shape what is fetched.
@@ -80,6 +86,7 @@ export function Workbook({
     sort: sort ? [sort] : undefined,
     offset: 0,
     totals,
+    ...(Object.keys(formats).length > 0 ? { formats: formats as GridQuery['formats'] } : {}),
     explain: false,
   }
   const [showSql, setShowSql] = useState(false)
@@ -97,7 +104,7 @@ export function Workbook({
     onQueryChange?.(gridQuery)
     // gridQuery is rebuilt each render; its parts are the dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, history.steps, sort, totals])
+  }, [base, history.steps, sort, totals, formats])
 
   const query = useQuery({
     queryKey: ['grid', base, history.steps, sort, totals, page, showSql],
@@ -259,6 +266,7 @@ export function Workbook({
               <GridTable
                 result={shown ?? result}
                 pivot={data.pivot}
+                formats={formats}
                 columnMenu={(c, trigger) => {
                   if (pivot) return trigger
                   const col = at(result.columns, c)
@@ -274,6 +282,9 @@ export function Workbook({
                       }}
                       onQuick={(calc: QuickCalc) => {
                         setDialog({ kind: 'quick', column: col.name, quick: calc })
+                      }}
+                      onFormat={() => {
+                        setFormatting(col.name)
                       }}
                       onHide={() => {
                         add([
@@ -405,6 +416,23 @@ export function Workbook({
           </div>
         )}
       </div>
+
+      {result && formatting && (
+        <ColumnFormatDialog
+          result={result}
+          column={formatting}
+          value={formats[formatting]}
+          onClose={() => {
+            setFormatting(null)
+          }}
+          onChange={(next) => {
+            setFormats((f) => {
+              const rest = Object.fromEntries(Object.entries(f).filter(([k]) => k !== formatting))
+              return next ? { ...rest, [formatting]: next } : rest
+            })
+          }}
+        />
+      )}
 
       {result && (
         <StepDialog

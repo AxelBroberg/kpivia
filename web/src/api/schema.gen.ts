@@ -4866,6 +4866,12 @@ export interface components {
        * @description Page size. The server also applies its own row cap.
        */
       limit?: number
+      /** @description Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values. */
+      formats?: {
+        [key: string]: {
+          [key: string]: unknown
+        }
+      }
       /**
        * @description Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
        * @default false
