@@ -168,10 +168,19 @@ export const sv: Resources = {
     },
   },
   grid: {
+    data: {
+      hint: 'Välj de mått och dimensioner du vill utgå från. Gruppera, filtrera och räkna sedan i rutnätet.',
+      measures: 'Mått',
+      dimensions: 'Dimensioner',
+      open: 'Öppna i rutnätet',
+      none: 'Inga modeller ännu. Skapa en semantisk modell först, eller prova exempeldata.',
+      sample: 'Prova exempelorder',
+      change: 'Byt data',
+    },
     title: 'Analysrutnät',
     description:
       'Utforska data som i ett kalkylblad: formler, grupper, tröskelvärden och pivottabeller, ett steg i taget.',
-    sampleNote: 'Visar exempelordrar. Egna data kopplas in med rutnätsmotorn.',
+    sampleNote: 'Eller utforska ett inbyggt exempel utan datakälla.',
     toolbarLabel: 'Analysåtgärder',
     undo: 'Ångra',
     redo: 'Gör om',

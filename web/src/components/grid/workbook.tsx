@@ -16,7 +16,8 @@ import { toast } from 'sonner'
 import type { GridEngine, GridQuery, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
 import { buildPivot } from '@/grid/engine'
 import { formulaStep, hideStep, quickStep } from '@/grid/steps'
-import type { Scope } from '@/grid/formula'
+import type { GridFormulaCheck, GridFormulaCheckRequest } from '@/api/grid'
+import type { FnDoc, Scope } from '@/grid/formula'
 import { historyReducer, initialHistory, newStepId } from '@/grid/history'
 import { Button } from '@/components/ui/button'
 
@@ -30,9 +31,13 @@ import { at } from '@/grid/util'
 interface Props {
   engine: GridEngine
   base: GridQuery['base']
+  /** Server function library; the built-in set is used when absent. */
+  docs?: readonly FnDoc[]
+  /** Server formula check (columns in scope are added here). */
+  checkFormula?: (req: GridFormulaCheckRequest, signal: AbortSignal) => Promise<GridFormulaCheck>
 }
 
-export function Workbook({ engine, base }: Props) {
+export function Workbook({ engine, base, docs, checkFormula }: Props) {
   const { t } = useTranslation()
   const [history, dispatch] = useReducer(historyReducer, initialHistory)
   const [dialog, setDialog] = useState<DialogRequest | null>(null)
@@ -183,6 +188,20 @@ export function Workbook({ engine, base }: Props) {
       {scope && (
         <FormulaBar
           scope={scope}
+          docs={docs}
+          check={
+            checkFormula && result
+              ? (expression, signal) =>
+                  checkFormula(
+                    {
+                      expression,
+                      context: 'row',
+                      columns: result.columns.map((c) => ({ name: c.name, type: c.type })),
+                    },
+                    signal,
+                  )
+              : undefined
+          }
           onAdd={(name, formula) => {
             add([formulaStep(name, formula)])
           }}

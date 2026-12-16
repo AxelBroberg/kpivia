@@ -165,10 +165,19 @@ export const en = {
     },
   },
   grid: {
+    data: {
+      hint: 'Pick the metrics and dimensions to start from. Then group, filter and calculate in the grid.',
+      measures: 'Metrics',
+      dimensions: 'Dimensions',
+      open: 'Open in the grid',
+      none: 'No models yet. Create a semantic model first, or try the sample data.',
+      sample: 'Try the sample orders',
+      change: 'Change data',
+    },
     title: 'Analysis grid',
     description:
       'Explore data like a spreadsheet: formulas, groups, thresholds and pivots, one step at a time.',
-    sampleNote: 'Showing sample orders. Connecting your own data comes with the grid engine.',
+    sampleNote: 'Or explore a built-in sample without any data source.',
     toolbarLabel: 'Analysis actions',
     undo: 'Undo',
     redo: 'Redo',
