@@ -1276,6 +1276,7 @@ export const de: PartialResources = {
       'Diese Frage und ihren Verlauf löschen? Das kann nicht rückgängig gemacht werden.',
     definition: 'Definition',
     sqlOn: 'SQL',
+    result: 'Ergebnis',
     semanticOn: 'Semantische Abfrage',
     history: 'Versionsverlauf',
     versionLabel: 'Version {{version}}',

@@ -131,6 +131,8 @@ describe('collections page', () => {
 
 describe('question page', () => {
   const handlers = {
+    [`POST /api/v1/questions/${questionId}/run`]: () =>
+      jsonResponse({ columns: [{ name: 'region', type: 'text' }], data: [['North']], rowCount: 1 }),
     [`GET /api/v1/questions/${questionId}`]: () => jsonResponse(question),
     [`GET /api/v1/questions/${questionId}/versions`]: () => jsonResponse({ items: versions }),
     [`GET /api/v1/questions/${questionId}/diff`]: () =>
@@ -147,6 +149,17 @@ describe('question page', () => {
     expect(await screen.findByText('Added grouping')).toBeVisible()
     expect(screen.getByText('Current')).toBeVisible()
     expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('runs the stored question through its own endpoint only', async () => {
+    const fetchMock = mockApi(handlers)
+    await renderApp(`/questions/${questionId}`)
+    await screen.findByRole('heading', { level: 2, name: 'Result' })
+    await waitFor(() => {
+      expect(requests(fetchMock, 'POST').map((r) => new URL(r.url).pathname)).toEqual([
+        `/api/v1/questions/${questionId}/run`,
+      ])
+    })
   })
 
   it('shows what changed between versions', async () => {
@@ -168,9 +181,10 @@ describe('question page', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Restore this version' }))
     await waitFor(() => {
-      expect(requests(fetchMock, 'POST')).toHaveLength(1)
+      expect(requests(fetchMock, 'POST').filter((r) => r.url.includes('/restore'))).toHaveLength(1)
     })
-    const body = (await requests(fetchMock, 'POST')[0]?.clone().json()) as Record<string, unknown>
+    const restore = requests(fetchMock, 'POST').find((r) => r.url.includes('/restore'))
+    const body = (await restore?.clone().json()) as Record<string, unknown>
     expect(body).toEqual({ currentVersion: 2 })
   })
 

@@ -1646,6 +1646,7 @@ export const sv: Resources = {
     deleteQuestionConfirm: 'Ta bort frågan och dess historik? Det går inte att ångra.',
     definition: 'Definition',
     sqlOn: 'SQL',
+    result: 'Resultat',
     semanticOn: 'Semantisk fråga',
     history: 'Versionshistorik',
     versionLabel: 'Version {{version}}',

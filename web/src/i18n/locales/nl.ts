@@ -1250,6 +1250,7 @@ export const nl: PartialResources = {
       'Deze vraag en de geschiedenis ervan verwijderen? Dit kan niet ongedaan worden gemaakt.',
     definition: 'Definitie',
     sqlOn: 'SQL',
+    result: 'Resultaat',
     semanticOn: 'Semantische query',
     history: 'Versiegeschiedenis',
     versionLabel: 'Versie {{version}}',

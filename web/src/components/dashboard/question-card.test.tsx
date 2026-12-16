@@ -20,6 +20,10 @@ const result = (freshness?: object) => ({
 })
 
 vi.mock('@/api/dashboards', () => ({
+  questionViewOptions: (id: string) => ({
+    queryKey: ['view', id],
+    queryFn: () => Promise.resolve({ result: result({ mode: 'extract', refreshedAt: id }) }),
+  }),
   questionRunOptions: (id: string) => ({
     queryKey: ['q', id],
     queryFn: () =>
@@ -31,11 +35,11 @@ vi.mock('@/api/dashboards', () => ({
   }),
 }))
 
-function renderCard(id: string) {
+function renderCard(id: string, stored = false) {
   const client = new QueryClient()
   render(
     <QueryClientProvider client={client}>
-      <QuestionCardBody questionId={id} height={200} filters={[]} values={{}} />
+      <QuestionCardBody questionId={id} height={200} filters={[]} values={{}} stored={stored} />
     </QueryClientProvider>,
   )
 }
@@ -49,5 +53,9 @@ describe('QuestionCardBody freshness', () => {
     renderCard('live')
     await screen.findByText('viz')
     expect(screen.queryByText(/extract/i)).toBeNull()
+  })
+  it('runs the stored question through its own endpoint when asked to', async () => {
+    renderCard('live', true)
+    expect(await screen.findByText(/extract/i)).toBeTruthy()
   })
 })

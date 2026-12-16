@@ -250,6 +250,7 @@ var Operations = map[string]Operation{
 	"RunDocumentQuery":              {Method: "POST", Path: "/api/v1/documents/{documentId}/queries/{queryId}/run", Permission: "content.read"},
 	"RunGridQuery":                  {Method: "POST", Path: "/api/v1/grid/query", Permission: "query.builder"},
 	"RunQuery":                      {Method: "POST", Path: "/api/v1/queries", Permission: "query.sql"},
+	"RunQuestion":                   {Method: "POST", Path: "/api/v1/questions/{questionId}/run", Permission: "content.read"},
 	"RunRefreshJob":                 {Method: "POST", Path: "/api/v1/refresh-jobs/{jobId}/run", Permission: "schedules.admin"},
 	"RunSemanticQuery":              {Method: "POST", Path: "/api/v1/semantic/query", Permission: "query.builder"},
 	"RunSubscription":               {Method: "POST", Path: "/api/v1/subscriptions/{subscriptionId}/run", Permission: "schedules.manage"},
