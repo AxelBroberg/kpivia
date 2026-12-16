@@ -61,4 +61,6 @@ KPIVIA_BIN=$PWD/bin/kpivia node scripts/user-guide/screenshots.mjs
 
 The database user for the demo data is `kpivia`/`kpivia` unless `DEMO_DB_*` variables say otherwise (see the top of `screenshots.mjs`). Run it against a fresh Kpivia database each time: the first screens show the first-run setup, and saved questions would otherwise be duplicated.
 
+`functions.mjs` writes the formula function reference (`function-reference.md`, en and sv) from the running server's `GET /api/v1/grid/functions`; run it against the same server after a release that adds functions, and commit the result.
+
 `check-images.mjs` runs in the Docs workflow and fails when a page refers to a missing screenshot, a screenshot is unused, or the Swedish guide lacks a page or image the English one has.

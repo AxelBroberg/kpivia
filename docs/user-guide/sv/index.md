@@ -13,7 +13,9 @@ Den här guiden är till för dig som använder Kpivia varje dag för att titta 
 4. [Anslut och hantera datakällor](connecting-data.md) och [ladda upp filer](uploading-files.md).
 5. [Ställ frågor med frågebyggaren](asking-questions.md) och [skriv SQL](sql-editor.md).
 
-Fler kapitel kommer i takt med att funktionerna blir klara: kalkylbladsanalys, instrumentpaneler med delning, prenumerationer och larm samt extrakt och prestanda.
+6. [Analysera data som i ett kalkylblad](spreadsheet-analysis.md), [skriv formler](writing-formulas.md) och slå upp valfri [funktion](function-reference.md).
+
+Fler kapitel kommer i takt med att funktionerna blir klara: instrumentpaneler med delning, prenumerationer och larm samt extrakt och prestanda.
 
 ## Så är guiden skriven
 
