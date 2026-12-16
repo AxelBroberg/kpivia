@@ -9021,6 +9021,13 @@ components:
           minimum: 1
           maximum: 100000
           description: Page size. The server also applies its own row cap.
+        formats:
+          type: object
+          description: Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values.
+          maxProperties: 200
+          additionalProperties:
+            type: object
+            additionalProperties: true
         totals:
           type: boolean
           description: Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
@@ -10050,6 +10057,23 @@ components:
         markdown:
           type: string
           maxLength: 10000
+        textStyle:
+          type: object
+          description: How a text card looks. Colours are `#rrggbb`.
+          additionalProperties: false
+          properties:
+            align:
+              type: string
+              enum: [left, centre, right]
+            size:
+              type: string
+              enum: [small, normal, large, xlarge]
+            colour:
+              type: string
+              pattern: "^#[0-9a-fA-F]{6}$"
+            background:
+              type: string
+              pattern: "^#[0-9a-fA-F]{6}$"
         x:
           type: integer
           minimum: 0

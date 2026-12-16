@@ -5,6 +5,7 @@ import i18n from 'i18next'
 
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
+import type { formatEn } from './locales/format.en'
 import type { gridEn } from './locales/grid.en'
 import type { samlEn } from './locales/saml.en'
 import type { scimEn } from './locales/scim.en'
@@ -24,6 +25,7 @@ export interface SectionSources {
   grid: typeof gridEn
   saml: typeof samlEn
   scim: typeof scimEn
+  format: typeof formatEn
 }
 export type SectionName = keyof SectionSources
 /** A complete translation of a section (English-complete locales). */
@@ -52,6 +54,10 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   scim: {
     en: async () => (await import('./locales/scim.en')).scimEn,
     sv: async () => (await import('./locales/scim.sv')).scimSv,
+  },
+  format: {
+    en: async () => (await import('./locales/format.en')).formatEn,
+    sv: async () => (await import('./locales/format.sv')).formatSv,
   },
 }
 

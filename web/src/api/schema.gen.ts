@@ -4866,6 +4866,12 @@ export interface components {
        * @description Page size. The server also applies its own row cap.
        */
       limit?: number
+      /** @description Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values. */
+      formats?: {
+        [key: string]: {
+          [key: string]: unknown
+        }
+      }
       /**
        * @description Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
        * @default false
@@ -5481,6 +5487,15 @@ export interface components {
       /** @description Show an input card without editing, even to people who may edit the table. */
       readOnly?: boolean
       markdown?: string
+      /** @description How a text card looks. Colours are `#rrggbb`. */
+      textStyle?: {
+        /** @enum {string} */
+        align?: 'left' | 'centre' | 'right'
+        /** @enum {string} */
+        size?: 'small' | 'normal' | 'large' | 'xlarge'
+        colour?: string
+        background?: string
+      }
       x: number
       y: number
       w: number

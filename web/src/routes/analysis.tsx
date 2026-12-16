@@ -25,7 +25,7 @@ const Workbook = lazy(() =>
 )
 
 export const Route = createFileRoute('/analysis')({
-  loader: () => ensureSections('grid'),
+  loader: () => ensureSections('grid', 'format'),
   component: AnalysisPage,
 })
 

@@ -12,7 +12,7 @@ import { ensureSections } from '@/i18n/sections'
 import type { SemanticQuery } from '@/lib/query-builder'
 
 export const Route = createFileRoute('/explore_/builder')({
-  loader: () => ensureSections('documents'),
+  loader: () => ensureSections('documents', 'format'),
   component: BuilderPage,
 })
 
