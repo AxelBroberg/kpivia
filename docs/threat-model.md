@@ -63,3 +63,19 @@ Input tables are the first place where Kpivia users write data. The rows live in
 | Personal data lingering in history or audit | Audit events hold identifiers and column names only; personal columns are removed from rows and history by the erasure endpoint; per-table retention purges history |
 | Writing to a customer's database through Kpivia | Not possible: the module cannot import data source code (depguard) and Kpivia holds no write credentials |
 | Exfiltration of input data around the policies | Rows are readable only through this API's grants and scopes; the semantic exposure (where ADR-0007 policies apply) is a later change, so no other path exists |
+
+## Microsoft 365 embedding (ADR-0022)
+
+Kpivia pages run inside iframes of SharePoint and Teams, and viewers are identified by Entra ID tokens that the host page obtains and passes on.
+
+### Assets
+
+- The data behind the embedded dashboards, as limited by each viewer's roles and row and column policies.
+- Entra ID access tokens for Kpivia's API, and the short-lived embed sessions exchanged for them.
+
+### Threats and controls
+
+| STRIDE | Threat | Controls | Verified by |
+|---|---|---|---|
+| Spoofing, tampering | Another site frames Kpivia to trick people into clicking (clickjacking) | Only `/embed/**` can be framed, only by operator-listed https origins (no wildcard-everything, validated at startup); every other route keeps `frame-ancestors 'none'` and `X-Frame-Options: DENY`; embed pages hold no cookies, so a framed click has no ambient authority | `TestSecurityHeadersEmbedFrameAncestors`, `TestValidateFrameAncestor` |
+| Elevation of privilege | The allow-list is widened to arbitrary sites | Set by environment variable, not through the UI or API; `*`, `'self'`, schemes and paths are refused | `TestValidateFrameAncestor` |

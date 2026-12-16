@@ -8,6 +8,7 @@ Kpivia ships secure defaults (cookies `Secure`, strict CSP, deny-by-default auth
 - Set `KPIVIA_PUBLIC_URL` to the external `https://` address (used in emailed links, OIDC and passkeys).
 - Set `KPIVIA_HTTP_TRUSTED_PROXIES` to your proxy CIDRs so audit logs and rate limits see real client IPs. Leave it unset if clients connect directly, otherwise `X-Forwarded-For` could be forged.
 - Send `Strict-Transport-Security` from your TLS-terminating proxy once every client reaches Kpivia over HTTPS.
+- Leave `KPIVIA_EMBED_FRAME_ANCESTORS` unset unless you embed Kpivia in Microsoft 365; then list your own tenant's origins, not wildcards (see [Microsoft 365 embedding](../operations/microsoft-365.md)). Do not let the proxy override the `Content-Security-Policy` or `X-Frame-Options` of Kpivia's responses.
 - Do not expose the metrics port (`KPIVIA_METRICS_ADDR`) publicly; scrape it from the internal network.
 - Keep PostgreSQL on a private network and require TLS: Kpivia defaults to `sslmode=verify-full`; only override it for a local socket or isolated network.
 
