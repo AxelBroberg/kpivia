@@ -11,6 +11,7 @@ import { DataPicker } from '@/components/grid/data-picker'
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 import { AnalysisMenu } from '@/components/grid/analysis-menu'
 import type { Analysis } from '@/api/analyses'
 import type { GridQuery } from '@/grid/contract'
@@ -24,6 +25,7 @@ const Workbook = lazy(() =>
 )
 
 export const Route = createFileRoute('/analysis')({
+  loader: () => ensureSections('grid'),
   component: AnalysisPage,
 })
 

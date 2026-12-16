@@ -1,0 +1,13 @@
+version: 1
+kind: question
+id: 0198d000-0000-7000-8000-000000000007
+name: Revenue by country
+definition:
+  kind: semantic
+  model: orders
+  query:
+    measures: [orders.revenue]
+    dimensions:
+      - field: orders.country
+  visualisation:
+    type: bar

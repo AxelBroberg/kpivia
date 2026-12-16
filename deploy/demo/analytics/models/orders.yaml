@@ -1,0 +1,27 @@
+version: 1
+models:
+  - name: orders
+    label: Orders
+    description: One row per order at Meridian Tech, a fictional technology reseller.
+    data_source: Meridian Tech
+    table: { schema: meridian, name: orders }
+    primary_key: [id]
+    dimensions:
+      - { name: ordered_at, label: Order date, type: timestamptz }
+      - { name: customer, label: Customer, type: string }
+      - { name: segment, label: Segment, type: string }
+      - { name: country, label: Country, type: string }
+      - { name: region, label: Region, type: string }
+      - { name: product, label: Product, type: string }
+      - { name: category, label: Category, type: string }
+      - { name: channel, label: Sales channel, type: string }
+      - { name: status, label: Status, type: string }
+    measures:
+      - { name: order_count, label: Orders, agg: count }
+      - { name: customers, label: Active customers, agg: count_distinct, column: customer_id }
+      - { name: units, label: Units sold, agg: sum, column: quantity }
+      - { name: revenue, label: Revenue, agg: sum, column: amount, format: currency }
+      - { name: cost, label: Cost of goods, agg: sum, column: cost, format: currency }
+    metrics:
+      - { name: gross_margin, label: Gross margin, type: derived, expr: "(${revenue} - ${cost}) / ${revenue}", format: percent }
+      - { name: aov, label: Average order value, type: ratio, numerator: revenue, denominator: order_count }

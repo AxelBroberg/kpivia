@@ -158,7 +158,7 @@ ${ctaField(t)}`;
     const action = config.demoUrl
       ? `<a class="btn big light" href="${esc(config.demoUrl)}" rel="noopener noreferrer">${esc(d.open)}</a>`
       : `<p class="soon">${esc(d.soon)}</p><a class="btn big light" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a>`;
-    return `<section class="field full demo"><div class="wrap">${contourSvg(30, 'c-a')}<p class="idx">(03)</p><h1 class="giant">${esc(d.title)}</h1><p class="ph-lead">${esc(d.lead)}</p><div class="cta">${action}</div></div></section>`;
+    return `<section class="field full demo"><div class="wrap">${contourSvg(30, 'c-a')}<p class="idx">(03)</p><h1 class="giant">${esc(d.title)}</h1><p class="ph-lead">${esc(d.lead)}</p><div class="cta">${action}</div>${config.demoUrl ? `<p class="ph-lead">${esc(d.logins)}</p>` : ''}</div></section>`;
   },
   contact: (t) => {
     const c = t.contact;
@@ -218,7 +218,7 @@ if (process.argv.includes('--check')) {
   for (const f of files) {
     const html = readFileSync(join(out, f), 'utf8');
     if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
-    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
+    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|demo\.kpivia\.com|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
     for (const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
       if (/^(https?:|mailto:)/.test(m[1])) continue;
       let p = m[1].startsWith(base) ? m[1].slice(base.length) : m[1];

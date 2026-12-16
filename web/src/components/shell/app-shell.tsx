@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Toaster } from '@/components/ui/sonner'
@@ -12,6 +13,7 @@ import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
 import { UpdateNotice } from './update-notice'
+import { WhatsNewNotice } from './whats-new-notice'
 
 const loadCommandMenu = () => import('./command-menu')
 const CommandMenu = lazy(loadCommandMenu)
@@ -35,6 +37,10 @@ function readCollapsed() {
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
+  // The document editor needs the whole width: its panels and page sit side by side.
+  const fullWidth = useRouterState({
+    select: (st) => /^\/documents\/[^/]+/.test(st.location.pathname),
+  })
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
@@ -97,9 +103,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onPrefetchCommand={() => void loadCommandMenu()}
         />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-          <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+          <div
+            className={
+              fullWidth
+                ? 'w-full px-2 py-3 md:px-3'
+                : 'mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10'
+            }
+          >
             <AdminAlertNotice />
             <UpdateNotice />
+            <WhatsNewNotice />
             <PageTip />
             {children}
           </div>

@@ -52,6 +52,18 @@ Once a day Kpivia asks GitHub for the latest release and, when it is newer than 
 
 Set `KPIVIA_UPDATE_CHECK=false` to turn it off (air-gapped or privacy-sensitive installations), or point `KPIVIA_UPDATE_CHECK_URL` at an internal mirror that serves the same JSON. Local `dev` builds never report updates. Kpivia never updates itself; upgrading stays your decision (see below).
 
+### Upgrading with the update script
+
+`deploy/compose/update.sh` does the upgrade steps below in one go and stops at the first failure with rollback instructions: it takes a backup (the `backup` service), pulls the image, applies migrations and restarts (`docker compose up -d --wait`), then waits for `/readyz`. Run it from the directory with `docker-compose.yml`:
+
+```sh
+./update.sh --check   # running and latest version
+./update.sh           # upgrade to the image in KPIVIA_IMAGE (default: latest)
+./update.sh 1.4.0     # upgrade to a specific release
+```
+
+It is a plain script that you run yourself or from cron. No container gets access to the Docker socket, so Kpivia cannot upgrade itself from the browser, which is deliberate: the update notice in the admin banner tells you when to run it.
+
 ### Upgrading and backups
 
 ```sh

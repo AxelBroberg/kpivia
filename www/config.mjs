@@ -12,7 +12,7 @@ export const config = {
   basePath: process.env.WWW_BASE ?? '/',
   repoUrl: 'https://github.com/AxelBroberg/kpivia',
   // Live demo (#191). Empty = show "coming soon".
-  demoUrl: '',
+  demoUrl: 'https://demo.kpivia.com',
   // Prices are PLACEHOLDERS. While false, pricing shows "contact us" and the
   // marked placeholder figures are hidden. Flip only after Axel confirms prices.
   showPlaceholderPrices: false,
