@@ -2301,7 +2301,7 @@ export interface components {
       /** @description A disabled step is skipped, which makes "what if I remove this" instant. */
       disabled?: boolean
       /** @enum {string} */
-      op: 'formula' | 'filter' | 'group' | 'bucket' | 'keepGroups' | 'topN' | 'select'
+      op: 'formula' | 'filter' | 'group' | 'bucket' | 'keepGroups' | 'topN' | 'select' | 'pivot'
       formula?: components['schemas']['GridFormulaStep']
       filter?: components['schemas']['GridFilterStep']
       group?: components['schemas']['GridGroupStep']
@@ -2309,6 +2309,7 @@ export interface components {
       keepGroups?: components['schemas']['GridKeepGroupsStep']
       topN?: components['schemas']['GridTopNStep']
       select?: components['schemas']['GridSelectStep']
+      pivot?: components['schemas']['GridPivotStep']
     }
     /**
      * @description Adds (or, with `replace`, overwrites) a column from a formula. The
@@ -2448,6 +2449,71 @@ export interface components {
        */
       ties: 'rank' | 'rowNumber'
     }
+    /**
+     * @description Server-side pivot: one row per combination of `rows`, one result
+     *     column per distinct combination of `columns` (and per value). It runs
+     *     in two bounded phases inside the same permission context: a distinct
+     *     query finds the column keys (at most `maxColumns`, ordered, the rest
+     *     reported in `GridResult.pivot.truncatedColumns`), then one statement of
+     *     conditional aggregates is pushed down to the source. Nothing is pivoted
+     *     in the browser or in server memory. Result columns are described by
+     *     `GridResult.pivot`.
+     */
+    GridPivotStep: {
+      rows: string[]
+      columns: string[]
+      values: {
+        name: string
+        /** @description An aggregate formula such as `SUM(revenue)`. */
+        expression: string
+        /**
+         * @description `differenceFromPrevious` subtracts the previous column key (in column order) in the same row.
+         * @default normal
+         * @enum {string}
+         */
+        showAs:
+          | 'normal'
+          | 'percentOfRow'
+          | 'percentOfColumn'
+          | 'percentOfTotal'
+          | 'differenceFromPrevious'
+      }[]
+      totals?: {
+        /** @description Add a total column per value. */
+        rows?: boolean
+        /** @description Add a total row. */
+        columns?: boolean
+        /** @description Add the grand total cell (needs both of the above). */
+        grand?: boolean
+      }
+      /**
+       * @description Most distinct column keys to expand.
+       * @default 50
+       */
+      maxColumns: number
+      /**
+       * @description Order of column keys; `valueDesc` orders by the first value's total, biggest first.
+       * @default key
+       * @enum {string}
+       */
+      columnSort: 'key' | 'valueDesc'
+    }
+    /** @description How the columns of a pivoted result map to values and column keys, so the UI can draw grouped headers. */
+    GridPivotInfo: {
+      /** @description Names of the leading row-label columns. */
+      rowColumns: string[]
+      /** @description One entry per remaining result column, in order. */
+      cells: {
+        column: string
+        /** @description The pivot value name. */
+        value: string
+        /** @description The column-key values, one per `columns` entry; empty for total columns. */
+        key: components['schemas']['ResultCell'][]
+        total?: boolean
+      }[]
+      /** @description Distinct column keys left out because of `maxColumns`. */
+      truncatedColumns?: number
+    }
     /** @description Keeps, renames and reorders columns. */
     GridSelectStep: {
       columns: {
@@ -2472,6 +2538,7 @@ export interface components {
        * @description Rows before paging, when the server could count them without a second full scan.
        */
       totalRows?: number
+      pivot?: components['schemas']['GridPivotInfo']
       plan?: components['schemas']['GridPlan']
     }
     GridColumn: {

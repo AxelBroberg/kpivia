@@ -731,6 +731,51 @@ func (e GridFunctionKind) Valid() bool {
 	}
 }
 
+// Defines values for GridPivotStepColumnSort.
+const (
+	Key       GridPivotStepColumnSort = "key"
+	ValueDesc GridPivotStepColumnSort = "valueDesc"
+)
+
+// Valid indicates whether the value is a known member of the GridPivotStepColumnSort enum.
+func (e GridPivotStepColumnSort) Valid() bool {
+	switch e {
+	case Key:
+		return true
+	case ValueDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridPivotStepValuesShowAs.
+const (
+	DifferenceFromPrevious GridPivotStepValuesShowAs = "differenceFromPrevious"
+	Normal                 GridPivotStepValuesShowAs = "normal"
+	PercentOfColumn        GridPivotStepValuesShowAs = "percentOfColumn"
+	PercentOfRow           GridPivotStepValuesShowAs = "percentOfRow"
+	PercentOfTotal         GridPivotStepValuesShowAs = "percentOfTotal"
+)
+
+// Valid indicates whether the value is a known member of the GridPivotStepValuesShowAs enum.
+func (e GridPivotStepValuesShowAs) Valid() bool {
+	switch e {
+	case DifferenceFromPrevious:
+		return true
+	case Normal:
+		return true
+	case PercentOfColumn:
+		return true
+	case PercentOfRow:
+		return true
+	case PercentOfTotal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GridPlanExecution.
 const (
 	GridPlanExecutionDatabase GridPlanExecution = "database"
@@ -780,6 +825,7 @@ const (
 	GridStepOpFormula    GridStepOp = "formula"
 	GridStepOpGroup      GridStepOp = "group"
 	GridStepOpKeepGroups GridStepOp = "keepGroups"
+	GridStepOpPivot      GridStepOp = "pivot"
 	GridStepOpSelect     GridStepOp = "select"
 	GridStepOpTopN       GridStepOp = "topN"
 )
@@ -796,6 +842,8 @@ func (e GridStepOp) Valid() bool {
 	case GridStepOpGroup:
 		return true
 	case GridStepOpKeepGroups:
+		return true
+	case GridStepOpPivot:
 		return true
 	case GridStepOpSelect:
 		return true
@@ -2819,6 +2867,69 @@ type GridKeepGroupsStep struct {
 	Condition string `json:"condition"`
 }
 
+// GridPivotInfo How the columns of a pivoted result map to values and column keys, so the UI can draw grouped headers.
+type GridPivotInfo struct {
+	// Cells One entry per remaining result column, in order.
+	Cells []struct {
+		Column string `json:"column"`
+
+		// Key The column-key values, one per `columns` entry; empty for total columns.
+		Key   []*ResultCell `json:"key"`
+		Total *bool         `json:"total,omitempty"`
+
+		// Value The pivot value name.
+		Value string `json:"value"`
+	} `json:"cells"`
+
+	// RowColumns Names of the leading row-label columns.
+	RowColumns []string `json:"rowColumns"`
+
+	// TruncatedColumns Distinct column keys left out because of `maxColumns`.
+	TruncatedColumns *int `json:"truncatedColumns,omitempty"`
+}
+
+// GridPivotStep Server-side pivot: one row per combination of `rows`, one result
+// column per distinct combination of `columns` (and per value). It runs
+// in two bounded phases inside the same permission context: a distinct
+// query finds the column keys (at most `maxColumns`, ordered, the rest
+// reported in `GridResult.pivot.truncatedColumns`), then one statement of
+// conditional aggregates is pushed down to the source. Nothing is pivoted
+// in the browser or in server memory. Result columns are described by
+// `GridResult.pivot`.
+type GridPivotStep struct {
+	// ColumnSort Order of column keys; `valueDesc` orders by the first value's total, biggest first.
+	ColumnSort *GridPivotStepColumnSort `json:"columnSort,omitempty"`
+	Columns    []string                 `json:"columns"`
+
+	// MaxColumns Most distinct column keys to expand.
+	MaxColumns *int     `json:"maxColumns,omitempty"`
+	Rows       []string `json:"rows"`
+	Totals     *struct {
+		// Columns Add a total row.
+		Columns *bool `json:"columns,omitempty"`
+
+		// Grand Add the grand total cell (needs both of the above).
+		Grand *bool `json:"grand,omitempty"`
+
+		// Rows Add a total column per value.
+		Rows *bool `json:"rows,omitempty"`
+	} `json:"totals,omitempty"`
+	Values []struct {
+		// Expression An aggregate formula such as `SUM(revenue)`.
+		Expression string `json:"expression"`
+		Name       string `json:"name"`
+
+		// ShowAs `differenceFromPrevious` subtracts the previous column key (in column order) in the same row.
+		ShowAs *GridPivotStepValuesShowAs `json:"showAs,omitempty"`
+	} `json:"values"`
+}
+
+// GridPivotStepColumnSort Order of column keys; `valueDesc` orders by the first value's total, biggest first.
+type GridPivotStepColumnSort string
+
+// GridPivotStepValuesShowAs `differenceFromPrevious` subtracts the previous column key (in column order) in the same row.
+type GridPivotStepValuesShowAs string
+
 // GridPlan How the query ran. Present when `explain` was set.
 type GridPlan struct {
 	Dialect *string `json:"dialect,omitempty"`
@@ -2875,6 +2986,9 @@ type GridQuery struct {
 type GridResult struct {
 	// Columns One per column of `result`, in the same order.
 	Columns []GridColumn `json:"columns"`
+
+	// Pivot How the columns of a pivoted result map to values and column keys, so the UI can draw grouped headers.
+	Pivot *GridPivotInfo `json:"pivot,omitempty"`
 
 	// Plan How the query ran. Present when `explain` was set.
 	Plan *GridPlan `json:"plan,omitempty"`
@@ -2948,6 +3062,16 @@ type GridStep struct {
 	KeepGroups *GridKeepGroupsStep `json:"keepGroups,omitempty"`
 	Label      *string             `json:"label,omitempty"`
 	Op         GridStepOp          `json:"op"`
+
+	// Pivot Server-side pivot: one row per combination of `rows`, one result
+	// column per distinct combination of `columns` (and per value). It runs
+	// in two bounded phases inside the same permission context: a distinct
+	// query finds the column keys (at most `maxColumns`, ordered, the rest
+	// reported in `GridResult.pivot.truncatedColumns`), then one statement of
+	// conditional aggregates is pushed down to the source. Nothing is pivoted
+	// in the browser or in server memory. Result columns are described by
+	// `GridResult.pivot`.
+	Pivot *GridPivotStep `json:"pivot,omitempty"`
 
 	// Select Keeps, renames and reorders columns.
 	Select *GridSelectStep `json:"select,omitempty"`

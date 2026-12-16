@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -61,6 +62,7 @@ const (
 	OpKeepGroups Op = "keepGroups"
 	OpTopN       Op = "topN"
 	OpSelect     Op = "select"
+	OpPivot      Op = "pivot"
 )
 
 // Step is one named step. Exactly the spec that matches Op is set.
@@ -76,6 +78,7 @@ type Step struct {
 	KeepGroups *KeepGroupsStep `json:"keepGroups,omitempty"`
 	TopN       *TopNStep       `json:"topN,omitempty"`
 	Select     *SelectStep     `json:"select,omitempty"`
+	Pivot      *PivotStep      `json:"pivot,omitempty"`
 }
 
 // FormulaStep adds or replaces a column from a formula.
@@ -225,6 +228,51 @@ type TopNStep struct {
 	Ties      string   `json:"ties,omitempty"` // "rowNumber" (default) or "rank"
 }
 
+// PivotShowAs changes how a pivot value is displayed.
+type PivotShowAs string
+
+// Show-as modes.
+const (
+	ShowNormal          PivotShowAs = "normal"
+	ShowPercentOfRow    PivotShowAs = "percentOfRow"
+	ShowPercentOfColumn PivotShowAs = "percentOfColumn"
+	ShowPercentOfTotal  PivotShowAs = "percentOfTotal"
+	ShowDiffPrevious    PivotShowAs = "differenceFromPrevious"
+)
+
+// PivotStep pivots rows into columns on the server.
+type PivotStep struct {
+	Rows       []string     `json:"rows"`
+	Columns    []string     `json:"columns"`
+	Values     []PivotValue `json:"values"`
+	Totals     PivotTotals  `json:"totals,omitempty"`
+	MaxColumns int          `json:"maxColumns,omitempty"`
+	ColumnSort string       `json:"columnSort,omitempty"` // "key" (default) or "valueDesc"
+}
+
+// PivotValue is an aggregate shown in the pivot cells.
+type PivotValue struct {
+	Name       string      `json:"name"`
+	Expression string      `json:"expression"`
+	ShowAs     PivotShowAs `json:"showAs,omitempty"`
+}
+
+// PivotTotals selects which totals a pivot adds.
+type PivotTotals struct {
+	Rows    bool `json:"rows,omitempty"`
+	Columns bool `json:"columns,omitempty"`
+	Grand   bool `json:"grand,omitempty"`
+}
+
+// Pivot limits.
+const (
+	DefaultPivotColumns = 50
+	MaxPivotColumns     = 200
+	maxPivotRows        = 16
+	maxPivotColumnDims  = 4
+	maxPivotValues      = 32
+)
+
 // SelectStep keeps, renames and reorders columns.
 type SelectStep struct {
 	Columns []SelectColumn `json:"columns"`
@@ -289,7 +337,7 @@ func (st *Step) validate() []error {
 	// Exactly the spec for Op may be set.
 	set := map[Op]bool{
 		OpFormula: st.Formula != nil, OpFilter: st.Filter != nil, OpGroup: st.Group != nil,
-		OpBucket: st.Bucket != nil, OpKeepGroups: st.KeepGroups != nil, OpTopN: st.TopN != nil, OpSelect: st.Select != nil,
+		OpBucket: st.Bucket != nil, OpKeepGroups: st.KeepGroups != nil, OpTopN: st.TopN != nil, OpSelect: st.Select != nil, OpPivot: st.Pivot != nil,
 	}
 	if _, known := set[st.Op]; !known {
 		return []error{fmt.Errorf("unknown op %q", st.Op)}
@@ -342,6 +390,8 @@ func (st *Step) validate() []error {
 		if t.Ties != "" && t.Ties != "rowNumber" && t.Ties != "rank" {
 			add(`topN.ties must be "rowNumber" or "rank"`)
 		}
+	case OpPivot:
+		errs = append(errs, validatePivot(st.Pivot)...)
 	case OpSelect:
 		cols := st.Select.Columns
 		if len(cols) == 0 || len(cols) > maxSelectColumns {
@@ -500,4 +550,40 @@ func checkExpr(where, s string) []error {
 		return []error{fmt.Errorf("%s is longer than %d bytes", where, MaxFormulaLen)}
 	}
 	return nil
+}
+
+func validatePivot(p *PivotStep) []error {
+	var errs []error
+	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+	errs = append(errs, checkNames("pivot.rows", p.Rows, 0, maxPivotRows)...)
+	errs = append(errs, checkNames("pivot.columns", p.Columns, 1, maxPivotColumnDims)...)
+	if len(p.Values) == 0 || len(p.Values) > maxPivotValues {
+		add("pivot.values must hold between 1 and %d values", maxPivotValues)
+	}
+	for i, v := range p.Values {
+		errs = append(errs, checkName2(fmt.Sprintf("pivot.values[%d].name", i), v.Name)...)
+		errs = append(errs, checkExpr(fmt.Sprintf("pivot.values[%d].expression", i), v.Expression)...)
+		switch v.ShowAs {
+		case "", ShowNormal, ShowPercentOfRow, ShowPercentOfColumn, ShowPercentOfTotal, ShowDiffPrevious:
+		default:
+			add("pivot.values[%d].showAs %q is unknown", i, v.ShowAs)
+		}
+	}
+	if p.MaxColumns < 0 || p.MaxColumns > MaxPivotColumns {
+		add("pivot.maxColumns must be between 1 and %d", MaxPivotColumns)
+	}
+	if p.ColumnSort != "" && p.ColumnSort != "key" && p.ColumnSort != "valueDesc" {
+		add(`pivot.columnSort must be "key" or "valueDesc"`)
+	}
+	if p.Totals.Grand && !(p.Totals.Rows && p.Totals.Columns) {
+		add("pivot.totals.grand needs both rows and columns totals")
+	}
+	seen := map[string]bool{}
+	for _, c := range append(slices.Clone(p.Rows), p.Columns...) {
+		if seen[c] {
+			add("pivot column %q is used more than once across rows and columns", c)
+		}
+		seen[c] = true
+	}
+	return errs
 }
