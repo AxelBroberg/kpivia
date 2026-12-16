@@ -27,6 +27,7 @@ models:
     primary_key: [id]            # enables fan-out protection
     owner: data-team
     certified: true
+    deprecated: false            # true flags the model and everything built on it in lineage and search
 
     dimensions:
       - name: status
@@ -99,6 +100,19 @@ Cumulative and period-over-period metrics need their time dimension in the query
 Filter operators: `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `between` (two values), `contains`, `not_contains`, `starts_with` (strings only), `is_null`, `not_null` (no values). Values are plain strings, numbers or booleans; they are always sent to the database as bound parameters.
 
 A filter can name a dimension of a joined model as `model.dimension`.
+
+## What-if parameters
+
+A model can declare typed inputs for scenarios such as a growth rate or a price change. Derived metrics use them as `${param:name}`:
+
+```yaml
+parameters:
+  - {name: growth, type: number, default: 0.05, min: -1, max: 1}
+metrics:
+  - {name: forecast, type: derived, expr: "${revenue} * (1 + ${param:growth})"}
+```
+
+`type` is `number` or `integer`; `default` applies when a query sets nothing; `min` and `max` are optional bounds. A query sets values with `parameters: {"sales.growth": 0.2}` (keys are `model.name`). Values are checked against the declared type and range, rejected when no model declares them, and passed to the database as bound parameters, never as SQL text, so the SQL of a query does not depend on them. Cached results are keyed by the values, so scenarios never share an entry. Parameters work in derived metrics only; they cannot appear in raw SQL expressions.
 
 ## Validation
 

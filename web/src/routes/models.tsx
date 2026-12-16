@@ -87,6 +87,11 @@ function ModelsPage() {
                         {model.name}
                       </span>
                     )}
+                    {model.deprecated && (
+                      <Badge variant="destructive" className="ml-2">
+                        {t('models.deprecated')}
+                      </Badge>
+                    )}
                     {model.certified && (
                       <Badge variant="success" className="ml-2">
                         {t('models.certified')}

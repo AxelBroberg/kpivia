@@ -82,8 +82,13 @@ func (s *Service) ProvisionExternalUser(ctx context.Context, tx pgx.Tx, email, n
 // ActivateInvitedUser marks an invited user active in tx, because the
 // identity provider vouched for their email address.
 func (s *Service) ActivateInvitedUser(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
-	_, err := s.q.WithTx(tx).SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusActive)})
-	return err
+	q := s.q.WithTx(tx)
+	if _, err := q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusActive)}); err != nil {
+		return err
+	}
+	// The outstanding invite link must not set a password on, or sign in as,
+	// the now active account.
+	return q.InvalidateUserTokens(ctx, queries.InvalidateUserTokensParams{UserID: id, Purpose: purposeInvite})
 }
 
 // NormalisedName trims and validates a display name, falling back to the

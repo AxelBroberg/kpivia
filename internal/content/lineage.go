@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,6 +20,7 @@ type ItemDefinition struct {
 	Definition   json.RawMessage
 	// CreatedBy is the ID of the user who made the item.
 	CreatedBy string
+	UpdatedAt time.Time
 }
 
 // ListViewableDefinitions returns the items of the given kinds, with their
@@ -65,7 +67,7 @@ func (s *Service) ListViewableDefinitions(ctx context.Context, kinds ...string) 
 }
 
 func toItemDefinition(r queries.ListItemDefinitionsRow) ItemDefinition {
-	return ItemDefinition{ID: r.ID, Kind: r.Kind, CollectionID: r.CollectionID, Name: r.Name, Definition: r.Definition, CreatedBy: r.CreatedBy}
+	return ItemDefinition{ID: r.ID, Kind: r.Kind, CollectionID: r.CollectionID, Name: r.Name, Definition: r.Definition, CreatedBy: r.CreatedBy, UpdatedAt: r.UpdatedAt}
 }
 
 // ListAllDefinitions returns every item of the given kinds with its

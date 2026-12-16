@@ -52,6 +52,13 @@ type mfaEnv struct {
 	log   *auditLog
 	db    *pgtest.DB
 	admin func(uuid.UUID) bool
+	cfg   auth.Config
+	base  []auth.Option
+}
+
+// opts returns the base options plus extra, for building another Service.
+func (e *mfaEnv) opts(extra ...auth.Option) []auth.Option {
+	return append(append([]auth.Option{}, e.base...), extra...)
 }
 
 const pw = "glacier-trumpet-velvet"
@@ -70,12 +77,14 @@ func newMFAEnv(t *testing.T) *mfaEnv {
 	env := &mfaEnv{log: &auditLog{}, db: db}
 	cfg := auth.DefaultConfig()
 	cfg.PublicURL = "https://bi.example.com"
-	env.svc = auth.NewService(db.Pool, cfg,
+	env.cfg = cfg
+	env.base = []auth.Option{
 		auth.WithHasher(passwords.NewHasher(passwords.Params{Memory: 64, Time: 1, Threads: 1, KeyLen: 32, SaltLen: 16}, 2)),
 		auth.WithCipher(crypto.NewService(ring)),
 		auth.WithAudit(env.log),
 		auth.WithPrivilegedCheck(func(_ context.Context, id uuid.UUID) (bool, error) { return env.admin != nil && env.admin(id), nil }),
-	)
+	}
+	env.svc = auth.NewService(db.Pool, cfg, env.base...)
 	return env
 }
 

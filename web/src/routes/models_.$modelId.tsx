@@ -631,6 +631,13 @@ function GeneralSection({
             update({ certified: certified || undefined })
           }}
         />
+        <CheckField
+          label={t('models.deprecated')}
+          checked={draft.deprecated ?? false}
+          onChange={(deprecated) => {
+            update({ deprecated: deprecated || undefined })
+          }}
+        />
       </CardContent>
     </Card>
   )

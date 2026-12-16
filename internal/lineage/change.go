@@ -103,19 +103,19 @@ func sourceOf(m *semantic.Model) source {
 // The *Core functions copy a field without its cosmetic properties.
 func dimensionCore(d *semantic.Dimension) semantic.Dimension {
 	c := *d
-	c.Label, c.Description, c.Format, c.Hidden, c.TimeGrains = "", "", "", false, nil
+	c.Label, c.Description, c.Format, c.Hidden, c.Deprecated, c.TimeGrains = "", "", "", false, false, nil
 	return c
 }
 
 func measureCore(m *semantic.Measure) semantic.Measure {
 	c := *m
-	c.Label, c.Description, c.Format, c.Hidden = "", "", "", false
+	c.Label, c.Description, c.Format, c.Hidden, c.Deprecated = "", "", "", false, false
 	return c
 }
 
 func metricCore(m *semantic.Metric) semantic.Metric {
 	c := *m
-	c.Label, c.Description, c.Format, c.Hidden = "", "", "", false
+	c.Label, c.Description, c.Format, c.Hidden, c.Deprecated = "", "", "", false, false
 	return c
 }
 

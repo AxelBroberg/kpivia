@@ -3619,6 +3619,192 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/input-tables': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List input tables
+     * @description Input tables the caller can see, with the caller's access level on each.
+     */
+    get: operations['listInputTables']
+    put?: never
+    /**
+     * Create an input table
+     * @description Creates a Kpivia-managed table with typed, validated columns. The caller gets `manage` on it. Rows are stored in Kpivia's own database, never in a data source.
+     */
+    post: operations['createInputTable']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /** Get an input table */
+    get: operations['getInputTable']
+    /**
+     * Change an input table
+     * @description Changes the name, columns, scopes and retention. The request carries the
+     *     table `version` it is based on; a stale version is a 409. While the table
+     *     has rows, columns cannot be removed or retyped and no required column can
+     *     be added. Needs `manage` on the table.
+     */
+    put: operations['updateInputTable']
+    post?: never
+    /**
+     * Delete an input table
+     * @description Deletes the table with its rows and history. Needs `manage` on the table.
+     */
+    delete: operations['deleteInputTable']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an input table
+     * @description Grants on the table. `view` reads rows, `edit` adds rows and changes the rows the table's write scope allows, `manage` changes the table, every row, the history and these grants.
+     */
+    get: operations['listInputTableAccess']
+    /**
+     * Grant or revoke access to an input table
+     * @description Sets one user's or group's level on the table; `none` revokes it. Needs `manage` on the table.
+     */
+    put: operations['setInputTableAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/rows': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List rows of an input table
+     * @description Rows in creation order, after a cursor. When the table's read scope is
+     *     `own`, people who do not manage the table see their own rows only.
+     *     Restricted columns are left out unless the caller manages the table.
+     */
+    get: operations['listInputRows']
+    put?: never
+    /**
+     * Add a row
+     * @description Validates the values against the columns and adds a row owned by the caller. Needs `edit` on the table.
+     */
+    post: operations['createInputRow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/rows/{rowId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Replace the values of a row
+     * @description The request carries the row `version` it is based on; a stale version is
+     *     a 409 and the client reloads the row. With write scope `own`, people who
+     *     do not manage the table change only their own rows. People who do not
+     *     manage the table cannot write restricted columns (403) and keep their
+     *     stored values.
+     */
+    put: operations['updateInputRow']
+    post?: never
+    /**
+     * Delete a row
+     * @description Deletes the row; its history stays. The `version` query parameter is the version the caller last saw.
+     */
+    delete: operations['deleteInputRow']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the changes of an input table
+     * @description Every insert, update and delete with actor, before and after values, newest first. Needs `manage` on the table.
+     */
+    get: operations['listInputHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/input-tables/{tableId}/erasure': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Erase personal data from an input table
+     * @description Pseudonymises personal data (GDPR Art. 17): removes the values of columns
+     *     marked `personal` from the rows owned by a person or listed, and from the
+     *     history entries about them or made by them. History entries stay, marked
+     *     erased, with the person detached. Needs `manage` on the table.
+     */
+    post: operations['eraseInputTablePersonalData']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -4067,6 +4253,14 @@ export interface components {
       collectionName: string
       /** Format: date-time */
       updatedAt: string
+      signals?: components['schemas']['ContentSignals']
+    }
+    /** @description Trust signals of a question or dashboard, from lineage. */
+    ContentSignals: {
+      /** @description Deprecated models, fields or other objects it is built on. */
+      deprecatedUpstream: number
+      /** @description Objects it is built on that serve stale data. */
+      staleUpstream: number
     }
     Collection: {
       /** Format: uuid */
@@ -5519,6 +5713,8 @@ export interface components {
       time_grains?: components['schemas']['SemanticTimeGrain'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
       pii?: components['schemas']['SemanticPIIKind']
     }
     SemanticMeasure: {
@@ -5531,6 +5727,8 @@ export interface components {
       filters?: components['schemas']['SemanticFilter'][]
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     /** @description See docs/semantic/models.md for which fields each type uses. */
     SemanticMetric: {
@@ -5551,6 +5749,8 @@ export interface components {
       comparison?: 'previous' | 'difference' | 'ratio'
       format?: string
       hidden?: boolean
+      /** @description Flags the field as one to stop using; content built on it is flagged. */
+      deprecated?: boolean
     }
     SemanticJoin: {
       model: components['schemas']['SemanticName']
@@ -5568,6 +5768,20 @@ export interface components {
       label?: string
       description?: string
       filters: components['schemas']['SemanticFilter'][]
+    }
+    /** @description A typed what-if input of a model (docs/semantic/models.md). */
+    SemanticParameter: {
+      name: components['schemas']['SemanticName']
+      label?: string
+      description?: string
+      /** @enum {string} */
+      type: 'number' | 'integer'
+      /** Format: double */
+      default: number
+      /** Format: double */
+      min?: number
+      /** Format: double */
+      max?: number
     }
     /**
      * @description A semantic model, in the same form as a model in a YAML model file
@@ -5592,8 +5806,12 @@ export interface components {
       metrics?: components['schemas']['SemanticMetric'][]
       joins?: components['schemas']['SemanticJoin'][]
       segments?: components['schemas']['SemanticSegment'][]
+      /** @description What-if parameters that derived metrics use as `${param:name}`. */
+      parameters?: components['schemas']['SemanticParameter'][]
       owner?: string
       certified?: boolean
+      /** @description Flags the model as one to stop using; content built on it is flagged in lineage and search. */
+      deprecated?: boolean
       tags?: string[]
     }
     SemanticModel: {
@@ -5663,6 +5881,10 @@ export interface components {
         values?: components['schemas']['SemanticValue'][]
       }[]
       segments?: string[]
+      /** @description Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated. */
+      parameters?: {
+        [key: string]: number
+      }
       sort?: {
         field: string
         grain?: components['schemas']['SemanticTimeGrain']
@@ -5962,6 +6184,29 @@ export interface components {
       detail?: string
       /** @description Display name of the owner, in impact and preview results. */
       owner?: string
+      quality?: components['schemas']['LineageQuality']
+    }
+    /** @description What to trust about an object. */
+    LineageQuality: {
+      certified?: boolean
+      deprecated?: boolean
+      stale?: boolean
+      /** @enum {string} */
+      staleReason?:
+        'failing' | 'overdue' | 'never_loaded' | 'schema_sync' | 'served_by_stale_extract'
+      /** Format: date-time */
+      changedAt?: string
+      /**
+       * Format: date-time
+       * @description When the data was last loaded (extracts) or the schema last synced (data sources).
+       */
+      refreshedAt?: string
+      /** @description The owner named in a model definition. */
+      contact?: string
+      /** @description Node IDs of deprecated objects this is built on. */
+      deprecatedUpstream?: string[]
+      /** @description Node IDs of stale objects this is built on. */
+      staleUpstream?: string[]
     }
     /** @description from feeds to: a change to the source can affect the target. */
     LineageEdge: {
@@ -6483,6 +6728,119 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
     }
+    /** @description A typed column with validation rules. */
+    InputColumn: {
+      name: string
+      label?: string
+      /** @enum {string} */
+      type: 'text' | 'integer' | 'number' | 'boolean' | 'date' | 'timestamp' | 'enum'
+      required?: boolean
+      unique?: boolean
+      /** @description Personal data; erasure removes these values. */
+      personal?: boolean
+      /** @description Visible and writable only to people who manage the table. */
+      restricted?: boolean
+      min?: number
+      max?: number
+      minLength?: number
+      maxLength?: number
+      /** @description RE2 expression the whole text value must match. */
+      pattern?: string
+      options?: string[]
+    }
+    InputTableInput: {
+      /** @description Stable identifier; required on create, ignored on update. */
+      slug?: string
+      name: string
+      description?: string
+      columns: components['schemas']['InputColumn'][]
+      /**
+       * @default all
+       * @enum {string}
+       */
+      readScope: 'all' | 'own'
+      /**
+       * @default own
+       * @enum {string}
+       */
+      writeScope: 'all' | 'own'
+      /** @description History older than this is deleted; empty keeps it. */
+      retentionDays?: number | null
+      /** @description The table version an update is based on. */
+      version?: number
+    }
+    InputTable: {
+      /** Format: uuid */
+      id: string
+      slug: string
+      name: string
+      description: string
+      columns: components['schemas']['InputColumn'][]
+      /** @enum {string} */
+      readScope: 'all' | 'own'
+      /** @enum {string} */
+      writeScope: 'all' | 'own'
+      retentionDays: number | null
+      version: number
+      /**
+       * @description The caller's access level.
+       * @enum {string}
+       */
+      level: 'view' | 'edit' | 'manage'
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    InputRowInput: {
+      /** @description Values keyed by column name. */
+      values: {
+        [key: string]: unknown
+      }
+      /** @description The row version an update is based on. */
+      version?: number
+    }
+    InputRow: {
+      /** Format: uuid */
+      id: string
+      values: {
+        [key: string]: unknown
+      }
+      /** Format: uuid */
+      ownerId: string | null
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    InputHistoryEntry: {
+      /** Format: int64 */
+      seq: number
+      /** Format: uuid */
+      rowId: string
+      version: number
+      /** @enum {string} */
+      op: 'insert' | 'update' | 'delete'
+      /** Format: uuid */
+      actorId: string | null
+      changed: string[]
+      before: {
+        [key: string]: unknown
+      } | null
+      after: {
+        [key: string]: unknown
+      } | null
+      /** Format: date-time */
+      at: string
+      /** Format: date-time */
+      erasedAt: string | null
+    }
+    InputErasureRequest: {
+      /** Format: uuid */
+      personId?: string
+      rowIds?: string[]
+    }
   }
   responses: {
     /** @description Signed in. The session cookie is set; the body has the user and CSRF token. */
@@ -6512,6 +6870,8 @@ export interface components {
     FollowId: string
     RefreshJobId: string
     ExtractId: string
+    InputTableId: string
+    InputRowId: string
     SubscriptionId: string
     ChannelId: string
     CollectionId: string
@@ -10826,6 +11186,8 @@ export interface operations {
         /** @description Limit results to these types. */
         types?: ('collection' | 'question')[]
         limit?: number
+        /** @description Add trust signals to questions and dashboards: how many deprecated or stale objects each is built on. Counts only; the objects are not named. */
+        signals?: boolean
       }
       header?: never
       path?: never
@@ -12788,6 +13150,400 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputTables: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Input tables. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputTable'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputTableInput']
+      }
+    }
+    responses: {
+      /** @description The table. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The table. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputTableInput']
+      }
+    }
+    responses: {
+      /** @description The table. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputTable']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteInputTable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputTableAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setInputTableAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputRows: {
+    parameters: {
+      query?: {
+        /** @description The ID of the last row of the previous page. */
+        after?: string
+        limit?: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Rows. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputRow'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createInputRow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputRowInput']
+      }
+    }
+    responses: {
+      /** @description The row. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputRow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateInputRow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputRowInput']
+      }
+    }
+    responses: {
+      /** @description The row. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InputRow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteInputRow: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+        rowId: components['parameters']['InputRowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listInputHistory: {
+    parameters: {
+      query?: {
+        rowId?: string
+        /** @description The `seq` of the last entry of the previous page. */
+        before?: number
+        limit?: number
+      }
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description History entries. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['InputHistoryEntry'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  eraseInputTablePersonalData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tableId: components['parameters']['InputTableId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InputErasureRequest']
+      }
+    }
+    responses: {
+      /** @description What was erased. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            rows: number
+            historyEntries: number
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

@@ -262,7 +262,7 @@ AuthnRequest out, HTTP-POST response in). Providers are managed in the web UI
 `/api/v1/settings/saml/providers`. SAML shares everything else with OIDC:
 account matching, just-in-time provisioning, group to role mappings,
 [requiring SSO and break-glass accounts](#requiring-sso-and-break-glass-accounts),
-and the audit events. See [ADR-0020](../adr/0020-saml-sso.md).
+and the audit events. See [ADR-0021](../adr/0020-saml-sso.md).
 
 Requirements: `KPIVIA_PUBLIC_URL` is set (the SP entity ID and ACS URL derive
 from it; SAML needs no encryption keys because it stores no secret), and the

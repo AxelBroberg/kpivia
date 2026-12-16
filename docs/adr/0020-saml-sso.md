@@ -1,4 +1,4 @@
-# ADR-0020: SAML 2.0 single sign-on
+# ADR-0021: SAML 2.0 single sign-on
 
 - Status: Accepted
 - Date: 2026-12-16

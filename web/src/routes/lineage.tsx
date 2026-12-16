@@ -13,6 +13,7 @@ import {
 } from '@/api/lineage'
 import { LineageGraph } from '@/components/lineage/lineage-graph'
 import { ImpactPanel, NeighbourPanels } from '@/components/lineage/lineage-panels'
+import { QualityBadges, QualityDetails } from '@/components/lineage/quality'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -76,9 +77,13 @@ function FocusView({ focus, onSelect }: { focus: string; onSelect: (n: LineageNo
   return (
     <div className="space-y-4">
       {node && (
-        <h2 className="text-lg font-semibold">
-          {t(`lineage.kinds.${node.kind}`)}: {node.name}
-        </h2>
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold">
+            {t(`lineage.kinds.${node.kind}`)}: {node.name}
+          </h2>
+          <QualityBadges node={node} />
+          <QualityDetails node={node} graph={graph.data} />
+        </div>
       )}
       <p className="text-xs text-muted-foreground">{t('lineage.legend')}</p>
       <LineageGraph graph={graph.data} focus={focus} onSelect={onSelect} />

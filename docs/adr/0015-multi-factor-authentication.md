@@ -53,7 +53,15 @@ give attackers a second place to guess.
 - **Re-authentication window.** Removing a factor and regenerating recovery
   codes need the password confirmed within ten minutes
   (`POST /api/v1/auth/reauthenticate`), so a hijacked idle session cannot
-  strip the second factor.
+  strip the second factor. Adding a factor (authenticator app, passkey)
+  needs it too once the user already has one; enrolling the first factor
+  does not, so a session restricted to enrolment keeps working. Enrolling
+  or signing in with a second factor never refreshes the confirmation time
+  (`authenticated_at`): only signing in or `reauthenticate` does. Sessions
+  that have no password to confirm (OIDC and SAML sign-ins of users without
+  one) cannot call `reauthenticate`; they count as recent for the window
+  after their own sign-in and must sign in through the identity provider
+  again after that.
 
 ## Consequences
 

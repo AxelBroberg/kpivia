@@ -28,6 +28,7 @@ Kpivia is run by the customer, who is the controller. The software has no teleme
 | Cached query results (may contain source personal data) | memory and optional Parquet tier | `KPIVIA_QUERY_CACHE_TTL` |
 | Uploaded files | `KPIVIA_DATA_DIR` | Until deleted |
 | Extracts: encrypted copies of source tables or models, which may hold personal data | `KPIVIA_EXTRACTS_DIR` (keys in `extract_generations`) | Replaced at each refresh; destroyed with the key after the grace period, on erasure, after the idle limit or the absolute limit, and on purge or delete |
+| Input tables (write-back): rows people enter, who entered them and before and after values | `input_rows`, `input_row_history` | History per table `retentionDays` (default: until the table is deleted); erasure removes personal columns and detaches the person; audit events hold no values |
 
 Personal data inside your data sources is not copied except in the result cache, in exports and in extracts (only where an administrator created one).
 
@@ -46,3 +47,20 @@ Personal data inside your data sources is not copied except in the result cache,
 4. To remove everything immediately without waiting for a refresh, use `POST /api/v1/extracts/{extractId}/purge`: it destroys all generations and pauses the extract. Resume it to build a new copy.
 5. **Backups.** Encrypted files in a volume snapshot are unreadable once the key is gone, which is why PostgreSQL (holding the wrapped keys) and the extracts volume must be restored together; after any restore, run step 2 again for erasures that happened after the backup. In `volume` encryption mode the files are not encrypted by Kpivia, so snapshots keep the data until they expire.
 6. Record the request, the date and the audit event ids with your other erasure records.
+
+## Runbook: erasing a data subject from input tables
+
+Input tables (ADR-0021) hold what people typed in, so they may hold personal data, in the current rows and in the history of changes. Mark every column that can contain personal data as `personal` when you create the table.
+
+1. For each input table that may hold the person's data, call the erasure endpoint with manage rights on the table:
+
+   ```
+   POST /api/v1/input-tables/{tableId}/erasure
+   {"personId": "<user id>"}                  # rows the person owns, and history they made
+   {"rowIds": ["<row id>", "..."]}            # or specific rows (up to 1,000)
+   ```
+
+2. The values of personal columns are removed from those rows and from every history entry about them or made by the person. The entries stay, marked `erasedAt`, so that the audit trail of changes (when, which columns) is intact. The person is detached from the rows they own and from the history.
+3. Personal data a person typed into a column not marked `personal` (for example a free-text note) is not touched: mark the column and run the erasure again, or delete the rows. Deleting a row keeps its history, so erase it first.
+4. The audit log shows `input.erase` with the number of rows and history entries and the columns erased, never the values.
+5. Backups of the metadata database still hold the data until they expire; after a restore, run the erasure again for requests made after the backup.

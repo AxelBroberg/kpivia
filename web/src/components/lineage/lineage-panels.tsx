@@ -12,6 +12,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 
+import { QualityBadges } from './quality'
+
 function NodeLink({ node }: { node: LineageNode }) {
   const { t } = useTranslation()
   return (
@@ -24,6 +26,7 @@ function NodeLink({ node }: { node: LineageNode }) {
         {t(`lineage.kinds.${node.kind}`)}
       </span>
       <span className="truncate font-medium">{node.name}</span>
+      <QualityBadges node={node} />
     </Link>
   )
 }

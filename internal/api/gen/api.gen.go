@@ -1355,6 +1355,153 @@ func (e GridTopNStepTies) Valid() bool {
 	}
 }
 
+// Defines values for InputColumnType.
+const (
+	InputColumnTypeBoolean   InputColumnType = "boolean"
+	InputColumnTypeDate      InputColumnType = "date"
+	InputColumnTypeEnum      InputColumnType = "enum"
+	InputColumnTypeInteger   InputColumnType = "integer"
+	InputColumnTypeNumber    InputColumnType = "number"
+	InputColumnTypeText      InputColumnType = "text"
+	InputColumnTypeTimestamp InputColumnType = "timestamp"
+)
+
+// Valid indicates whether the value is a known member of the InputColumnType enum.
+func (e InputColumnType) Valid() bool {
+	switch e {
+	case InputColumnTypeBoolean:
+		return true
+	case InputColumnTypeDate:
+		return true
+	case InputColumnTypeEnum:
+		return true
+	case InputColumnTypeInteger:
+		return true
+	case InputColumnTypeNumber:
+		return true
+	case InputColumnTypeText:
+		return true
+	case InputColumnTypeTimestamp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputHistoryEntryOp.
+const (
+	Delete InputHistoryEntryOp = "delete"
+	Insert InputHistoryEntryOp = "insert"
+	Update InputHistoryEntryOp = "update"
+)
+
+// Valid indicates whether the value is a known member of the InputHistoryEntryOp enum.
+func (e InputHistoryEntryOp) Valid() bool {
+	switch e {
+	case Delete:
+		return true
+	case Insert:
+		return true
+	case Update:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputTableLevel.
+const (
+	InputTableLevelEdit   InputTableLevel = "edit"
+	InputTableLevelManage InputTableLevel = "manage"
+	InputTableLevelView   InputTableLevel = "view"
+)
+
+// Valid indicates whether the value is a known member of the InputTableLevel enum.
+func (e InputTableLevel) Valid() bool {
+	switch e {
+	case InputTableLevelEdit:
+		return true
+	case InputTableLevelManage:
+		return true
+	case InputTableLevelView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputTableReadScope.
+const (
+	InputTableReadScopeAll InputTableReadScope = "all"
+	InputTableReadScopeOwn InputTableReadScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the InputTableReadScope enum.
+func (e InputTableReadScope) Valid() bool {
+	switch e {
+	case InputTableReadScopeAll:
+		return true
+	case InputTableReadScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputTableWriteScope.
+const (
+	InputTableWriteScopeAll InputTableWriteScope = "all"
+	InputTableWriteScopeOwn InputTableWriteScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the InputTableWriteScope enum.
+func (e InputTableWriteScope) Valid() bool {
+	switch e {
+	case InputTableWriteScopeAll:
+		return true
+	case InputTableWriteScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputTableInputReadScope.
+const (
+	InputTableInputReadScopeAll InputTableInputReadScope = "all"
+	InputTableInputReadScopeOwn InputTableInputReadScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the InputTableInputReadScope enum.
+func (e InputTableInputReadScope) Valid() bool {
+	switch e {
+	case InputTableInputReadScopeAll:
+		return true
+	case InputTableInputReadScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InputTableInputWriteScope.
+const (
+	InputTableInputWriteScopeAll InputTableInputWriteScope = "all"
+	InputTableInputWriteScopeOwn InputTableInputWriteScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the InputTableInputWriteScope enum.
+func (e InputTableInputWriteScope) Valid() bool {
+	switch e {
+	case InputTableInputWriteScopeAll:
+		return true
+	case InputTableInputWriteScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LineageAffectedConfidence.
 const (
 	LineageAffectedConfidenceBestEffort LineageAffectedConfidence = "best_effort"
@@ -1505,6 +1652,33 @@ func (e LineageKind) Valid() bool {
 	}
 }
 
+// Defines values for LineageQualityStaleReason.
+const (
+	Failing              LineageQualityStaleReason = "failing"
+	NeverLoaded          LineageQualityStaleReason = "never_loaded"
+	Overdue              LineageQualityStaleReason = "overdue"
+	SchemaSync           LineageQualityStaleReason = "schema_sync"
+	ServedByStaleExtract LineageQualityStaleReason = "served_by_stale_extract"
+)
+
+// Valid indicates whether the value is a known member of the LineageQualityStaleReason enum.
+func (e LineageQualityStaleReason) Valid() bool {
+	switch e {
+	case Failing:
+		return true
+	case NeverLoaded:
+		return true
+	case Overdue:
+		return true
+	case SchemaSync:
+		return true
+	case ServedByStaleExtract:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	LivenessStatusOk LivenessStatus = "ok"
@@ -1522,19 +1696,19 @@ func (e LivenessStatus) Valid() bool {
 
 // Defines values for MfaPolicy.
 const (
-	All        MfaPolicy = "all"
-	Off        MfaPolicy = "off"
-	Privileged MfaPolicy = "privileged"
+	MfaPolicyAll        MfaPolicy = "all"
+	MfaPolicyOff        MfaPolicy = "off"
+	MfaPolicyPrivileged MfaPolicy = "privileged"
 )
 
 // Valid indicates whether the value is a known member of the MfaPolicy enum.
 func (e MfaPolicy) Valid() bool {
 	switch e {
-	case All:
+	case MfaPolicyAll:
 		return true
-	case Off:
+	case MfaPolicyOff:
 		return true
-	case Privileged:
+	case MfaPolicyPrivileged:
 		return true
 	default:
 		return false
@@ -2267,6 +2441,24 @@ func (e SemanticPIIKind) Valid() bool {
 	case SemanticPIIKindOther:
 		return true
 	case SemanticPIIKindPhone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SemanticParameterType.
+const (
+	SemanticParameterTypeInteger SemanticParameterType = "integer"
+	SemanticParameterTypeNumber  SemanticParameterType = "number"
+)
+
+// Valid indicates whether the value is a known member of the SemanticParameterType enum.
+func (e SemanticParameterType) Valid() bool {
+	switch e {
+	case SemanticParameterTypeInteger:
+		return true
+	case SemanticParameterTypeNumber:
 		return true
 	default:
 		return false
@@ -3230,6 +3422,15 @@ type ContentItemKind string
 type ContentMove struct {
 	// CollectionId The destination, or null for the root.
 	CollectionId *openapi_types.UUID `json:"collectionId"`
+}
+
+// ContentSignals Trust signals of a question or dashboard, from lineage.
+type ContentSignals struct {
+	// DeprecatedUpstream Deprecated models, fields or other objects it is built on.
+	DeprecatedUpstream int `json:"deprecatedUpstream"`
+
+	// StaleUpstream Objects it is built on that serve stale data.
+	StaleUpstream int `json:"staleUpstream"`
 }
 
 // CreateAPITokenRequest defines model for CreateAPITokenRequest.
@@ -4554,6 +4755,125 @@ type GroupMembers struct {
 	UserIds []openapi_types.UUID `json:"userIds"`
 }
 
+// InputColumn A typed column with validation rules.
+type InputColumn struct {
+	Label     *string   `json:"label,omitempty"`
+	Max       *float32  `json:"max,omitempty"`
+	MaxLength *int      `json:"maxLength,omitempty"`
+	Min       *float32  `json:"min,omitempty"`
+	MinLength *int      `json:"minLength,omitempty"`
+	Name      string    `json:"name"`
+	Options   *[]string `json:"options,omitempty"`
+
+	// Pattern RE2 expression the whole text value must match.
+	Pattern *string `json:"pattern,omitempty"`
+
+	// Personal Personal data; erasure removes these values.
+	Personal *bool `json:"personal,omitempty"`
+	Required *bool `json:"required,omitempty"`
+
+	// Restricted Visible and writable only to people who manage the table.
+	Restricted *bool           `json:"restricted,omitempty"`
+	Type       InputColumnType `json:"type"`
+	Unique     *bool           `json:"unique,omitempty"`
+}
+
+// InputColumnType defines model for InputColumn.Type.
+type InputColumnType string
+
+// InputErasureRequest defines model for InputErasureRequest.
+type InputErasureRequest struct {
+	PersonId *openapi_types.UUID   `json:"personId,omitempty"`
+	RowIds   *[]openapi_types.UUID `json:"rowIds,omitempty"`
+}
+
+// InputHistoryEntry defines model for InputHistoryEntry.
+type InputHistoryEntry struct {
+	ActorId  *openapi_types.UUID `json:"actorId"`
+	After    *map[string]any     `json:"after"`
+	At       time.Time           `json:"at"`
+	Before   *map[string]any     `json:"before"`
+	Changed  []string            `json:"changed"`
+	ErasedAt *time.Time          `json:"erasedAt"`
+	Op       InputHistoryEntryOp `json:"op"`
+	RowId    openapi_types.UUID  `json:"rowId"`
+	Seq      int64               `json:"seq"`
+	Version  int                 `json:"version"`
+}
+
+// InputHistoryEntryOp defines model for InputHistoryEntry.Op.
+type InputHistoryEntryOp string
+
+// InputRow defines model for InputRow.
+type InputRow struct {
+	CreatedAt time.Time           `json:"createdAt"`
+	Id        openapi_types.UUID  `json:"id"`
+	OwnerId   *openapi_types.UUID `json:"ownerId"`
+	UpdatedAt time.Time           `json:"updatedAt"`
+	Values    map[string]any      `json:"values"`
+	Version   int                 `json:"version"`
+}
+
+// InputRowInput defines model for InputRowInput.
+type InputRowInput struct {
+	// Values Values keyed by column name.
+	Values map[string]any `json:"values"`
+
+	// Version The row version an update is based on.
+	Version *int `json:"version,omitempty"`
+}
+
+// InputTable defines model for InputTable.
+type InputTable struct {
+	Columns     []InputColumn      `json:"columns"`
+	CreatedAt   time.Time          `json:"createdAt"`
+	Description string             `json:"description"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// Level The caller's access level.
+	Level         InputTableLevel      `json:"level"`
+	Name          string               `json:"name"`
+	ReadScope     InputTableReadScope  `json:"readScope"`
+	RetentionDays *int                 `json:"retentionDays"`
+	Slug          string               `json:"slug"`
+	UpdatedAt     time.Time            `json:"updatedAt"`
+	Version       int                  `json:"version"`
+	WriteScope    InputTableWriteScope `json:"writeScope"`
+}
+
+// InputTableLevel The caller's access level.
+type InputTableLevel string
+
+// InputTableReadScope defines model for InputTable.ReadScope.
+type InputTableReadScope string
+
+// InputTableWriteScope defines model for InputTable.WriteScope.
+type InputTableWriteScope string
+
+// InputTableInput defines model for InputTableInput.
+type InputTableInput struct {
+	Columns     []InputColumn             `json:"columns"`
+	Description *string                   `json:"description,omitempty"`
+	Name        string                    `json:"name"`
+	ReadScope   *InputTableInputReadScope `json:"readScope,omitempty"`
+
+	// RetentionDays History older than this is deleted; empty keeps it.
+	RetentionDays *int `json:"retentionDays"`
+
+	// Slug Stable identifier; required on create, ignored on update.
+	Slug *string `json:"slug,omitempty"`
+
+	// Version The table version an update is based on.
+	Version    *int                       `json:"version,omitempty"`
+	WriteScope *InputTableInputWriteScope `json:"writeScope,omitempty"`
+}
+
+// InputTableInputReadScope defines model for InputTableInput.ReadScope.
+type InputTableInputReadScope string
+
+// InputTableInputWriteScope defines model for InputTableInput.WriteScope.
+type InputTableInputWriteScope string
+
 // Invitation defines model for Invitation.
 type Invitation struct {
 	Emailed bool `json:"emailed"`
@@ -4646,6 +4966,9 @@ type LineageNode struct {
 	// Owner Display name of the owner, in impact and preview results.
 	Owner *string `json:"owner,omitempty"`
 
+	// Quality What to trust about an object.
+	Quality *LineageQuality `json:"quality,omitempty"`
+
 	// Ref ID of the object itself when it has a page.
 	Ref *string `json:"ref,omitempty"`
 }
@@ -4662,6 +4985,30 @@ type LineagePreview struct {
 	Changes   []LineageChange `json:"changes"`
 	Counts    map[string]int  `json:"counts"`
 }
+
+// LineageQuality What to trust about an object.
+type LineageQuality struct {
+	Certified *bool      `json:"certified,omitempty"`
+	ChangedAt *time.Time `json:"changedAt,omitempty"`
+
+	// Contact The owner named in a model definition.
+	Contact    *string `json:"contact,omitempty"`
+	Deprecated *bool   `json:"deprecated,omitempty"`
+
+	// DeprecatedUpstream Node IDs of deprecated objects this is built on.
+	DeprecatedUpstream *[]string `json:"deprecatedUpstream,omitempty"`
+
+	// RefreshedAt When the data was last loaded (extracts) or the schema last synced (data sources).
+	RefreshedAt *time.Time                 `json:"refreshedAt,omitempty"`
+	Stale       *bool                      `json:"stale,omitempty"`
+	StaleReason *LineageQualityStaleReason `json:"staleReason,omitempty"`
+
+	// StaleUpstream Node IDs of stale objects this is built on.
+	StaleUpstream *[]string `json:"staleUpstream,omitempty"`
+}
+
+// LineageQualityStaleReason defines model for LineageQuality.StaleReason.
+type LineageQualityStaleReason string
 
 // Link defines model for Link.
 type Link struct {
@@ -5461,8 +5808,11 @@ type SearchResult struct {
 	Description    string             `json:"description"`
 	Id             openapi_types.UUID `json:"id"`
 	Name           string             `json:"name"`
-	Type           SearchResultType   `json:"type"`
-	UpdatedAt      time.Time          `json:"updatedAt"`
+
+	// Signals Trust signals of a question or dashboard, from lineage.
+	Signals   *ContentSignals  `json:"signals,omitempty"`
+	Type      SearchResultType `json:"type"`
+	UpdatedAt time.Time        `json:"updatedAt"`
 }
 
 // SearchResultType defines model for SearchResult.Type.
@@ -5480,7 +5830,10 @@ type SemanticDialect string
 // SemanticDimension defines model for SemanticDimension.
 type SemanticDimension struct {
 	// Column Source column; defaults to the name when neither column nor expr is set.
-	Column      *string `json:"column,omitempty"`
+	Column *string `json:"column,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool   `json:"deprecated,omitempty"`
 	Description *string `json:"description,omitempty"`
 
 	// Expr SQL expression over source columns, written as ${column}.
@@ -5539,14 +5892,17 @@ type SemanticJoinType string
 
 // SemanticMeasure defines model for SemanticMeasure.
 type SemanticMeasure struct {
-	Agg         SemanticAggregation `json:"agg"`
-	Column      *string             `json:"column,omitempty"`
-	Description *string             `json:"description,omitempty"`
-	Expr        *string             `json:"expr,omitempty"`
-	Filters     *[]SemanticFilter   `json:"filters,omitempty"`
-	Format      *string             `json:"format,omitempty"`
-	Hidden      *bool               `json:"hidden,omitempty"`
-	Label       *string             `json:"label,omitempty"`
+	Agg    SemanticAggregation `json:"agg"`
+	Column *string             `json:"column,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool             `json:"deprecated,omitempty"`
+	Description *string           `json:"description,omitempty"`
+	Expr        *string           `json:"expr,omitempty"`
+	Filters     *[]SemanticFilter `json:"filters,omitempty"`
+	Format      *string           `json:"format,omitempty"`
+	Hidden      *bool             `json:"hidden,omitempty"`
+	Label       *string           `json:"label,omitempty"`
 
 	// Name Lowercase identifier.
 	Name SemanticName `json:"name"`
@@ -5556,13 +5912,16 @@ type SemanticMeasure struct {
 type SemanticMetric struct {
 	Comparison  *SemanticMetricComparison `json:"comparison,omitempty"`
 	Denominator *string                   `json:"denominator,omitempty"`
-	Description *string                   `json:"description,omitempty"`
-	Expr        *string                   `json:"expr,omitempty"`
-	Format      *string                   `json:"format,omitempty"`
-	Grain       *SemanticTimeGrain        `json:"grain,omitempty"`
-	Hidden      *bool                     `json:"hidden,omitempty"`
-	Label       *string                   `json:"label,omitempty"`
-	Measure     *string                   `json:"measure,omitempty"`
+
+	// Deprecated Flags the field as one to stop using; content built on it is flagged.
+	Deprecated  *bool              `json:"deprecated,omitempty"`
+	Description *string            `json:"description,omitempty"`
+	Expr        *string            `json:"expr,omitempty"`
+	Format      *string            `json:"format,omitempty"`
+	Grain       *SemanticTimeGrain `json:"grain,omitempty"`
+	Hidden      *bool              `json:"hidden,omitempty"`
+	Label       *string            `json:"label,omitempty"`
+	Measure     *string            `json:"measure,omitempty"`
 
 	// Name Lowercase identifier.
 	Name          SemanticName       `json:"name"`
@@ -5600,8 +5959,11 @@ type SemanticModel struct {
 // (docs/semantic/models.md), hence snake_case members. Set either
 // `table` or `sql`.
 type SemanticModelDefinition struct {
-	Certified   *bool                `json:"certified,omitempty"`
-	DataSource  string               `json:"data_source"`
+	Certified  *bool  `json:"certified,omitempty"`
+	DataSource string `json:"data_source"`
+
+	// Deprecated Flags the model as one to stop using; content built on it is flagged in lineage and search.
+	Deprecated  *bool                `json:"deprecated,omitempty"`
 	Description *string              `json:"description,omitempty"`
 	Dimensions  *[]SemanticDimension `json:"dimensions,omitempty"`
 	Joins       *[]SemanticJoin      `json:"joins,omitempty"`
@@ -5610,10 +5972,13 @@ type SemanticModelDefinition struct {
 	Metrics     *[]SemanticMetric    `json:"metrics,omitempty"`
 
 	// Name Lowercase identifier.
-	Name       SemanticName       `json:"name"`
-	Owner      *string            `json:"owner,omitempty"`
-	PrimaryKey *[]string          `json:"primary_key,omitempty"`
-	Segments   *[]SemanticSegment `json:"segments,omitempty"`
+	Name  SemanticName `json:"name"`
+	Owner *string      `json:"owner,omitempty"`
+
+	// Parameters What-if parameters that derived metrics use as `${param:name}`.
+	Parameters *[]SemanticParameter `json:"parameters,omitempty"`
+	PrimaryKey *[]string            `json:"primary_key,omitempty"`
+	Segments   *[]SemanticSegment   `json:"segments,omitempty"`
 
 	// Sql A SELECT statement used as the model's source.
 	Sql   *string `json:"sql,omitempty"`
@@ -5643,6 +6008,22 @@ type SemanticName = string
 // SemanticPIIKind defines model for SemanticPIIKind.
 type SemanticPIIKind string
 
+// SemanticParameter A typed what-if input of a model (docs/semantic/models.md).
+type SemanticParameter struct {
+	Default     float64  `json:"default"`
+	Description *string  `json:"description,omitempty"`
+	Label       *string  `json:"label,omitempty"`
+	Max         *float64 `json:"max,omitempty"`
+	Min         *float64 `json:"min,omitempty"`
+
+	// Name Lowercase identifier.
+	Name SemanticName          `json:"name"`
+	Type SemanticParameterType `json:"type"`
+}
+
+// SemanticParameterType defines model for SemanticParameter.Type.
+type SemanticParameterType string
+
 // SemanticQuery A semantic query (docs/semantic/queries.md); fields are model.field.
 type SemanticQuery struct {
 	Dimensions *[]struct {
@@ -5657,8 +6038,11 @@ type SemanticQuery struct {
 	Limit    *int64    `json:"limit,omitempty"`
 	Measures *[]string `json:"measures,omitempty"`
 	Offset   *int64    `json:"offset,omitempty"`
-	Segments *[]string `json:"segments,omitempty"`
-	Sort     *[]struct {
+
+	// Parameters Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated.
+	Parameters *map[string]float64 `json:"parameters,omitempty"`
+	Segments   *[]string           `json:"segments,omitempty"`
+	Sort       *[]struct {
 		Desc  *bool              `json:"desc,omitempty"`
 		Field string             `json:"field"`
 		Grain *SemanticTimeGrain `json:"grain,omitempty"`
@@ -6190,6 +6574,12 @@ type FollowId = openapi_types.UUID
 // GroupId defines model for GroupId.
 type GroupId = openapi_types.UUID
 
+// InputRowId defines model for InputRowId.
+type InputRowId = openapi_types.UUID
+
+// InputTableId defines model for InputTableId.
+type InputTableId = openapi_types.UUID
+
 // ModelId defines model for ModelId.
 type ModelId = openapi_types.UUID
 
@@ -6340,6 +6730,27 @@ type ListFollowsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
+// ListInputHistoryParams defines parameters for ListInputHistory.
+type ListInputHistoryParams struct {
+	RowId *openapi_types.UUID `form:"rowId,omitempty" json:"rowId,omitempty"`
+
+	// Before The `seq` of the last entry of the previous page.
+	Before *int64 `form:"before,omitempty" json:"before,omitempty"`
+	Limit  *int   `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListInputRowsParams defines parameters for ListInputRows.
+type ListInputRowsParams struct {
+	// After The ID of the last row of the previous page.
+	After *openapi_types.UUID `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DeleteInputRowParams defines parameters for DeleteInputRow.
+type DeleteInputRowParams struct {
+	Version int `form:"version" json:"version"`
+}
+
 // GetLineageParams defines parameters for GetLineage.
 type GetLineageParams struct {
 	// Focus Node ID, for example question:0194c7a6-0000-7000-8000-000000000001.
@@ -6391,6 +6802,9 @@ type SearchContentParams struct {
 	// Types Limit results to these types.
 	Types *[]SearchContentParamsTypes `form:"types,omitempty" json:"types,omitempty"`
 	Limit *int                        `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Signals Add trust signals to questions and dashboards: how many deprecated or stale objects each is built on. Counts only; the objects are not named.
+	Signals *bool `form:"signals,omitempty" json:"signals,omitempty"`
 }
 
 // SearchContentParamsTypes defines parameters for SearchContent.
@@ -6562,6 +6976,24 @@ type RunGridQueryJSONRequestBody = GridQuery
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupInput
+
+// CreateInputTableJSONRequestBody defines body for CreateInputTable for application/json ContentType.
+type CreateInputTableJSONRequestBody = InputTableInput
+
+// UpdateInputTableJSONRequestBody defines body for UpdateInputTable for application/json ContentType.
+type UpdateInputTableJSONRequestBody = InputTableInput
+
+// SetInputTableAccessJSONRequestBody defines body for SetInputTableAccess for application/json ContentType.
+type SetInputTableAccessJSONRequestBody = ResourceGrant
+
+// EraseInputTablePersonalDataJSONRequestBody defines body for EraseInputTablePersonalData for application/json ContentType.
+type EraseInputTablePersonalDataJSONRequestBody = InputErasureRequest
+
+// CreateInputRowJSONRequestBody defines body for CreateInputRow for application/json ContentType.
+type CreateInputRowJSONRequestBody = InputRowInput
+
+// UpdateInputRowJSONRequestBody defines body for UpdateInputRow for application/json ContentType.
+type UpdateInputRowJSONRequestBody = InputRowInput
 
 // PreviewLineageChangeJSONRequestBody defines body for PreviewLineageChange for application/json ContentType.
 type PreviewLineageChangeJSONRequestBody PreviewLineageChangeJSONBody
@@ -7395,6 +7827,45 @@ type ServerInterface interface {
 	// AddGroupMember Add a member
 	// (PUT /api/v1/groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId openapi_types.UUID)
+	// ListInputTables List input tables
+	// (GET /api/v1/input-tables)
+	ListInputTables(w http.ResponseWriter, r *http.Request)
+	// CreateInputTable Create an input table
+	// (POST /api/v1/input-tables)
+	CreateInputTable(w http.ResponseWriter, r *http.Request)
+	// DeleteInputTable Delete an input table
+	// (DELETE /api/v1/input-tables/{tableId})
+	DeleteInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// GetInputTable Get an input table
+	// (GET /api/v1/input-tables/{tableId})
+	GetInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// UpdateInputTable Change an input table
+	// (PUT /api/v1/input-tables/{tableId})
+	UpdateInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// ListInputTableAccess List who may use an input table
+	// (GET /api/v1/input-tables/{tableId}/access)
+	ListInputTableAccess(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// SetInputTableAccess Grant or revoke access to an input table
+	// (PUT /api/v1/input-tables/{tableId}/access)
+	SetInputTableAccess(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// EraseInputTablePersonalData Erase personal data from an input table
+	// (POST /api/v1/input-tables/{tableId}/erasure)
+	EraseInputTablePersonalData(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// ListInputHistory List the changes of an input table
+	// (GET /api/v1/input-tables/{tableId}/history)
+	ListInputHistory(w http.ResponseWriter, r *http.Request, tableId InputTableId, params ListInputHistoryParams)
+	// ListInputRows List rows of an input table
+	// (GET /api/v1/input-tables/{tableId}/rows)
+	ListInputRows(w http.ResponseWriter, r *http.Request, tableId InputTableId, params ListInputRowsParams)
+	// CreateInputRow Add a row
+	// (POST /api/v1/input-tables/{tableId}/rows)
+	CreateInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId)
+	// DeleteInputRow Delete a row
+	// (DELETE /api/v1/input-tables/{tableId}/rows/{rowId})
+	DeleteInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId, rowId InputRowId, params DeleteInputRowParams)
+	// UpdateInputRow Replace the values of a row
+	// (PUT /api/v1/input-tables/{tableId}/rows/{rowId})
+	UpdateInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId, rowId InputRowId)
 	// GetLineage Lineage graph
 	// (GET /api/v1/lineage)
 	GetLineage(w http.ResponseWriter, r *http.Request, params GetLineageParams)
@@ -10836,6 +11307,425 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListInputTables operation middleware
+func (siw *ServerInterfaceWrapper) ListInputTables(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInputTables(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInputTable operation middleware
+func (siw *ServerInterfaceWrapper) CreateInputTable(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInputTable(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteInputTable operation middleware
+func (siw *ServerInterfaceWrapper) DeleteInputTable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteInputTable(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInputTable operation middleware
+func (siw *ServerInterfaceWrapper) GetInputTable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInputTable(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateInputTable operation middleware
+func (siw *ServerInterfaceWrapper) UpdateInputTable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateInputTable(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInputTableAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListInputTableAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInputTableAccess(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetInputTableAccess operation middleware
+func (siw *ServerInterfaceWrapper) SetInputTableAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetInputTableAccess(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EraseInputTablePersonalData operation middleware
+func (siw *ServerInterfaceWrapper) EraseInputTablePersonalData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseInputTablePersonalData(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInputHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListInputHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListInputHistoryParams
+
+	// ------------- Optional query parameter "rowId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rowId", r.URL.Query(), &params.RowId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rowId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rowId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "before", r.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "before", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInputHistory(w, r, tableId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInputRows operation middleware
+func (siw *ServerInterfaceWrapper) ListInputRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListInputRowsParams
+
+	// ------------- Optional query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "after", r.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "after", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInputRows(w, r, tableId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInputRow operation middleware
+func (siw *ServerInterfaceWrapper) CreateInputRow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInputRow(w, r, tableId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteInputRow operation middleware
+func (siw *ServerInterfaceWrapper) DeleteInputRow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rowId" -------------
+	var rowId InputRowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rowId", r.PathValue("rowId"), &rowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rowId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteInputRowParams
+
+	// ------------- Required query parameter "version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "version", r.URL.Query(), &params.Version, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteInputRow(w, r, tableId, rowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateInputRow operation middleware
+func (siw *ServerInterfaceWrapper) UpdateInputRow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tableId" -------------
+	var tableId InputTableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tableId", r.PathValue("tableId"), &tableId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tableId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rowId" -------------
+	var rowId InputRowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rowId", r.PathValue("rowId"), &rowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rowId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateInputRow(w, r, tableId, rowId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetLineage operation middleware
 func (siw *ServerInterfaceWrapper) GetLineage(w http.ResponseWriter, r *http.Request) {
 
@@ -11748,6 +12638,19 @@ func (siw *ServerInterfaceWrapper) SearchContent(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "signals" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "signals", r.URL.Query(), &params.Signals, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "signals"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "signals", Err: err})
 		}
 		return
 	}
@@ -13401,6 +14304,19 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/query", wrapper.RunGridQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/formulas/check", wrapper.CheckGridFormula)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/grid/functions", wrapper.ListGridFunctions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables", wrapper.ListInputTables)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/input-tables", wrapper.CreateInputTable)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/input-tables/{tableId}", wrapper.DeleteInputTable)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables/{tableId}", wrapper.GetInputTable)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/input-tables/{tableId}", wrapper.UpdateInputTable)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/access", wrapper.ListInputTableAccess)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/access", wrapper.SetInputTableAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/rows", wrapper.ListInputRows)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/rows", wrapper.CreateInputRow)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/rows/{rowId}", wrapper.DeleteInputRow)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/rows/{rowId}", wrapper.UpdateInputRow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/history", wrapper.ListInputHistory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/input-tables/{tableId}/erasure", wrapper.EraseInputTablePersonalData)
 
 	return m
 }
@@ -25357,6 +26273,1365 @@ func (response AddGroupMemberdefaultApplicationProblemPlusJSONResponse) VisitAdd
 	return err
 }
 
+type ListInputTablesRequestObject struct {
+}
+
+type ListInputTablesResponseObject interface {
+	VisitListInputTablesResponse(w http.ResponseWriter) error
+}
+
+type ListInputTables200JSONResponse struct {
+	Items []InputTable `json:"items"`
+}
+
+func (response ListInputTables200JSONResponse) VisitListInputTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTables401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListInputTables401ApplicationProblemPlusJSONResponse) VisitListInputTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTables403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputTables403ApplicationProblemPlusJSONResponse) VisitListInputTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTablesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListInputTablesdefaultApplicationProblemPlusJSONResponse) VisitListInputTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTableRequestObject struct {
+	Body *CreateInputTableJSONRequestBody
+}
+
+type CreateInputTableResponseObject interface {
+	VisitCreateInputTableResponse(w http.ResponseWriter) error
+}
+
+type CreateInputTable201JSONResponse InputTable
+
+func (response CreateInputTable201JSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTable400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateInputTable400ApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTable401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputTable401ApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTable403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputTable403ApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTable409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputTable409ApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTable422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputTable422ApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputTabledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateInputTabledefaultApplicationProblemPlusJSONResponse) VisitCreateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputTableRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+}
+
+type DeleteInputTableResponseObject interface {
+	VisitDeleteInputTableResponse(w http.ResponseWriter) error
+}
+
+type DeleteInputTable204Response struct {
+}
+
+func (response DeleteInputTable204Response) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteInputTable400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteInputTable400ApplicationProblemPlusJSONResponse) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputTable401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputTable401ApplicationProblemPlusJSONResponse) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputTable403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputTable403ApplicationProblemPlusJSONResponse) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputTable404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputTable404ApplicationProblemPlusJSONResponse) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputTabledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteInputTabledefaultApplicationProblemPlusJSONResponse) VisitDeleteInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTableRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+}
+
+type GetInputTableResponseObject interface {
+	VisitGetInputTableResponse(w http.ResponseWriter) error
+}
+
+type GetInputTable200JSONResponse InputTable
+
+func (response GetInputTable200JSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTable400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetInputTable400ApplicationProblemPlusJSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTable401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetInputTable401ApplicationProblemPlusJSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTable403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetInputTable403ApplicationProblemPlusJSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTable404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetInputTable404ApplicationProblemPlusJSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInputTabledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetInputTabledefaultApplicationProblemPlusJSONResponse) VisitGetInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTableRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Body    *UpdateInputTableJSONRequestBody
+}
+
+type UpdateInputTableResponseObject interface {
+	VisitUpdateInputTableResponse(w http.ResponseWriter) error
+}
+
+type UpdateInputTable200JSONResponse InputTable
+
+func (response UpdateInputTable200JSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateInputTable400ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputTable401ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputTable403ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputTable404ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputTable409ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTable422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputTable422ApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputTabledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateInputTabledefaultApplicationProblemPlusJSONResponse) VisitUpdateInputTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccessRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+}
+
+type ListInputTableAccessResponseObject interface {
+	VisitListInputTableAccessResponse(w http.ResponseWriter) error
+}
+
+type ListInputTableAccess200JSONResponse ResourceGrantList
+
+func (response ListInputTableAccess200JSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListInputTableAccess400ApplicationProblemPlusJSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputTableAccess401ApplicationProblemPlusJSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputTableAccess403ApplicationProblemPlusJSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputTableAccess404ApplicationProblemPlusJSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputTableAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListInputTableAccessdefaultApplicationProblemPlusJSONResponse) VisitListInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetInputTableAccessRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Body    *SetInputTableAccessJSONRequestBody
+}
+
+type SetInputTableAccessResponseObject interface {
+	VisitSetInputTableAccessResponse(w http.ResponseWriter) error
+}
+
+type SetInputTableAccess204Response struct {
+}
+
+func (response SetInputTableAccess204Response) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetInputTableAccess400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetInputTableAccess400ApplicationProblemPlusJSONResponse) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetInputTableAccess401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetInputTableAccess401ApplicationProblemPlusJSONResponse) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetInputTableAccess403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetInputTableAccess403ApplicationProblemPlusJSONResponse) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetInputTableAccess404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetInputTableAccess404ApplicationProblemPlusJSONResponse) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetInputTableAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetInputTableAccessdefaultApplicationProblemPlusJSONResponse) VisitSetInputTableAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalDataRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Body    *EraseInputTablePersonalDataJSONRequestBody
+}
+
+type EraseInputTablePersonalDataResponseObject interface {
+	VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error
+}
+
+type EraseInputTablePersonalData200JSONResponse struct {
+	HistoryEntries int `json:"historyEntries"`
+	Rows           int `json:"rows"`
+}
+
+func (response EraseInputTablePersonalData200JSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EraseInputTablePersonalData400ApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalData401ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseInputTablePersonalData401ApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalData403ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseInputTablePersonalData403ApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalData404ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseInputTablePersonalData404ApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalData422ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseInputTablePersonalData422ApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseInputTablePersonalDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EraseInputTablePersonalDatadefaultApplicationProblemPlusJSONResponse) VisitEraseInputTablePersonalDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistoryRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Params  ListInputHistoryParams
+}
+
+type ListInputHistoryResponseObject interface {
+	VisitListInputHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListInputHistory200JSONResponse struct {
+	Items []InputHistoryEntry `json:"items"`
+}
+
+func (response ListInputHistory200JSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListInputHistory400ApplicationProblemPlusJSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistory401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputHistory401ApplicationProblemPlusJSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistory403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputHistory403ApplicationProblemPlusJSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistory404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputHistory404ApplicationProblemPlusJSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputHistorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListInputHistorydefaultApplicationProblemPlusJSONResponse) VisitListInputHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRowsRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Params  ListInputRowsParams
+}
+
+type ListInputRowsResponseObject interface {
+	VisitListInputRowsResponse(w http.ResponseWriter) error
+}
+
+type ListInputRows200JSONResponse struct {
+	Items []InputRow `json:"items"`
+}
+
+func (response ListInputRows200JSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRows400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListInputRows400ApplicationProblemPlusJSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRows401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputRows401ApplicationProblemPlusJSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRows403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputRows403ApplicationProblemPlusJSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRows404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInputRows404ApplicationProblemPlusJSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInputRowsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListInputRowsdefaultApplicationProblemPlusJSONResponse) VisitListInputRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRowRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	Body    *CreateInputRowJSONRequestBody
+}
+
+type CreateInputRowResponseObject interface {
+	VisitCreateInputRowResponse(w http.ResponseWriter) error
+}
+
+type CreateInputRow201JSONResponse InputRow
+
+func (response CreateInputRow201JSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateInputRow400ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputRow401ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputRow403ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputRow404ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputRow409ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRow422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateInputRow422ApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInputRowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateInputRowdefaultApplicationProblemPlusJSONResponse) VisitCreateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRowRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	RowId   InputRowId   `json:"rowId"`
+	Params  DeleteInputRowParams
+}
+
+type DeleteInputRowResponseObject interface {
+	VisitDeleteInputRowResponse(w http.ResponseWriter) error
+}
+
+type DeleteInputRow204Response struct {
+}
+
+func (response DeleteInputRow204Response) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteInputRow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteInputRow400ApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRow401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputRow401ApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRow403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputRow403ApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRow404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputRow404ApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRow409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteInputRow409ApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInputRowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteInputRowdefaultApplicationProblemPlusJSONResponse) VisitDeleteInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRowRequestObject struct {
+	TableId InputTableId `json:"tableId"`
+	RowId   InputRowId   `json:"rowId"`
+	Body    *UpdateInputRowJSONRequestBody
+}
+
+type UpdateInputRowResponseObject interface {
+	VisitUpdateInputRowResponse(w http.ResponseWriter) error
+}
+
+type UpdateInputRow200JSONResponse InputRow
+
+func (response UpdateInputRow200JSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateInputRow400ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputRow401ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputRow403ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputRow404ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputRow409ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRow422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateInputRow422ApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateInputRowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateInputRowdefaultApplicationProblemPlusJSONResponse) VisitUpdateInputRowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetLineageRequestObject struct {
 	Params GetLineageParams
 }
@@ -34563,6 +36838,45 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a member
 	// (PUT /api/v1/groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// ListInputTables List input tables
+	// (GET /api/v1/input-tables)
+	ListInputTables(ctx context.Context, request ListInputTablesRequestObject) (ListInputTablesResponseObject, error)
+	// CreateInputTable Create an input table
+	// (POST /api/v1/input-tables)
+	CreateInputTable(ctx context.Context, request CreateInputTableRequestObject) (CreateInputTableResponseObject, error)
+	// DeleteInputTable Delete an input table
+	// (DELETE /api/v1/input-tables/{tableId})
+	DeleteInputTable(ctx context.Context, request DeleteInputTableRequestObject) (DeleteInputTableResponseObject, error)
+	// GetInputTable Get an input table
+	// (GET /api/v1/input-tables/{tableId})
+	GetInputTable(ctx context.Context, request GetInputTableRequestObject) (GetInputTableResponseObject, error)
+	// UpdateInputTable Change an input table
+	// (PUT /api/v1/input-tables/{tableId})
+	UpdateInputTable(ctx context.Context, request UpdateInputTableRequestObject) (UpdateInputTableResponseObject, error)
+	// ListInputTableAccess List who may use an input table
+	// (GET /api/v1/input-tables/{tableId}/access)
+	ListInputTableAccess(ctx context.Context, request ListInputTableAccessRequestObject) (ListInputTableAccessResponseObject, error)
+	// SetInputTableAccess Grant or revoke access to an input table
+	// (PUT /api/v1/input-tables/{tableId}/access)
+	SetInputTableAccess(ctx context.Context, request SetInputTableAccessRequestObject) (SetInputTableAccessResponseObject, error)
+	// EraseInputTablePersonalData Erase personal data from an input table
+	// (POST /api/v1/input-tables/{tableId}/erasure)
+	EraseInputTablePersonalData(ctx context.Context, request EraseInputTablePersonalDataRequestObject) (EraseInputTablePersonalDataResponseObject, error)
+	// ListInputHistory List the changes of an input table
+	// (GET /api/v1/input-tables/{tableId}/history)
+	ListInputHistory(ctx context.Context, request ListInputHistoryRequestObject) (ListInputHistoryResponseObject, error)
+	// ListInputRows List rows of an input table
+	// (GET /api/v1/input-tables/{tableId}/rows)
+	ListInputRows(ctx context.Context, request ListInputRowsRequestObject) (ListInputRowsResponseObject, error)
+	// CreateInputRow Add a row
+	// (POST /api/v1/input-tables/{tableId}/rows)
+	CreateInputRow(ctx context.Context, request CreateInputRowRequestObject) (CreateInputRowResponseObject, error)
+	// DeleteInputRow Delete a row
+	// (DELETE /api/v1/input-tables/{tableId}/rows/{rowId})
+	DeleteInputRow(ctx context.Context, request DeleteInputRowRequestObject) (DeleteInputRowResponseObject, error)
+	// UpdateInputRow Replace the values of a row
+	// (PUT /api/v1/input-tables/{tableId}/rows/{rowId})
+	UpdateInputRow(ctx context.Context, request UpdateInputRowRequestObject) (UpdateInputRowResponseObject, error)
 	// GetLineage Lineage graph
 	// (GET /api/v1/lineage)
 	GetLineage(ctx context.Context, request GetLineageRequestObject) (GetLineageResponseObject, error)
@@ -38551,6 +40865,387 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddGroupMemberResponseObject); ok {
 		if err := validResponse.VisitAddGroupMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListInputTables operation middleware
+func (sh *strictHandler) ListInputTables(w http.ResponseWriter, r *http.Request) {
+	var request ListInputTablesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInputTables(ctx, request.(ListInputTablesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInputTables")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInputTablesResponseObject); ok {
+		if err := validResponse.VisitListInputTablesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInputTable operation middleware
+func (sh *strictHandler) CreateInputTable(w http.ResponseWriter, r *http.Request) {
+	var request CreateInputTableRequestObject
+
+	var body CreateInputTableJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateInputTable(ctx, request.(CreateInputTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInputTable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateInputTableResponseObject); ok {
+		if err := validResponse.VisitCreateInputTableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteInputTable operation middleware
+func (sh *strictHandler) DeleteInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request DeleteInputTableRequestObject
+
+	request.TableId = tableId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteInputTable(ctx, request.(DeleteInputTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteInputTable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteInputTableResponseObject); ok {
+		if err := validResponse.VisitDeleteInputTableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInputTable operation middleware
+func (sh *strictHandler) GetInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request GetInputTableRequestObject
+
+	request.TableId = tableId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetInputTable(ctx, request.(GetInputTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInputTable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInputTableResponseObject); ok {
+		if err := validResponse.VisitGetInputTableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateInputTable operation middleware
+func (sh *strictHandler) UpdateInputTable(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request UpdateInputTableRequestObject
+
+	request.TableId = tableId
+
+	var body UpdateInputTableJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateInputTable(ctx, request.(UpdateInputTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateInputTable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateInputTableResponseObject); ok {
+		if err := validResponse.VisitUpdateInputTableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListInputTableAccess operation middleware
+func (sh *strictHandler) ListInputTableAccess(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request ListInputTableAccessRequestObject
+
+	request.TableId = tableId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInputTableAccess(ctx, request.(ListInputTableAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInputTableAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInputTableAccessResponseObject); ok {
+		if err := validResponse.VisitListInputTableAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetInputTableAccess operation middleware
+func (sh *strictHandler) SetInputTableAccess(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request SetInputTableAccessRequestObject
+
+	request.TableId = tableId
+
+	var body SetInputTableAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetInputTableAccess(ctx, request.(SetInputTableAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetInputTableAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetInputTableAccessResponseObject); ok {
+		if err := validResponse.VisitSetInputTableAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EraseInputTablePersonalData operation middleware
+func (sh *strictHandler) EraseInputTablePersonalData(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request EraseInputTablePersonalDataRequestObject
+
+	request.TableId = tableId
+
+	var body EraseInputTablePersonalDataJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseInputTablePersonalData(ctx, request.(EraseInputTablePersonalDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseInputTablePersonalData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseInputTablePersonalDataResponseObject); ok {
+		if err := validResponse.VisitEraseInputTablePersonalDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListInputHistory operation middleware
+func (sh *strictHandler) ListInputHistory(w http.ResponseWriter, r *http.Request, tableId InputTableId, params ListInputHistoryParams) {
+	var request ListInputHistoryRequestObject
+
+	request.TableId = tableId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInputHistory(ctx, request.(ListInputHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInputHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInputHistoryResponseObject); ok {
+		if err := validResponse.VisitListInputHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListInputRows operation middleware
+func (sh *strictHandler) ListInputRows(w http.ResponseWriter, r *http.Request, tableId InputTableId, params ListInputRowsParams) {
+	var request ListInputRowsRequestObject
+
+	request.TableId = tableId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInputRows(ctx, request.(ListInputRowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInputRows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInputRowsResponseObject); ok {
+		if err := validResponse.VisitListInputRowsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInputRow operation middleware
+func (sh *strictHandler) CreateInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId) {
+	var request CreateInputRowRequestObject
+
+	request.TableId = tableId
+
+	var body CreateInputRowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateInputRow(ctx, request.(CreateInputRowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInputRow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateInputRowResponseObject); ok {
+		if err := validResponse.VisitCreateInputRowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteInputRow operation middleware
+func (sh *strictHandler) DeleteInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId, rowId InputRowId, params DeleteInputRowParams) {
+	var request DeleteInputRowRequestObject
+
+	request.TableId = tableId
+	request.RowId = rowId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteInputRow(ctx, request.(DeleteInputRowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteInputRow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteInputRowResponseObject); ok {
+		if err := validResponse.VisitDeleteInputRowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateInputRow operation middleware
+func (sh *strictHandler) UpdateInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId, rowId InputRowId) {
+	var request UpdateInputRowRequestObject
+
+	request.TableId = tableId
+	request.RowId = rowId
+
+	var body UpdateInputRowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateInputRow(ctx, request.(UpdateInputRowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateInputRow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateInputRowResponseObject); ok {
+		if err := validResponse.VisitUpdateInputRowResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

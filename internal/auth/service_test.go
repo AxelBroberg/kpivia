@@ -46,6 +46,7 @@ func TestIntegrationPasswordResetEmail(t *testing.T) {
 		if err := svc.RequestPasswordReset(ctx, email); err != nil {
 			t.Fatalf("%s: %v", email, err)
 		}
+		svc.WaitBackground()
 	}
 	if len(m.sent) != 1 || m.sent[0].To != "ada@example.com" {
 		t.Fatalf("sent %+v", m.sent)
@@ -61,12 +62,14 @@ func TestIntegrationPasswordResetEmail(t *testing.T) {
 	if err := svc.RequestPasswordReset(ctx, "ada@example.com"); err != nil {
 		t.Fatal(err)
 	}
+	svc.WaitBackground()
 	if err := svc.ResetPassword(ctx, token, "another-glacier-trumpet"); err == nil {
 		t.Fatal("superseded reset token accepted")
 	}
 	// The per-address mail limit stops floods.
 	for range 5 {
 		_ = svc.RequestPasswordReset(ctx, "ada@example.com")
+		svc.WaitBackground()
 	}
 	if len(m.sent) > 3 {
 		t.Fatalf("sent %d reset emails, want at most 3", len(m.sent))

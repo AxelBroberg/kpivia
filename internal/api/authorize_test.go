@@ -74,7 +74,7 @@ func call(h http.Handler, op gen.Operation) int {
 	// carries the required query parameters of operations that have any
 	// (unknown query parameters are ignored).
 	path := strings.ReplaceAll(op.Path, "{version}", "1")
-	path = pathParam.ReplaceAllString(path, "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2&q=ab&node=question:1"
+	path = pathParam.ReplaceAllString(path, "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2&q=ab&node=question:1&version=1"
 	// Operations with a request body get an empty JSON object, so that body
 	// decoding succeeds and the request reaches the gate.
 	var body io.Reader
@@ -167,7 +167,7 @@ func TestEnrolmentOnlySession(t *testing.T) {
 		if authz.Permission(op.Permission) == authz.Public {
 			continue
 		}
-		path := pathParam.ReplaceAllString(strings.ReplaceAll(op.Path, "{version}", "1"), "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2&q=ab&node=question:1"
+		path := pathParam.ReplaceAllString(strings.ReplaceAll(op.Path, "{version}", "1"), "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2&q=ab&node=question:1&version=1"
 		var body io.Reader
 		if op.Method == http.MethodPost || op.Method == http.MethodPut || op.Method == http.MethodPatch {
 			body = strings.NewReader("{}")

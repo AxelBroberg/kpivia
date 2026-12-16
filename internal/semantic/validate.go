@@ -251,6 +251,15 @@ func (v *validator) model(path string, m *Model) {
 		claim(p+".name", "metric", x.Name)
 		v.metric(p, m, x)
 	}
+	for i, x := range m.Parameters {
+		p := fmt.Sprintf("%s.parameters[%d]", path, i)
+		if x == nil {
+			v.errorf(p, "empty parameter")
+			continue
+		}
+		claim(p+".name", "parameter", x.Name)
+		v.parameter(p, x)
+	}
 	for i, s := range m.Segments {
 		p := fmt.Sprintf("%s.segments[%d]", path, i)
 		if s == nil {
@@ -440,6 +449,20 @@ func (v *validator) measure(path string, m *Model, x *Measure) {
 	}
 }
 
+func (v *validator) parameter(path string, x *Parameter) {
+	v.name(path+".name", "parameter", x.Name)
+	if x.Type != ParamNumber && x.Type != ParamInteger {
+		v.errorf(path+".type", "parameter type must be %q or %q", ParamNumber, ParamInteger)
+		return
+	}
+	if x.Min != nil && x.Max != nil && *x.Min > *x.Max {
+		v.errorf(path, "min is greater than max")
+	}
+	if _, err := x.Check(x.Default); err != nil {
+		v.errorf(path+".default", "the default is not valid: %v", err)
+	}
+}
+
 func (v *validator) metric(path string, m *Model, x *Metric) {
 	v.name(path+".name", "metric", x.Name)
 	switch x.Type {
@@ -455,9 +478,15 @@ func (v *validator) metric(path string, m *Model, x *Metric) {
 			v.errorf(path+".expr", "a derived metric needs expr")
 			return
 		}
-		if _, err := parseMetricExpr(x.Expr); err != nil {
+		n, err := parseMetricExpr(x.Expr)
+		if err != nil {
 			v.errorf(path+".expr", "%v", err)
 			return
+		}
+		for _, name := range exprParams(n) {
+			if m.Parameter(name) == nil {
+				v.errorf(path+".expr", "unknown parameter %q in model %q%s", name, m.Name, suggest(name, paramNames(m)))
+			}
 		}
 	case MetricCumulative, MetricPeriodOverPeriod:
 		meas := m.Measure(x.Measure)
@@ -924,4 +953,14 @@ func levenshtein(a, b string) int {
 		prev, cur = cur, prev
 	}
 	return prev[len(rb)]
+}
+
+func paramNames(m *Model) []string {
+	var out []string
+	for _, x := range m.Parameters {
+		if x != nil {
+			out = append(out, x.Name)
+		}
+	}
+	return out
 }

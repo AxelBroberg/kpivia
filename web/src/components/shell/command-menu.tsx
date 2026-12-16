@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type SearchResult, searchQueryOptions } from '@/api/content'
+import { Badge } from '@/components/ui/badge'
 import {
   CommandDialog,
   CommandEmpty,
@@ -81,6 +82,13 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
                 >
                   <Icon aria-hidden="true" />
                   <span className="truncate">{r.name}</span>
+                  {r.signals && (
+                    <Badge variant="warning" className="shrink-0">
+                      {r.signals.deprecatedUpstream > 0
+                        ? t('lineage.signals.builtOnDeprecated')
+                        : t('lineage.signals.builtOnStale')}
+                    </Badge>
+                  )}
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                     {r.collectionName
                       ? t('command.collectionIn', { name: r.collectionName })
