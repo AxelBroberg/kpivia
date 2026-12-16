@@ -205,6 +205,7 @@ var Operations = map[string]Operation{
 	"MoveReport":                    {Method: "POST", Path: "/api/v1/reports/{reportId}/move", Permission: "content.create"},
 	"PauseExtract":                  {Method: "POST", Path: "/api/v1/extracts/{extractId}/pause", Permission: "extracts.manage"},
 	"PreviewLineageChange":          {Method: "POST", Path: "/api/v1/lineage/preview", Permission: "models.manage"},
+	"PreviewReport":                 {Method: "POST", Path: "/api/v1/reports/preview", Permission: "query.builder"},
 	"PreviewUpload":                 {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/uploads/preview", Permission: "datasources.manage"},
 	"PublishInputTable":             {Method: "PUT", Path: "/api/v1/input-tables/{tableId}/publication", Permission: "input.manage"},
 	"PurgeExtractData":              {Method: "POST", Path: "/api/v1/extracts/{extractId}/purge", Permission: "extracts.manage"},

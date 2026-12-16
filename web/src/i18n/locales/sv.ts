@@ -2165,6 +2165,14 @@ export const sv: Resources = {
       addParameter: 'Lägg till parameter',
       removeParameter: 'Ta bort parametern {{name}}',
     },
+    preview: {
+      title: 'Förhandsvisning',
+      page: 'Sida {{n}}',
+      run: 'Förhandsgranska med riktiga data',
+      running: 'Lägger ut…',
+      truncated: 'Bara de första 500 raderna visas; PDF:en har alla.',
+      empty: 'Datauppsättningen gav inga rader.',
+    },
   },
   dashboards: {
     title: 'Instrumentpaneler',

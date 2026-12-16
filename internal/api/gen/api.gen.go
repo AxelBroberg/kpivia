@@ -2276,6 +2276,27 @@ func (e ReportDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for ReportPreviewPagesItemsKind.
+const (
+	ReportPreviewPagesItemsKindBox  ReportPreviewPagesItemsKind = "box"
+	ReportPreviewPagesItemsKindLine ReportPreviewPagesItemsKind = "line"
+	ReportPreviewPagesItemsKindText ReportPreviewPagesItemsKind = "text"
+)
+
+// Valid indicates whether the value is a known member of the ReportPreviewPagesItemsKind enum.
+func (e ReportPreviewPagesItemsKind) Valid() bool {
+	switch e {
+	case ReportPreviewPagesItemsKindBox:
+		return true
+	case ReportPreviewPagesItemsKindLine:
+		return true
+	case ReportPreviewPagesItemsKindText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResourceGrantLevel.
 const (
 	ResourceGrantLevelEdit   ResourceGrantLevel = "edit"
@@ -6351,6 +6372,30 @@ type ReportDefinitionParametersType string
 // ReportDefinitionSchemaVersion defines model for ReportDefinition.SchemaVersion.
 type ReportDefinitionSchemaVersion int
 
+// ReportPreview defines model for ReportPreview.
+type ReportPreview struct {
+	Pages []struct {
+		Height float32 `json:"height"`
+		Items  []struct {
+			Align *string                     `json:"align,omitempty"`
+			Bold  *bool                       `json:"bold,omitempty"`
+			H     float32                     `json:"h"`
+			Kind  ReportPreviewPagesItemsKind `json:"kind"`
+			Size  *float32                    `json:"size,omitempty"`
+			Text  *string                     `json:"text,omitempty"`
+			W     float32                     `json:"w"`
+			X     float32                     `json:"x"`
+			Y     float32                     `json:"y"`
+		} `json:"items"`
+		Number int     `json:"number"`
+		Width  float32 `json:"width"`
+	} `json:"pages"`
+	Truncated bool `json:"truncated"`
+}
+
+// ReportPreviewPagesItemsKind defines model for ReportPreview.Pages.Items.Kind.
+type ReportPreviewPagesItemsKind string
+
 // ReportUpdate defines model for ReportUpdate.
 type ReportUpdate struct {
 	// Comment Shown in the version history.
@@ -7762,6 +7807,18 @@ type DiffQuestionVersionsParams struct {
 	To   int `form:"to" json:"to"`
 }
 
+// PreviewReportJSONBody defines body for PreviewReport for application/json ContentType.
+type PreviewReportJSONBody struct {
+	// Definition A paginated report design (ADR-0028); never data. Page setup,
+	// parameters, datasets (semantic queries), groups and bands holding
+	// positioned elements. Running it applies the viewer's own data
+	// permissions, so sharing a report never shares data. 256 KiB.
+	Definition ReportDefinition `json:"definition"`
+
+	// Params Parameters as `name=value`, like the PDF endpoint.
+	Params *[]string `json:"params,omitempty"`
+}
+
 // DiffReportVersionsParams defines parameters for DiffReportVersions.
 type DiffReportVersionsParams struct {
 	From int `form:"from" json:"from"`
@@ -8041,6 +8098,9 @@ type UpdateRefreshJobJSONRequestBody = RefreshJobInput
 
 // CreateReportJSONRequestBody defines body for CreateReport for application/json ContentType.
 type CreateReportJSONRequestBody = ReportCreate
+
+// PreviewReportJSONRequestBody defines body for PreviewReport for application/json ContentType.
+type PreviewReportJSONRequestBody PreviewReportJSONBody
 
 // UpdateReportJSONRequestBody defines body for UpdateReport for application/json ContentType.
 type UpdateReportJSONRequestBody = ReportUpdate
@@ -9075,6 +9135,9 @@ type ServerInterface interface {
 	// CreateReport Save an report
 	// (POST /api/v1/reports)
 	CreateReport(w http.ResponseWriter, r *http.Request)
+	// PreviewReport Lay out a report design with real data, as pages
+	// (POST /api/v1/reports/preview)
+	PreviewReport(w http.ResponseWriter, r *http.Request)
 	// DeleteReport Delete an report and its history
 	// (DELETE /api/v1/reports/{reportId})
 	DeleteReport(w http.ResponseWriter, r *http.Request, reportId ReportId)
@@ -14357,6 +14420,20 @@ func (siw *ServerInterfaceWrapper) CreateReport(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewReport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewReport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewReport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteReport operation middleware
 func (siw *ServerInterfaceWrapper) DeleteReport(w http.ResponseWriter, r *http.Request) {
 
@@ -16548,6 +16625,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.GetReport)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/reports/{reportId}", wrapper.UpdateReport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/{reportId}/move", wrapper.MoveReport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/reports/preview", wrapper.PreviewReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/pdf", wrapper.RenderReportPdf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions", wrapper.ListReportVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/{reportId}/versions/{version}", wrapper.GetReportVersion)
@@ -35291,6 +35369,103 @@ func (response CreateReportdefaultApplicationProblemPlusJSONResponse) VisitCreat
 	return err
 }
 
+type PreviewReportRequestObject struct {
+	Body *PreviewReportJSONRequestBody
+}
+
+type PreviewReportResponseObject interface {
+	VisitPreviewReportResponse(w http.ResponseWriter) error
+}
+
+type PreviewReport200JSONResponse ReportPreview
+
+func (response PreviewReport200JSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewReport400ApplicationProblemPlusJSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewReport401ApplicationProblemPlusJSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewReport403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewReport403ApplicationProblemPlusJSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewReport422ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewReport422ApplicationProblemPlusJSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewReportdefaultApplicationProblemPlusJSONResponse) VisitPreviewReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteReportRequestObject struct {
 	ReportId ReportId `json:"reportId"`
 }
@@ -43371,6 +43546,9 @@ type StrictServerInterface interface {
 	// CreateReport Save an report
 	// (POST /api/v1/reports)
 	CreateReport(ctx context.Context, request CreateReportRequestObject) (CreateReportResponseObject, error)
+	// PreviewReport Lay out a report design with real data, as pages
+	// (POST /api/v1/reports/preview)
+	PreviewReport(ctx context.Context, request PreviewReportRequestObject) (PreviewReportResponseObject, error)
 	// DeleteReport Delete an report and its history
 	// (DELETE /api/v1/reports/{reportId})
 	DeleteReport(ctx context.Context, request DeleteReportRequestObject) (DeleteReportResponseObject, error)
@@ -49211,6 +49389,37 @@ func (sh *strictHandler) CreateReport(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateReportResponseObject); ok {
 		if err := validResponse.VisitCreateReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewReport operation middleware
+func (sh *strictHandler) PreviewReport(w http.ResponseWriter, r *http.Request) {
+	var request PreviewReportRequestObject
+
+	var body PreviewReportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewReport(ctx, request.(PreviewReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewReportResponseObject); ok {
+		if err := validResponse.VisitPreviewReportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

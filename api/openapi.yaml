@@ -4642,6 +4642,52 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/reports/preview:
+    post:
+      operationId: previewReport
+      summary: Lay out a report design with real data, as pages
+      description: |
+        Runs the design's first dataset as the caller (data policies apply),
+        capped at 500 rows, and returns the laid-out pages as positioned
+        primitives for an on-screen preview. Works on an unsaved design.
+        `truncated` says rows were left out. Nothing is stored. Needs
+        `query.builder`.
+      tags: [reports]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                definition:
+                  $ref: "#/components/schemas/ReportDefinition"
+                params:
+                  type: array
+                  maxItems: 50
+                  description: Parameters as `name=value`, like the PDF endpoint.
+                  items:
+                    type: string
+                    maxLength: 600
+              required: [definition]
+      responses:
+        "200":
+          description: The laid-out pages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportPreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/reports/{reportId}/pdf:
     parameters:
       - $ref: "#/components/parameters/ReportId"
@@ -9767,6 +9813,49 @@ components:
             definition:
               $ref: "#/components/schemas/ReportDefinition"
           required: [definition]
+    ReportPreview:
+      type: object
+      properties:
+        truncated:
+          type: boolean
+        pages:
+          type: array
+          items:
+            type: object
+            properties:
+              number:
+                type: integer
+              width:
+                type: number
+              height:
+                type: number
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    kind:
+                      type: string
+                      enum: [text, line, box]
+                    x:
+                      type: number
+                    y:
+                      type: number
+                    w:
+                      type: number
+                    h:
+                      type: number
+                    text:
+                      type: string
+                    align:
+                      type: string
+                    bold:
+                      type: boolean
+                    size:
+                      type: number
+                  required: [kind, x, y, w, h]
+            required: [number, width, height, items]
+      required: [truncated, pages]
     ReportCreate:
       type: object
       properties:

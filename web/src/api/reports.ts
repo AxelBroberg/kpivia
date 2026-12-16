@@ -70,3 +70,10 @@ export async function renderReportPdf(reportId: string, params: Record<string, s
   }
   return data
 }
+
+export type ReportPreview = components['schemas']['ReportPreview']
+
+/** Lays out an unsaved design with the caller's real data (capped at 500 rows). */
+export async function previewReport(definition: ReportDefinition) {
+  return unwrap(await api.POST('/api/v1/reports/preview', { body: { definition } }))
+}

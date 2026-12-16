@@ -2135,6 +2135,14 @@ export const en = {
       addParameter: 'Add parameter',
       removeParameter: 'Remove parameter {{name}}',
     },
+    preview: {
+      title: 'Preview',
+      page: 'Page {{n}}',
+      run: 'Preview with real data',
+      running: 'Laying out…',
+      truncated: 'Only the first 500 rows are shown; the PDF has them all.',
+      empty: 'The dataset returned no rows.',
+    },
   },
   dashboards: {
     title: 'Dashboards',
