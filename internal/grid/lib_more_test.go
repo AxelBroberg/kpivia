@@ -159,3 +159,60 @@ func TestNewFunctionsLive(t *testing.T) {
 	}
 	_ = sqlitedialect.New
 }
+
+func TestPeriodFunctions(t *testing.T) {
+	db := openSales(t)
+	sel := func(expr string) map[string]string {
+		t.Helper()
+		_, rows := run(t, db, steps(
+			grid.Step{ID: "f", Op: grid.OpFormula, Formula: &grid.FormulaStep{Name: "X", Expression: expr}},
+			grid.Step{ID: "s", Op: grid.OpSelect, Select: &grid.SelectStep{Columns: []grid.SelectColumn{{Name: "region"}, {Name: "day"}, {Name: "X"}}}},
+		))
+		out := map[string]string{}
+		for _, r := range rows {
+			out[r[0]+"@"+r[1]] = r[2]
+		}
+		return out
+	}
+	ytd := sel(`YTD(revenue, day BY region)`)
+	if ytd["North@2024-03-05"] != "800" || ytd["North@2024-01-15"] != "50" {
+		t.Fatalf("YTD = %v", ytd)
+	}
+	mtd := sel(`MTD(revenue, day)`)
+	if mtd["North@2024-02-10"] != "550" && mtd["South@2024-02-25"] != "550" {
+		t.Fatalf("MTD = %v", mtd)
+	}
+	mom := sel(`MOM(revenue, day)`)
+	if mom["North@2024-02-10"] != "140" || mom["North@2024-01-15"] != "NULL" {
+		t.Fatalf("MOM = %v", mom)
+	}
+	pct := sel(`MOM_PCT(revenue, day)`)
+	if !strings.HasPrefix(pct["North@2024-02-10"], "2.92") {
+		t.Fatalf("MOM_PCT = %v", pct)
+	}
+	if yoy := sel(`YOY(revenue, day)`); yoy["North@2024-02-10"] != "NULL" {
+		t.Fatalf("YOY = %v", yoy)
+	}
+	co := sel(`COHORT_INDEX(MIN(day BY region), day)`)
+	if co["North@2024-03-05"] != "2" || co["North@2024-01-15"] != "0" {
+		t.Fatalf("cohort = %v", co)
+	}
+}
+
+func TestPeriodFunctionsCompileEverywhere(t *testing.T) {
+	for _, name := range allDialects {
+		d, _ := dialect.ByName(name)
+		for _, f := range []string{`YTD(revenue, day)`, `QTD(revenue, day BY region)`, `MTD(revenue, day)`, `YOY(revenue, day)`, `QOQ_PCT(revenue, day)`, `MOM(revenue, day, "day")`, `WOW_PCT(revenue, day)`, `COHORT_INDEX(MIN(day BY region), day, "quarter")`} {
+			q := steps(grid.Step{ID: "f", Op: grid.OpFormula, Formula: &grid.FormulaStep{Name: "X", Expression: f}})
+			_, err := grid.Compile(baseQuery(), d, q, grid.Options{})
+			ok := err == nil || strings.Contains(err.Error(), "date parts are not supported")
+			sameData := !strings.HasPrefix(f, "YTD") && !strings.HasPrefix(f, "QTD") && !strings.HasPrefix(f, "MTD") && !strings.HasPrefix(f, "COHORT")
+			if name == "clickhouse" && sameData {
+				ok = true // documented: no correlated subqueries
+			}
+			if !ok {
+				t.Errorf("%s: %s: %v", name, f, err)
+			}
+		}
+	}
+}

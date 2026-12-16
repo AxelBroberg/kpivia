@@ -4654,6 +4654,28 @@ type GridResult struct {
 // GridResultRowKindsKind defines model for GridResult.RowKinds.Kind.
 type GridResultRowKindsKind string
 
+// GridSaveDimensionRequest defines model for GridSaveDimensionRequest.
+type GridSaveDimensionRequest struct {
+	// Bucket Creates a group column from another column, by thresholds, ranges,
+	// conditions, values, dates or rank. The new column is an ordinary
+	// column that later `group`, `keepGroups` and formula steps use, and it
+	// can be promoted to a semantic-model dimension.
+	Bucket    GridBucketStep `json:"bucket"`
+	Dimension struct {
+		Description *string `json:"description,omitempty"`
+		Label       *string `json:"label,omitempty"`
+
+		// Name Name of the new dimension (lower-case letters, digits and underscores).
+		Name string `json:"name"`
+	} `json:"dimension"`
+
+	// Model Name of the semantic model to add the dimension to.
+	Model string `json:"model"`
+
+	// Version The model version the client last saw.
+	Version int `json:"version"`
+}
+
 // GridSelectStep Keeps, renames and reorders columns.
 type GridSelectStep struct {
 	Columns []struct {
@@ -7000,6 +7022,9 @@ type UpdateFollowJSONRequestBody = FollowInput
 // CheckGridFormulaJSONRequestBody defines body for CheckGridFormula for application/json ContentType.
 type CheckGridFormulaJSONRequestBody = GridFormulaCheckRequest
 
+// SaveGridGroupAsDimensionJSONRequestBody defines body for SaveGridGroupAsDimension for application/json ContentType.
+type SaveGridGroupAsDimensionJSONRequestBody = GridSaveDimensionRequest
+
 // RunGridQueryJSONRequestBody defines body for RunGridQuery for application/json ContentType.
 type RunGridQueryJSONRequestBody = GridQuery
 
@@ -7841,6 +7866,9 @@ type ServerInterface interface {
 	// ListGridFunctions List the formula functions
 	// (GET /api/v1/grid/functions)
 	ListGridFunctions(w http.ResponseWriter, r *http.Request)
+	// SaveGridGroupAsDimension Save a group as a semantic-model dimension
+	// (POST /api/v1/grid/groups/dimension)
+	SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request)
 	// RunGridQuery Run a spreadsheet-style analysis
 	// (POST /api/v1/grid/query)
 	RunGridQuery(w http.ResponseWriter, r *http.Request)
@@ -11206,6 +11234,20 @@ func (siw *ServerInterfaceWrapper) ListGridFunctions(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// SaveGridGroupAsDimension operation middleware
+func (siw *ServerInterfaceWrapper) SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveGridGroupAsDimension(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RunGridQuery operation middleware
 func (siw *ServerInterfaceWrapper) RunGridQuery(w http.ResponseWriter, r *http.Request) {
 
@@ -14369,6 +14411,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/query", wrapper.RunGridQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/formulas/check", wrapper.CheckGridFormula)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/grid/functions", wrapper.ListGridFunctions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/grid/groups/dimension", wrapper.SaveGridGroupAsDimension)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/input-tables", wrapper.ListInputTables)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/input-tables", wrapper.CreateInputTable)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/input-tables/{tableId}", wrapper.DeleteInputTable)
@@ -25839,6 +25882,145 @@ func (response ListGridFunctionsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type SaveGridGroupAsDimensionRequestObject struct {
+	Body *SaveGridGroupAsDimensionJSONRequestBody
+}
+
+type SaveGridGroupAsDimensionResponseObject interface {
+	VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error
+}
+
+type SaveGridGroupAsDimension200JSONResponse SemanticModel
+
+func (response SaveGridGroupAsDimension200JSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveGridGroupAsDimension400ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension401ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension401ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension403ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension403ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension404ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension404ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension409ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension409ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension422ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension422ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimension501ApplicationProblemPlusJSONResponse Problem
+
+func (response SaveGridGroupAsDimension501ApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveGridGroupAsDimensiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveGridGroupAsDimensiondefaultApplicationProblemPlusJSONResponse) VisitSaveGridGroupAsDimensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RunGridQueryRequestObject struct {
 	Body *RunGridQueryJSONRequestBody
 }
@@ -37009,6 +37191,9 @@ type StrictServerInterface interface {
 	// ListGridFunctions List the formula functions
 	// (GET /api/v1/grid/functions)
 	ListGridFunctions(ctx context.Context, request ListGridFunctionsRequestObject) (ListGridFunctionsResponseObject, error)
+	// SaveGridGroupAsDimension Save a group as a semantic-model dimension
+	// (POST /api/v1/grid/groups/dimension)
+	SaveGridGroupAsDimension(ctx context.Context, request SaveGridGroupAsDimensionRequestObject) (SaveGridGroupAsDimensionResponseObject, error)
 	// RunGridQuery Run a spreadsheet-style analysis
 	// (POST /api/v1/grid/query)
 	RunGridQuery(ctx context.Context, request RunGridQueryRequestObject) (RunGridQueryResponseObject, error)
@@ -40920,6 +41105,37 @@ func (sh *strictHandler) ListGridFunctions(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListGridFunctionsResponseObject); ok {
 		if err := validResponse.VisitListGridFunctionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveGridGroupAsDimension operation middleware
+func (sh *strictHandler) SaveGridGroupAsDimension(w http.ResponseWriter, r *http.Request) {
+	var request SaveGridGroupAsDimensionRequestObject
+
+	var body SaveGridGroupAsDimensionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveGridGroupAsDimension(ctx, request.(SaveGridGroupAsDimensionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveGridGroupAsDimension")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveGridGroupAsDimensionResponseObject); ok {
+		if err := validResponse.VisitSaveGridGroupAsDimensionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

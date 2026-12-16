@@ -323,34 +323,11 @@ func init() {
 			if d != nil {
 				return "", "", false, d
 			}
-			s, e := a[0].sql, a[1].sql
-			switch g {
-			case semantic.GrainMonth, semantic.GrainQuarter, semantic.GrainYear:
-				ys, e1 := datePart(c.d, "year", s)
-				ye, e2 := datePart(c.d, "year", e)
-				ms, e3 := datePart(c.d, "month", s)
-				me, e4 := datePart(c.d, "month", e)
-				for _, err := range []error{e1, e2, e3, e4} {
-					if err != nil {
-						return "", "", false, errAt(call.P, "unsupported", "%v", err)
-					}
-				}
-				months := "((" + ye + " - " + ys + ") * 12 + " + me + " - " + ms + ")"
-				switch g {
-				case semantic.GrainQuarter:
-					return "CAST(" + months + " / 3 AS integer)", semantic.TypeInteger, false, nil
-				case semantic.GrainYear:
-					return "(" + ye + " - " + ys + ")", semantic.TypeInteger, false, nil
-				}
-				return months, semantic.TypeInteger, false, nil
-			case semantic.GrainDay:
-				x, err := daysBetween(c.d.Name(), s, e)
-				if err != nil {
-					return "", "", false, errAt(call.P, "unsupported", "%v", err)
-				}
-				return x, semantic.TypeInteger, false, nil
+			x, d := c.dateDiff(call, a[0].sql, a[1].sql, g)
+			if d != nil {
+				return "", "", false, d
 			}
-			return "", "", false, errAt(call.Args[2].Span(), "bad_unit", "DATEDIFF counts day, month, quarter or year.")
+			return x, semantic.TypeInteger, false, nil
 		}, []Example{ex1(`DATEDIFF(signup_date, order_date, "day")`, "Days from signup to order")}, "DATEDIF")
 
 	// ---- aggregates built from sums ----
@@ -424,4 +401,35 @@ func daysBetween(d, s, e string) (string, error) {
 		return "CAST(ROUND(julianday(date(" + e + ")) - julianday(date(" + s + "))) AS integer)", nil
 	}
 	return "", fmt.Errorf("DATEDIFF in days is not available for %s", d)
+}
+
+// dateDiff counts whole units from s to e (day, month, quarter, year).
+func (c *ectx) dateDiff(call *formula.Call, s, e string, g semantic.TimeGrain) (string, *Diagnostic) {
+	switch g {
+	case semantic.GrainMonth, semantic.GrainQuarter, semantic.GrainYear:
+		ys, e1 := datePart(c.d, "year", s)
+		ye, e2 := datePart(c.d, "year", e)
+		ms, e3 := datePart(c.d, "month", s)
+		me, e4 := datePart(c.d, "month", e)
+		for _, err := range []error{e1, e2, e3, e4} {
+			if err != nil {
+				return "", errAt(call.P, "unsupported", "%v", err)
+			}
+		}
+		months := "((" + ye + " - " + ys + ") * 12 + " + me + " - " + ms + ")"
+		switch g {
+		case semantic.GrainQuarter:
+			return "CAST(" + months + " / 3 AS integer)", nil
+		case semantic.GrainYear:
+			return "(" + ye + " - " + ys + ")", nil
+		}
+		return months, nil
+	case semantic.GrainDay:
+		x, err := daysBetween(c.d.Name(), s, e)
+		if err != nil {
+			return "", errAt(call.P, "unsupported", "%v", err)
+		}
+		return x, nil
+	}
+	return "", errAt(call.P, "bad_unit", "DATEDIFF counts day, month, quarter or year.")
 }
