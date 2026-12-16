@@ -8,6 +8,9 @@ import {
   addQuery,
   assignField,
   assignedFields,
+  autoAssign,
+  moveInStack,
+  stackOrder,
   duplicateQuery,
   emptySql,
   isRunnable,
@@ -417,10 +420,16 @@ describe('queries', () => {
     expect(findBlock(removed, 'r1', b)?.assignment).toBeUndefined()
   })
 
-  it('does not assign data to cells', () => {
+  it('assigns a measure to a number cell but no data to other cells', () => {
     const q = addQuery(emptyDocument())
-    const c = addBlock(q.definition, 'r1', { type: 'cell', kind: 'number' })
-    expect(assignField(c.definition, 'r1', c.id ?? '', 'q1', 'a')).toBe(c.definition)
+    const text = addBlock(q.definition, 'r1', { type: 'cell', kind: 'blank' })
+    expect(assignField(text.definition, 'r1', text.id ?? '', 'q1', 'a')).toBe(text.definition)
+    const num = addBlock(q.definition, 'r1', { type: 'cell', kind: 'number' })
+    const next = assignField(num.definition, 'r1', num.id ?? '', 'q1', 'revenue')
+    expect(findBlock(next, 'r1', num.id ?? '')).toMatchObject({
+      queryId: 'q1',
+      assignment: { values: ['revenue'] },
+    })
   })
 
   it('deleting a query clears what referred to it', () => {
@@ -431,5 +440,76 @@ describe('queries', () => {
     const block = findBlock(gone, 'r1', b)
     expect(block?.queryId).toBeUndefined()
     expect(block?.assignment).toBeUndefined()
+  })
+})
+
+describe('drag and drop edits', () => {
+  const objects = [
+    { name: 'status', kind: 'dimension' as const },
+    { name: 'region', kind: 'dimension' as const },
+    { name: 'revenue', kind: 'measure' as const },
+    { name: 'orders', kind: 'measure' as const },
+  ]
+  const withQuery = () => addQuery(emptyDocument(), 'Sales').definition
+
+  it('adds a block at a dropped position, snapped to the grid', () => {
+    const r = addBlock(emptyDocument(), 'r1', { type: 'chart', kind: 'pie' }, { x: 301, y: 99 })
+    expect(findBlock(r.definition, 'r1', r.id ?? '')).toMatchObject({ x: 304, y: 96 })
+    const negative = addBlock(
+      emptyDocument(),
+      'r1',
+      { type: 'cell', kind: 'number' },
+      { x: -50, y: 3 },
+    )
+    expect(findBlock(negative.definition, 'r1', negative.id ?? '')).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('gives a new block its first dimension and first measure', () => {
+    const cases: [[string, string], Record<string, string[]>][] = [
+      [['table', 'vertical'], { fields: ['status', 'revenue'] }],
+      [['chart', 'column'], { category: ['status'], values: ['revenue'] }],
+      [['table', 'cross'], { rows: ['status'], columns: ['region'], values: ['revenue'] }],
+      [['cell', 'number'], { values: ['revenue'] }],
+      [['chart', 'scatter'], { category: ['status'], values: ['revenue', 'orders'] }],
+    ]
+    for (const [[type, kind], expected] of cases) {
+      const r = addBlock(withQuery(), 'r1', { type: type as 'table', kind })
+      const d = autoAssign(r.definition, 'r1', r.id ?? '', 'q1', objects)
+      expect(findBlock(d, 'r1', r.id ?? '')?.assignment).toEqual(expected)
+    }
+  })
+
+  it('keeps the data when a block turns into another kind and back', () => {
+    const r = addBlock(withQuery(), 'r1', { type: 'table', kind: 'vertical' })
+    const id = r.id ?? ''
+    const classify = (_q: string, f: string) => objects.find((o) => o.name === f)?.kind
+    let d = assignField(r.definition, 'r1', id, 'q1', 'status', { classify })
+    d = assignField(d, 'r1', id, 'q1', 'revenue', { classify })
+    d = turnInto(d, 'r1', id, { type: 'table', kind: 'cross' }, classify)
+    expect(findBlock(d, 'r1', id)?.assignment).toEqual({ rows: ['status'], values: ['revenue'] })
+    d = turnInto(d, 'r1', id, { type: 'chart', kind: 'bar' }, classify)
+    expect(findBlock(d, 'r1', id)?.assignment).toEqual({
+      category: ['status'],
+      values: ['revenue'],
+    })
+    d = turnInto(d, 'r1', id, { type: 'table', kind: 'form' }, classify)
+    expect(findBlock(d, 'r1', id)).toMatchObject({
+      kind: 'form',
+      queryId: 'q1',
+      assignment: { fields: ['status', 'revenue'] },
+    })
+  })
+
+  it('reorders the stack and renumbers z', () => {
+    let d = withBlocks(['table', 'vertical'], ['chart', 'pie'], ['cell', 'blank'])
+    const ids = () => stackOrder(must(d.reports[0])).map((b) => b.id)
+    expect(ids()).toEqual(['b1', 'b2', 'b3'])
+    d = moveInStack(d, 'r1', 'b3', 0)
+    expect(ids()).toEqual(['b3', 'b1', 'b2'])
+    d = moveInStack(d, 'r1', 'b3', 3)
+    expect(ids()).toEqual(['b1', 'b2', 'b3'])
+    expect(moveInStack(d, 'r1', 'b2', 2)).toBe(d)
+    expect(moveInStack(d, 'r1', 'zz', 0)).toBe(d)
+    expect(findBlock(d, 'r1', 'b3')?.z).toBe(2)
   })
 })
