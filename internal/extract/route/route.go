@@ -15,6 +15,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	duckdbconn "github.com/AxelBroberg/kpivia/internal/datasource/connectors/duckdb"
@@ -67,6 +70,11 @@ var table = semantic.TableRef{Catalog: store.Alias, Schema: "main", Name: extrac
 
 const unroutable = "kpivia_unroutable"
 
+// routed counts planned queries by where they were answered. The global meter
+// is a no-op unless telemetry is configured.
+var routed, _ = otel.Meter("github.com/AxelBroberg/kpivia/internal/extract/route").Int64Counter(
+	"kpivia.extract.route", metric.WithDescription("Queries considered for an extract, by where they were served from."))
+
 // Plan returns the extract decision for in, or nil when the query must run
 // live. It never returns an error: every doubt means live.
 func (r *Router) Plan(ctx context.Context, in Input) *Decision {
@@ -74,6 +82,11 @@ func (r *Router) Plan(ctx context.Context, in Input) *Decision {
 		return nil
 	}
 	d, reason := r.plan(ctx, in)
+	served := "live"
+	if d != nil {
+		served = "extract"
+	}
+	routed.Add(ctx, 1, metric.WithAttributes(attribute.String("served_from", served)))
 	if d == nil && reason != "" && r.Logger != nil {
 		r.Logger.DebugContext(ctx, "query not served from an extract", slog.String("reason", reason))
 	}
