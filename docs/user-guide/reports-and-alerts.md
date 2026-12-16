@@ -55,7 +55,7 @@ On the **Followed metrics** tab, **Follow a metric** sends a regular digest: the
 ## Channels and refresh jobs
 
 - **Channels** are Slack, Microsoft Teams or webhook destinations that reports and alerts can use. An administrator or a user with the right permission adds them with an https address, which is stored encrypted and never shown again.
-- **Refresh jobs** keep a question's results fresh in the cache for chosen users, or write them into a table. They are mostly for administrators; see the chapter on extracts and performance in this guide when it is available.
+- **Refresh jobs** keep a question's results fresh in the cache for chosen users, or write them into a table. They are mostly for administrators; see [extracts](extracts.md) for how copies of data are kept fresh.
 
 ## If something goes wrong
 

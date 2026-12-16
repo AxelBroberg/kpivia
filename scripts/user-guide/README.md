@@ -51,6 +51,8 @@ export KPIVIA_DATABASE_URL='postgres://kpivia:kpivia@localhost:5432/kpivia?sslmo
        KPIVIA_DATABASE_AUTO_MIGRATE=true KPIVIA_AUTH_COOKIE_SECURE=false \
        KPIVIA_PUBLIC_URL=http://127.0.0.1:8080 KPIVIA_DATA_DIR=$(mktemp -d) \   # uploads need a data directory
        KPIVIA_ENCRYPTION_KEYS=dev-insecure:a3BpdmlhLWRldmVsb3BtZW50LWtleS1ub3QtcHJvZCE=   # public dev key
+# The extracts chapter needs extract storage too: add KPIVIA_EXTRACTS_DIR=$(mktemp -d). In a sandbox that cannot
+# download DuckDB's httpfs extension also set KPIVIA_EXTRACTS_ENCRYPTION=mbedtls (screenshots only, not for production).
 bin/kpivia serve &
 
 # 3. Generate (browser: `cd site && pnpm exec playwright install chromium`,
