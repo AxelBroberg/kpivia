@@ -37,6 +37,7 @@ const (
 	PoliciesManage    Permission = "policies.manage"
 	ContentRead       Permission = "content.read"
 	ContentCreate     Permission = "content.create"
+	ContentShare      Permission = "content.share"
 	ExportDownload    Permission = "export.download"
 	SchedulesManage   Permission = "schedules.manage"
 	SchedulesAdmin    Permission = "schedules.admin"
@@ -58,6 +59,7 @@ var descriptions = map[Permission]string{
 	PoliciesManage:    "Define row- and column-level data policies (who sees which rows and columns).",
 	ContentRead:       "Open dashboards and questions (subject to collection grants).",
 	ContentCreate:     "Create dashboards, questions and collections.",
+	ContentShare:      "Share content you manage with users and groups, and look them up by name.",
 	ExportDownload:    "Download query results and export dashboards.",
 	SchedulesManage:   "Create and manage your own report subscriptions and alerts.",
 	SchedulesAdmin:    "Manage everyone's subscriptions and alerts, delivery channels, and send-as-owner delivery.",
@@ -91,7 +93,7 @@ const (
 var builtIn = func() map[string][]Permission {
 	viewer := []Permission{ContentRead}
 	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage)
-	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage)
+	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage, ContentShare)
 	return map[string][]Permission{
 		RoleViewer:  viewer,
 		RoleAnalyst: analyst,

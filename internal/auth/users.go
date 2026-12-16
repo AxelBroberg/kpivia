@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -439,4 +440,33 @@ func humanDuration(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%d minutes", int(d.Minutes()))
 	}
+}
+
+// DirectoryUser is the limited view of a user that the share dialog gets.
+type DirectoryUser struct {
+	ID          uuid.UUID
+	DisplayName string
+	Email       string // empty unless the caller may see emails
+}
+
+// EscapeLike escapes the wildcards of a LIKE pattern.
+func EscapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// SearchUsers finds active users by display name, and by email too when
+// withEmail is set. Callers enforce the minimum query length and limit.
+func (s *Service) SearchUsers(ctx context.Context, q string, limit int, withEmail bool) ([]DirectoryUser, error) {
+	rows, err := s.q.SearchUsers(ctx, queries.SearchUsersParams{Pattern: EscapeLike(q), MatchEmail: withEmail, MaxRows: int32(limit)}) //nolint:gosec // limit is capped by the caller
+	if err != nil {
+		return nil, err
+	}
+	out := make([]DirectoryUser, len(rows))
+	for i, r := range rows {
+		out[i] = DirectoryUser{ID: r.ID, DisplayName: r.DisplayName}
+		if withEmail {
+			out[i].Email = r.Email
+		}
+	}
+	return out, nil
 }

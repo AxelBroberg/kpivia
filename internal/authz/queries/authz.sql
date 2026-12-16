@@ -151,3 +151,9 @@ ORDER BY principal_type, principal_id;
 
 -- name: DeleteResourceGrants :exec
 DELETE FROM resource_grants WHERE resource_type = @resource_type AND resource_id = @resource_id;
+
+-- name: SearchGroups :many
+SELECT id, name FROM groups
+WHERE name ILIKE '%' || @pattern::text || '%' ESCAPE '\'
+ORDER BY lower(name), id
+LIMIT @max_rows::int;

@@ -8,6 +8,7 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 |---|:-:|:-:|:-:|:-:|:-:|
 | `content.read` open dashboards and questions (subject to collection grants) | ✓ | ✓ | ✓ | ✓ | |
 | `content.create` create dashboards, questions and collections | | ✓ | ✓ | ✓ | |
+| `content.share` share content you manage and look up users and groups by name | | | ✓ | ✓ | |
 | `query.builder` query with the visual builder | | ✓ | ✓ | ✓ | |
 | `export.download` download results and exports | | ✓ | ✓ | ✓ | |
 | `datasources.read` see data sources and schemas | | ✓ | ✓ | ✓ | |

@@ -74,7 +74,7 @@ func call(h http.Handler, op gen.Operation) int {
 	// carries the required query parameters of operations that have any
 	// (unknown query parameters are ignored).
 	path := strings.ReplaceAll(op.Path, "{version}", "1")
-	path = pathParam.ReplaceAllString(path, "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2"
+	path = pathParam.ReplaceAllString(path, "01940000-0000-7000-8000-0000000000ff") + "?from=1&to=2&q=ab"
 	// Operations with a request body get an empty JSON object, so that body
 	// decoding succeeds and the request reaches the gate.
 	var body io.Reader

@@ -1265,6 +1265,29 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/directory': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Look up users and groups to share with
+     * @description Finds people and groups by name for the share dialog. Returns only an id
+     *     and a display name (plus the email for admins, who may also match on
+     *     it). `q` needs at least 2 characters; at most 20 results of each type.
+     *     Rate limited per caller. Inactive users are not returned.
+     */
+    get: operations['searchDirectory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/questions': {
     parameters: {
       query?: never
@@ -2310,6 +2333,15 @@ export interface components {
     }
     DashboardVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['DashboardDefinition']
+    }
+    DirectoryEntry: {
+      /** @enum {string} */
+      type: 'user' | 'group'
+      /** Format: uuid */
+      id: string
+      displayName: string
+      /** @description Only returned to administrators. */
+      email?: string
     }
     ContentMove: {
       /**
@@ -5858,6 +5890,37 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  searchDirectory: {
+    parameters: {
+      query: {
+        q: string
+        /** @description Only users or only groups; both when absent. */
+        type?: 'user' | 'group'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Matches, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DirectoryEntry'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      429: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

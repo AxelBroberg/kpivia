@@ -42,6 +42,9 @@ type Querier interface {
 	RecordLoginSuccess(ctx context.Context, id uuid.UUID) error
 	RevokeAPIToken(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeUserAPITokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	// Active people whose display name (or, when match_email, email) contains the
+	// pattern. The pattern is already escaped for LIKE by the caller.
+	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error)
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error

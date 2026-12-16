@@ -42,3 +42,13 @@ RETURNING failed_login_count, locked_until;
 
 -- name: RecordLoginSuccess :exec
 UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = now() WHERE id = $1;
+
+-- name: SearchUsers :many
+-- Active people whose display name (or, when match_email, email) contains the
+-- pattern. The pattern is already escaped for LIKE by the caller.
+SELECT id, display_name, email FROM users
+WHERE kind = 'user' AND status = 'active'
+  AND (display_name ILIKE '%' || @pattern::text || '%' ESCAPE '\'
+       OR (@match_email::bool AND email ILIKE '%' || @pattern::text || '%' ESCAPE '\'))
+ORDER BY lower(display_name), id
+LIMIT @max_rows::int;
