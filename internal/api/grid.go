@@ -7,6 +7,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -85,7 +87,25 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 		return nil, err
 	}
 
-	res, err := grid.Compile(base, d, gq, grid.Options{})
+	var res *grid.Result
+	opts := grid.Options{PivotKeys: map[string]grid.PivotKeys{}}
+	// Each pivot step first needs its column keys, found by a bounded query
+	// that runs under the same policies as the base.
+	for attempt := 0; ; attempt++ {
+		res, err = grid.Compile(base, d, gq, opts)
+		var need *grid.NeedPivotKeys
+		if !errors.As(err, &need) {
+			break
+		}
+		if attempt >= len(gq.Steps) {
+			return nil, clientError(http.StatusUnprocessableEntity, "pivot column keys could not be resolved")
+		}
+		keys, kerr := s.pivotKeys(ctx, src.ID, need)
+		if kerr != nil {
+			return nil, kerr
+		}
+		opts.PivotKeys[need.StepID] = keys
+	}
 	if err != nil {
 		var se *grid.StepError
 		if errors.As(err, &se) {
@@ -118,6 +138,33 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 		out.plan = &gridPlan{Execution: "database", SQL: res.SQL, Dialect: d.Name()}
 	}
 	return out, nil
+}
+
+// pivotKeys runs a pivot's key-discovery query and returns the keys it found.
+func (s *Server) pivotKeys(ctx context.Context, sourceID uuid.UUID, need *grid.NeedPivotKeys) (grid.PivotKeys, error) {
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: sourceID, SQL: need.SQL, Args: need.Args})
+	if err != nil {
+		return grid.PivotKeys{}, queryError(err)
+	}
+	defer func() { _ = x.Close(ctx) }()
+	data := make([][]any, len(need.Dims))
+	for x.Stream.Next() {
+		data = query.AppendColumns(data, x.Stream.RecordBatch())
+	}
+	if err := x.Stream.Err(); err != nil {
+		return grid.PivotKeys{}, queryError(err)
+	}
+	var keys [][]any
+	if len(data) > 0 {
+		for r := range data[0] {
+			k := make([]any, len(data))
+			for c := range data {
+				k[c] = data[c][r]
+			}
+			keys = append(keys, k)
+		}
+	}
+	return grid.PivotKeys{Keys: keys}, nil
 }
 
 func readCount(ctx context.Context, x *query.Execution) *int64 {
@@ -226,6 +273,20 @@ type gridResultJSON struct {
 	Steps     []gridStepJSON   `json:"steps"`
 	TotalRows *int64           `json:"totalRows,omitempty"`
 	Plan      *gridPlan        `json:"plan,omitempty"`
+	Pivot     *gridPivotJSON   `json:"pivot,omitempty"`
+}
+
+type gridPivotJSON struct {
+	RowColumns       []string        `json:"rowColumns"`
+	Cells            []gridPivotCell `json:"cells"`
+	TruncatedColumns *int            `json:"truncatedColumns,omitempty"`
+}
+
+type gridPivotCell struct {
+	Column string `json:"column"`
+	Value  string `json:"value"`
+	Key    []any  `json:"key"`
+	Total  *bool  `json:"total,omitempty"`
 }
 
 func diagJSON(d *grid.Diagnostic) *gridDiagnosticJSON {
@@ -343,6 +404,28 @@ func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 		Steps:     stepStatuses(g.steps, nil),
 		TotalRows: g.total,
 		Plan:      g.plan,
+	}
+	if pv := g.res.Pivot; pv != nil {
+		pj := &gridPivotJSON{RowColumns: pv.RowColumns, Cells: []gridPivotCell{}}
+		if pj.RowColumns == nil {
+			pj.RowColumns = []string{}
+		}
+		if pv.TruncatedColumns > 0 {
+			n := pv.TruncatedColumns
+			pj.TruncatedColumns = &n
+		}
+		for _, c := range pv.Cells {
+			pc := gridPivotCell{Column: c.Column, Value: c.Value, Key: []any{}}
+			for _, k := range c.Key {
+				pc.Key = append(pc.Key, previewValue(k))
+			}
+			if c.Total {
+				t := true
+				pc.Total = &t
+			}
+			pj.Cells = append(pj.Cells, pc)
+		}
+		out.Pivot = pj
 	}
 	for _, c := range g.res.Columns {
 		out.Columns = append(out.Columns, gridColumnJSON{
