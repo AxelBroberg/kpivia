@@ -7254,6 +7254,33 @@ type UpdateServiceAccountRequest struct {
 	Name     *DisplayName `json:"name,omitempty"`
 }
 
+// UpdateStatus defines model for UpdateStatus.
+type UpdateStatus struct {
+	// CheckedAt Last successful check; absent before the first one.
+	CheckedAt      *time.Time `json:"checkedAt,omitempty"`
+	CurrentVersion string     `json:"currentVersion"`
+
+	// Enabled False when the update check is switched off.
+	Enabled bool `json:"enabled"`
+
+	// Error Why the last check failed; empty when it succeeded.
+	Error string `json:"error"`
+
+	// LatestVersion Newest released version; empty before the first successful check.
+	LatestVersion string `json:"latestVersion"`
+
+	// Notes Release notes in Markdown (truncated), to be shown as plain text.
+	Notes       string     `json:"notes"`
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
+
+	// ReleaseUrl Link to the release on GitHub; empty if unknown.
+	ReleaseUrl string `json:"releaseUrl"`
+
+	// Security True when the release notes flag the release as a security release.
+	Security        bool `json:"security"`
+	UpdateAvailable bool `json:"updateAvailable"`
+}
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Disabled    *bool        `json:"disabled,omitempty"`
@@ -8392,6 +8419,9 @@ type ServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(w http.ResponseWriter, r *http.Request)
+	// GetUpdateStatus Show whether a newer Kpivia release exists
+	// (GET /api/v1/admin/update)
+	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams)
@@ -9266,6 +9296,20 @@ func (siw *ServerInterfaceWrapper) GetQueryCache(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetQueryCache(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUpdateStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetUpdateStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUpdateStatus(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16214,6 +16258,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/healthz", wrapper.GetHealthz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readyz", wrapper.GetReadyz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.GetSetupStatus)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/login", wrapper.Login)
@@ -16595,6 +16640,60 @@ type GetQueryCachedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetQueryCachedefaultApplicationProblemPlusJSONResponse) VisitGetQueryCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatusRequestObject struct {
+}
+
+type GetUpdateStatusResponseObject interface {
+	VisitGetUpdateStatusResponse(w http.ResponseWriter) error
+}
+
+type GetUpdateStatus200JSONResponse UpdateStatus
+
+func (response GetUpdateStatus200JSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatus403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetUpdateStatus403ApplicationProblemPlusJSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdateStatusdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetUpdateStatusdefaultApplicationProblemPlusJSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -42446,6 +42545,9 @@ type StrictServerInterface interface {
 	// GetQueryCache Show the query result cache
 	// (GET /api/v1/admin/query-cache)
 	GetQueryCache(ctx context.Context, request GetQueryCacheRequestObject) (GetQueryCacheResponseObject, error)
+	// GetUpdateStatus Show whether a newer Kpivia release exists
+	// (GET /api/v1/admin/update)
+	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(ctx context.Context, request ListAlertsRequestObject) (ListAlertsResponseObject, error)
@@ -43358,6 +43460,30 @@ func (sh *strictHandler) GetQueryCache(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetQueryCacheResponseObject); ok {
 		if err := validResponse.VisitGetQueryCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUpdateStatus operation middleware
+func (sh *strictHandler) GetUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetUpdateStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUpdateStatus(ctx, request.(GetUpdateStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUpdateStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUpdateStatusResponseObject); ok {
+		if err := validResponse.VisitGetUpdateStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

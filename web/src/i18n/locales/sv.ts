@@ -6,6 +6,17 @@ export const sv: Resources = {
     name: 'Kpivia',
     tagline: 'Självhostad business intelligence',
   },
+  updates: {
+    region: 'Uppdatering tillgänglig',
+    title: 'Kpivia {{latest}} finns (du kör {{current}})',
+    securityTitle: 'Säkerhetsuppdatering: Kpivia {{latest}} finns (du kör {{current}})',
+    howTo: 'Så uppgraderar du',
+    compose: 'Docker Compose:',
+    helm: 'Helm:',
+    backup: 'Ta en databassäkerhetskopia först. Migreringar körs automatiskt vid start.',
+    releaseNotes: 'Versionsnoteringar',
+    dismiss: 'Dölj till nästa version',
+  },
   shell: {
     skipToContent: 'Hoppa till innehållet',
     mainNavigation: 'Huvudmeny',

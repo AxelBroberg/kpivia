@@ -4,6 +4,17 @@ export const en = {
     name: 'Kpivia',
     tagline: 'Self-hosted business intelligence',
   },
+  updates: {
+    region: 'Update available',
+    title: 'Kpivia {{latest}} is available (you run {{current}})',
+    securityTitle: 'Security update: Kpivia {{latest}} is available (you run {{current}})',
+    howTo: 'How to upgrade',
+    compose: 'Docker Compose:',
+    helm: 'Helm:',
+    backup: 'Take a database backup first. Migrations run automatically on start.',
+    releaseNotes: 'Release notes',
+    dismiss: 'Dismiss until the next release',
+  },
   shell: {
     skipToContent: 'Skip to content',
     mainNavigation: 'Main',

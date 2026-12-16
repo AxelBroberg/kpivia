@@ -133,6 +133,7 @@ var Operations = map[string]Operation{
 	"GetSsoProvider":                {Method: "GET", Path: "/api/v1/settings/sso/providers/{providerId}", Permission: "settings.manage"},
 	"GetSsoSettings":                {Method: "GET", Path: "/api/v1/settings/sso", Permission: "settings.manage"},
 	"GetSubscription":               {Method: "GET", Path: "/api/v1/subscriptions/{subscriptionId}", Permission: "schedules.manage"},
+	"GetUpdateStatus":               {Method: "GET", Path: "/api/v1/admin/update", Permission: "settings.manage"},
 	"GetUser":                       {Method: "GET", Path: "/api/v1/users/{userId}", Permission: "users.read"},
 	"GetUserAttributes":             {Method: "GET", Path: "/api/v1/users/{userId}/attributes", Permission: "users.read"},
 	"GetVersion":                    {Method: "GET", Path: "/api/v1/version", Permission: "public"},
