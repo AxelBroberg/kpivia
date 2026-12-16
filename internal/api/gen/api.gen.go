@@ -4025,6 +4025,15 @@ type DataAppWebhook struct {
 	Url string `json:"url"`
 }
 
+// DataAppWebhookStatus defines model for DataAppWebhookStatus.
+type DataAppWebhookStatus struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// Signed Whether deliveries carry a signature.
+	Signed bool `json:"signed"`
+}
+
 // DataPolicies defines model for DataPolicies.
 type DataPolicies struct {
 	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
@@ -8304,6 +8313,15 @@ type ServerInterface interface {
 	// GetDataAppViewer Which roles the caller has in a data app
 	// (GET /api/v1/data-apps/{appId}/viewer)
 	GetDataAppViewer(w http.ResponseWriter, r *http.Request, appId AppId)
+	// ListDataAppWebhooks List the webhooks of a data app and whether they are signed
+	// (GET /api/v1/data-apps/{appId}/webhooks)
+	ListDataAppWebhooks(w http.ResponseWriter, r *http.Request, appId AppId)
+	// ClearDataAppWebhookSecret Stop signing a webhook
+	// (DELETE /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret)
+	ClearDataAppWebhookSecret(w http.ResponseWriter, r *http.Request, appId AppId, webhookId string)
+	// RotateDataAppWebhookSecret Create or replace the signing secret of a webhook
+	// (PUT /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret)
+	RotateDataAppWebhookSecret(w http.ResponseWriter, r *http.Request, appId AppId, webhookId string)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(w http.ResponseWriter, r *http.Request)
@@ -11210,6 +11228,102 @@ func (siw *ServerInterfaceWrapper) GetDataAppViewer(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDataAppViewer(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataAppWebhooks operation middleware
+func (siw *ServerInterfaceWrapper) ListDataAppWebhooks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataAppWebhooks(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearDataAppWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) ClearDataAppWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "webhookId" -------------
+	var webhookId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "webhookId", r.PathValue("webhookId"), &webhookId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "webhookId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearDataAppWebhookSecret(w, r, appId, webhookId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateDataAppWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) RotateDataAppWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "webhookId" -------------
+	var webhookId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "webhookId", r.PathValue("webhookId"), &webhookId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "webhookId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateDataAppWebhookSecret(w, r, appId, webhookId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15539,6 +15653,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/actions", wrapper.ActOnAppRequest)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/events", wrapper.ListAppRequestEvents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/viewer", wrapper.GetDataAppViewer)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/webhooks", wrapper.ListDataAppWebhooks)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret", wrapper.ClearDataAppWebhookSecret)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret", wrapper.RotateDataAppWebhookSecret)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage", wrapper.GetLineage)
@@ -24054,6 +24171,297 @@ type GetDataAppViewerdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetDataAppViewerdefaultApplicationProblemPlusJSONResponse) VisitGetDataAppViewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooksRequestObject struct {
+	AppId AppId `json:"appId"`
+}
+
+type ListDataAppWebhooksResponseObject interface {
+	VisitListDataAppWebhooksResponse(w http.ResponseWriter) error
+}
+
+type ListDataAppWebhooks200JSONResponse struct {
+	Items []DataAppWebhookStatus `json:"items"`
+}
+
+func (response ListDataAppWebhooks200JSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooks401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDataAppWebhooks401ApplicationProblemPlusJSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooks403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataAppWebhooks403ApplicationProblemPlusJSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooks404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataAppWebhooks404ApplicationProblemPlusJSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooks503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataAppWebhooks503ApplicationProblemPlusJSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataAppWebhooksdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDataAppWebhooksdefaultApplicationProblemPlusJSONResponse) VisitListDataAppWebhooksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearDataAppWebhookSecretRequestObject struct {
+	AppId     AppId  `json:"appId"`
+	WebhookId string `json:"webhookId"`
+}
+
+type ClearDataAppWebhookSecretResponseObject interface {
+	VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type ClearDataAppWebhookSecret204Response struct {
+}
+
+func (response ClearDataAppWebhookSecret204Response) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ClearDataAppWebhookSecret401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ClearDataAppWebhookSecret401ApplicationProblemPlusJSONResponse) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearDataAppWebhookSecret403ApplicationProblemPlusJSONResponse Problem
+
+func (response ClearDataAppWebhookSecret403ApplicationProblemPlusJSONResponse) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearDataAppWebhookSecret404ApplicationProblemPlusJSONResponse Problem
+
+func (response ClearDataAppWebhookSecret404ApplicationProblemPlusJSONResponse) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearDataAppWebhookSecret503ApplicationProblemPlusJSONResponse Problem
+
+func (response ClearDataAppWebhookSecret503ApplicationProblemPlusJSONResponse) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearDataAppWebhookSecretdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ClearDataAppWebhookSecretdefaultApplicationProblemPlusJSONResponse) VisitClearDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecretRequestObject struct {
+	AppId     AppId  `json:"appId"`
+	WebhookId string `json:"webhookId"`
+}
+
+type RotateDataAppWebhookSecretResponseObject interface {
+	VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type RotateDataAppWebhookSecret200JSONResponse struct {
+	Secret string `json:"secret"`
+}
+
+func (response RotateDataAppWebhookSecret200JSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecret401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RotateDataAppWebhookSecret401ApplicationProblemPlusJSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecret403ApplicationProblemPlusJSONResponse Problem
+
+func (response RotateDataAppWebhookSecret403ApplicationProblemPlusJSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecret404ApplicationProblemPlusJSONResponse Problem
+
+func (response RotateDataAppWebhookSecret404ApplicationProblemPlusJSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecret503ApplicationProblemPlusJSONResponse Problem
+
+func (response RotateDataAppWebhookSecret503ApplicationProblemPlusJSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateDataAppWebhookSecretdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RotateDataAppWebhookSecretdefaultApplicationProblemPlusJSONResponse) VisitRotateDataAppWebhookSecretResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -40339,6 +40747,15 @@ type StrictServerInterface interface {
 	// GetDataAppViewer Which roles the caller has in a data app
 	// (GET /api/v1/data-apps/{appId}/viewer)
 	GetDataAppViewer(ctx context.Context, request GetDataAppViewerRequestObject) (GetDataAppViewerResponseObject, error)
+	// ListDataAppWebhooks List the webhooks of a data app and whether they are signed
+	// (GET /api/v1/data-apps/{appId}/webhooks)
+	ListDataAppWebhooks(ctx context.Context, request ListDataAppWebhooksRequestObject) (ListDataAppWebhooksResponseObject, error)
+	// ClearDataAppWebhookSecret Stop signing a webhook
+	// (DELETE /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret)
+	ClearDataAppWebhookSecret(ctx context.Context, request ClearDataAppWebhookSecretRequestObject) (ClearDataAppWebhookSecretResponseObject, error)
+	// RotateDataAppWebhookSecret Create or replace the signing secret of a webhook
+	// (PUT /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret)
+	RotateDataAppWebhookSecret(ctx context.Context, request RotateDataAppWebhookSecretRequestObject) (RotateDataAppWebhookSecretResponseObject, error)
 	// ListDataSourceKinds List connector kinds
 	// (GET /api/v1/datasource-kinds)
 	ListDataSourceKinds(ctx context.Context, request ListDataSourceKindsRequestObject) (ListDataSourceKindsResponseObject, error)
@@ -43520,6 +43937,86 @@ func (sh *strictHandler) GetDataAppViewer(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDataAppViewerResponseObject); ok {
 		if err := validResponse.VisitGetDataAppViewerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDataAppWebhooks operation middleware
+func (sh *strictHandler) ListDataAppWebhooks(w http.ResponseWriter, r *http.Request, appId AppId) {
+	var request ListDataAppWebhooksRequestObject
+
+	request.AppId = appId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDataAppWebhooks(ctx, request.(ListDataAppWebhooksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDataAppWebhooks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDataAppWebhooksResponseObject); ok {
+		if err := validResponse.VisitListDataAppWebhooksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearDataAppWebhookSecret operation middleware
+func (sh *strictHandler) ClearDataAppWebhookSecret(w http.ResponseWriter, r *http.Request, appId AppId, webhookId string) {
+	var request ClearDataAppWebhookSecretRequestObject
+
+	request.AppId = appId
+	request.WebhookId = webhookId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClearDataAppWebhookSecret(ctx, request.(ClearDataAppWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearDataAppWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearDataAppWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitClearDataAppWebhookSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateDataAppWebhookSecret operation middleware
+func (sh *strictHandler) RotateDataAppWebhookSecret(w http.ResponseWriter, r *http.Request, appId AppId, webhookId string) {
+	var request RotateDataAppWebhookSecretRequestObject
+
+	request.AppId = appId
+	request.WebhookId = webhookId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RotateDataAppWebhookSecret(ctx, request.(RotateDataAppWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateDataAppWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateDataAppWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitRotateDataAppWebhookSecretResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

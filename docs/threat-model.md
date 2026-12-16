@@ -76,7 +76,7 @@ Data apps add actions, approvals and outbound webhooks on top of input tables.
 | Rewriting the approval trail | `app_request_events` refuses UPDATE, DELETE and TRUNCATE (trigger); requests cannot be deleted while a trail exists; each action also goes to the hash-chained audit log |
 | SSRF through a webhook URL | https only, no credentials; the delivery egress policy refuses private, loopback and metadata addresses at connection time (after DNS resolution, redirects not followed), and a refused destination is given up at once |
 | Data leaving through webhooks | Payloads hold ids and the action only, never row values or comments |
-| Replayed or duplicated deliveries | At-least-once delivery with a unique message id per delivery; webhooks are not signed yet, so receivers should keep an unguessable token in the URL |
+| Replayed or duplicated deliveries | At-least-once delivery with a unique message id per delivery; receivers verify the `X-Kpivia-Signature` HMAC when a signing secret is set (encrypted at rest, shown once, rotatable, never sent unsigned) |
 | Personal data in comments | Comments are free text kept as evidence; documented as not for personal data; trail and audit log hold ids, never values |
 
 ## Microsoft 365 embedding (ADR-0022)

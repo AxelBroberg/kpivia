@@ -21,6 +21,6 @@ func (a *App) newDataApp() (*dataapp.Service, error) {
 	}
 	return dataapp.New(dataapp.Deps{
 		DB: a.DB, Subject: a.subject, Apps: a.Content, Inputs: a.Input, Roles: a.AuthzService,
-		Audit: aud, Delivery: delivery.NewRouter(nil, egress), PublicURL: a.Config.PublicURL,
+		Audit: aud, Crypto: a.Crypto, Delivery: delivery.NewRouter(nil, egress), PublicURL: a.Config.PublicURL,
 	}), nil
 }

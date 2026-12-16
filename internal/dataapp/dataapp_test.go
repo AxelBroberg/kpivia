@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
 	"github.com/AxelBroberg/kpivia/internal/delivery"
 	"github.com/AxelBroberg/kpivia/internal/input"
@@ -31,7 +33,22 @@ func subject(ctx context.Context) (authz.Subject, bool) {
 	return authz.Subject{UserID: id, Kind: authz.KindUser}, id != uuid.Nil
 }
 
-type fakeApps struct{ def json.RawMessage }
+type fakeApps struct {
+	def json.RawMessage
+	// manager lists the users who manage the app.
+	manager map[uuid.UUID]bool
+}
+
+func (f fakeApps) RequireItem(ctx context.Context, _ authz.Level, kind string, _ uuid.UUID) error {
+	sub, _ := subject(ctx)
+	if kind != content.KindApp {
+		return content.ErrNotFound
+	}
+	if !f.manager[sub.UserID] {
+		return authz.ErrDenied
+	}
+	return nil
+}
 
 func (f fakeApps) GetItem(_ context.Context, kind string, id uuid.UUID) (content.Item, error) {
 	if kind != content.KindApp {
@@ -66,10 +83,11 @@ type fakeRoles map[uuid.UUID][]string
 func (f fakeRoles) RoleKeys(_ context.Context, id uuid.UUID) ([]string, error) { return f[id], nil }
 
 type fakeDelivery struct {
-	mu   sync.Mutex
-	sent []delivery.Message
-	urls []string
-	err  error
+	mu      sync.Mutex
+	sent    []delivery.Message
+	urls    []string
+	secrets []string
+	err     error
 }
 
 func (f *fakeDelivery) Deliver(_ context.Context, t delivery.Target, m delivery.Message) error {
@@ -80,6 +98,7 @@ func (f *fakeDelivery) Deliver(_ context.Context, t delivery.Target, m delivery.
 	}
 	f.sent = append(f.sent, m)
 	f.urls = append(f.urls, t.URL)
+	f.secrets = append(f.secrets, t.Secret)
 	return nil
 }
 
@@ -91,6 +110,15 @@ type env struct {
 	dlv                       *fakeDelivery
 	inputs                    *fakeInputs
 	now                       time.Time
+}
+
+func testCrypto(t *testing.T) *crypto.Service {
+	t.Helper()
+	kr, err := crypto.ParseKeyring("k1:" + strings.Repeat("A", 43) + "=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return crypto.NewService(kr)
 }
 
 func definition(table uuid.UUID, hookURL string) json.RawMessage {
@@ -115,8 +143,8 @@ func newEnv(t *testing.T, hookURL string, dlv delivery.Delivery) *env {
 		dlv = e.dlv
 	}
 	e.svc = dataapp.New(dataapp.Deps{
-		DB: db.Pool, Subject: subject, Apps: fakeApps{definition(e.table, hookURL)}, Inputs: e.inputs,
-		Roles: fakeRoles{e.maker: {"analyst"}, e.approver: {"editor"}, e.outsider: {"viewer"}},
+		DB: db.Pool, Subject: subject, Apps: fakeApps{def: definition(e.table, hookURL), manager: map[uuid.UUID]bool{e.approver: true}}, Inputs: e.inputs,
+		Roles: fakeRoles{e.maker: {"analyst"}, e.approver: {"editor"}, e.outsider: {"viewer"}}, Crypto: testCrypto(t),
 		Audit: audit.NewStore(db.Pool), Delivery: dlv, Now: func() time.Time { return e.now },
 	})
 	return e
@@ -204,7 +232,7 @@ func TestFourEyesAndDenialsAreAudited(t *testing.T) {
 	}
 	other := e.db.NewUser(t)
 	e.svc = dataapp.New(dataapp.Deps{
-		DB: e.db.Pool, Subject: subject, Apps: fakeApps{definition(e.table, "https://erp.example.com/hook")}, Inputs: e.inputs,
+		DB: e.db.Pool, Subject: subject, Apps: fakeApps{def: definition(e.table, "https://erp.example.com/hook")}, Inputs: e.inputs,
 		Roles: fakeRoles{other: {"admin"}}, Audit: audit.NewStore(e.db.Pool), Delivery: e.dlv,
 	})
 	if _, err := e.svc.Act(as(other), e.app, req.ID, dataapp.ActionInput{ActionID: "reject"}); !errors.Is(err, dataapp.ErrInvalid) {
@@ -305,5 +333,89 @@ func TestWebhookEgressPolicyAndRetries(t *testing.T) {
 	}
 	if n := e.count(t, "SELECT count(*) FROM app_outbox WHERE state = 'failed'"); n != 1 {
 		t.Fatal("delivery not given up after the maximum attempts")
+	}
+}
+
+func TestWebhookSigningSecrets(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	// Only managers of the app may see or change secrets.
+	if _, err := e.svc.RotateWebhookSecret(as(e.maker), e.app, "erp"); !errors.Is(err, authz.ErrDenied) {
+		t.Fatalf("non-manager: want ErrDenied, got %v", err)
+	}
+	if _, err := e.svc.RotateWebhookSecret(as(e.approver), e.app, "nope"); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("unknown webhook: want ErrNotFound, got %v", err)
+	}
+	list, err := e.svc.Webhooks(as(e.approver), e.app)
+	if err != nil || len(list) != 1 || list[0].Signed {
+		t.Fatalf("before: %+v %v", list, err)
+	}
+	// Unsigned until a secret is set.
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.DeliverDue(t.Context(), 10); err != nil || len(e.dlv.secrets) != 1 || e.dlv.secrets[0] != "" {
+		t.Fatalf("unsigned delivery: %v %v", e.dlv.secrets, err)
+	}
+	secret, err := e.svc.RotateWebhookSecret(as(e.approver), e.app, "erp")
+	if err != nil || !strings.HasPrefix(secret, "whsec_") || len(secret) < 40 {
+		t.Fatalf("secret = %q, %v", secret, err)
+	}
+	// Stored encrypted, never in the audit log.
+	var stored []byte
+	if err := e.db.Pool.QueryRow(t.Context(), "SELECT secret FROM app_webhook_secrets").Scan(&stored); err != nil || strings.Contains(string(stored), secret) {
+		t.Fatalf("secret stored in the clear: %v", err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM audit_events WHERE details::text LIKE '%' || $1 || '%'", secret); n != 0 {
+		t.Fatal("secret leaked into the audit log")
+	}
+	list, _ = e.svc.Webhooks(as(e.approver), e.app)
+	if !list[0].Signed {
+		t.Fatal("webhook not reported as signed")
+	}
+	// New events are signed with the secret.
+	e.inputs.rows[uuid.Max] = true
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", uuid.Max, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.DeliverDue(t.Context(), 10); err != nil || e.dlv.secrets[len(e.dlv.secrets)-1] != secret {
+		t.Fatalf("signed delivery: %v %v", e.dlv.secrets, err)
+	}
+	// Rotation replaces it; clearing removes it.
+	second, err := e.svc.RotateWebhookSecret(as(e.approver), e.app, "erp")
+	if err != nil || second == secret {
+		t.Fatalf("rotation: %q %v", second, err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM app_webhook_secrets"); n != 1 {
+		t.Fatalf("rotation left %d secrets", n)
+	}
+	if err := e.svc.ClearWebhookSecret(as(e.approver), e.app, "erp"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.ClearWebhookSecret(as(e.approver), e.app, "erp"); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("second clear: want ErrNotFound, got %v", err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM audit_events WHERE action IN ('app.webhook.secret.set', 'app.webhook.secret.clear')"); n != 3 {
+		t.Fatalf("audit events: %d", n)
+	}
+}
+
+func TestSignedWebhookIsNeverSentUnsigned(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	if _, err := e.svc.RotateWebhookSecret(as(e.approver), e.app, "erp"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); err != nil {
+		t.Fatal(err)
+	}
+	// A service without the keys cannot decrypt, so the delivery waits.
+	blind := dataapp.New(dataapp.Deps{DB: e.db.Pool, Subject: subject, Delivery: e.dlv, Audit: audit.NewStore(e.db.Pool)})
+	if _, err := blind.DeliverDue(t.Context(), 10); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.dlv.sent) != 0 {
+		t.Fatal("a signed webhook was sent without its signature")
+	}
+	if n := e.count(t, "SELECT count(*) FROM app_outbox WHERE state = 'pending' AND attempts = 1"); n != 1 {
+		t.Fatal("delivery not scheduled for retry")
 	}
 }
