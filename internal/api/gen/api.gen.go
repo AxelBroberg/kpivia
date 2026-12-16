@@ -4947,6 +4947,9 @@ type SetupRequest struct {
 
 // SetupStatus defines model for SetupStatus.
 type SetupStatus struct {
+	// DefaultLanguage The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins.
+	DefaultLanguage *string `json:"defaultLanguage,omitempty"`
+
 	// PasskeyLogin Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them.
 	PasskeyLogin *bool `json:"passkeyLogin,omitempty"`
 

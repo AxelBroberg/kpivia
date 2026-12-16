@@ -3909,6 +3909,8 @@ export interface components {
       passwordMinLength: number
       /** @description Whether passkeys can be used on this server (KPIVIA_PUBLIC_URL is set), so the sign-in page offers them. */
       passkeyLogin?: boolean
+      /** @description The instance default UI language (KPIVIA_DEFAULT_LANGUAGE), a BCP 47 tag such as nl-BE. Absent when the browser language decides. A person's own choice wins. */
+      defaultLanguage?: string
     }
     /** Format: email */
     Email: string
