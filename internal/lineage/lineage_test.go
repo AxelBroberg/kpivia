@@ -231,3 +231,52 @@ func TestHiddenObjectsAreAbsent(t *testing.T) {
 		t.Error("card edge to hidden question")
 	}
 }
+
+func TestDiffModelAndPreview(t *testing.T) {
+	in := fixture(t)
+	old := in.Models[0].Model
+	next := *old
+	next.Dimensions = []*semantic.Dimension{
+		{Name: "status", Type: "string", Label: "Order status"}, // label only: not breaking
+		// region removed
+	}
+	next.Measures = []*semantic.Measure{
+		{Name: "revenue", Agg: "avg", Column: "amount"}, // aggregation changed
+		old.Measures[1], old.Measures[2],
+	}
+	next.Metrics = old.Metrics
+	changes := DiffModel("m1", old, &next)
+	got := map[string]string{}
+	for _, c := range changes {
+		got[c.Node] = c.Change
+	}
+	want := map[string]string{"dimension:m1.region": ChangeRemoved, "measure:m1.revenue": ChangeChanged}
+	if len(got) != len(want) {
+		t.Fatalf("changes = %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q", k, got[k], v)
+		}
+	}
+	p := Build(in).PreviewChanges(changes)
+	ids := map[string]bool{}
+	for _, a := range p.Affected {
+		ids[a.Node.ID] = true
+	}
+	for _, id := range []string{"question:q1", "dashboard:d1", "alert:a1", "subscription:s1", "metric:m1.aov"} {
+		if !ids[id] {
+			t.Errorf("%s should be affected", id)
+		}
+	}
+	// A source change on the model reaches everything on it.
+	next2 := *old
+	next2.Table = &semantic.TableRef{Schema: "public", Name: "orders_v2"}
+	c2 := DiffModel("m1", old, &next2)
+	if len(c2) != 1 || c2[0].Change != ChangeSource || c2[0].Node != "model:m1" {
+		t.Errorf("source change = %v", c2)
+	}
+	if len(DiffModel("m1", old, old)) != 0 {
+		t.Error("identical models have no changes")
+	}
+}

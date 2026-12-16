@@ -1373,6 +1373,27 @@ func (e LineageAffectedConfidence) Valid() bool {
 	}
 }
 
+// Defines values for LineageChangeChange.
+const (
+	Changed       LineageChangeChange = "changed"
+	Removed       LineageChangeChange = "removed"
+	SourceChanged LineageChangeChange = "source_changed"
+)
+
+// Valid indicates whether the value is a known member of the LineageChangeChange enum.
+func (e LineageChangeChange) Valid() bool {
+	switch e {
+	case Changed:
+		return true
+	case Removed:
+		return true
+	case SourceChanged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LineageEdgeConfidence.
 const (
 	LineageEdgeConfidenceBestEffort LineageEdgeConfidence = "best_effort"
@@ -4451,6 +4472,17 @@ type LineageAffected struct {
 // LineageAffectedConfidence defines model for LineageAffected.Confidence.
 type LineageAffectedConfidence string
 
+// LineageChange defines model for LineageChange.
+type LineageChange struct {
+	Change LineageChangeChange `json:"change"`
+	Kind   LineageKind         `json:"kind"`
+	Name   string              `json:"name"`
+	Node   string              `json:"node"`
+}
+
+// LineageChangeChange defines model for LineageChange.Change.
+type LineageChangeChange string
+
 // LineageEdge from feeds to: a change to the source can affect the target.
 type LineageEdge struct {
 	Confidence LineageEdgeConfidence `json:"confidence"`
@@ -4497,8 +4529,24 @@ type LineageNode struct {
 	Kind LineageKind `json:"kind"`
 	Name string      `json:"name"`
 
+	// Owner Display name of the owner, in impact and preview results.
+	Owner *string `json:"owner,omitempty"`
+
 	// Ref ID of the object itself when it has a page.
 	Ref *string `json:"ref,omitempty"`
+}
+
+// LineagePreview defines model for LineagePreview.
+type LineagePreview struct {
+	Affected []LineageAffected `json:"affected"`
+
+	// Blocked Saving is refused because the model is certified and the change is breaking.
+	Blocked bool `json:"blocked"`
+
+	// Certified The stored model is certified.
+	Certified bool            `json:"certified"`
+	Changes   []LineageChange `json:"changes"`
+	Counts    map[string]int  `json:"counts"`
 }
 
 // Link defines model for Link.
@@ -6057,6 +6105,15 @@ type GetLineageImpactParams struct {
 	Node string `form:"node" json:"node"`
 }
 
+// PreviewLineageChangeJSONBody defines body for PreviewLineageChange for application/json ContentType.
+type PreviewLineageChangeJSONBody struct {
+	// Model A semantic model, in the same form as a model in a YAML model file
+	// (docs/semantic/models.md), hence snake_case members. Set either
+	// `table` or `sql`.
+	Model   SemanticModelDefinition `json:"model"`
+	ModelId openapi_types.UUID      `json:"modelId"`
+}
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -6250,6 +6307,9 @@ type RunGridQueryJSONRequestBody = GridQuery
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupInput
+
+// PreviewLineageChangeJSONRequestBody defines body for PreviewLineageChange for application/json ContentType.
+type PreviewLineageChangeJSONRequestBody PreviewLineageChangeJSONBody
 
 // RunQueryJSONRequestBody defines body for RunQuery for application/json ContentType.
 type RunQueryJSONRequestBody = QueryRequest
@@ -7068,6 +7128,9 @@ type ServerInterface interface {
 	// GetLineageImpact Impact of changing an object
 	// (GET /api/v1/lineage/impact)
 	GetLineageImpact(w http.ResponseWriter, r *http.Request, params GetLineageImpactParams)
+	// PreviewLineageChange Preview what a model change would affect
+	// (POST /api/v1/lineage/preview)
+	PreviewLineageChange(w http.ResponseWriter, r *http.Request)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -10504,6 +10567,20 @@ func (siw *ServerInterfaceWrapper) GetLineageImpact(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewLineageChange operation middleware
+func (siw *ServerInterfaceWrapper) PreviewLineageChange(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewLineageChange(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -12770,6 +12847,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage", wrapper.GetLineage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage/impact", wrapper.GetLineageImpact)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/lineage/preview", wrapper.PreviewLineageChange)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts", wrapper.ListExtracts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/extracts", wrapper.CreateExtract)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/extracts/{extractId}", wrapper.DeleteExtract)
@@ -24804,6 +24882,131 @@ func (response GetLineageImpactdefaultApplicationProblemPlusJSONResponse) VisitG
 	return err
 }
 
+type PreviewLineageChangeRequestObject struct {
+	Body *PreviewLineageChangeJSONRequestBody
+}
+
+type PreviewLineageChangeResponseObject interface {
+	VisitPreviewLineageChangeResponse(w http.ResponseWriter) error
+}
+
+type PreviewLineageChange200JSONResponse LineagePreview
+
+func (response PreviewLineageChange200JSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewLineageChange400ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewLineageChange401ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewLineageChange403ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewLineageChange404ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange422ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewLineageChange422ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChange503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewLineageChange503ApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLineageChangedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewLineageChangedefaultApplicationProblemPlusJSONResponse) VisitPreviewLineageChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -33152,6 +33355,9 @@ type StrictServerInterface interface {
 	// GetLineageImpact Impact of changing an object
 	// (GET /api/v1/lineage/impact)
 	GetLineageImpact(ctx context.Context, request GetLineageImpactRequestObject) (GetLineageImpactResponseObject, error)
+	// PreviewLineageChange Preview what a model change would affect
+	// (POST /api/v1/lineage/preview)
+	PreviewLineageChange(ctx context.Context, request PreviewLineageChangeRequestObject) (PreviewLineageChangeResponseObject, error)
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -37079,6 +37285,37 @@ func (sh *strictHandler) GetLineageImpact(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetLineageImpactResponseObject); ok {
 		if err := validResponse.VisitGetLineageImpactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewLineageChange operation middleware
+func (sh *strictHandler) PreviewLineageChange(w http.ResponseWriter, r *http.Request) {
+	var request PreviewLineageChangeRequestObject
+
+	var body PreviewLineageChangeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewLineageChange(ctx, request.(PreviewLineageChangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewLineageChange")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewLineageChangeResponseObject); ok {
+		if err := validResponse.VisitPreviewLineageChangeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

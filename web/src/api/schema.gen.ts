@@ -2455,6 +2455,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/lineage/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview what a model change would affect
+     * @description Compares a proposed definition with the stored model and lists the breaking changes (removed fields, fields whose meaning changed, a changed source) and the objects you can see that depend on them, with their owners. Nothing is saved. `blocked` is true when the instance refuses breaking changes to certified models (KPIVIA_LINEAGE_BLOCK_CERTIFIED); saving then fails with 409.
+     */
+    post: operations['previewLineageChange']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/extracts': {
     parameters: {
       query?: never
@@ -5665,6 +5685,8 @@ export interface components {
       /** @description ID of the object itself when it has a page. */
       ref?: string
       detail?: string
+      /** @description Display name of the owner, in impact and preview results. */
+      owner?: string
     }
     /** @description from feeds to: a change to the source can affect the target. */
     LineageEdge: {
@@ -5697,6 +5719,24 @@ export interface components {
       /** @description True when the graph was cut at the node limit; focus on an object to see more. */
       truncated: boolean
       focus?: string
+    }
+    LineageChange: {
+      node: string
+      kind: components['schemas']['LineageKind']
+      name: string
+      /** @enum {string} */
+      change: 'removed' | 'changed' | 'source_changed'
+    }
+    LineagePreview: {
+      changes: components['schemas']['LineageChange'][]
+      affected: components['schemas']['LineageAffected'][]
+      counts: {
+        [key: string]: number
+      }
+      /** @description The stored model is certified. */
+      certified: boolean
+      /** @description Saving is refused because the model is certified and the change is breaking. */
+      blocked: boolean
     }
     LineageAffected: {
       node: components['schemas']['LineageNode']
@@ -10378,6 +10418,41 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  previewLineageChange: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          modelId: string
+          model: components['schemas']['SemanticModelDefinition']
+        }
+      }
+    }
+    responses: {
+      /** @description The preview. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineagePreview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       503: components['responses']['Problem']
       default: components['responses']['Problem']
     }

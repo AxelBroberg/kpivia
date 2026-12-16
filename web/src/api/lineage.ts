@@ -72,3 +72,13 @@ export function neighbours(graph: LineageGraph, id: string) {
     usedBy: pick(graph.edges.filter((e) => e.from === id).map((e) => e.to)),
   }
 }
+
+export type LineagePreview = Schemas['LineagePreview']
+
+/** What saving `model` over the stored model would affect. Nothing is saved. */
+export async function previewLineageChange(
+  modelId: string,
+  model: Schemas['SemanticModelDefinition'],
+) {
+  return unwrap(await api.POST('/api/v1/lineage/preview', { body: { modelId, model } }))
+}

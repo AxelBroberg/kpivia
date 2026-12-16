@@ -21,6 +21,18 @@ Epic #164 shows where data comes from and what breaks if something changes. The 
 
 **Nodes are `kind:key`.** Examples: `question:<uuid>`, `measure:<model uuid>.<name>`, `table:<data source uuid>:<schema>.<table>`. Tables and columns have no object of their own; they exist when a model, extract or SQL refers to them.
 
+## Change warnings (#162)
+
+**Diff, then follow the graph.** `lineage.DiffModel` compares the stored model with a proposed one and lists breaking differences: removed dimensions, measures and metrics, fields whose definition changed (column, expression, aggregation, type, filters, references) and a changed source (table, SQL, data source, joins). Labels, descriptions, formats and hiding are not breaking, additions are not breaking, and a rename shows as a removal. The changed nodes are followed downstream in the stored graph.
+
+**Preview before save.** `POST /lineage/preview` (`models.manage`) returns the changes and the affected objects the caller can see, with owners' display names. The model editor shows it before saving and asks for confirmation. A failed preview never blocks a save.
+
+**Owners are told after a save.** Telling owners needs the objects the saver cannot see, so the server builds a second graph without access checks and turns it only into per-owner emails that list that owner's own content (the saver is excluded). It is best effort, off without email, and audited as `lineage.owners_notified` with counts. The check-free graph is never returned to a caller.
+
+**Optional blocking.** `KPIVIA_LINEAGE_BLOCK_CERTIFIED` refuses a breaking change to a certified model with 409, unless the same save removes the certification. It is off by default so that existing flows do not change.
+
+Owner display names appear in preview and impact results for objects the caller can see; they are directory data the caller can already reach through content pages.
+
 ## Consequences
 
 - Reading lineage is not audited: it exposes no data, only structure the caller can already see.

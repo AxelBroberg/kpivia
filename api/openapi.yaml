@@ -4265,6 +4265,51 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/lineage/preview:
+    post:
+      operationId: previewLineageChange
+      summary: Preview what a model change would affect
+      description: >-
+        Compares a proposed definition with the stored model and lists the breaking changes (removed
+        fields, fields whose meaning changed, a changed source) and the objects you can see that depend
+        on them, with their owners. Nothing is saved. `blocked` is true when the instance refuses
+        breaking changes to certified models (KPIVIA_LINEAGE_BLOCK_CERTIFIED); saving then fails with 409.
+      tags: [lineage]
+      x-kpivia-permission: models.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelId:
+                  type: string
+                  format: uuid
+                model:
+                  $ref: "#/components/schemas/SemanticModelDefinition"
+              required: [modelId, model]
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineagePreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/extracts:
     get:
       operationId: listExtracts
@@ -10200,6 +10245,9 @@ components:
           description: ID of the object itself when it has a page.
         detail:
           type: string
+        owner:
+          type: string
+          description: Display name of the owner, in impact and preview results.
       required: [id, kind, name]
     LineageEdge:
       type: object
@@ -10239,6 +10287,41 @@ components:
         focus:
           type: string
       required: [nodes, edges, truncated]
+    LineageChange:
+      type: object
+      properties:
+        node:
+          type: string
+        kind:
+          $ref: "#/components/schemas/LineageKind"
+        name:
+          type: string
+        change:
+          type: string
+          enum: [removed, changed, source_changed]
+      required: [node, kind, name, change]
+    LineagePreview:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageChange"
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineageAffected"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        certified:
+          type: boolean
+          description: The stored model is certified.
+        blocked:
+          type: boolean
+          description: Saving is refused because the model is certified and the change is breaking.
+      required: [changes, affected, counts, certified, blocked]
     LineageAffected:
       type: object
       properties:

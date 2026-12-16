@@ -152,7 +152,7 @@ LIMIT @row_limit::int;
 -- name: ListItemDefinitions :many
 -- Items of the given kinds with their definitions, for lineage. Callers
 -- filter by access afterwards.
-SELECT id, kind, collection_id, name, definition
+SELECT id, kind, collection_id, name, definition, created_by
 FROM content_items
 WHERE kind = ANY(@kinds::text[])
 ORDER BY id;

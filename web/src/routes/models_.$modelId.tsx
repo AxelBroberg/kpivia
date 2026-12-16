@@ -28,8 +28,10 @@ import {
   type SemanticModel,
   timeGrains,
 } from '@/api/semantic'
+import { type LineagePreview, previewLineageChange } from '@/api/lineage'
 import { FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { ImpactDialog } from '@/components/lineage/impact-dialog'
 import { PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -101,6 +103,7 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
   const errorMessage = useErrorMessage()
   const [draft, setDraft] = useState<ModelDefinition>(initial)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [impact, setImpact] = useState<LineagePreview | null>(null)
   const clean = cleanDefinition(draft)
   const checked = useDebounced(clean)
 
@@ -156,6 +159,23 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
     },
   })
 
+  // Saving an existing model first previews what the change would affect. A
+  // failed preview never stops a save: the server decides.
+  const review = useMutation({
+    mutationFn: async () => {
+      if (!stored) return null
+      try {
+        return await previewLineageChange(stored.id, clean)
+      } catch {
+        return null
+      }
+    },
+    onSuccess: (preview) => {
+      if (preview && (preview.blocked || preview.affected.length > 0)) setImpact(preview)
+      else save.mutate()
+    },
+  })
+
   const remove = useMutation({
     mutationFn: async () => {
       if (!stored) return
@@ -206,9 +226,9 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
             )}
             <Button
               onClick={() => {
-                save.mutate()
+                review.mutate()
               }}
-              disabled={save.isPending}
+              disabled={save.isPending || review.isPending}
             >
               <Save aria-hidden="true" />
               {t('models.save')}
@@ -263,6 +283,17 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
           <PreviewPanel draft={checked} />
         </div>
       </div>
+      <ImpactDialog
+        preview={impact}
+        saving={save.isPending}
+        onCancel={() => {
+          setImpact(null)
+        }}
+        onConfirm={() => {
+          setImpact(null)
+          save.mutate()
+        }}
+      />
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent>
           <DialogHeader>

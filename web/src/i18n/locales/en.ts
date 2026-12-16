@@ -1108,6 +1108,25 @@ export const en = {
     distance_other: '{{count}} steps',
     bestEffort: 'Best effort {{percent}}%',
     bestEffortHint: 'Found by parsing saved SQL, so it may be incomplete or wrong.',
+    preview: {
+      title: 'This change affects other content',
+      description:
+        'Saving can break what depends on this model. The owners are told after you save.',
+      blocked:
+        'This model is certified and this instance does not allow breaking changes to certified models. Remove the certification or avoid the breaking change.',
+      changes: 'What changes',
+      affected_one: '{{count}} thing you can see depends on it',
+      affected_other: '{{count}} things you can see depend on it',
+      owner: 'owned by {{name}}',
+      visibleOnly: 'Only content you have access to is listed.',
+      cancel: 'Go back',
+      saveAnyway: 'Save anyway',
+      change: {
+        removed: 'removed',
+        changed: 'meaning changed',
+        source_changed: 'source changed',
+      },
+    },
     kinds: {
       datasource: 'Data source',
       table: 'Table',

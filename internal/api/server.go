@@ -85,6 +85,9 @@ type Deps struct {
 	// Semantic stores semantic models and data policies; nil disables
 	// those operations.
 	Semantic *store.Store
+	// LineageBlockCertified refuses breaking changes to certified models
+	// (KPIVIA_LINEAGE_BLOCK_CERTIFIED).
+	LineageBlockCertified bool
 }
 
 // Server implements gen.StrictServerInterface.
