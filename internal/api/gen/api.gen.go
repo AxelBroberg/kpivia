@@ -1925,6 +1925,24 @@ func (e MfaVerifyRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for OpsAlertCode.
+const (
+	DeliveryFailed OpsAlertCode = "delivery_failed"
+	JobFailed      OpsAlertCode = "job_failed"
+)
+
+// Valid indicates whether the value is a known member of the OpsAlertCode enum.
+func (e OpsAlertCode) Valid() bool {
+	switch e {
+	case DeliveryFailed:
+		return true
+	case JobFailed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PrincipalType.
 const (
 	PrincipalTypeGroup PrincipalType = "group"
@@ -5876,6 +5894,19 @@ type NewAPIToken struct {
 	Token string `json:"token"`
 }
 
+// OpsAlert defines model for OpsAlert.
+type OpsAlert struct {
+	Code  OpsAlertCode `json:"code"`
+	Count int          `json:"count"`
+	Last  time.Time    `json:"last"`
+
+	// Subject The job kind for job_failed; empty otherwise.
+	Subject string `json:"subject"`
+}
+
+// OpsAlertCode defines model for OpsAlert.Code.
+type OpsAlertCode string
+
 // Passkey defines model for Passkey.
 type Passkey struct {
 	CreatedAt  time.Time          `json:"createdAt"`
@@ -7312,6 +7343,8 @@ type SubscriptionRunTrigger string
 
 // SystemStatus defines model for SystemStatus.
 type SystemStatus struct {
+	// Alerts Recent operational problems (last 7 days); empty when all is well.
+	Alerts []OpsAlert    `json:"alerts"`
 	Checks []CheckResult `json:"checks"`
 
 	// Database True when a metadata database is configured.
