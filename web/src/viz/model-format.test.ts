@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createFormatter } from './format'
 import { withModelFormats } from './model-format'
+<<<<<<< HEAD
 import { withLabels } from './result'
+=======
+>>>>>>> origin/main
 import type { QueryResult } from './types'
 
 const result: QueryResult = {
@@ -31,6 +34,7 @@ describe('withModelFormats', () => {
     expect(withModelFormats(result, [{ name: 'orders' }])).toBe(result)
   })
 })
+<<<<<<< HEAD
 
 describe('display labels', () => {
   it('uses model labels, and a per-chart name wins', () => {
@@ -42,3 +46,5 @@ describe('display labels', () => {
     expect(withLabels(out, { revenue: '  ' })).toBe(out)
   })
 })
+=======
+>>>>>>> origin/main
