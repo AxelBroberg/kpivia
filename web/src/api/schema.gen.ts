@@ -2466,10 +2466,443 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/grid/query': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a spreadsheet-style analysis
+     * @description Runs a grid analysis: a semantic base query followed by an ordered list
+     *     of named steps (formulas, filters, groups, buckets, group filters,
+     *     top-N), compiled to one statement where the source allows. The base
+     *     query is compiled by the semantic compiler, so row and column policies
+     *     (ADR-0007) apply before any step sees a row; steps can only narrow or
+     *     reshape what the caller may already read. Paging, sorting and totals
+     *     are applied by the server. See docs/adr/0013-spreadsheet-engine.md.
+     */
+    post: operations['runGridQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/grid/formulas/check': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Check a formula as the user types
+     * @description Parses and type-checks one formula against the columns available at a
+     *     point in the step list, without running anything. Returns the inferred
+     *     type, plain-language diagnostics with source positions and, for
+     *     mistakes it can guess, a suggested fix. Cheap enough to call on every
+     *     keystroke after a short debounce.
+     */
+    post: operations['checkGridFormula']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/grid/functions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the formula functions
+     * @description The documented function library with signatures, examples and
+     *     categories, for autocomplete and inline help. Static for a given
+     *     server version, so clients may cache it.
+     */
+    get: operations['listGridFunctions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /**
+     * @description A spreadsheet-style analysis. `base` produces the starting columns
+     *     (policy-enforced by the semantic compiler); each step then runs on the
+     *     columns the previous step left. A step's `id` is also the name other
+     *     steps and the UI use to refer to it, so steps can be edited,
+     *     reordered and replayed. Formulas are Excel-style text
+     *     (docs/semantic/formulas.md): column names are written bare
+     *     (`revenue`) or in brackets when they contain spaces (`[Net revenue]`).
+     */
+    GridQuery: {
+      base: components['schemas']['SemanticQuery']
+      steps?: components['schemas']['GridStep'][]
+      /** @description Final ordering by output column. Defaults to the order the steps produce. */
+      sort?: {
+        column: string
+        desc?: boolean
+      }[]
+      /**
+       * Format: int64
+       * @default 0
+       */
+      offset: number
+      /**
+       * Format: int64
+       * @description Page size. The server also applies its own row cap.
+       */
+      limit?: number
+      /**
+       * @description Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
+       * @default false
+       */
+      totals: boolean
+      /**
+       * @description Include the compiled SQL and the plan in the result. Requires the same permission, never exposes parameter values.
+       * @default false
+       */
+      explain: boolean
+      /** @description IANA zone for date parts and time grains in formulas. Defaults to the base query's. */
+      timeZone?: string
+    }
+    /**
+     * @description One named step. `op` selects which of the spec properties applies; the
+     *     server rejects a step whose spec does not match its `op`. Structured
+     *     specs (`bucket`, `keepGroups`, `topN`) are sugar over formulas, so the
+     *     UI can offer them without the user writing one; `explain` returns the
+     *     equivalent formula text for each.
+     */
+    GridStep: {
+      /** @description Unique within the query. */
+      id: string
+      label?: string
+      /** @description A disabled step is skipped, which makes "what if I remove this" instant. */
+      disabled?: boolean
+      /** @enum {string} */
+      op: 'formula' | 'filter' | 'group' | 'bucket' | 'keepGroups' | 'topN' | 'select'
+      formula?: components['schemas']['GridFormulaStep']
+      filter?: components['schemas']['GridFilterStep']
+      group?: components['schemas']['GridGroupStep']
+      bucket?: components['schemas']['GridBucketStep']
+      keepGroups?: components['schemas']['GridKeepGroupsStep']
+      topN?: components['schemas']['GridTopNStep']
+      select?: components['schemas']['GridSelectStep']
+    }
+    /**
+     * @description Adds (or, with `replace`, overwrites) a column from a formula. The
+     *     formula may use row-level functions, aggregates over the whole table
+     *     (`SUM(revenue)`), aggregates within groups (`SUM(revenue BY region)`),
+     *     and window functions (`RUNNING_SUM(revenue ORDER BY month BY region)`).
+     */
+    GridFormulaStep: {
+      name: string
+      expression: string
+      /** @default false */
+      replace: boolean
+    }
+    /** @description Keeps rows for which the boolean formula is true (NULL counts as false). After a `group` step this filters the grouped rows, the HAVING case. */
+    GridFilterStep: {
+      expression: string
+    }
+    /**
+     * @description Groups by columns (including columns made by `bucket` steps) and
+     *     aggregates. Replaces the columns with `by` plus the aggregates.
+     */
+    GridGroupStep: {
+      by: string[]
+      aggregates?: {
+        name: string
+        /** @description An aggregate formula such as `SUM(revenue)` or `SUMIFS(revenue, status = "won")`. */
+        expression: string
+      }[]
+      /**
+       * @description Emit a subtotal row per leading prefix of `by` (see `GridResult.rowKinds`).
+       * @default false
+       */
+      subtotals: boolean
+    }
+    /**
+     * @description Creates a group column from another column, by thresholds, ranges,
+     *     conditions, values, dates or rank. The new column is an ordinary
+     *     column that later `group`, `keepGroups` and formula steps use, and it
+     *     can be promoted to a semantic-model dimension.
+     */
+    GridBucketStep: {
+      name: string
+      /** @description The column to bucket. Not used by `conditions`. */
+      column?: string
+      /** @enum {string} */
+      method: 'width' | 'edges' | 'quantile' | 'conditions' | 'values' | 'dateParts' | 'topN'
+      /** @description Equal-width bins, for example 0-100, 100-200. */
+      width?: {
+        size: number
+        /** @description Where the first bin starts. Defaults to 0. */
+        start?: number
+      }
+      /**
+       * @description Custom edges, sorted ascending. Each bin is closed on the left
+       *     and open on the right (`[0, 100)`) unless `rightClosed`. Labels
+       *     default to readable ranges ("0 to 100", "500 and over") and can be
+       *     overridden, one more than there are edges.
+       */
+      edges?: {
+        edges: number[]
+        labels?: string[]
+        /** @default false */
+        rightClosed: boolean
+      }
+      /** @description Equal-count bins (4 is quartiles, 10 deciles), computed over the rows the step sees. */
+      quantile?: {
+        count: number
+        labels?: string[]
+      }
+      /** @description First matching tier wins, like IFS. */
+      conditions?: {
+        tiers: {
+          when: string
+          label: string
+        }[]
+        /** @description Label for rows no tier matches. Without it they get NULL. */
+        otherwise?: string
+      }
+      /** @description Manual selection, for example several countries into "Nordics". */
+      values?: {
+        groups: {
+          label: string
+          values: components['schemas']['SemanticValue'][]
+        }[]
+        otherwise?: string
+      }
+      dateParts?: {
+        /** @enum {string} */
+        part:
+          | 'year'
+          | 'quarter'
+          | 'month'
+          | 'week'
+          | 'dayOfWeek'
+          | 'dayOfMonth'
+          | 'hour'
+          | 'fiscalYear'
+          | 'fiscalQuarter'
+          | 'fiscalMonth'
+        /** @default 1 */
+        fiscalYearStartMonth: number
+      }
+      /** @description The N biggest values of `column` (ranked by `by`) keep their name, the rest become `otherLabel`. */
+      topN?: {
+        n: number
+        /** @description Aggregate formula to rank by, for example `SUM(revenue)`. Defaults to row count. */
+        by?: string
+        /** @default false */
+        ascending: boolean
+        /** @default Other */
+        otherLabel: string
+      }
+    }
+    /**
+     * @description Keeps only the rows of groups whose aggregate meets a condition, for
+     *     example "regions with total revenue above 1 000 000". The rows stay
+     *     ungrouped; follow with a `group` step to aggregate them.
+     */
+    GridKeepGroupsStep: {
+      by: string[]
+      /** @description Boolean formula over aggregates, such as `SUM(revenue) > 1000000 AND COUNT() >= 5`. */
+      condition: string
+    }
+    /** @description Keeps the top (or bottom) N rows, overall or within each group. */
+    GridTopNStep: {
+      n: number
+      /** @description A formula to rank by, usually a column. */
+      rankBy: string
+      /** @default false */
+      ascending: boolean
+      /** @description Rank within each of these groups. Empty means across all rows. */
+      by?: string[]
+      /**
+       * @description `rank` keeps ties (may return more than N); `rowNumber` returns exactly N.
+       * @default rowNumber
+       * @enum {string}
+       */
+      ties: 'rank' | 'rowNumber'
+    }
+    /** @description Keeps, renames and reorders columns. */
+    GridSelectStep: {
+      columns: {
+        name: string
+        as?: string
+      }[]
+    }
+    GridResult: {
+      result: components['schemas']['QueryResult']
+      /** @description One per column of `result`, in the same order. */
+      columns: components['schemas']['GridColumn'][]
+      /** @description Per row of `result`, present only with subtotals or totals. `data` rows are ordinary, `subtotal` rows have the grouping columns below `level` empty, `grandTotal` is the last row. */
+      rowKinds?: {
+        /** @enum {string} */
+        kind: 'data' | 'subtotal' | 'grandTotal'
+        level?: number
+      }[]
+      /** @description Outcome per step of the request, in order. A failing step stops the pipeline; later steps are `skipped`. */
+      steps: components['schemas']['GridStepStatus'][]
+      /**
+       * Format: int64
+       * @description Rows before paging, when the server could count them without a second full scan.
+       */
+      totalRows?: number
+      plan?: components['schemas']['GridPlan']
+    }
+    GridColumn: {
+      name: string
+      type: components['schemas']['ResultColumnType']
+      /** @enum {string} */
+      origin: 'base' | 'formula' | 'group' | 'aggregate' | 'bucket'
+      /** @description The step that made the column. Absent for `base` columns. */
+      stepId?: string
+      /** @description The formula that computes the column, for display and editing. For structured steps the equivalent formula. */
+      expression?: string
+      /** @description True for columns that define groups (`by` columns and buckets), so the UI can show them as such and offer "save as dimension". */
+      isGroup?: boolean
+    }
+    GridStepStatus: {
+      id: string
+      /** @enum {string} */
+      status: 'ok' | 'error' | 'skipped' | 'disabled'
+      error?: components['schemas']['GridDiagnostic']
+      /**
+       * Format: int64
+       * @description Rows after this step, when known.
+       */
+      rowCount?: number
+    }
+    GridDiagnostic: {
+      /** @enum {string} */
+      severity: 'error' | 'warning' | 'info'
+      /** @description Stable machine-readable code such as `unknown_column`, `type_mismatch`, `wrong_arg_count`. */
+      code: string
+      /** @description A plain-language explanation that names what was found and what was expected. */
+      message: string
+      /** @description Which property of the step the diagnostic is about, such as `expression` or `tiers[2].when`. */
+      field?: string
+      /** @description Offset in UTF-16 code units into the formula text, for editor markers. */
+      start?: number
+      end?: number
+      /** @description A replacement that would fix it, for example "revenue" for "revnue". */
+      suggestion?: string
+    }
+    /** @description How the query ran. Present when `explain` was set. */
+    GridPlan: {
+      /**
+       * @description Where the steps ran. `database` means one pushed-down statement.
+       * @enum {string}
+       */
+      execution: 'database' | 'duckdb' | 'mixed'
+      /** @description The compiled statement with placeholders; never parameter values. */
+      sql?: string
+      dialect?: string
+      /** @description Steps (and why) that could not be pushed down. */
+      fallbackSteps?: {
+        id: string
+        reason: string
+      }[]
+    }
+    GridFormulaCheckRequest: {
+      expression: string
+      /** @description Columns in scope at the point the formula is used. */
+      columns: {
+        name: string
+        type: components['schemas']['ResultColumnType']
+      }[]
+      /**
+       * @description `aggregate` is for group aggregates (a bare column then is an error), `condition` expects a boolean.
+       * @default row
+       * @enum {string}
+       */
+      context: 'row' | 'aggregate' | 'condition'
+      /** @description Caret offset (UTF-16 units); when set the result carries completions for it. */
+      cursor?: number
+    }
+    GridFormulaCheck: {
+      valid: boolean
+      /** @description Inferred result type when valid. */
+      type?: components['schemas']['ResultColumnType']
+      /**
+       * @description How the formula evaluates, so the UI can say "computed per group".
+       * @enum {string}
+       */
+      kind?: 'row' | 'aggregate' | 'window'
+      diagnostics: components['schemas']['GridDiagnostic'][]
+      /** @description Columns the formula reads. */
+      references?: string[]
+      /** @description The formula in a plain sentence, for example "Sum of revenue, per region". */
+      explanation?: string
+      completions?: {
+        label: string
+        /** @enum {string} */
+        kind: 'function' | 'column' | 'keyword'
+        detail?: string
+        insert?: string
+      }[]
+    }
+    GridFunctionList: {
+      /** @description Changes whenever the library does; clients can use it as a cache key. */
+      version: string
+      functions: components['schemas']['GridFunction'][]
+    }
+    GridFunction: {
+      /** @example SUMIFS */
+      name: string
+      /** @enum {string} */
+      category:
+        | 'math'
+        | 'statistics'
+        | 'text'
+        | 'date'
+        | 'logical'
+        | 'lookup'
+        | 'aggregate'
+        | 'window'
+        | 'group'
+      /** @enum {string} */
+      kind: 'row' | 'aggregate' | 'window'
+      summary: string
+      /** @example SUMIFS(values, condition1, [condition2, ...]) */
+      signature: string
+      args?: {
+        name: string
+        /** @description A type name or a union such as `number|date`. */
+        type: string
+        optional?: boolean
+        variadic?: boolean
+        description?: string
+      }[]
+      returns?: string
+      examples?: {
+        formula: string
+        description?: string
+      }[]
+      /** @description Other names that resolve to this function, such as Excel spellings. */
+      aliases?: string[]
+      /** @description Set when some sources compute this in DuckDB instead of pushing it down. */
+      fallback?: string
+    }
     SearchResult: {
       /** @enum {string} */
       type: 'collection' | 'question'
@@ -8449,6 +8882,89 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runGridQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GridQuery']
+      }
+    }
+    responses: {
+      /** @description The page of results and how each step fared. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GridResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
+      501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  checkGridFormula: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GridFormulaCheckRequest']
+      }
+    }
+    responses: {
+      /** @description The check result. Formula mistakes are diagnostics here, not HTTP errors. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GridFormulaCheck']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      501: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listGridFunctions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The functions. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GridFunctionList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      501: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
