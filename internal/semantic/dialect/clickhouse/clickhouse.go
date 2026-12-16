@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package clickhouse implements semantic.Dialect for ClickHouse 24.3+.
 //
 // Connectors must set join_use_nulls=1 so that outer joins produce NULL

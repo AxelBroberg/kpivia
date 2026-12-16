@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Visual regression tests: every ECharts sample is rendered server-side to
  * SVG in both themes and compared with the committed snapshot in

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Builds and validates the Kpivia Teams app package. No dependencies: it runs
 // in CI and on an administrator's machine with Node 22 only.
 import { readFileSync } from 'node:fs'

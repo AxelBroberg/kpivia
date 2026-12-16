@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package cache keeps query results so repeated queries (dashboards,
 // refreshes) do not hit the data source again.
 //

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package oracle connects Kpivia to Oracle Database 19c and later (including
 // Autonomous Database and Oracle Database 23ai Free) through the pure Go
 // driver github.com/sijms/go-ora (MIT). No Oracle client libraries are

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 
 import { EmbedProvider } from '@/embed/connection'

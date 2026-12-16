@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package problem writes RFC 9457 problem details (application/problem+json).
 //
 // Every error response produced by the Kpivia HTTP API uses this format, which

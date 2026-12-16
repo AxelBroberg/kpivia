@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,6 +48,10 @@ describe('system status page', () => {
     expect(
       screen.getByText('Background job extract.refresh failed for good 2 times.'),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open-source licence notices' })).toHaveAttribute(
+      'href',
+      '/api/v1/notices',
+    )
     expect(await axeViolations(container)).toEqual([])
     const createUrl = vi.fn(() => 'blob:x')
     URL.createObjectURL = createUrl

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package catalog keeps the data source catalogue: the tables, columns and
 // keys that schema sync reads from each source, with semantic types and
 // personal-data (PII) flags inferred from names and types. Admins can

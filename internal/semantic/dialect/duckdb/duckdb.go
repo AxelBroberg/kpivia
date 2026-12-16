@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package duckdb implements semantic.Dialect for DuckDB 1.1+ (also
 // MotherDuck). Time zone functions need the ICU extension, which official
 // builds include.

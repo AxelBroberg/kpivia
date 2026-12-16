@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package uploads is the connector for files uploaded into Kpivia (CSV,
 // Excel, Parquet). Each data source of this kind owns a directory inside
 // the server's data directory (Config.Database names it). Package

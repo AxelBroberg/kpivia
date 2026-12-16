@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** English strings; the source of truth for the translation keys. */
 export const en = {
   app: {
@@ -42,6 +45,8 @@ export const en = {
     alertBanner_one: '1 background problem in the last 7 days.',
     alertBanner_other: '{{count}} background problems in the last 7 days.',
     alertView: 'View details',
+    notices: 'Open-source licence notices',
+    source: 'Source code',
     diagnostics: 'Diagnostics bundle',
     diagnosticsBody:
       'A JSON file with build, health, runtime figures and non-secret settings to attach to a support request. It contains no hostnames, credentials or user data.',

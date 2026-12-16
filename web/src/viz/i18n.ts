@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Messages used by the visualisation library. The app adopts i18next later;
  * `VizMessages` keeps the keys in one place so they can move into its

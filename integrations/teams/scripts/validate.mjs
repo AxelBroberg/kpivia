@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Renders the manifest template with sample values and validates it; run in CI
 // so that a change to the template cannot break uploads. Exit code 1 on problems.
 import { readFileSync } from 'node:fs'

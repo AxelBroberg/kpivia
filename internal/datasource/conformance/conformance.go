@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package conformance is the connector conformance suite. Every connector
 // runs it from its own tests (integration tests for server engines) to show
 // that it honours the datasource SDK contract: logical types and values,

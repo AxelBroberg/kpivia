@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { EChartsOption } from 'echarts'
 import { useEffect, useRef } from 'react'
 

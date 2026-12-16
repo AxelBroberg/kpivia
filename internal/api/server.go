@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package api implements the HTTP API described by api/openapi.yaml.
 //
 // The spec is the source of truth: add or change an operation there, run

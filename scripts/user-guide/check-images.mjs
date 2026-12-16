@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Fails when a user guide page refers to a screenshot that does not exist, or
 // when a screenshot is not used by any page, or when the Swedish guide lacks a
 // page (or an image) that the English one has. Run in CI by the Docs workflow.

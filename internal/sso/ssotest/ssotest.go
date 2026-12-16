@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package ssotest is a small in-process OpenID Connect provider for tests:
 // discovery, key set, authorisation and token endpoints on an httptest
 // server, with ID tokens signed by a fresh RSA key. It auto-approves every

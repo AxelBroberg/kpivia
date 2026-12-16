@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package auth authenticates people and service accounts: local accounts
 // with Argon2id passwords, server-side sessions, invites and password resets
 // (and, in later changes, MFA, OIDC and API tokens).

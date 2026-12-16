@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Everything undecided lives here so it is easy to change in one place.
 // Nothing below is final: name, domain, company and prices are open decisions.
 export const config = {

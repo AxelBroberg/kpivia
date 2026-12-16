@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Thin WebAuthn helpers: the server speaks JSON with base64url fields, the
  * browser API wants ArrayBuffers. Works in every browser with WebAuthn, not

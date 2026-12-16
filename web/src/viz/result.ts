@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { Cell, ColumnType, QueryResult, ResultColumn } from './types'
 
 const NUMERIC: ReadonlySet<ColumnType> = new Set(['integer', 'decimal', 'float'])

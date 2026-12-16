@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package input implements governed input tables, the write-back foundation
 // (issue #157, docs/adr/0021-input-tables.md): Kpivia-managed tables with
 // typed, validated columns that people fill in from dashboards and apps.

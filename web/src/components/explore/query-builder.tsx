@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Compass, Filter, Hash, Layers, Plus, Save, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'

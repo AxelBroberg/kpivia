@@ -134,6 +134,26 @@ paths:
                 $ref: "#/components/schemas/VersionInfo"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/notices:
+    get:
+      operationId: getThirdPartyNotices
+      summary: Third-party licence notices
+      description: |
+        The licence texts of the open-source software that this build of
+        Kpivia includes, as Markdown text.
+      tags: [meta]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The notices.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/update:
     get:
       operationId: getUpdateStatus

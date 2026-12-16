@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package samltest is a small SAML 2.0 identity provider for tests. Build
 // makes signed (and deliberately broken) responses without depending on the
 // library under test for the XML or the signature; IDP serves metadata and

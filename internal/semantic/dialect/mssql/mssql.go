@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package mssql implements semantic.Dialect for SQL Server 2022+ and Azure
 // SQL (DATETRUNC needs SQL Server 2022, compatibility level 160).
 //
