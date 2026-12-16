@@ -386,10 +386,12 @@ type UserUpdate struct {
 }
 
 // UpdateUser changes a user's profile or status. It requires users.manage
-// (API layer). Administrators cannot disable themselves.
+// (API layer). Administrators cannot disable themselves, and the last active
+// administrator cannot be disabled (see WithAdminGuard).
 func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) (User, error) {
 	var out User
-	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+	run := func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
 		row, err := q.GetUserByID(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
@@ -439,7 +441,15 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 		}
 		out = toUser(row)
 		return nil
-	})
+	}
+	var err error
+	if upd.Disabled != nil && *upd.Disabled && s.adminGuard != nil {
+		// Disabling can remove the last active administrator: run under the
+		// role-assignment lock, which fails with ErrLastAdmin and rolls back.
+		err = s.adminGuard(ctx, run)
+	} else {
+		err = pgx.BeginFunc(ctx, s.pool, run)
+	}
 	return out, err
 }
 

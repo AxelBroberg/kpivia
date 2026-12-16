@@ -77,16 +77,17 @@ type FirstUserHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
 
 // Service implements local accounts and sessions.
 type Service struct {
-	pool      *pgxpool.Pool
-	q         *queries.Queries
-	cfg       Config
-	hasher    *passwords.Hasher
-	policy    passwords.Policy
-	mailer    kmail.Sender
-	audit     audit.Recorder
-	firstUser FirstUserHook
-	onDelete  UserDeleteHook
-	logger    *slog.Logger
+	pool       *pgxpool.Pool
+	q          *queries.Queries
+	cfg        Config
+	hasher     *passwords.Hasher
+	policy     passwords.Policy
+	mailer     kmail.Sender
+	audit      audit.Recorder
+	firstUser  FirstUserHook
+	onDelete   UserDeleteHook
+	adminGuard AdminGuard
+	logger     *slog.Logger
 
 	cipher     Cipher
 	privileged PrivilegedFunc
@@ -120,6 +121,16 @@ type UserDeleteHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
 
 // WithUserDeleteHook sets the hook run when a user is deleted.
 func WithUserDeleteHook(h UserDeleteHook) Option { return func(s *Service) { s.onDelete = h } }
+
+// AdminGuard runs fn in a transaction that holds the role-assignment lock
+// and fails with the last-administrator error, rolling fn back, if fn left
+// the instance without an active admin; authz.Service.WithAdminGuard
+// implements it.
+type AdminGuard func(ctx context.Context, fn func(tx pgx.Tx) error) error
+
+// WithAdminGuard sets the guard that stops the last active administrator
+// from being disabled.
+func WithAdminGuard(g AdminGuard) Option { return func(s *Service) { s.adminGuard = g } }
 
 // WithFirstUserHook registers h; see FirstUserHook.
 func WithFirstUserHook(h FirstUserHook) Option { return func(s *Service) { s.firstUser = h } }

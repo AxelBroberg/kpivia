@@ -238,21 +238,21 @@ func TestIntegrationLastAdminProtected(t *testing.T) {
 	must(t, e.svc.AddGroupMember(t.Context(), g.ID, a2))
 	must(t, e.svc.RemoveGroupMember(t.Context(), g.ID, a2))
 
-	must(t, e.svc.AssignRole(ctx, authz.RoleAdmin, authz.UserPrincipal(a1)))
+	must(t, e.svc.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(a1)))
 	if err := e.svc.UnassignRole(ctx, authz.RoleAdmin, authz.UserPrincipal(a1)); !errors.Is(err, authz.ErrLastAdmin) {
 		t.Fatalf("removed last admin: %v", err)
 	}
 	// Admin through a group counts.
 	must(t, e.svc.AssignRole(ctx, authz.RoleAdmin, authz.GroupPrincipal(g.ID)))
 	must(t, e.svc.AddGroupMember(ctx, g.ID, a2))
-	must(t, e.svc.UnassignRole(ctx, authz.RoleAdmin, authz.UserPrincipal(a1)))
-	if err := e.svc.RemoveGroupMember(ctx, g.ID, a2); !errors.Is(err, authz.ErrLastAdmin) {
+	must(t, e.svc.UnassignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(a1)))
+	if err := e.svc.RemoveGroupMember(t.Context(), g.ID, a2); !errors.Is(err, authz.ErrLastAdmin) {
 		t.Errorf("removed last admin via membership: %v", err)
 	}
-	if err := e.svc.DeleteGroup(ctx, g.ID); !errors.Is(err, authz.ErrLastAdmin) {
+	if err := e.svc.DeleteGroup(t.Context(), g.ID); !errors.Is(err, authz.ErrLastAdmin) {
 		t.Errorf("removed last admin via group delete: %v", err)
 	}
-	if err := e.svc.UnassignRole(ctx, authz.RoleAdmin, authz.UserPrincipal(a1)); !errors.Is(err, authz.ErrNotFound) {
+	if err := e.svc.UnassignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(a1)); !errors.Is(err, authz.ErrNotFound) {
 		t.Errorf("unassign missing: %v", err)
 	}
 }
