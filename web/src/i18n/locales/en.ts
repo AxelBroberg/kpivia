@@ -18,6 +18,12 @@ export const en = {
     releaseNotes: 'Release notes',
     dismiss: 'Dismiss until the next release',
   },
+  whatsNew: {
+    region: 'What is new',
+    body: 'Kpivia was updated to {{version}}.',
+    link: "See what's new",
+    dismiss: 'Dismiss',
+  },
   setup: {
     title: 'Finish setting up Kpivia',
     body: 'A few things a working installation needs.',
