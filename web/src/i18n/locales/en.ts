@@ -165,10 +165,19 @@ export const en = {
     },
   },
   grid: {
+    data: {
+      hint: 'Pick the metrics and dimensions to start from. Then group, filter and calculate in the grid.',
+      measures: 'Metrics',
+      dimensions: 'Dimensions',
+      open: 'Open in the grid',
+      none: 'No models yet. Create a semantic model first, or try the sample data.',
+      sample: 'Try the sample orders',
+      change: 'Change data',
+    },
     title: 'Analysis grid',
     description:
       'Explore data like a spreadsheet: formulas, groups, thresholds and pivots, one step at a time.',
-    sampleNote: 'Showing sample orders. Connecting your own data comes with the grid engine.',
+    sampleNote: 'Or explore a built-in sample without any data source.',
     toolbarLabel: 'Analysis actions',
     undo: 'Undo',
     redo: 'Redo',
@@ -331,6 +340,12 @@ export const en = {
       direction: 'Which',
       within: 'Within each',
       withinNone: 'Whole table',
+      quickTitle: 'Quick calculation',
+      quickDesc:
+        'Adds a calculated column. Running and previous-row calculations need to know what orders the rows.',
+      orderBy: 'Order rows by',
+      orderByHint: 'For example a date, so the running total follows time.',
+      perGroup: 'Restart in each',
       pivotTitle: 'Pivot',
       pivotDesc: 'Rows down the side, columns across the top, one summary in the middle.',
       pivotRows: 'Rows',
@@ -908,6 +923,53 @@ export const en = {
       working: 'Please wait…',
     },
   },
+  scim: {
+    title: 'SCIM provisioning',
+    description:
+      'Let your identity provider create, update and deactivate people and groups automatically (SCIM 2.0).',
+    connection: 'Connection',
+    connectionDescription:
+      'Give the identity provider the base URL and the token below. People are created without a password and sign in with single sign-on.',
+    baseUrl: 'SCIM base URL',
+    baseUrlHint: 'Enter this as the tenant URL at the identity provider.',
+    noBaseUrl:
+      'KPIVIA_PUBLIC_URL is not set on the server, so the base URL is unknown. Set it to the address people use to reach Kpivia; the SCIM base URL is that address followed by /scim/v2.',
+    enabled: 'Enable SCIM provisioning',
+    enabledHint:
+      'Off by default. While it is off the identity provider is refused, whatever its token.',
+    provider: 'Single sign-on provider',
+    noProvider: 'None',
+    providerHint:
+      'The provider your SCIM directory belongs to. People it provisions may then sign in through it even though it does not verify email addresses (Microsoft Entra ID never does). Without it, they cannot sign in.',
+    adminGroups: 'Allow adding people to groups with administrative roles',
+    adminGroupsHint:
+      'Off: the identity provider cannot put anyone into a group that carries administrative permissions. Turn on only if you trust everybody who can manage that group at the identity provider.',
+    save: 'Save settings',
+    saved: 'SCIM settings saved.',
+    working: 'Working…',
+    cancel: 'Cancel',
+    tokenTitle: 'Token',
+    tokenDescription:
+      'The identity provider sends this token with every request. It works for SCIM only, and Kpivia stores only a hash of it.',
+    noToken: 'No token yet. Generate one to connect the identity provider.',
+    tokenPrefix: 'Token',
+    tokenCreated: 'Created',
+    tokenLastUsed: 'Last used',
+    tokenNeverUsed: 'Never',
+    generate: 'Generate token',
+    rotate: 'Rotate token',
+    revoke: 'Revoke token',
+    tokenShownTitle: 'SCIM token',
+    tokenShownBody:
+      'Copy this token into the identity provider now. It is shown only once and cannot be retrieved later.',
+    rotateTitle: 'Rotate the token?',
+    rotateBody:
+      'The current token stops working immediately. Provisioning fails until you enter the new token at the identity provider.',
+    revokeTitle: 'Revoke the token?',
+    revokeBody:
+      'Provisioning stops until you generate a new token. People and groups that were provisioned stay as they are.',
+    revoked: 'Token revoked.',
+  },
   saml: {
     admin: {
       title: 'SAML single sign-on',
@@ -1010,6 +1072,7 @@ export const en = {
     security: 'Require two-step verification.',
     sso: 'Sign in with Keycloak, Entra ID, Okta or Google.',
     saml: 'Sign in with Microsoft Entra ID, ADFS, Okta or Keycloak over SAML.',
+    scim: 'Provision people and groups from Entra ID and other identity providers.',
   },
   access: {
     forbidden: 'You need the {{permission}} permission to see this.',
@@ -1252,6 +1315,7 @@ export const en = {
     tabs: {
       reports: 'Reports',
       alerts: 'Alerts',
+      follows: 'Followed metrics',
       channels: 'Channels',
       refresh: 'Refresh jobs',
     },
@@ -1330,6 +1394,30 @@ export const en = {
       sent: 'Sent',
       skipped: 'Skipped',
       failed: 'Failed',
+    },
+    follows: {
+      add: 'Follow a metric',
+      addTitle: 'Follow a metric',
+      editTitle: 'Edit followed metric',
+      formDescription:
+        'Get a digest with the value, the change since the previous period, a trend and the top drivers. Each recipient gets numbers built from their own access only.',
+      emptyTitle: 'No followed metrics',
+      emptyBody: 'Follow a metric to get a regular digest of how it moved and why.',
+      saved: 'Saved {{name}}.',
+      deleted: 'Stopped following {{name}}.',
+      sendNow: 'Send {{name}} now',
+      sendQueued: 'Queued a digest of {{name}}.',
+      metric: 'Metric',
+      timeDimension: 'Time dimension',
+      choose: 'Choose…',
+      frequency: 'Frequency',
+      frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' },
+      hour: 'Hour of day',
+      recipients: 'Recipients',
+      recipientCount_one: '{{count}} recipient',
+      recipientCount_other: '{{count}} recipients',
+      recipientsHint:
+        'Leave recipients empty for a personal digest. Every message has links to change the frequency or unsubscribe.',
     },
     alerts: {
       add: 'New alert',
@@ -1468,6 +1556,17 @@ export const en = {
       destTableHint: 'Lowercase letters, digits and underscores.',
       retentionDays: 'Keep table for (days)',
       retentionHint: 'Days after the last refresh. 0 keeps it.',
+    },
+  },
+  digests: {
+    preferences: {
+      title: 'Your digest',
+      invalid: 'This link is not valid any more.',
+      frequency: 'How often do you want it?',
+      default: '(as sent)',
+      unsubscribe: 'Unsubscribe',
+      unsubscribed: 'You are unsubscribed and will not get this digest.',
+      resubscribe: 'Subscribe again',
     },
   },
   dataSources: {

@@ -599,6 +599,48 @@ func (e DeliveryChannelInputKind) Valid() bool {
 	}
 }
 
+// Defines values for DigestFrequency.
+const (
+	Daily   DigestFrequency = "daily"
+	Monthly DigestFrequency = "monthly"
+	Weekly  DigestFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the DigestFrequency enum.
+func (e DigestFrequency) Valid() bool {
+	switch e {
+	case Daily:
+		return true
+	case Monthly:
+		return true
+	case Weekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DigestPreferenceChangeAction.
+const (
+	Frequency   DigestPreferenceChangeAction = "frequency"
+	Resubscribe DigestPreferenceChangeAction = "resubscribe"
+	Unsubscribe DigestPreferenceChangeAction = "unsubscribe"
+)
+
+// Valid indicates whether the value is a known member of the DigestPreferenceChangeAction enum.
+func (e DigestPreferenceChangeAction) Valid() bool {
+	switch e {
+	case Frequency:
+		return true
+	case Resubscribe:
+		return true
+	case Unsubscribe:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DirectoryEntryType.
 const (
 	DirectoryEntryTypeGroup DirectoryEntryType = "group"
@@ -833,6 +875,27 @@ func (e ExtractSettingsEncryption) Valid() bool {
 	case Required:
 		return true
 	case Volume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FollowRecipientKind.
+const (
+	FollowRecipientKindChannel FollowRecipientKind = "channel"
+	FollowRecipientKindEmail   FollowRecipientKind = "email"
+	FollowRecipientKindUser    FollowRecipientKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the FollowRecipientKind enum.
+func (e FollowRecipientKind) Valid() bool {
+	switch e {
+	case FollowRecipientKindChannel:
+		return true
+	case FollowRecipientKindEmail:
+		return true
+	case FollowRecipientKindUser:
 		return true
 	default:
 		return false
@@ -3266,6 +3329,29 @@ type DeliveryChannelInput struct {
 // DeliveryChannelInputKind defines model for DeliveryChannelInput.Kind.
 type DeliveryChannelInputKind string
 
+// DigestFrequency defines model for DigestFrequency.
+type DigestFrequency string
+
+// DigestPreferenceChange defines model for DigestPreferenceChange.
+type DigestPreferenceChange struct {
+	Action    DigestPreferenceChangeAction `json:"action"`
+	Frequency *DigestFrequency             `json:"frequency,omitempty"`
+	Token     string                       `json:"token"`
+}
+
+// DigestPreferenceChangeAction defines model for DigestPreferenceChange.Action.
+type DigestPreferenceChangeAction string
+
+// DigestPreferences defines model for DigestPreferences.
+type DigestPreferences struct {
+	AllowedFrequencies []DigestFrequency `json:"allowedFrequencies"`
+	DefaultFrequency   DigestFrequency   `json:"defaultFrequency"`
+	Frequency          DigestFrequency   `json:"frequency"`
+	Measure            string            `json:"measure"`
+	Name               string            `json:"name"`
+	Unsubscribed       bool              `json:"unsubscribed"`
+}
+
 // DimensionDrivers defines model for DimensionDrivers.
 type DimensionDrivers struct {
 	// Concentration Share of all absolute movement the listed drivers account for.
@@ -3583,6 +3669,80 @@ type ExtractStrategyConfig struct {
 	LookbackSeconds         *int      `json:"lookbackSeconds,omitempty"`
 	WatermarkColumn         *string   `json:"watermarkColumn,omitempty"`
 }
+
+// Follow defines model for Follow.
+type Follow struct {
+	CreatedAt  time.Time `json:"createdAt"`
+	Dimensions []string  `json:"dimensions"`
+	Enabled    bool      `json:"enabled"`
+	Filters    []struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters"`
+	Frequency     DigestFrequency    `json:"frequency"`
+	Hour          int                `json:"hour"`
+	Id            openapi_types.UUID `json:"id"`
+	LastRunAt     *time.Time         `json:"lastRunAt"`
+	Measure       string             `json:"measure"`
+	Name          string             `json:"name"`
+	NextRunAt     *time.Time         `json:"nextRunAt"`
+	OwnerId       openapi_types.UUID `json:"ownerId"`
+	Recipients    []FollowRecipient  `json:"recipients"`
+	Segments      []string           `json:"segments"`
+	SendAsOwner   bool               `json:"sendAsOwner"`
+	TimeDimension string             `json:"timeDimension"`
+	Timezone      string             `json:"timezone"`
+	UpdatedAt     time.Time          `json:"updatedAt"`
+}
+
+// FollowInput defines model for FollowInput.
+type FollowInput struct {
+	// Dimensions Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions.
+	Dimensions *[]string `json:"dimensions,omitempty"`
+	Enabled    *bool     `json:"enabled,omitempty"`
+	Filters    *[]struct {
+		Field  string           `json:"field"`
+		Op     SemanticFilterOp `json:"op"`
+		Values *[]SemanticValue `json:"values,omitempty"`
+	} `json:"filters,omitempty"`
+	Frequency DigestFrequency `json:"frequency"`
+
+	// Hour Local hour of the day digests are sent.
+	Hour *int `json:"hour,omitempty"`
+
+	// Measure `model.name` of a measure or metric.
+	Measure string `json:"measure"`
+	Name    string `json:"name"`
+
+	// Recipients Empty means you alone.
+	Recipients *[]SubscriptionRecipient `json:"recipients,omitempty"`
+	Segments   *[]string                `json:"segments,omitempty"`
+
+	// SendAsOwner Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
+
+	// TimeDimension `model.name` of the date or timestamp dimension periods are cut on.
+	TimeDimension string `json:"timeDimension"`
+
+	// Timezone Example: Europe/Stockholm
+	Timezone string `json:"timezone"`
+}
+
+// FollowRecipient defines model for FollowRecipient.
+type FollowRecipient struct {
+	ChannelId    *openapi_types.UUID  `json:"channelId,omitempty"`
+	Email        *openapi_types.Email `json:"email,omitempty"`
+	Frequency    *DigestFrequency     `json:"frequency,omitempty"`
+	Id           *openapi_types.UUID  `json:"id,omitempty"`
+	Kind         FollowRecipientKind  `json:"kind"`
+	Label        *string              `json:"label,omitempty"`
+	Unsubscribed bool                 `json:"unsubscribed"`
+	UserId       *openapi_types.UUID  `json:"userId,omitempty"`
+}
+
+// FollowRecipientKind defines model for FollowRecipient.Kind.
+type FollowRecipientKind string
 
 // GridBucketStep Creates a group column from another column, by thresholds, ranges,
 // conditions, values, dates or rank. The new column is an ordinary
@@ -4865,6 +5025,44 @@ type ScheduleSettings struct {
 	SendAsOwnerAllowed bool `json:"sendAsOwnerAllowed"`
 }
 
+// ScimSettings defines model for ScimSettings.
+type ScimSettings struct {
+	// AllowAdminGroups Lets the identity provider put people into groups that carry administrative roles.
+	AllowAdminGroups bool `json:"allowAdminGroups"`
+
+	// BaseUrl The SCIM base URL to give the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	BaseUrl *string `json:"baseUrl,omitempty"`
+	Enabled bool    `json:"enabled"`
+
+	// ProviderId The single sign-on provider whose directory SCIM provisions.
+	ProviderId *openapi_types.UUID `json:"providerId"`
+
+	// Token The bearer token's metadata; null when none exists. The secret is never returned.
+	Token *struct {
+		CreatedAt  time.Time  `json:"createdAt"`
+		LastUsedAt *time.Time `json:"lastUsedAt"`
+
+		// Prefix The first characters of the token, to recognise it.
+		Prefix string `json:"prefix"`
+	} `json:"token"`
+}
+
+// ScimSettingsInput defines model for ScimSettingsInput.
+type ScimSettingsInput struct {
+	AllowAdminGroups bool                `json:"allowAdminGroups"`
+	Enabled          bool                `json:"enabled"`
+	ProviderId       *openapi_types.UUID `json:"providerId"`
+}
+
+// ScimTokenCreated defines model for ScimTokenCreated.
+type ScimTokenCreated struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Prefix    string    `json:"prefix"`
+
+	// Token The secret; shown once.
+	Token string `json:"token"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Description string `json:"description"`
@@ -5593,6 +5791,9 @@ type DataSourceId = openapi_types.UUID
 // ExtractId defines model for ExtractId.
 type ExtractId = openapi_types.UUID
 
+// FollowId defines model for FollowId.
+type FollowId = openapi_types.UUID
+
 // GroupId defines model for GroupId.
 type GroupId = openapi_types.UUID
 
@@ -5714,6 +5915,11 @@ type PreviewUploadMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
 
+// GetDigestPreferencesJSONBody defines body for GetDigestPreferences for application/json ContentType.
+type GetDigestPreferencesJSONBody struct {
+	Token string `json:"token"`
+}
+
 // SearchDirectoryParams defines parameters for SearchDirectory.
 type SearchDirectoryParams struct {
 	Q string `form:"q" json:"q"`
@@ -5728,6 +5934,11 @@ type SearchDirectoryParamsType string
 // ListExtractsParams defines parameters for ListExtracts.
 type ListExtractsParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
+}
+
+// ListFollowsParams defines parameters for ListFollows.
+type ListFollowsParams struct {
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // RunQueryParams defines parameters for RunQuery.
@@ -5879,6 +6090,12 @@ type CreateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 // UpdateDeliveryChannelJSONRequestBody defines body for UpdateDeliveryChannel for application/json ContentType.
 type UpdateDeliveryChannelJSONRequestBody = DeliveryChannelInput
 
+// SetDigestPreferencesJSONRequestBody defines body for SetDigestPreferences for application/json ContentType.
+type SetDigestPreferencesJSONRequestBody = DigestPreferenceChange
+
+// GetDigestPreferencesJSONRequestBody defines body for GetDigestPreferences for application/json ContentType.
+type GetDigestPreferencesJSONRequestBody GetDigestPreferencesJSONBody
+
 // SetExtractModeJSONRequestBody defines body for SetExtractMode for application/json ContentType.
 type SetExtractModeJSONRequestBody = ExtractModeInput
 
@@ -5890,6 +6107,12 @@ type EraseExtractDataJSONRequestBody = ExtractEraseRequest
 
 // UpdateExtractJSONRequestBody defines body for UpdateExtract for application/json ContentType.
 type UpdateExtractJSONRequestBody = ExtractInput
+
+// CreateFollowJSONRequestBody defines body for CreateFollow for application/json ContentType.
+type CreateFollowJSONRequestBody = FollowInput
+
+// UpdateFollowJSONRequestBody defines body for UpdateFollow for application/json ContentType.
+type UpdateFollowJSONRequestBody = FollowInput
 
 // CheckGridFormulaJSONRequestBody defines body for CheckGridFormula for application/json ContentType.
 type CheckGridFormulaJSONRequestBody = GridFormulaCheckRequest
@@ -5974,6 +6197,9 @@ type CreateSamlProviderJSONRequestBody = SamlProviderInput
 
 // UpdateSamlProviderJSONRequestBody defines body for UpdateSamlProvider for application/json ContentType.
 type UpdateSamlProviderJSONRequestBody = SamlProviderInput
+
+// UpdateScimSettingsJSONRequestBody defines body for UpdateScimSettings for application/json ContentType.
+type UpdateScimSettingsJSONRequestBody = ScimSettingsInput
 
 // UpdateSsoSettingsJSONRequestBody defines body for UpdateSsoSettings for application/json ContentType.
 type UpdateSsoSettingsJSONRequestBody = SsoSettingsInput
@@ -6594,6 +6820,12 @@ type ServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// SetDigestPreferences Unsubscribe from a digest or change its frequency
+	// (POST /api/v1/digests/preferences)
+	SetDigestPreferences(w http.ResponseWriter, r *http.Request)
+	// GetDigestPreferences Read a digest recipient's choices
+	// (POST /api/v1/digests/preferences/lookup)
+	GetDigestPreferences(w http.ResponseWriter, r *http.Request)
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams)
@@ -6642,6 +6874,24 @@ type ServerInterface interface {
 	// ResumeExtract Resume scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/resume)
 	ResumeExtract(w http.ResponseWriter, r *http.Request, extractId ExtractId)
+	// ListFollows List followed metrics
+	// (GET /api/v1/follows)
+	ListFollows(w http.ResponseWriter, r *http.Request, params ListFollowsParams)
+	// CreateFollow Follow a metric
+	// (POST /api/v1/follows)
+	CreateFollow(w http.ResponseWriter, r *http.Request)
+	// DeleteFollow Stop following a metric
+	// (DELETE /api/v1/follows/{followId})
+	DeleteFollow(w http.ResponseWriter, r *http.Request, followId FollowId)
+	// GetFollow Get a followed metric
+	// (GET /api/v1/follows/{followId})
+	GetFollow(w http.ResponseWriter, r *http.Request, followId FollowId)
+	// UpdateFollow Replace a follow's settings
+	// (PUT /api/v1/follows/{followId})
+	UpdateFollow(w http.ResponseWriter, r *http.Request, followId FollowId)
+	// SendFollowNow Send a digest now
+	// (POST /api/v1/follows/{followId}/send)
+	SendFollowNow(w http.ResponseWriter, r *http.Request, followId FollowId)
 	// CheckGridFormula Check a formula as the user types
 	// (POST /api/v1/grid/formulas/check)
 	CheckGridFormula(w http.ResponseWriter, r *http.Request)
@@ -6840,6 +7090,18 @@ type ServerInterface interface {
 	// UpdateSamlProvider Change a SAML identity provider
 	// (PUT /api/v1/settings/saml/providers/{providerId})
 	UpdateSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// GetScimSettings Read the SCIM provisioning settings
+	// (GET /api/v1/settings/scim)
+	GetScimSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateScimSettings Change the SCIM provisioning settings
+	// (PUT /api/v1/settings/scim)
+	UpdateScimSettings(w http.ResponseWriter, r *http.Request)
+	// RevokeScimToken Revoke the SCIM token
+	// (DELETE /api/v1/settings/scim/token)
+	RevokeScimToken(w http.ResponseWriter, r *http.Request)
+	// CreateScimToken Create or rotate the SCIM token
+	// (POST /api/v1/settings/scim/token)
+	CreateScimToken(w http.ResponseWriter, r *http.Request)
 	// GetSsoSettings Read the single sign-on policy
 	// (GET /api/v1/settings/sso)
 	GetSsoSettings(w http.ResponseWriter, r *http.Request)
@@ -8972,6 +9234,34 @@ func (siw *ServerInterfaceWrapper) UpdateDeliveryChannel(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// SetDigestPreferences operation middleware
+func (siw *ServerInterfaceWrapper) SetDigestPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDigestPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDigestPreferences operation middleware
+func (siw *ServerInterfaceWrapper) GetDigestPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDigestPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SearchDirectory operation middleware
 func (siw *ServerInterfaceWrapper) SearchDirectory(w http.ResponseWriter, r *http.Request) {
 
@@ -9388,6 +9678,157 @@ func (siw *ServerInterfaceWrapper) ResumeExtract(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResumeExtract(w, r, extractId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFollows operation middleware
+func (siw *ServerInterfaceWrapper) ListFollows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFollowsParams
+
+	// ------------- Optional query parameter "all" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "all", r.URL.Query(), &params.All, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "all"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "all", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFollows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFollow operation middleware
+func (siw *ServerInterfaceWrapper) CreateFollow(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFollow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteFollow operation middleware
+func (siw *ServerInterfaceWrapper) DeleteFollow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "followId" -------------
+	var followId FollowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "followId", r.PathValue("followId"), &followId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "followId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteFollow(w, r, followId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFollow operation middleware
+func (siw *ServerInterfaceWrapper) GetFollow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "followId" -------------
+	var followId FollowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "followId", r.PathValue("followId"), &followId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "followId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFollow(w, r, followId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateFollow operation middleware
+func (siw *ServerInterfaceWrapper) UpdateFollow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "followId" -------------
+	var followId FollowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "followId", r.PathValue("followId"), &followId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "followId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateFollow(w, r, followId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendFollowNow operation middleware
+func (siw *ServerInterfaceWrapper) SendFollowNow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "followId" -------------
+	var followId FollowId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "followId", r.PathValue("followId"), &followId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "followId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendFollowNow(w, r, followId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10948,6 +11389,62 @@ func (siw *ServerInterfaceWrapper) UpdateSamlProvider(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetScimSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetScimSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScimSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScimSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScimSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScimSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeScimToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeScimToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeScimToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScimToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateScimToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScimToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSsoSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetSsoSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -11809,6 +12306,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/saml/providers/{providerId}", wrapper.UpdateSamlProvider)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.GetSsoSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.UpdateSsoSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/scim", wrapper.GetScimSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/scim", wrapper.UpdateScimSettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/settings/scim/token", wrapper.RevokeScimToken)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/scim/token", wrapper.CreateScimToken)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.ListSsoProviders)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers", wrapper.CreateSsoProvider)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/sso/providers/test", wrapper.TestSsoIssuer)
@@ -11956,6 +12457,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}", wrapper.UpdateAlert)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/alerts/{alertId}/snooze", wrapper.SnoozeAlert)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/alerts/{alertId}/evaluate", wrapper.EvaluateAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/follows", wrapper.ListFollows)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/follows", wrapper.CreateFollow)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/follows/{followId}", wrapper.DeleteFollow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/follows/{followId}", wrapper.GetFollow)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/follows/{followId}", wrapper.UpdateFollow)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/follows/{followId}/send", wrapper.SendFollowNow)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/digests/preferences/lookup", wrapper.GetDigestPreferences)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/digests/preferences", wrapper.SetDigestPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts/{alertId}/history", wrapper.ListAlertHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.ListRefreshJobs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/refresh-jobs", wrapper.CreateRefreshJob)
@@ -19287,6 +19796,130 @@ func (response UpdateDeliveryChanneldefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type SetDigestPreferencesRequestObject struct {
+	Body *SetDigestPreferencesJSONRequestBody
+}
+
+type SetDigestPreferencesResponseObject interface {
+	VisitSetDigestPreferencesResponse(w http.ResponseWriter) error
+}
+
+type SetDigestPreferences200JSONResponse DigestPreferences
+
+func (response SetDigestPreferences200JSONResponse) VisitSetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDigestPreferences404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDigestPreferences404ApplicationProblemPlusJSONResponse) VisitSetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDigestPreferences422ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDigestPreferences422ApplicationProblemPlusJSONResponse) VisitSetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDigestPreferencesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDigestPreferencesdefaultApplicationProblemPlusJSONResponse) VisitSetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDigestPreferencesRequestObject struct {
+	Body *GetDigestPreferencesJSONRequestBody
+}
+
+type GetDigestPreferencesResponseObject interface {
+	VisitGetDigestPreferencesResponse(w http.ResponseWriter) error
+}
+
+type GetDigestPreferences200JSONResponse DigestPreferences
+
+func (response GetDigestPreferences200JSONResponse) VisitGetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDigestPreferences404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDigestPreferences404ApplicationProblemPlusJSONResponse) VisitGetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDigestPreferencesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDigestPreferencesdefaultApplicationProblemPlusJSONResponse) VisitGetDigestPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SearchDirectoryRequestObject struct {
 	Params SearchDirectoryParams
 }
@@ -21223,6 +21856,663 @@ type ResumeExtractdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ResumeExtractdefaultApplicationProblemPlusJSONResponse) VisitResumeExtractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollowsRequestObject struct {
+	Params ListFollowsParams
+}
+
+type ListFollowsResponseObject interface {
+	VisitListFollowsResponse(w http.ResponseWriter) error
+}
+
+type ListFollows200JSONResponse struct {
+	Items []Follow `json:"items"`
+}
+
+func (response ListFollows200JSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollows400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListFollows400ApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollows401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListFollows401ApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollows403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListFollows403ApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollows404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListFollows404ApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollows422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListFollows422ApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollowsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListFollowsdefaultApplicationProblemPlusJSONResponse) VisitListFollowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollowRequestObject struct {
+	Body *CreateFollowJSONRequestBody
+}
+
+type CreateFollowResponseObject interface {
+	VisitCreateFollowResponse(w http.ResponseWriter) error
+}
+
+type CreateFollow201JSONResponse Follow
+
+func (response CreateFollow201JSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFollow400ApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollow401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateFollow401ApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollow403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateFollow403ApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollow404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateFollow404ApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollow422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateFollow422ApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFollowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateFollowdefaultApplicationProblemPlusJSONResponse) VisitCreateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollowRequestObject struct {
+	FollowId FollowId `json:"followId"`
+}
+
+type DeleteFollowResponseObject interface {
+	VisitDeleteFollowResponse(w http.ResponseWriter) error
+}
+
+type DeleteFollow204Response struct {
+}
+
+func (response DeleteFollow204Response) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteFollow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFollow400ApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollow401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteFollow401ApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollow403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteFollow403ApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollow404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteFollow404ApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollow422ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteFollow422ApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFollowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteFollowdefaultApplicationProblemPlusJSONResponse) VisitDeleteFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollowRequestObject struct {
+	FollowId FollowId `json:"followId"`
+}
+
+type GetFollowResponseObject interface {
+	VisitGetFollowResponse(w http.ResponseWriter) error
+}
+
+type GetFollow200JSONResponse Follow
+
+func (response GetFollow200JSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetFollow400ApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollow401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFollow401ApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollow403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFollow403ApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollow404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFollow404ApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollow422ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFollow422ApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetFollowdefaultApplicationProblemPlusJSONResponse) VisitGetFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollowRequestObject struct {
+	FollowId FollowId `json:"followId"`
+	Body     *UpdateFollowJSONRequestBody
+}
+
+type UpdateFollowResponseObject interface {
+	VisitUpdateFollowResponse(w http.ResponseWriter) error
+}
+
+type UpdateFollow200JSONResponse Follow
+
+func (response UpdateFollow200JSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFollow400ApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollow401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateFollow401ApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollow403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateFollow403ApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollow404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateFollow404ApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollow422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateFollow422ApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFollowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateFollowdefaultApplicationProblemPlusJSONResponse) VisitUpdateFollowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNowRequestObject struct {
+	FollowId FollowId `json:"followId"`
+}
+
+type SendFollowNowResponseObject interface {
+	VisitSendFollowNowResponse(w http.ResponseWriter) error
+}
+
+type SendFollowNow202Response struct {
+}
+
+func (response SendFollowNow202Response) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type SendFollowNow400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SendFollowNow400ApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNow401ApplicationProblemPlusJSONResponse Problem
+
+func (response SendFollowNow401ApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNow403ApplicationProblemPlusJSONResponse Problem
+
+func (response SendFollowNow403ApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNow404ApplicationProblemPlusJSONResponse Problem
+
+func (response SendFollowNow404ApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNow422ApplicationProblemPlusJSONResponse Problem
+
+func (response SendFollowNow422ApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendFollowNowdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SendFollowNowdefaultApplicationProblemPlusJSONResponse) VisitSendFollowNowResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -27358,6 +28648,317 @@ func (response UpdateSamlProviderdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type GetScimSettingsRequestObject struct {
+}
+
+type GetScimSettingsResponseObject interface {
+	VisitGetScimSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetScimSettings200JSONResponse ScimSettings
+
+func (response GetScimSettings200JSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetScimSettings401ApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetScimSettings403ApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScimSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetScimSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettingsRequestObject struct {
+	Body *UpdateScimSettingsJSONRequestBody
+}
+
+type UpdateScimSettingsResponseObject interface {
+	VisitUpdateScimSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateScimSettings200JSONResponse ScimSettings
+
+func (response UpdateScimSettings200JSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateScimSettings401ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateScimSettings403ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettings422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateScimSettings422ApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScimSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateScimSettingsdefaultApplicationProblemPlusJSONResponse) VisitUpdateScimSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimTokenRequestObject struct {
+}
+
+type RevokeScimTokenResponseObject interface {
+	VisitRevokeScimTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeScimToken204Response struct {
+}
+
+func (response RevokeScimToken204Response) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeScimToken401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeScimToken401ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimToken403ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeScimToken403ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimToken404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeScimToken404ApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeScimTokendefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RevokeScimTokendefaultApplicationProblemPlusJSONResponse) VisitRevokeScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimTokenRequestObject struct {
+}
+
+type CreateScimTokenResponseObject interface {
+	VisitCreateScimTokenResponse(w http.ResponseWriter) error
+}
+
+type CreateScimToken201ResponseHeaders struct {
+	CacheControl *string
+}
+
+type CreateScimToken201JSONResponse struct {
+	Body    ScimTokenCreated
+	Headers CreateScimToken201ResponseHeaders
+}
+
+func (response CreateScimToken201JSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateScimToken401ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimToken403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateScimToken403ApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScimTokendefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateScimTokendefaultApplicationProblemPlusJSONResponse) VisitCreateScimTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSsoSettingsRequestObject struct {
 }
 
@@ -30449,6 +32050,12 @@ type StrictServerInterface interface {
 	// UpdateDeliveryChannel Update a delivery channel
 	// (PUT /api/v1/delivery-channels/{channelId})
 	UpdateDeliveryChannel(ctx context.Context, request UpdateDeliveryChannelRequestObject) (UpdateDeliveryChannelResponseObject, error)
+	// SetDigestPreferences Unsubscribe from a digest or change its frequency
+	// (POST /api/v1/digests/preferences)
+	SetDigestPreferences(ctx context.Context, request SetDigestPreferencesRequestObject) (SetDigestPreferencesResponseObject, error)
+	// GetDigestPreferences Read a digest recipient's choices
+	// (POST /api/v1/digests/preferences/lookup)
+	GetDigestPreferences(ctx context.Context, request GetDigestPreferencesRequestObject) (GetDigestPreferencesResponseObject, error)
 	// SearchDirectory Look up users and groups to share with
 	// (GET /api/v1/directory)
 	SearchDirectory(ctx context.Context, request SearchDirectoryRequestObject) (SearchDirectoryResponseObject, error)
@@ -30497,6 +32104,24 @@ type StrictServerInterface interface {
 	// ResumeExtract Resume scheduled refreshes
 	// (POST /api/v1/extracts/{extractId}/resume)
 	ResumeExtract(ctx context.Context, request ResumeExtractRequestObject) (ResumeExtractResponseObject, error)
+	// ListFollows List followed metrics
+	// (GET /api/v1/follows)
+	ListFollows(ctx context.Context, request ListFollowsRequestObject) (ListFollowsResponseObject, error)
+	// CreateFollow Follow a metric
+	// (POST /api/v1/follows)
+	CreateFollow(ctx context.Context, request CreateFollowRequestObject) (CreateFollowResponseObject, error)
+	// DeleteFollow Stop following a metric
+	// (DELETE /api/v1/follows/{followId})
+	DeleteFollow(ctx context.Context, request DeleteFollowRequestObject) (DeleteFollowResponseObject, error)
+	// GetFollow Get a followed metric
+	// (GET /api/v1/follows/{followId})
+	GetFollow(ctx context.Context, request GetFollowRequestObject) (GetFollowResponseObject, error)
+	// UpdateFollow Replace a follow's settings
+	// (PUT /api/v1/follows/{followId})
+	UpdateFollow(ctx context.Context, request UpdateFollowRequestObject) (UpdateFollowResponseObject, error)
+	// SendFollowNow Send a digest now
+	// (POST /api/v1/follows/{followId}/send)
+	SendFollowNow(ctx context.Context, request SendFollowNowRequestObject) (SendFollowNowResponseObject, error)
 	// CheckGridFormula Check a formula as the user types
 	// (POST /api/v1/grid/formulas/check)
 	CheckGridFormula(ctx context.Context, request CheckGridFormulaRequestObject) (CheckGridFormulaResponseObject, error)
@@ -30695,6 +32320,18 @@ type StrictServerInterface interface {
 	// UpdateSamlProvider Change a SAML identity provider
 	// (PUT /api/v1/settings/saml/providers/{providerId})
 	UpdateSamlProvider(ctx context.Context, request UpdateSamlProviderRequestObject) (UpdateSamlProviderResponseObject, error)
+	// GetScimSettings Read the SCIM provisioning settings
+	// (GET /api/v1/settings/scim)
+	GetScimSettings(ctx context.Context, request GetScimSettingsRequestObject) (GetScimSettingsResponseObject, error)
+	// UpdateScimSettings Change the SCIM provisioning settings
+	// (PUT /api/v1/settings/scim)
+	UpdateScimSettings(ctx context.Context, request UpdateScimSettingsRequestObject) (UpdateScimSettingsResponseObject, error)
+	// RevokeScimToken Revoke the SCIM token
+	// (DELETE /api/v1/settings/scim/token)
+	RevokeScimToken(ctx context.Context, request RevokeScimTokenRequestObject) (RevokeScimTokenResponseObject, error)
+	// CreateScimToken Create or rotate the SCIM token
+	// (POST /api/v1/settings/scim/token)
+	CreateScimToken(ctx context.Context, request CreateScimTokenRequestObject) (CreateScimTokenResponseObject, error)
 	// GetSsoSettings Read the single sign-on policy
 	// (GET /api/v1/settings/sso)
 	GetSsoSettings(ctx context.Context, request GetSsoSettingsRequestObject) (GetSsoSettingsResponseObject, error)
@@ -33259,6 +34896,68 @@ func (sh *strictHandler) UpdateDeliveryChannel(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// SetDigestPreferences operation middleware
+func (sh *strictHandler) SetDigestPreferences(w http.ResponseWriter, r *http.Request) {
+	var request SetDigestPreferencesRequestObject
+
+	var body SetDigestPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDigestPreferences(ctx, request.(SetDigestPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDigestPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDigestPreferencesResponseObject); ok {
+		if err := validResponse.VisitSetDigestPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDigestPreferences operation middleware
+func (sh *strictHandler) GetDigestPreferences(w http.ResponseWriter, r *http.Request) {
+	var request GetDigestPreferencesRequestObject
+
+	var body GetDigestPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDigestPreferences(ctx, request.(GetDigestPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDigestPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDigestPreferencesResponseObject); ok {
+		if err := validResponse.VisitGetDigestPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SearchDirectory operation middleware
 func (sh *strictHandler) SearchDirectory(w http.ResponseWriter, r *http.Request, params SearchDirectoryParams) {
 	var request SearchDirectoryRequestObject
@@ -33692,6 +35391,174 @@ func (sh *strictHandler) ResumeExtract(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResumeExtractResponseObject); ok {
 		if err := validResponse.VisitResumeExtractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFollows operation middleware
+func (sh *strictHandler) ListFollows(w http.ResponseWriter, r *http.Request, params ListFollowsParams) {
+	var request ListFollowsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFollows(ctx, request.(ListFollowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFollows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFollowsResponseObject); ok {
+		if err := validResponse.VisitListFollowsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFollow operation middleware
+func (sh *strictHandler) CreateFollow(w http.ResponseWriter, r *http.Request) {
+	var request CreateFollowRequestObject
+
+	var body CreateFollowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateFollow(ctx, request.(CreateFollowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFollow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFollowResponseObject); ok {
+		if err := validResponse.VisitCreateFollowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteFollow operation middleware
+func (sh *strictHandler) DeleteFollow(w http.ResponseWriter, r *http.Request, followId FollowId) {
+	var request DeleteFollowRequestObject
+
+	request.FollowId = followId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteFollow(ctx, request.(DeleteFollowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteFollow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteFollowResponseObject); ok {
+		if err := validResponse.VisitDeleteFollowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFollow operation middleware
+func (sh *strictHandler) GetFollow(w http.ResponseWriter, r *http.Request, followId FollowId) {
+	var request GetFollowRequestObject
+
+	request.FollowId = followId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFollow(ctx, request.(GetFollowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFollow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFollowResponseObject); ok {
+		if err := validResponse.VisitGetFollowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateFollow operation middleware
+func (sh *strictHandler) UpdateFollow(w http.ResponseWriter, r *http.Request, followId FollowId) {
+	var request UpdateFollowRequestObject
+
+	request.FollowId = followId
+
+	var body UpdateFollowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateFollow(ctx, request.(UpdateFollowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateFollow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateFollowResponseObject); ok {
+		if err := validResponse.VisitUpdateFollowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendFollowNow operation middleware
+func (sh *strictHandler) SendFollowNow(w http.ResponseWriter, r *http.Request, followId FollowId) {
+	var request SendFollowNowRequestObject
+
+	request.FollowId = followId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendFollowNow(ctx, request.(SendFollowNowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendFollowNow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendFollowNowResponseObject); ok {
+		if err := validResponse.VisitSendFollowNowResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -35558,6 +37425,109 @@ func (sh *strictHandler) UpdateSamlProvider(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateSamlProviderResponseObject); ok {
 		if err := validResponse.VisitUpdateSamlProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScimSettings operation middleware
+func (sh *strictHandler) GetScimSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetScimSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScimSettings(ctx, request.(GetScimSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScimSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScimSettingsResponseObject); ok {
+		if err := validResponse.VisitGetScimSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateScimSettings operation middleware
+func (sh *strictHandler) UpdateScimSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateScimSettingsRequestObject
+
+	var body UpdateScimSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateScimSettings(ctx, request.(UpdateScimSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateScimSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateScimSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateScimSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeScimToken operation middleware
+func (sh *strictHandler) RevokeScimToken(w http.ResponseWriter, r *http.Request) {
+	var request RevokeScimTokenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeScimToken(ctx, request.(RevokeScimTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeScimToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeScimTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeScimTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateScimToken operation middleware
+func (sh *strictHandler) CreateScimToken(w http.ResponseWriter, r *http.Request) {
+	var request CreateScimTokenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateScimToken(ctx, request.(CreateScimTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateScimToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateScimTokenResponseObject); ok {
+		if err := validResponse.VisitCreateScimTokenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

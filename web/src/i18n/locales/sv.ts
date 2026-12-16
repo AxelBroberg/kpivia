@@ -168,10 +168,19 @@ export const sv: Resources = {
     },
   },
   grid: {
+    data: {
+      hint: 'Välj de mått och dimensioner du vill utgå från. Gruppera, filtrera och räkna sedan i rutnätet.',
+      measures: 'Mått',
+      dimensions: 'Dimensioner',
+      open: 'Öppna i rutnätet',
+      none: 'Inga modeller ännu. Skapa en semantisk modell först, eller prova exempeldata.',
+      sample: 'Prova exempelorder',
+      change: 'Byt data',
+    },
     title: 'Analysrutnät',
     description:
       'Utforska data som i ett kalkylblad: formler, grupper, tröskelvärden och pivottabeller, ett steg i taget.',
-    sampleNote: 'Visar exempelordrar. Egna data kopplas in med rutnätsmotorn.',
+    sampleNote: 'Eller utforska ett inbyggt exempel utan datakälla.',
     toolbarLabel: 'Analysåtgärder',
     undo: 'Ångra',
     redo: 'Gör om',
@@ -334,6 +343,12 @@ export const sv: Resources = {
       direction: 'Vilka',
       within: 'Inom varje',
       withinNone: 'Hela tabellen',
+      quickTitle: 'Snabbberäkning',
+      quickDesc:
+        'Lägger till en beräknad kolumn. Löpande och föregående-beräkningar behöver veta vad som ordnar raderna.',
+      orderBy: 'Ordna rader efter',
+      orderByHint: 'Till exempel ett datum, så att den löpande summan följer tiden.',
+      perGroup: 'Börja om i varje',
       pivotTitle: 'Pivot',
       pivotDesc: 'Rader nedåt, kolumner åt sidan och en sammanfattning i mitten.',
       pivotRows: 'Rader',
@@ -914,6 +929,52 @@ export const sv: Resources = {
       working: 'Vänta…',
     },
   },
+  scim: {
+    title: 'SCIM-provisionering',
+    description:
+      'Låt din identitetsleverantör skapa, uppdatera och inaktivera personer och grupper automatiskt (SCIM 2.0).',
+    connection: 'Anslutning',
+    connectionDescription:
+      'Ge identitetsleverantören bas-URL:en och token nedan. Personer skapas utan lösenord och loggar in med enkel inloggning.',
+    baseUrl: 'SCIM-bas-URL',
+    baseUrlHint: 'Ange den som tenant-URL hos identitetsleverantören.',
+    noBaseUrl:
+      'KPIVIA_PUBLIC_URL är inte satt på servern, så bas-URL:en är okänd. Sätt den till adressen som folk använder för att nå Kpivia; SCIM-bas-URL:en är den adressen följd av /scim/v2.',
+    enabled: 'Aktivera SCIM-provisionering',
+    enabledHint: 'Av som standard. När den är av nekas identitetsleverantören, oavsett token.',
+    provider: 'Leverantör för enkel inloggning',
+    noProvider: 'Ingen',
+    providerHint:
+      'Leverantören som din SCIM-katalog tillhör. Personer den provisionerar får då logga in via den, trots att den inte verifierar e-postadresser (Microsoft Entra ID gör aldrig det). Utan den kan de inte logga in.',
+    adminGroups: 'Tillåt att personer läggs i grupper med administrativa roller',
+    adminGroupsHint:
+      'Av: identitetsleverantören kan inte lägga någon i en grupp som har administrativa behörigheter. Aktivera bara om du litar på alla som kan hantera gruppen hos identitetsleverantören.',
+    save: 'Spara inställningar',
+    saved: 'SCIM-inställningarna sparades.',
+    working: 'Arbetar…',
+    cancel: 'Avbryt',
+    tokenTitle: 'Token',
+    tokenDescription:
+      'Identitetsleverantören skickar den här token med varje anrop. Den gäller bara för SCIM, och Kpivia lagrar bara en hash av den.',
+    noToken: 'Ingen token ännu. Skapa en för att ansluta identitetsleverantören.',
+    tokenPrefix: 'Token',
+    tokenCreated: 'Skapad',
+    tokenLastUsed: 'Senast använd',
+    tokenNeverUsed: 'Aldrig',
+    generate: 'Skapa token',
+    rotate: 'Byt token',
+    revoke: 'Återkalla token',
+    tokenShownTitle: 'SCIM-token',
+    tokenShownBody:
+      'Kopiera token till identitetsleverantören nu. Den visas bara en gång och kan inte hämtas senare.',
+    rotateTitle: 'Byta token?',
+    rotateBody:
+      'Den nuvarande token slutar fungera direkt. Provisioneringen misslyckas tills du anger den nya token hos identitetsleverantören.',
+    revokeTitle: 'Återkalla token?',
+    revokeBody:
+      'Provisioneringen stannar tills du skapar en ny token. Personer och grupper som redan har provisionerats ligger kvar som de är.',
+    revoked: 'Token återkallad.',
+  },
   saml: {
     admin: {
       title: 'SAML-inloggning (SSO)',
@@ -1019,6 +1080,7 @@ export const sv: Resources = {
     security: 'Kräv tvåstegsverifiering.',
     sso: 'Logga in med Keycloak, Entra ID, Okta eller Google.',
     saml: 'Logga in med Microsoft Entra ID, ADFS, Okta eller Keycloak via SAML.',
+    scim: 'Provisionera personer och grupper från Entra ID och andra identitetsleverantörer.',
   },
   access: {
     forbidden: 'Du behöver behörigheten {{permission}} för att se detta.',
@@ -1264,6 +1326,7 @@ export const sv: Resources = {
     tabs: {
       reports: 'Rapporter',
       alerts: 'Larm',
+      follows: 'Följda mått',
       channels: 'Kanaler',
       refresh: 'Uppdateringsjobb',
     },
@@ -1344,6 +1407,30 @@ export const sv: Resources = {
       sent: 'Skickad',
       skipped: 'Överhoppad',
       failed: 'Misslyckades',
+    },
+    follows: {
+      add: 'Följ ett mått',
+      addTitle: 'Följ ett mått',
+      editTitle: 'Redigera följt mått',
+      formDescription:
+        'Få ett sammandrag med värdet, förändringen sedan föregående period, en trend och de viktigaste orsakerna. Varje mottagare får siffror byggda enbart på sin egen behörighet.',
+      emptyTitle: 'Inga följda mått',
+      emptyBody: 'Följ ett mått för att regelbundet få veta hur det rört sig och varför.',
+      saved: 'Sparade {{name}}.',
+      deleted: 'Slutade följa {{name}}.',
+      sendNow: 'Skicka {{name}} nu',
+      sendQueued: 'Köade ett sammandrag av {{name}}.',
+      metric: 'Mått',
+      timeDimension: 'Tidsdimension',
+      choose: 'Välj…',
+      frequency: 'Frekvens',
+      frequencies: { daily: 'Dagligen', weekly: 'Varje vecka', monthly: 'Varje månad' },
+      hour: 'Timme på dagen',
+      recipients: 'Mottagare',
+      recipientCount_one: '{{count}} mottagare',
+      recipientCount_other: '{{count}} mottagare',
+      recipientsHint:
+        'Lämna mottagare tomt för ett personligt sammandrag. Varje meddelande har länkar för att ändra frekvens eller avsluta prenumerationen.',
     },
     alerts: {
       add: 'Nytt larm',
@@ -1485,6 +1572,17 @@ export const sv: Resources = {
       destTableHint: 'Gemener, siffror och understreck.',
       retentionDays: 'Behåll tabellen i (dagar)',
       retentionHint: 'Dagar efter senaste uppdateringen. 0 behåller den.',
+    },
+  },
+  digests: {
+    preferences: {
+      title: 'Ditt sammandrag',
+      invalid: 'Länken är inte giltig längre.',
+      frequency: 'Hur ofta vill du ha det?',
+      default: '(som skickas)',
+      unsubscribe: 'Avsluta prenumeration',
+      unsubscribed: 'Du har avslutat prenumerationen och får inte längre det här sammandraget.',
+      resubscribe: 'Prenumerera igen',
     },
   },
   dataSources: {

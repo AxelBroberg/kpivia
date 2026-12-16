@@ -53,6 +53,10 @@ func (a *App) newSchedule() error {
 				AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
 			}),
 		},
+		Digests: api.NewDigestRunner(api.Deps{
+			DataSources: a.DataSources, Queries: a.Queries, Principal: a.principal,
+			AuthzService: a.AuthzService, Authz: a.Authz, Semantic: a.Semantic,
+		}),
 		Delivery:     delivery.NewRouter(mailer, egress),
 		Materialiser: uploadsMaterialiser{a.Uploads},
 		Crypto:       a.Crypto, Audit: a.Audit, Logger: a.Logger, PublicURL: c.PublicURL,
@@ -63,6 +67,7 @@ func (a *App) newSchedule() error {
 	schedule.Register(a.jobRegistry, a.Schedule)
 	schedule.RegisterAlerts(a.jobRegistry, a.Schedule)
 	schedule.RegisterRefresh(a.jobRegistry, a.Schedule)
+	schedule.RegisterFollows(a.jobRegistry, a.Schedule)
 	return nil
 }
 

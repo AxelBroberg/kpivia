@@ -58,6 +58,14 @@ type Auditor interface {
 	audit.TxRecorder
 }
 
+// Directory lets a provisioning source vouch for people (internal/scim).
+type Directory interface {
+	// TrustsEmail reports whether a sign-in through the provider may link to
+	// the person by email although the provider does not mark the address
+	// verified, because the person was provisioned for that provider.
+	TrustsEmail(ctx context.Context, providerID, userID uuid.UUID) (bool, error)
+}
+
 // Deps are the collaborators of Service.
 type Deps struct {
 	DB     *pgxpool.Pool
@@ -65,7 +73,9 @@ type Deps struct {
 	Roles  Roles
 	Cipher Cipher
 	Audit  Auditor
-	Logger *slog.Logger
+	// Directory is optional: SCIM provisioning.
+	Directory Directory
+	Logger    *slog.Logger
 	// PublicURL is KPIVIA_PUBLIC_URL; without it SSO is unavailable (the
 	// callback URL derives from it).
 	PublicURL string
@@ -82,6 +92,7 @@ type Service struct {
 	roles     Roles
 	cipher    Cipher
 	audit     Auditor
+	directory Directory
 	logger    *slog.Logger
 	publicURL string
 	client    *http.Client
@@ -101,7 +112,7 @@ const discoveryTTL = 10 * time.Minute
 // New returns a Service.
 func New(d Deps) *Service {
 	s := &Service{
-		pool: d.DB, q: queries.New(d.DB), auth: d.Auth, roles: d.Roles, cipher: d.Cipher, audit: d.Audit,
+		pool: d.DB, q: queries.New(d.DB), auth: d.Auth, roles: d.Roles, cipher: d.Cipher, audit: d.Audit, directory: d.Directory,
 		logger: d.Logger, publicURL: d.PublicURL, client: d.HTTPClient, discovery: map[string]discovered{},
 	}
 	if s.logger == nil {

@@ -362,20 +362,26 @@ describe('grid steps', () => {
     expect(col(s, 'Revenue')).toEqual([900, 300, 50, 700, 100])
   })
   it('runs quick calculations', async () => {
-    expect(quickFormula('running_sum', 'Revenue', 'Region')).toBe(
-      'RUNNING_SUM([Revenue] BY [Region])',
+    expect(quickFormula('running_sum', 'Revenue', { by: 'Region', order: 'Date' })).toBe(
+      'RUNNING_SUM([Revenue] ORDER BY [Date] BY [Region])',
     )
-    expect(quickFormula('pct_total', 'Revenue')).toBe('SHARE([Revenue])')
-    expect(quickFormula('diff_prev', 'Revenue')).toBe('[Revenue] - LAG([Revenue], 1)')
-    expect(quickFormula('pct_change', 'Revenue')).toBe(
-      '([Revenue] - LAG([Revenue], 1)) / LAG([Revenue], 1)',
+    expect(quickFormula('pct_total', 'Revenue', { by: 'Region', order: 'Date' })).toBe(
+      'SHARE([Revenue] BY [Region])',
     )
-    expect(quickFormula('rank', 'Revenue', 'Region')).toBe('RANK([Revenue] BY [Region])')
-    expect(quickFormula('moving_avg', 'Revenue')).toBe('MOVING_AVG([Revenue], 3)')
+    expect(quickFormula('diff_prev', 'Revenue', { order: 'Date' })).toBe(
+      '[Revenue] - LAG([Revenue] ORDER BY [Date])',
+    )
+    expect(quickFormula('pct_change', 'Revenue', { order: 'Date' })).toBe(
+      '([Revenue] - LAG([Revenue] ORDER BY [Date])) / LAG([Revenue] ORDER BY [Date])',
+    )
+    expect(quickFormula('rank', 'Revenue', { by: 'Region' })).toBe('RANK([Revenue] BY [Region])')
+    expect(quickFormula('moving_avg', 'Revenue', { order: 'Date' })).toBe(
+      'MOVING_AVG([Revenue], 3 ORDER BY [Date])',
+    )
     const r = await run([
-      formula('Run', quickFormula('running_sum', 'Revenue')),
-      formula('Share', quickFormula('pct_total', 'Revenue', 'Region')),
-      formula('Diff', quickFormula('diff_prev', 'Revenue')),
+      formula('Run', quickFormula('running_sum', 'Revenue', { order: 'Date' })),
+      formula('Share', quickFormula('pct_total', 'Revenue', { by: 'Region' })),
+      formula('Diff', quickFormula('diff_prev', 'Revenue', { order: 'Date' })),
       formula('Rank', quickFormula('rank', 'Revenue')),
     ])
     expect(col(r, 'Run')).toEqual([50, 350, 1050, 1150, 2050])

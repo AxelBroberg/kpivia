@@ -31,12 +31,14 @@ import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminSamlRouteImport } from './routes/admin_.saml'
+import { Route as AdminScimRouteImport } from './routes/admin_.scim'
 import { Route as AdminSecurityRouteImport } from './routes/admin_.security'
 import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.service-accounts'
 import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
+import { Route as DigestsPreferencesRouteImport } from './routes/digests.preferences'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
@@ -152,6 +154,11 @@ const AdminSamlRoute = AdminSamlRouteImport.update({
   path: '/admin/saml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminScimRoute = AdminScimRouteImport.update({
+  id: '/admin_/scim',
+  path: '/admin/scim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminSecurityRoute = AdminSecurityRouteImport.update({
   id: '/admin_/security',
   path: '/admin/security',
@@ -180,6 +187,11 @@ const DashboardsDashboardIdRoute = DashboardsDashboardIdRouteImport.update({
 const DataSourcesDataSourceIdRoute = DataSourcesDataSourceIdRouteImport.update({
   id: '/data-sources_/$dataSourceId',
   path: '/data-sources/$dataSourceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DigestsPreferencesRoute = DigestsPreferencesRouteImport.update({
+  id: '/digests/preferences',
+  path: '/digests/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreBuilderRoute = ExploreBuilderRouteImport.update({
@@ -226,12 +238,14 @@ export interface FileRoutesByFullPath {
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
+  '/admin/scim': typeof AdminScimRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
@@ -260,12 +274,14 @@ export interface FileRoutesByTo {
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
+  '/admin/scim': typeof AdminScimRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/service-accounts': typeof AdminServiceAccountsRoute
   '/admin/sso': typeof AdminSsoRoute
   '/admin/users': typeof AdminUsersRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
@@ -295,12 +311,14 @@ export interface FileRoutesById {
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/saml': typeof AdminSamlRoute
+  '/admin_/scim': typeof AdminScimRoute
   '/admin_/security': typeof AdminSecurityRoute
   '/admin_/service-accounts': typeof AdminServiceAccountsRoute
   '/admin_/sso': typeof AdminSsoRoute
   '/admin_/users': typeof AdminUsersRoute
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
+  '/digests/preferences': typeof DigestsPreferencesRoute
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
@@ -331,12 +349,14 @@ export interface FileRouteTypes {
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
+    | '/admin/scim'
     | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/sso'
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
+    | '/digests/preferences'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
@@ -365,12 +385,14 @@ export interface FileRouteTypes {
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
+    | '/admin/scim'
     | '/admin/security'
     | '/admin/service-accounts'
     | '/admin/sso'
     | '/admin/users'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
+    | '/digests/preferences'
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
@@ -399,12 +421,14 @@ export interface FileRouteTypes {
     | '/admin_/groups'
     | '/admin_/roles'
     | '/admin_/saml'
+    | '/admin_/scim'
     | '/admin_/security'
     | '/admin_/service-accounts'
     | '/admin_/sso'
     | '/admin_/users'
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
+    | '/digests/preferences'
     | '/explore_/builder'
     | '/explore_/sql'
     | '/models_/$modelId'
@@ -434,12 +458,14 @@ export interface RootRouteChildren {
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSamlRoute: typeof AdminSamlRoute
+  AdminScimRoute: typeof AdminScimRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminServiceAccountsRoute: typeof AdminServiceAccountsRoute
   AdminSsoRoute: typeof AdminSsoRoute
   AdminUsersRoute: typeof AdminUsersRoute
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
+  DigestsPreferencesRoute: typeof DigestsPreferencesRoute
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -602,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSamlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/scim': {
+      id: '/admin_/scim'
+      path: '/admin/scim'
+      fullPath: '/admin/scim'
+      preLoaderRoute: typeof AdminScimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/security': {
       id: '/admin_/security'
       path: '/admin/security'
@@ -642,6 +675,13 @@ declare module '@tanstack/react-router' {
       path: '/data-sources/$dataSourceId'
       fullPath: '/data-sources/$dataSourceId'
       preLoaderRoute: typeof DataSourcesDataSourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/digests/preferences': {
+      id: '/digests/preferences'
+      path: '/digests/preferences'
+      fullPath: '/digests/preferences'
+      preLoaderRoute: typeof DigestsPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore_/builder': {
@@ -698,12 +738,14 @@ const rootRouteChildren: RootRouteChildren = {
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminSamlRoute: AdminSamlRoute,
+  AdminScimRoute: AdminScimRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminServiceAccountsRoute: AdminServiceAccountsRoute,
   AdminSsoRoute: AdminSsoRoute,
   AdminUsersRoute: AdminUsersRoute,
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,
+  DigestsPreferencesRoute: DigestsPreferencesRoute,
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,

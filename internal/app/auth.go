@@ -8,10 +8,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
+	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
@@ -149,8 +151,26 @@ func (a *App) newSSO() *sso.Service {
 	d := sso.Deps{
 		DB: a.DB, Auth: a.Auth, Roles: a.AuthzService, Audit: txRec, Logger: a.Logger, PublicURL: a.Config.PublicURL,
 	}
+	if a.SCIM != nil {
+		d.Directory = a.SCIM
+	}
 	if a.Crypto != nil {
 		d.Cipher = a.Crypto
 	}
 	return sso.New(d)
+}
+
+// newSCIM builds SCIM provisioning. It needs the database, people and groups.
+func (a *App) newSCIM() *scim.Service {
+	txRec, ok := a.Audit.(audit.TxRecorder)
+	if a.DB == nil || a.Auth == nil || a.AuthzService == nil || a.Authz == nil || !ok {
+		return nil
+	}
+	az := a.Authz
+	return scim.New(scim.Deps{
+		DB: a.DB, Users: a.Auth, Groups: a.AuthzService, Audit: txRec, PublicURL: a.Config.PublicURL,
+		Privileged: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return az.HoldsAny(ctx, id, authz.PrivilegedPermissions()...)
+		},
+	})
 }

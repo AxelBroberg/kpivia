@@ -90,10 +90,14 @@ type Generation struct {
 	// Columns are the source columns the generation holds; empty when not
 	// recorded.
 	Columns []string
+	// DefinitionHash fingerprints what the generation was built from.
+	DefinitionHash string
+	// FullRefresh is false for a generation built by extending its predecessor.
+	FullRefresh bool
 }
 
 func fromRow(r queries.ExtractGeneration) Generation {
-	g := Generation{ID: r.ID, ExtractID: r.ExtractID, State: r.State, Encryption: r.Encryption, SizeBytes: r.SizeBytes, RowCount: r.RowCount, CreatedAt: r.CreatedAt, Columns: r.StoredColumns}
+	g := Generation{ID: r.ID, ExtractID: r.ExtractID, State: r.State, Encryption: r.Encryption, SizeBytes: r.SizeBytes, RowCount: r.RowCount, CreatedAt: r.CreatedAt, Columns: r.StoredColumns, DefinitionHash: r.DefinitionHash, FullRefresh: r.FullRefresh}
 	if r.PromotedAt.Valid {
 		g.PromotedAt = r.PromotedAt.Time
 	}
@@ -205,12 +209,30 @@ type Staging struct {
 	key  []byte
 	done func()
 	cols []string
+	hash string
+	// full is false for a generation extended from its predecessor.
+	full bool
 }
 
 // Begin reserves estimateBytes of quota for a new generation of extractID and
 // creates its encrypted file. It refuses, before any data moves, when the
 // reservation does not fit the quotas or the free-disk guard.
 func (m *Manager) Begin(ctx context.Context, extractID uuid.UUID, estimateBytes int64) (*Staging, error) {
+	return m.begin(ctx, extractID, estimateBytes, nil)
+}
+
+// PrevAlias is the alias under which BeginFrom attaches the generation it
+// extends, read-only.
+const PrevAlias = "prev"
+
+// BeginFrom is Begin for a generation that extends another: the serving
+// generation is also attached read-only as PrevAlias, so the new one can be
+// built from it without moving the data through the application.
+func (m *Manager) BeginFrom(ctx context.Context, extractID uuid.UUID, estimateBytes int64, prev uuid.UUID) (*Staging, error) {
+	return m.begin(ctx, extractID, estimateBytes, &prev)
+}
+
+func (m *Manager) begin(ctx context.Context, extractID uuid.UUID, estimateBytes int64, from *uuid.UUID) (*Staging, error) {
 	if estimateBytes < 0 {
 		estimateBytes = 0
 	}
@@ -259,7 +281,28 @@ func (m *Manager) Begin(ctx context.Context, extractID uuid.UUID, estimateBytes 
 		_ = m.root.Remove(file)
 		return nil, err
 	}
-	db, done, err := m.openInstance(ctx, []attachment{{file: file, key: key, alias: Alias}})
+	files := []attachment{{file: file, key: key, alias: Alias}}
+	var prevKey []byte
+	if from != nil {
+		pr, perr := m.q.GetGeneration(ctx, *from)
+		if perr == nil && pr.ExtractID != extractID {
+			perr = ErrNotFound
+		}
+		if perr == nil && (pr.State != "promoted" || (pr.Encryption != EncryptionVolume && pr.WrappedKey == nil)) {
+			perr = ErrGone
+		}
+		if perr == nil && pr.Encryption != EncryptionVolume {
+			prevKey, perr = m.keys.Decrypt(ctx, pr.WrappedKey, aad(pr.ID))
+		}
+		if perr != nil {
+			_ = m.abandon(ctx, id)
+			clear(key)
+			return nil, perr
+		}
+		files = append(files, attachment{file: pr.FileName, key: prevKey, alias: PrevAlias, readOnly: true})
+	}
+	db, done, err := m.openInstance(ctx, files)
+	clear(prevKey)
 	if err == nil {
 		err = m.secureFile(file)
 	}
@@ -280,6 +323,10 @@ func (s *Staging) Size() (int64, error) { return s.m.fileSize(s.file) }
 // SetColumns records the source columns the generation holds. Call it before
 // Promote.
 func (s *Staging) SetColumns(cols []string) { s.cols = slices.Clone(cols) }
+
+// SetMeta records what the generation was built from and whether it is a full
+// load. Call it before Promote.
+func (s *Staging) SetMeta(definitionHash string, full bool) { s.hash, s.full = definitionHash, full }
 
 func (s *Staging) columns() []string {
 	if s.cols == nil {
@@ -334,7 +381,7 @@ func (s *Staging) Promote(ctx context.Context, rowCount int64) (Generation, erro
 		if total-cur.SizeBytes+size > s.m.cfg.QuotaBytes {
 			return fmt.Errorf("%w: extract needs %d bytes", ErrQuota, size)
 		}
-		row, err := q.PromoteGeneration(ctx, queries.PromoteGenerationParams{ID: cur.ID, Now: now, SizeBytes: size, RowCount: rowCount, StoredColumns: s.columns()})
+		row, err := q.PromoteGeneration(ctx, queries.PromoteGenerationParams{ID: cur.ID, Now: now, SizeBytes: size, RowCount: rowCount, StoredColumns: s.columns(), DefinitionHash: s.hash, FullRefresh: s.full})
 		if err != nil {
 			return err
 		}
@@ -686,3 +733,29 @@ func (m *Manager) record(ctx context.Context, tx pgx.Tx, action string, r querie
 
 // SetClock replaces the clock; for tests.
 func (m *Manager) SetClock(now func() time.Time) { m.now = now }
+
+// Promoted returns the generation currently serving extractID, without
+// opening it.
+func (m *Manager) Promoted(ctx context.Context, extractID uuid.UUID) (Generation, error) {
+	row, err := m.q.GetPromoted(ctx, extractID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Generation{}, ErrNotFound
+	}
+	if err != nil {
+		return Generation{}, err
+	}
+	return fromRow(row), nil
+}
+
+// LastFullRefresh returns when the newest full load of extractID started, or
+// false when it never had one.
+func (m *Manager) LastFullRefresh(ctx context.Context, extractID uuid.UUID) (time.Time, bool, error) {
+	at, err := m.q.LastFullRefresh(ctx, extractID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	return at, true, nil
+}

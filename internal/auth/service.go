@@ -243,6 +243,9 @@ func principalActor(p *Principal) audit.Actor {
 }
 
 func currentActor(ctx context.Context) audit.Actor {
+	if a, ok := audit.ActorFromContext(ctx); ok {
+		return a
+	}
 	if p, ok := PrincipalFrom(ctx); ok {
 		return principalActor(p)
 	}

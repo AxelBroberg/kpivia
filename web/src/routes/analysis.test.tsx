@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { axeViolations } from '@/test/axe'
-import { renderApp } from '@/test/render'
+import { jsonResponse, mockApi, renderApp } from '@/test/render'
 import { must } from '@/grid/util'
 
 async function open() {
   const view = await renderApp('/analysis')
+  await userEvent.click(await screen.findByRole('button', { name: 'Try the sample orders' }))
   await screen.findByRole('grid', { name: 'Data grid' })
   return view
 }
@@ -99,6 +100,24 @@ describe('analysis grid', () => {
     expect(cells).toContain('500 and over')
   })
 
+  it('adds a running total ordered by date from the column menu', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Column menu for Revenue' }))
+    const sub = await screen.findByRole('menuitem', { name: 'Quick calculation' })
+    sub.focus()
+    await user.keyboard('{ArrowRight}')
+    await user.click(await screen.findByRole('menuitem', { name: 'Running total' }))
+    const dialog = await screen.findByRole('dialog')
+    // Rows are ordered by the first date column unless the user picks another.
+    expect(within(dialog).getByLabelText('Order rows by')).toHaveValue('Date')
+    await user.click(within(dialog).getByRole('button', { name: 'Add step' }))
+    expect(
+      await screen.findByRole('columnheader', { name: /Running total Revenue/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/RUNNING_SUM\(\[Revenue\] ORDER BY \[Date\]\)/)).toBeInTheDocument()
+  })
+
   it('moves through cells with the keyboard', async () => {
     const user = userEvent.setup()
     await open()
@@ -108,5 +127,88 @@ describe('analysis grid', () => {
     await waitFor(() => {
       expect(document.activeElement).toHaveAttribute('data-cell', '1:1')
     })
+  })
+})
+
+describe('analysis grid on the server engine', () => {
+  it('runs the picked fields through /grid/query and shows server formula checks', async () => {
+    const user = userEvent.setup()
+    const result = {
+      columns: [
+        { name: 'region', type: 'string' },
+        { name: 'revenue', type: 'integer' },
+      ],
+      data: [
+        ['north', 'south'],
+        [10, 20],
+      ],
+      rowCount: 2,
+      truncated: false,
+    }
+    const spy = mockApi({
+      'GET /api/v1/semantic/models': () =>
+        jsonResponse([
+          {
+            id: '01940000-0000-7000-8000-000000000001',
+            version: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+            model: {
+              name: 'orders',
+              label: 'Orders',
+              dimensions: [{ name: 'region', label: 'Region', type: 'string' }],
+              measures: [
+                { name: 'revenue', label: 'Revenue', type: 'decimal', aggregation: 'sum' },
+              ],
+            },
+          },
+        ]),
+      'GET /api/v1/grid/functions': () =>
+        jsonResponse({
+          version: '1',
+          functions: [
+            {
+              name: 'ZEBRA',
+              category: 'math',
+              kind: 'row',
+              summary: 'Stripes things.',
+              signature: 'ZEBRA(x)',
+              args: [{ name: 'x', type: 'number' }],
+              examples: [{ formula: 'ZEBRA(revenue)' }],
+            },
+          ],
+        }),
+      'POST /api/v1/grid/query': () =>
+        jsonResponse({
+          result,
+          columns: [
+            { name: 'region', type: 'string', origin: 'base' },
+            { name: 'revenue', type: 'integer', origin: 'base' },
+          ],
+          steps: [],
+          totalRows: 2,
+        }),
+      'POST /api/v1/grid/formulas/check': () =>
+        jsonResponse({ valid: true, diagnostics: [], explanation: 'Revenue times two.' }),
+    })
+    await renderApp('/analysis')
+    await user.click(await screen.findByRole('checkbox', { name: /Region/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Revenue/ }))
+    await user.click(screen.getByRole('button', { name: 'Open in the grid' }))
+    expect(await screen.findByRole('grid', { name: 'Data grid' })).toBeInTheDocument()
+    expect(screen.getAllByRole('gridcell').map((c) => c.textContent)).toContain('north')
+    const body: unknown = await spy.mock.calls
+      .map(([input, init]) => (input instanceof Request ? input : new Request(String(input), init)))
+      .find((r) => r.url.endsWith('/grid/query'))
+      ?.clone()
+      .json()
+    expect(body).toMatchObject({ base: { measures: ['orders.revenue'] }, steps: [] })
+
+    // Autocomplete uses the server's function library, and the check explains the formula.
+    const formula = screen.getByRole('combobox', { name: /Formula/ })
+    await user.type(formula, 'ZEB')
+    expect(await screen.findByRole('option', { name: /^ZEBRA/ })).toBeInTheDocument()
+    await user.type(formula, 'RA(revenue) * 2')
+    expect(await screen.findByText('Revenue times two.')).toBeInTheDocument()
   })
 })

@@ -26,6 +26,21 @@ func ClientFromContext(ctx context.Context) Client {
 	return c
 }
 
+type actorKey struct{}
+
+// WithActor returns a copy of ctx whose audit events are attributed to a,
+// for requests that are authenticated by something other than a user
+// principal (the SCIM bearer token).
+func WithActor(ctx context.Context, a Actor) context.Context {
+	return context.WithValue(ctx, actorKey{}, a)
+}
+
+// ActorFromContext returns the actor stored by WithActor.
+func ActorFromContext(ctx context.Context) (Actor, bool) {
+	a, ok := ctx.Value(actorKey{}).(Actor)
+	return a, ok
+}
+
 // Middleware stores the client's address and user agent in the request
 // context for Record. The address is the TCP peer: behind a reverse proxy it
 // is the proxy's, until trusted-proxy handling sets a different one with

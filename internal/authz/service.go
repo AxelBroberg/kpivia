@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -280,30 +281,188 @@ type Group struct {
 	Description string
 }
 
+// Group sources: who owns a group's definition and membership.
+const (
+	// SourceLocal groups are created and changed by administrators.
+	SourceLocal = "local"
+	// SourceSCIM groups are created and changed by the identity provider
+	// through internal/scim.
+	SourceSCIM = "scim"
+)
+
+// GroupInput describes a group to create.
+type GroupInput struct {
+	Name        string
+	Description string
+	// Source is SourceLocal (the default) or SourceSCIM.
+	Source string
+	// ExternalID is the identity provider's id of a SourceSCIM group.
+	ExternalID string
+}
+
 // CreateGroup adds a group. Names are unique, ignoring case.
 func (s *Service) CreateGroup(ctx context.Context, name, description string) (Group, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || len(name) > 200 || len(description) > 2000 {
+	return s.CreateGroupFrom(ctx, GroupInput{Name: name, Description: description})
+}
+
+// CreateGroupFrom adds a group with a source.
+func (s *Service) CreateGroupFrom(ctx context.Context, in GroupInput) (Group, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" || len(name) > 200 || len(in.Description) > 2000 || len(in.ExternalID) > 512 {
 		return Group{}, fmt.Errorf("%w: group name must be 1 to 200 characters", ErrInvalid)
+	}
+	source := in.Source
+	if source == "" {
+		source = SourceLocal
+	}
+	if source != SourceLocal && source != SourceSCIM {
+		return Group{}, fmt.Errorf("%w: group source", ErrInvalid)
+	}
+	var ext *string
+	if in.ExternalID != "" {
+		ext = &in.ExternalID
 	}
 	id, err := uuid.NewV7()
 	if err != nil {
 		return Group{}, err
 	}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		err := queries.New(tx).CreateGroup(ctx, queries.CreateGroupParams{ID: id, Name: name, Description: description})
+		err := queries.New(tx).CreateGroup(ctx, queries.CreateGroupParams{
+			ID: id, Name: name, Description: in.Description, Source: source, ExternalID: ext,
+		})
 		if isUniqueViolation(err) {
 			return fmt.Errorf("%w: group name", ErrConflict)
 		}
 		if err != nil {
 			return err
 		}
-		return s.record(ctx, tx, "group.create", audit.Target{Type: "group", ID: id.String()}, nil)
+		var details map[string]any
+		if source != SourceLocal {
+			details = map[string]any{"source": source}
+		}
+		return s.record(ctx, tx, "group.create", audit.Target{Type: "group", ID: id.String()}, details)
 	})
 	if err != nil {
 		return Group{}, err
 	}
-	return Group{ID: id, Name: name, Description: description}, nil
+	return Group{ID: id, Name: name, Description: in.Description}, nil
+}
+
+// UpdateGroup renames a group and sets its external id (empty clears it).
+func (s *Service) UpdateGroup(ctx context.Context, id uuid.UUID, name, externalID string) error {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > 200 || len(externalID) > 512 {
+		return fmt.Errorf("%w: group name must be 1 to 200 characters", ErrInvalid)
+	}
+	var ext *string
+	if externalID != "" {
+		ext = &externalID
+	}
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		n, err := queries.New(tx).UpdateGroup(ctx, queries.UpdateGroupParams{ID: id, Name: name, ExternalID: ext})
+		if isUniqueViolation(err) {
+			return fmt.Errorf("%w: group name", ErrConflict)
+		}
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: group", ErrNotFound)
+		}
+		return s.record(ctx, tx, "group.update", audit.Target{Type: "group", ID: id.String()}, nil)
+	})
+}
+
+// ChangeGroupMembers adds and removes members of a group in one
+// transaction (adding a member twice and removing a non-member are no-ops).
+// It refuses, changing nothing, if that would leave no active admin. Every
+// actual change is audited.
+func (s *Service) ChangeGroupMembers(ctx context.Context, groupID uuid.UUID, add, remove []uuid.UUID) error {
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		q := queries.New(tx)
+		changed := false
+		err := keepingAnAdmin(ctx, q, func() error {
+			for _, u := range remove {
+				n, err := q.RemoveGroupMember(ctx, queries.RemoveGroupMemberParams{GroupID: groupID, UserID: u})
+				if err != nil {
+					return err
+				}
+				if n == 0 {
+					continue
+				}
+				changed = true
+				if err := s.record(ctx, tx, "group.member.remove", audit.Target{Type: "group", ID: groupID.String()},
+					map[string]any{"user": u.String()}); err != nil {
+					return err
+				}
+			}
+			for _, u := range add {
+				n, err := q.AddGroupMember(ctx, queries.AddGroupMemberParams{GroupID: groupID, UserID: u})
+				if isForeignKeyViolation(err) {
+					return fmt.Errorf("%w: group or user", ErrNotFound)
+				}
+				if err != nil {
+					return err
+				}
+				if n == 0 {
+					continue
+				}
+				changed = true
+				if err := s.record(ctx, tx, "group.member.add", audit.Target{Type: "group", ID: groupID.String()},
+					map[string]any{"user": u.String()}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil || !changed {
+			return err
+		}
+		return q.TouchGroup(ctx, groupID)
+	})
+}
+
+// GroupIsPrivileged reports whether the group holds a role that carries
+// privileged permissions (administration; see PrivilegedPermissions). The
+// identity provider may not put people into such groups unless an
+// administrator allowed it.
+func (s *Service) GroupIsPrivileged(ctx context.Context, groupID uuid.UUID) (bool, error) {
+	rows, err := queries.New(s.pool).ListPrincipalRoles(ctx, queries.ListPrincipalRolesParams{
+		PrincipalType: string(PrincipalGroup), PrincipalID: groupID,
+	})
+	if err != nil {
+		return false, err
+	}
+	priv := PrivilegedPermissions()
+	for _, r := range rows {
+		if r.Key == RoleAdmin {
+			return true, nil
+		}
+		perms := make([]Permission, 0, len(r.Permissions))
+		if r.BuiltIn {
+			perms = BuiltInPermissions(r.Key)
+		} else {
+			for _, p := range r.Permissions {
+				perms = append(perms, Permission(p))
+			}
+		}
+		for _, p := range perms {
+			if slices.Contains(priv, p) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+// WithAdminGuard runs fn in a transaction that holds the role-assignment
+// lock and fails with ErrLastAdmin, rolling fn's changes back, if fn left
+// the instance without an active admin. Use it for changes that can disable
+// or demote a user outside this package.
+func (s *Service) WithAdminGuard(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		return keepingAnAdmin(ctx, queries.New(tx), func() error { return fn(tx) })
+	})
 }
 
 // DeleteGroup removes a group with its memberships, role assignments and
@@ -437,7 +596,9 @@ func (s *Service) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 // there is none, for example during first-run set-up).
 func (s *Service) record(ctx context.Context, tx pgx.Tx, action string, target audit.Target, details map[string]any) error {
 	actor := audit.Actor{Type: audit.ActorSystem}
-	if sub, ok := s.subject(ctx); ok {
+	if a, ok := audit.ActorFromContext(ctx); ok {
+		actor = a
+	} else if sub, ok := s.subject(ctx); ok {
 		actor = audit.Actor{Type: audit.ActorUser, ID: sub.UserID.String()}
 		if sub.Kind == KindServiceAccount {
 			actor.Type = audit.ActorServiceAccount

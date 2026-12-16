@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -239,6 +240,12 @@ type harness struct {
 	pol    *semantic.PolicySet
 	svc    *extract.Service
 	st     *store.Manager
+	ref    *extract.Refresher
+	pool   *pgxpool.Pool
+	extID  uuid.UUID
+	// strategy overrides the extract's refresh strategy when set.
+	strategy string
+	cfg      extract.StrategyConfig
 }
 
 type opener struct{ s *datasource.Source }
@@ -282,9 +289,13 @@ func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	svc := extract.New(extract.Deps{DB: db.Pool, Checker: allowAll{}, Audit: audit.Nop{}, Enabled: true})
+	strategy := extract.StrategyFull
+	if h.strategy != "" {
+		strategy = h.strategy
+	}
 	x, err := svc.Create(ctx, extract.Input{
 		Name: "Sales", DataSourceID: ds, SourceKind: extract.SourceTable, SourceSchema: "public", SourceTable: "diff_sales",
-		Strategy: extract.StrategyFull, Cron: "0 * * * *", Timezone: "UTC", MaxStaleness: time.Hour, Enabled: true,
+		Strategy: strategy, StrategyCfg: h.cfg, Cron: "0 * * * *", Timezone: "UTC", MaxStaleness: time.Hour, Enabled: true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -302,7 +313,8 @@ func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	if _, err := svc.SetMode(ctx, extract.ScopeDataSource, ds, extract.ModeExtract); err != nil {
 		t.Fatal(err)
 	}
-	h.live, h.router, h.svc, h.st = live, &route.Router{Lookup: svc, Opener: st}, svc, st
+	h.live, h.router, h.svc, h.st, h.ref, h.extID = live, &route.Router{Lookup: svc, Opener: st}, svc, st, ref, x.ID
+	h.pool = db.Pool
 	return h
 }
 

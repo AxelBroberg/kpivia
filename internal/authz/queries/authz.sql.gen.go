@@ -62,9 +62,12 @@ FROM (
     JOIN group_members gm ON gm.group_id = a.principal_id
     WHERE r.key = 'admin' AND a.principal_type = 'group'
 ) u
+JOIN users ON users.id = u.user_id
+WHERE users.status = 'active'
 `
 
-// Users holding the admin role directly or through a group.
+// Active users holding the admin role directly or through a group. A
+// disabled administrator cannot sign in and so does not count.
 func (q *Queries) CountAdminUsers(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countAdminUsers)
 	var column_1 int64
@@ -73,17 +76,26 @@ func (q *Queries) CountAdminUsers(ctx context.Context) (int64, error) {
 }
 
 const createGroup = `-- name: CreateGroup :exec
-INSERT INTO groups (id, name, description) VALUES ($1, $2, $3)
+INSERT INTO groups (id, name, description, source, external_id)
+VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateGroupParams struct {
 	ID          uuid.UUID
 	Name        string
 	Description string
+	Source      string
+	ExternalID  *string
 }
 
 func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) error {
-	_, err := q.db.Exec(ctx, createGroup, arg.ID, arg.Name, arg.Description)
+	_, err := q.db.Exec(ctx, createGroup,
+		arg.ID,
+		arg.Name,
+		arg.Description,
+		arg.Source,
+		arg.ExternalID,
+	)
 	return err
 }
 
@@ -323,6 +335,44 @@ func (q *Queries) ListGroups(ctx context.Context) ([]ListGroupsRow, error) {
 			&i.Description,
 			&i.MemberCount,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPrincipalRoles = `-- name: ListPrincipalRoles :many
+SELECT r.key, r.built_in, r.permissions
+FROM roles r JOIN role_assignments a ON a.role_id = r.id
+WHERE a.principal_type = $1 AND a.principal_id = $2
+`
+
+type ListPrincipalRolesParams struct {
+	PrincipalType string
+	PrincipalID   uuid.UUID
+}
+
+type ListPrincipalRolesRow struct {
+	Key         string
+	BuiltIn     bool
+	Permissions []string
+}
+
+// Roles assigned to a user or group directly.
+func (q *Queries) ListPrincipalRoles(ctx context.Context, arg ListPrincipalRolesParams) ([]ListPrincipalRolesRow, error) {
+	rows, err := q.db.Query(ctx, listPrincipalRoles, arg.PrincipalType, arg.PrincipalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPrincipalRolesRow{}
+	for rows.Next() {
+		var i ListPrincipalRolesRow
+		if err := rows.Scan(&i.Key, &i.BuiltIn, &i.Permissions); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -689,6 +739,15 @@ func (q *Queries) SearchGroups(ctx context.Context, arg SearchGroupsParams) ([]S
 	return items, nil
 }
 
+const touchGroup = `-- name: TouchGroup :exec
+UPDATE groups SET updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) TouchGroup(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, touchGroup, id)
+	return err
+}
+
 const unassignRole = `-- name: UnassignRole :execrows
 DELETE FROM role_assignments
 WHERE role_id = $1 AND principal_type = $2 AND principal_id = $3
@@ -728,6 +787,24 @@ func (q *Queries) UpdateCustomRole(ctx context.Context, arg UpdateCustomRolePara
 		arg.Permissions,
 		arg.Key,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateGroup = `-- name: UpdateGroup :execrows
+UPDATE groups SET name = $1, external_id = $2, updated_at = now() WHERE id = $3
+`
+
+type UpdateGroupParams struct {
+	Name       string
+	ExternalID *string
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateGroup(ctx context.Context, arg UpdateGroupParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateGroup, arg.Name, arg.ExternalID, arg.ID)
 	if err != nil {
 		return 0, err
 	}

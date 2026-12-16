@@ -22,3 +22,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0016](0016-oidc-sso.md) | OpenID Connect single sign-on | Accepted |
 | [0017](0017-insights.md) | Insights: driver analysis, anomaly detection and metric digests | Accepted |
 | [0018](0018-saml-sso.md) | SAML 2.0 single sign-on | Accepted |
+| [0019](0019-scim-provisioning.md) | SCIM 2.0 provisioning | Accepted |

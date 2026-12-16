@@ -298,6 +298,35 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 	return i, err
 }
 
+const updateUserEmail = `-- name: UpdateUserEmail :one
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at
+`
+
+type UpdateUserEmailParams struct {
+	ID    uuid.UUID
+	Email string
+}
+
+func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserEmail, arg.ID, arg.Email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Email,
+		&i.DisplayName,
+		&i.Status,
+		&i.PasswordHash,
+		&i.PasswordChangedAt,
+		&i.FailedLoginCount,
+		&i.LockedUntil,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at
 `

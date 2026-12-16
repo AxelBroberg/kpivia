@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/grid/formula"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
@@ -262,6 +263,12 @@ func (b *builder) valueSQL(c *ectx, col Column, v any, idx int) (string, *Diagno
 			f = float64(n)
 		case int64:
 			f = float64(n)
+		case string: // decimals and large integers are strings in results
+			parsed, err := strconv.ParseFloat(n, 64)
+			if err != nil {
+				return "", stepDiag("type_mismatch", field, "%q holds numbers, so every value must be a number; got %v.", col.Name, v)
+			}
+			f = parsed
 		default:
 			return "", stepDiag("type_mismatch", field, "%q holds numbers, so every value must be a number; got %v.", col.Name, v)
 		}
@@ -270,6 +277,13 @@ func (b *builder) valueSQL(c *ectx, col Column, v any, idx int) (string, *Diagno
 		}
 		return num(f), nil
 	case col.Type.Temporal():
+		if tm, ok := v.(time.Time); ok {
+			cast, err := c.d.Cast(c.param(tm.UTC()), col.Type)
+			if err != nil {
+				return "", stepDiag("unsupported", field, "%v", err)
+			}
+			return cast, nil
+		}
 		s, ok := v.(string)
 		if !ok {
 			return "", stepDiag("type_mismatch", field, "%q holds dates, so every value must be a date text; got %v.", col.Name, v)
