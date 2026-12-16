@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { LogIn, MoreHorizontal, Plus, X } from 'lucide-react'
+import { LogIn, MoreHorizontal, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import {
   ssoSettingsQueryOptions,
 } from '@/api/sso'
 import { QueryError } from '@/components/admin/common'
+import { CheckField, type MappingRow, MappingsFieldset } from '@/components/admin/sso-fields'
 import { Field, FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { EmptyState, PageHeader } from '@/components/shell/page'
@@ -375,12 +376,6 @@ function DeleteDialog({ provider, onClose }: { provider: SsoProvider; onClose: (
   )
 }
 
-interface MappingRow {
-  key: number
-  group: string
-  role: string
-}
-
 function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -389,7 +384,6 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
   const [enabled, setEnabled] = useState(provider?.enabled ?? true)
   const [jit, setJit] = useState(provider?.jitProvisioning ?? false)
   const [verified, setVerified] = useState(provider?.requireEmailVerified ?? true)
-  const [nextKey, setNextKey] = useState(provider?.groupRoleMappings.length ?? 0)
   const [rows, setRows] = useState<MappingRow[]>(
     (provider?.groupRoleMappings ?? []).map((m, i) => ({ key: i, ...m })),
   )
@@ -593,76 +587,7 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
               defaultValue={provider?.groupsClaim ?? 'groups'}
             />
           </div>
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium">{t('sso.admin.mappings')}</legend>
-            <p className="text-xs text-muted-foreground">{t('sso.admin.mappingsHint')}</p>
-            {rows.length === 0 && (
-              <p className="text-sm text-muted-foreground">{t('sso.admin.noMappings')}</p>
-            )}
-            {rows.map((row) => (
-              <div key={row.key} className="flex items-end gap-2">
-                <div className="grid flex-1 gap-1">
-                  <Label htmlFor={`map-group-${String(row.key)}`}>{t('sso.admin.group')}</Label>
-                  <Input
-                    id={`map-group-${String(row.key)}`}
-                    value={row.group}
-                    maxLength={256}
-                    onChange={(e) => {
-                      setRows((rs) =>
-                        rs.map((r) => (r.key === row.key ? { ...r, group: e.target.value } : r)),
-                      )
-                    }}
-                  />
-                </div>
-                <div className="grid w-44 gap-1">
-                  <Label htmlFor={`map-role-${String(row.key)}`}>{t('sso.admin.role')}</Label>
-                  <NativeSelect
-                    id={`map-role-${String(row.key)}`}
-                    value={row.role}
-                    onChange={(e) => {
-                      setRows((rs) =>
-                        rs.map((r) => (r.key === row.key ? { ...r, role: e.target.value } : r)),
-                      )
-                    }}
-                  >
-                    {roleOptions.map((r) => (
-                      <option key={r.key} value={r.key}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('sso.admin.removeMapping', { group: row.group })}
-                  onClick={() => {
-                    setRows((rs) => rs.filter((r) => r.key !== row.key))
-                  }}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </div>
-            ))}
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setRows((rs) => [
-                    ...rs,
-                    { key: nextKey, group: '', role: roleOptions[0]?.key ?? 'viewer' },
-                  ])
-                  setNextKey((k) => k + 1)
-                }}
-              >
-                <Plus aria-hidden="true" />
-                {t('sso.admin.addMapping')}
-              </Button>
-            </div>
-          </fieldset>
+          <MappingsFieldset rows={rows} setRows={setRows} roles={roleOptions} />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -674,42 +599,5 @@ function ProviderDialog({ provider, onClose }: { provider?: SsoProvider; onClose
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function CheckField({
-  id,
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  id: string
-  label: string
-  hint?: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-1"
-        checked={checked}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        onChange={(e) => {
-          onChange(e.target.checked)
-        }}
-      />
-      <div className="grid gap-0.5">
-        <Label htmlFor={id}>{label}</Label>
-        {hint && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )}
-      </div>
-    </div>
   )
 }

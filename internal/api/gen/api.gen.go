@@ -1898,6 +1898,99 @@ func (e RunSemanticQueryRequestCache) Valid() bool {
 	}
 }
 
+// Defines values for SamlMetadataImportResultCode.
+const (
+	SamlMetadataImportResultCodeInvalidMetadata   SamlMetadataImportResultCode = "invalid_metadata"
+	SamlMetadataImportResultCodeInvalidUrl        SamlMetadataImportResultCode = "invalid_url"
+	SamlMetadataImportResultCodeNoCertificate     SamlMetadataImportResultCode = "no_certificate"
+	SamlMetadataImportResultCodeNoRedirectBinding SamlMetadataImportResultCode = "no_redirect_binding"
+	SamlMetadataImportResultCodeOk                SamlMetadataImportResultCode = "ok"
+	SamlMetadataImportResultCodeUnreachable       SamlMetadataImportResultCode = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the SamlMetadataImportResultCode enum.
+func (e SamlMetadataImportResultCode) Valid() bool {
+	switch e {
+	case SamlMetadataImportResultCodeInvalidMetadata:
+		return true
+	case SamlMetadataImportResultCodeInvalidUrl:
+		return true
+	case SamlMetadataImportResultCodeNoCertificate:
+		return true
+	case SamlMetadataImportResultCodeNoRedirectBinding:
+		return true
+	case SamlMetadataImportResultCodeOk:
+		return true
+	case SamlMetadataImportResultCodeUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SamlMetadataImportResultNameIdFormat.
+const (
+	SamlMetadataImportResultNameIdFormatEmailAddress SamlMetadataImportResultNameIdFormat = "emailAddress"
+	SamlMetadataImportResultNameIdFormatPersistent   SamlMetadataImportResultNameIdFormat = "persistent"
+	SamlMetadataImportResultNameIdFormatUnspecified  SamlMetadataImportResultNameIdFormat = "unspecified"
+)
+
+// Valid indicates whether the value is a known member of the SamlMetadataImportResultNameIdFormat enum.
+func (e SamlMetadataImportResultNameIdFormat) Valid() bool {
+	switch e {
+	case SamlMetadataImportResultNameIdFormatEmailAddress:
+		return true
+	case SamlMetadataImportResultNameIdFormatPersistent:
+		return true
+	case SamlMetadataImportResultNameIdFormatUnspecified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SamlProviderNameIdFormat.
+const (
+	SamlProviderNameIdFormatEmailAddress SamlProviderNameIdFormat = "emailAddress"
+	SamlProviderNameIdFormatPersistent   SamlProviderNameIdFormat = "persistent"
+	SamlProviderNameIdFormatUnspecified  SamlProviderNameIdFormat = "unspecified"
+)
+
+// Valid indicates whether the value is a known member of the SamlProviderNameIdFormat enum.
+func (e SamlProviderNameIdFormat) Valid() bool {
+	switch e {
+	case SamlProviderNameIdFormatEmailAddress:
+		return true
+	case SamlProviderNameIdFormatPersistent:
+		return true
+	case SamlProviderNameIdFormatUnspecified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SamlProviderInputNameIdFormat.
+const (
+	SamlProviderInputNameIdFormatEmailAddress SamlProviderInputNameIdFormat = "emailAddress"
+	SamlProviderInputNameIdFormatPersistent   SamlProviderInputNameIdFormat = "persistent"
+	SamlProviderInputNameIdFormatUnspecified  SamlProviderInputNameIdFormat = "unspecified"
+)
+
+// Valid indicates whether the value is a known member of the SamlProviderInputNameIdFormat enum.
+func (e SamlProviderInputNameIdFormat) Valid() bool {
+	switch e {
+	case SamlProviderInputNameIdFormatEmailAddress:
+		return true
+	case SamlProviderInputNameIdFormatPersistent:
+		return true
+	case SamlProviderInputNameIdFormatUnspecified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchResultType.
 const (
 	SearchResultTypeCollection SearchResultType = "collection"
@@ -2250,6 +2343,7 @@ const (
 	SessionAuthMethodOidc     SessionAuthMethod = "oidc"
 	SessionAuthMethodPasskey  SessionAuthMethod = "passkey"
 	SessionAuthMethodPassword SessionAuthMethod = "password"
+	SessionAuthMethodSaml     SessionAuthMethod = "saml"
 )
 
 // Valid indicates whether the value is a known member of the SessionAuthMethod enum.
@@ -2264,6 +2358,26 @@ func (e SessionAuthMethod) Valid() bool {
 	case SessionAuthMethodPasskey:
 		return true
 	case SessionAuthMethodPassword:
+		return true
+	case SessionAuthMethodSaml:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SsoLoginProviderKind.
+const (
+	SsoLoginProviderKindOidc SsoLoginProviderKind = "oidc"
+	SsoLoginProviderKindSaml SsoLoginProviderKind = "saml"
+)
+
+// Valid indicates whether the value is a known member of the SsoLoginProviderKind enum.
+func (e SsoLoginProviderKind) Valid() bool {
+	switch e {
+	case SsoLoginProviderKindOidc:
+		return true
+	case SsoLoginProviderKindSaml:
 		return true
 	default:
 		return false
@@ -5234,6 +5348,106 @@ type RunSemanticQueryRequest struct {
 // RunSemanticQueryRequestCache defines model for RunSemanticQueryRequest.Cache.
 type RunSemanticQueryRequestCache string
 
+// SamlCertificate defines model for SamlCertificate.
+type SamlCertificate struct {
+	// Fingerprint SHA-256 of the certificate, hex with colons.
+	Fingerprint string    `json:"fingerprint"`
+	NotAfter    time.Time `json:"notAfter"`
+	NotBefore   time.Time `json:"notBefore"`
+	Pem         string    `json:"pem"`
+	Subject     string    `json:"subject"`
+}
+
+// SamlMetadataImportRequest Exactly one of metadataUrl and metadataXml.
+type SamlMetadataImportRequest struct {
+	MetadataUrl *string `json:"metadataUrl,omitempty"`
+	MetadataXml *string `json:"metadataXml,omitempty"`
+}
+
+// SamlMetadataImportResult defines model for SamlMetadataImportResult.
+type SamlMetadataImportResult struct {
+	Certificates *[]SamlCertificate                    `json:"certificates,omitempty"`
+	Code         SamlMetadataImportResultCode          `json:"code"`
+	IdpEntityId  *string                               `json:"idpEntityId,omitempty"`
+	Message      string                                `json:"message"`
+	NameIdFormat *SamlMetadataImportResultNameIdFormat `json:"nameIdFormat,omitempty"`
+	Ok           bool                                  `json:"ok"`
+	SsoUrl       *string                               `json:"ssoUrl,omitempty"`
+}
+
+// SamlMetadataImportResultCode defines model for SamlMetadataImportResult.Code.
+type SamlMetadataImportResultCode string
+
+// SamlMetadataImportResultNameIdFormat defines model for SamlMetadataImportResult.NameIdFormat.
+type SamlMetadataImportResultNameIdFormat string
+
+// SamlProvider defines model for SamlProvider.
+type SamlProvider struct {
+	// AcsUrl Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set.
+	AcsUrl            *string                  `json:"acsUrl,omitempty"`
+	Certificates      []SamlCertificate        `json:"certificates"`
+	CreatedAt         time.Time                `json:"createdAt"`
+	DefaultRole       *string                  `json:"defaultRole,omitempty"`
+	EmailAttribute    string                   `json:"emailAttribute"`
+	Enabled           bool                     `json:"enabled"`
+	GroupRoleMappings []SsoGroupRole           `json:"groupRoleMappings"`
+	GroupsAttribute   string                   `json:"groupsAttribute"`
+	Id                openapi_types.UUID       `json:"id"`
+	IdpEntityId       string                   `json:"idpEntityId"`
+	JitProvisioning   bool                     `json:"jitProvisioning"`
+	MetadataUrl       *string                  `json:"metadataUrl,omitempty"`
+	Name              string                   `json:"name"`
+	NameAttribute     string                   `json:"nameAttribute"`
+	NameIdFormat      SamlProviderNameIdFormat `json:"nameIdFormat"`
+
+	// SpEntityId Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	SpEntityId       *string   `json:"spEntityId,omitempty"`
+	SsoUrl           string    `json:"ssoUrl"`
+	SubjectAttribute string    `json:"subjectAttribute"`
+	TrustEmail       bool      `json:"trustEmail"`
+	TrustIdpMfa      bool      `json:"trustIdpMfa"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+// SamlProviderNameIdFormat defines model for SamlProvider.NameIdFormat.
+type SamlProviderNameIdFormat string
+
+// SamlProviderInput defines model for SamlProviderInput.
+type SamlProviderInput struct {
+	// Certificates Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation.
+	Certificates      []string        `json:"certificates"`
+	DefaultRole       *string         `json:"defaultRole,omitempty"`
+	EmailAttribute    *string         `json:"emailAttribute,omitempty"`
+	Enabled           bool            `json:"enabled"`
+	GroupRoleMappings *[]SsoGroupRole `json:"groupRoleMappings,omitempty"`
+	GroupsAttribute   *string         `json:"groupsAttribute,omitempty"`
+
+	// IdpEntityId Issuer the identity provider puts into its responses and assertions.
+	IdpEntityId     string `json:"idpEntityId"`
+	JitProvisioning bool   `json:"jitProvisioning"`
+
+	// MetadataUrl Where the metadata was read from; informational, never fetched during a sign-in.
+	MetadataUrl   *string                        `json:"metadataUrl,omitempty"`
+	Name          string                         `json:"name"`
+	NameAttribute *string                        `json:"nameAttribute,omitempty"`
+	NameIdFormat  *SamlProviderInputNameIdFormat `json:"nameIdFormat,omitempty"`
+
+	// SsoUrl HTTP-Redirect single sign-on endpoint (https; http only for localhost).
+	SsoUrl string `json:"ssoUrl"`
+
+	// SubjectAttribute Attribute that identifies the person instead of the NameID.
+	SubjectAttribute *string `json:"subjectAttribute,omitempty"`
+
+	// TrustEmail The identity provider only issues email addresses it has verified. Needed to link a sign-in to an existing account by email; never assumed.
+	TrustEmail *bool `json:"trustEmail,omitempty"`
+
+	// TrustIdpMfa Accept a multi-factor authentication context in the assertion as the second factor.
+	TrustIdpMfa *bool `json:"trustIdpMfa,omitempty"`
+}
+
+// SamlProviderInputNameIdFormat defines model for SamlProviderInput.NameIdFormat.
+type SamlProviderInputNameIdFormat string
+
 // SaveDataPoliciesRequest defines model for SaveDataPoliciesRequest.
 type SaveDataPoliciesRequest struct {
 	// Policies Row and column policies (docs/semantic/policies.md), in the same form as a policy file.
@@ -5631,9 +5845,15 @@ type SsoGroupRole struct {
 
 // SsoLoginProvider defines model for SsoLoginProvider.
 type SsoLoginProvider struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+	Kind SsoLoginProviderKind `json:"kind"`
+	Name string               `json:"name"`
 }
+
+// SsoLoginProviderKind Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+type SsoLoginProviderKind string
 
 // SsoLoginProviders defines model for SsoLoginProviders.
 type SsoLoginProviders struct {
@@ -5701,13 +5921,22 @@ type SsoProviderInput struct {
 
 // SsoSettings defines model for SsoSettings.
 type SsoSettings struct {
-	// Available SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled.
+	// Available SSO works on this server (public URL set, and encryption keys for OIDC) and at least one provider is enabled.
 	Available        bool     `json:"available"`
 	BreakGlassEmails []string `json:"breakGlassEmails"`
 
 	// CallbackUrl The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
 	CallbackUrl *string `json:"callbackUrl,omitempty"`
 	Enforce     bool    `json:"enforce"`
+
+	// SamlAcsUrl SAML assertion consumer service URL (HTTP-POST).
+	SamlAcsUrl *string `json:"samlAcsUrl,omitempty"`
+
+	// SamlEntityId Kpivia's SAML entity ID (audience) to register at identity providers. Absent when `KPIVIA_PUBLIC_URL` is not set.
+	SamlEntityId *string `json:"samlEntityId,omitempty"`
+
+	// SamlMetadataUrl Where Kpivia's SAML service provider metadata is published.
+	SamlMetadataUrl *string `json:"samlMetadataUrl,omitempty"`
 }
 
 // SsoSettingsInput defines model for SsoSettingsInput.
@@ -6107,6 +6336,17 @@ type Login200JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// CompleteSamlLoginFormdataBody defines body for CompleteSamlLogin for application/x-www-form-urlencoded ContentType.
+type CompleteSamlLoginFormdataBody struct {
+	RelayState   *string `form:"RelayState,omitempty" json:"RelayState,omitempty"`
+	SAMLResponse *string `form:"SAMLResponse,omitempty" json:"SAMLResponse,omitempty"`
+}
+
+// StartSamlLoginParams defines parameters for StartSamlLogin.
+type StartSamlLoginParams struct {
+	Redirect *string `form:"redirect,omitempty" json:"redirect,omitempty"`
+}
+
 // CompleteSsoLoginParams defines parameters for CompleteSsoLogin.
 type CompleteSsoLoginParams struct {
 	Code  *string `form:"code,omitempty" json:"code,omitempty"`
@@ -6299,6 +6539,9 @@ type ConfirmPasswordResetJSONRequestBody = PasswordResetConfirm
 // ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
 type ReauthenticateJSONRequestBody = ReauthenticateRequest
 
+// CompleteSamlLoginFormdataRequestBody defines body for CompleteSamlLogin for application/x-www-form-urlencoded ContentType.
+type CompleteSamlLoginFormdataRequestBody CompleteSamlLoginFormdataBody
+
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
 
@@ -6457,6 +6700,15 @@ type CreateServiceAccountTokenJSONRequestBody = CreateAPITokenRequest
 
 // UpdateMfaSettingsJSONRequestBody defines body for UpdateMfaSettings for application/json ContentType.
 type UpdateMfaSettingsJSONRequestBody = MfaSettings
+
+// ImportSamlMetadataJSONRequestBody defines body for ImportSamlMetadata for application/json ContentType.
+type ImportSamlMetadataJSONRequestBody = SamlMetadataImportRequest
+
+// CreateSamlProviderJSONRequestBody defines body for CreateSamlProvider for application/json ContentType.
+type CreateSamlProviderJSONRequestBody = SamlProviderInput
+
+// UpdateSamlProviderJSONRequestBody defines body for UpdateSamlProvider for application/json ContentType.
+type UpdateSamlProviderJSONRequestBody = SamlProviderInput
 
 // UpdateScimSettingsJSONRequestBody defines body for UpdateScimSettings for application/json ContentType.
 type UpdateScimSettingsJSONRequestBody = ScimSettingsInput
@@ -6960,6 +7212,15 @@ type ServerInterface interface {
 	// Reauthenticate Confirm my password
 	// (POST /api/v1/auth/reauthenticate)
 	Reauthenticate(w http.ResponseWriter, r *http.Request)
+	// CompleteSamlLogin SAML assertion consumer service
+	// (POST /api/v1/auth/saml/acs)
+	CompleteSamlLogin(w http.ResponseWriter, r *http.Request)
+	// GetSamlMetadata SAML service provider metadata
+	// (GET /api/v1/auth/saml/metadata)
+	GetSamlMetadata(w http.ResponseWriter, r *http.Request)
+	// StartSamlLogin Start a SAML single sign-on
+	// (GET /api/v1/auth/saml/{providerId}/start)
+	StartSamlLogin(w http.ResponseWriter, r *http.Request, providerId SsoProviderId, params StartSamlLoginParams)
 	// GetSession Current session
 	// (GET /api/v1/auth/session)
 	GetSession(w http.ResponseWriter, r *http.Request)
@@ -7365,6 +7626,24 @@ type ServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(w http.ResponseWriter, r *http.Request)
+	// ImportSamlMetadata Read identity provider metadata
+	// (POST /api/v1/settings/saml/metadata/import)
+	ImportSamlMetadata(w http.ResponseWriter, r *http.Request)
+	// ListSamlProviders List SAML identity providers
+	// (GET /api/v1/settings/saml/providers)
+	ListSamlProviders(w http.ResponseWriter, r *http.Request)
+	// CreateSamlProvider Add a SAML identity provider
+	// (POST /api/v1/settings/saml/providers)
+	CreateSamlProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteSamlProvider Remove a SAML identity provider
+	// (DELETE /api/v1/settings/saml/providers/{providerId})
+	DeleteSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// GetSamlProvider Get a SAML identity provider
+	// (GET /api/v1/settings/saml/providers/{providerId})
+	GetSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
+	// UpdateSamlProvider Change a SAML identity provider
+	// (PUT /api/v1/settings/saml/providers/{providerId})
+	UpdateSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId)
 	// GetScimSettings Read the SCIM provisioning settings
 	// (GET /api/v1/settings/scim)
 	GetScimSettings(w http.ResponseWriter, r *http.Request)
@@ -8546,6 +8825,76 @@ func (siw *ServerInterfaceWrapper) Reauthenticate(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Reauthenticate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteSamlLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteSamlLogin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteSamlLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSamlMetadata operation middleware
+func (siw *ServerInterfaceWrapper) GetSamlMetadata(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSamlMetadata(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSamlLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartSamlLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartSamlLoginParams
+
+	// ------------- Optional query parameter "redirect" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "redirect", r.URL.Query(), &params.Redirect, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "redirect"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "redirect", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSamlLogin(w, r, providerId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11914,6 +12263,126 @@ func (siw *ServerInterfaceWrapper) UpdateMfaSettings(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ImportSamlMetadata operation middleware
+func (siw *ServerInterfaceWrapper) ImportSamlMetadata(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportSamlMetadata(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSamlProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListSamlProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSamlProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSamlProvider operation middleware
+func (siw *ServerInterfaceWrapper) CreateSamlProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSamlProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSamlProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSamlProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSamlProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSamlProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetSamlProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSamlProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSamlProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSamlProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId SsoProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", r.PathValue("providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSamlProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetScimSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetScimSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -12820,6 +13289,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/providers", wrapper.ListSsoLoginProviders)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/{providerId}/start", wrapper.StartSsoLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/callback", wrapper.CompleteSsoLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/saml/metadata", wrapper.GetSamlMetadata)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/saml/{providerId}/start", wrapper.StartSamlLogin)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/saml/acs", wrapper.CompleteSamlLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/saml/providers", wrapper.ListSamlProviders)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/saml/providers", wrapper.CreateSamlProvider)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/settings/saml/metadata/import", wrapper.ImportSamlMetadata)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/settings/saml/providers/{providerId}", wrapper.DeleteSamlProvider)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/saml/providers/{providerId}", wrapper.GetSamlProvider)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/saml/providers/{providerId}", wrapper.UpdateSamlProvider)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.GetSsoSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/sso", wrapper.UpdateSsoSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/scim", wrapper.GetScimSettings)
@@ -17051,6 +17529,213 @@ type ReauthenticatedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ReauthenticatedefaultApplicationProblemPlusJSONResponse) VisitReauthenticateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteSamlLoginRequestObject struct {
+	Body *CompleteSamlLoginFormdataRequestBody
+}
+
+type CompleteSamlLoginResponseObject interface {
+	VisitCompleteSamlLoginResponse(w http.ResponseWriter) error
+}
+
+type CompleteSamlLogin302ResponseHeaders struct {
+	Location  *string
+	SetCookie *string
+}
+
+type CompleteSamlLogin302Response struct {
+	Headers CompleteSamlLogin302ResponseHeaders
+}
+
+func (response CompleteSamlLogin302Response) VisitCompleteSamlLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type CompleteSamlLogin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteSamlLogin400ApplicationProblemPlusJSONResponse) VisitCompleteSamlLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteSamlLogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompleteSamlLogindefaultApplicationProblemPlusJSONResponse) VisitCompleteSamlLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlMetadataRequestObject struct {
+}
+
+type GetSamlMetadataResponseObject interface {
+	VisitGetSamlMetadataResponse(w http.ResponseWriter) error
+}
+
+type GetSamlMetadata200ApplicationsamlmetadataXmlResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetSamlMetadata200ApplicationsamlmetadataXmlResponse) VisitGetSamlMetadataResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/samlmetadata+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetSamlMetadata422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSamlMetadata422ApplicationProblemPlusJSONResponse) VisitGetSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlMetadatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSamlMetadatadefaultApplicationProblemPlusJSONResponse) VisitGetSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSamlLoginRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+	Params     StartSamlLoginParams
+}
+
+type StartSamlLoginResponseObject interface {
+	VisitStartSamlLoginResponse(w http.ResponseWriter) error
+}
+
+type StartSamlLogin302ResponseHeaders struct {
+	Location  *string
+	SetCookie *string
+}
+
+type StartSamlLogin302Response struct {
+	Headers StartSamlLogin302ResponseHeaders
+}
+
+func (response StartSamlLogin302Response) VisitStartSamlLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type StartSamlLogin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response StartSamlLogin400ApplicationProblemPlusJSONResponse) VisitStartSamlLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSamlLogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response StartSamlLogindefaultApplicationProblemPlusJSONResponse) VisitStartSamlLoginResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -29918,6 +30603,514 @@ func (response UpdateMfaSettingsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type ImportSamlMetadataRequestObject struct {
+	Body *ImportSamlMetadataJSONRequestBody
+}
+
+type ImportSamlMetadataResponseObject interface {
+	VisitImportSamlMetadataResponse(w http.ResponseWriter) error
+}
+
+type ImportSamlMetadata200JSONResponse SamlMetadataImportResult
+
+func (response ImportSamlMetadata200JSONResponse) VisitImportSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportSamlMetadata401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ImportSamlMetadata401ApplicationProblemPlusJSONResponse) VisitImportSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportSamlMetadata403ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportSamlMetadata403ApplicationProblemPlusJSONResponse) VisitImportSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportSamlMetadatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ImportSamlMetadatadefaultApplicationProblemPlusJSONResponse) VisitImportSamlMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSamlProvidersRequestObject struct {
+}
+
+type ListSamlProvidersResponseObject interface {
+	VisitListSamlProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListSamlProviders200JSONResponse struct {
+	Items []SamlProvider `json:"items"`
+}
+
+func (response ListSamlProviders200JSONResponse) VisitListSamlProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSamlProviders401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSamlProviders401ApplicationProblemPlusJSONResponse) VisitListSamlProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSamlProviders403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListSamlProviders403ApplicationProblemPlusJSONResponse) VisitListSamlProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSamlProvidersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSamlProvidersdefaultApplicationProblemPlusJSONResponse) VisitListSamlProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProviderRequestObject struct {
+	Body *CreateSamlProviderJSONRequestBody
+}
+
+type CreateSamlProviderResponseObject interface {
+	VisitCreateSamlProviderResponse(w http.ResponseWriter) error
+}
+
+type CreateSamlProvider201JSONResponse SamlProvider
+
+func (response CreateSamlProvider201JSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSamlProvider401ApplicationProblemPlusJSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSamlProvider403ApplicationProblemPlusJSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProvider409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSamlProvider409ApplicationProblemPlusJSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProvider422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateSamlProvider422ApplicationProblemPlusJSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSamlProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSamlProviderdefaultApplicationProblemPlusJSONResponse) VisitCreateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSamlProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+}
+
+type DeleteSamlProviderResponseObject interface {
+	VisitDeleteSamlProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteSamlProvider204Response struct {
+}
+
+func (response DeleteSamlProvider204Response) VisitDeleteSamlProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSamlProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSamlProvider401ApplicationProblemPlusJSONResponse) VisitDeleteSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSamlProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSamlProvider403ApplicationProblemPlusJSONResponse) VisitDeleteSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSamlProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteSamlProvider404ApplicationProblemPlusJSONResponse) VisitDeleteSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSamlProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSamlProviderdefaultApplicationProblemPlusJSONResponse) VisitDeleteSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+}
+
+type GetSamlProviderResponseObject interface {
+	VisitGetSamlProviderResponse(w http.ResponseWriter) error
+}
+
+type GetSamlProvider200JSONResponse SamlProvider
+
+func (response GetSamlProvider200JSONResponse) VisitGetSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSamlProvider401ApplicationProblemPlusJSONResponse) VisitGetSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSamlProvider403ApplicationProblemPlusJSONResponse) VisitGetSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSamlProvider404ApplicationProblemPlusJSONResponse) VisitGetSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSamlProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSamlProviderdefaultApplicationProblemPlusJSONResponse) VisitGetSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProviderRequestObject struct {
+	ProviderId SsoProviderId `json:"providerId"`
+	Body       *UpdateSamlProviderJSONRequestBody
+}
+
+type UpdateSamlProviderResponseObject interface {
+	VisitUpdateSamlProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateSamlProvider200JSONResponse SamlProvider
+
+func (response UpdateSamlProvider200JSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProvider401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSamlProvider401ApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProvider403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSamlProvider403ApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProvider404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSamlProvider404ApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProvider409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSamlProvider409ApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProvider422ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateSamlProvider422ApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSamlProviderdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSamlProviderdefaultApplicationProblemPlusJSONResponse) VisitUpdateSamlProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetScimSettingsRequestObject struct {
 }
 
@@ -33200,6 +34393,15 @@ type StrictServerInterface interface {
 	// Reauthenticate Confirm my password
 	// (POST /api/v1/auth/reauthenticate)
 	Reauthenticate(ctx context.Context, request ReauthenticateRequestObject) (ReauthenticateResponseObject, error)
+	// CompleteSamlLogin SAML assertion consumer service
+	// (POST /api/v1/auth/saml/acs)
+	CompleteSamlLogin(ctx context.Context, request CompleteSamlLoginRequestObject) (CompleteSamlLoginResponseObject, error)
+	// GetSamlMetadata SAML service provider metadata
+	// (GET /api/v1/auth/saml/metadata)
+	GetSamlMetadata(ctx context.Context, request GetSamlMetadataRequestObject) (GetSamlMetadataResponseObject, error)
+	// StartSamlLogin Start a SAML single sign-on
+	// (GET /api/v1/auth/saml/{providerId}/start)
+	StartSamlLogin(ctx context.Context, request StartSamlLoginRequestObject) (StartSamlLoginResponseObject, error)
 	// GetSession Current session
 	// (GET /api/v1/auth/session)
 	GetSession(ctx context.Context, request GetSessionRequestObject) (GetSessionResponseObject, error)
@@ -33605,6 +34807,24 @@ type StrictServerInterface interface {
 	// UpdateMfaSettings Change the MFA policy
 	// (PUT /api/v1/settings/mfa)
 	UpdateMfaSettings(ctx context.Context, request UpdateMfaSettingsRequestObject) (UpdateMfaSettingsResponseObject, error)
+	// ImportSamlMetadata Read identity provider metadata
+	// (POST /api/v1/settings/saml/metadata/import)
+	ImportSamlMetadata(ctx context.Context, request ImportSamlMetadataRequestObject) (ImportSamlMetadataResponseObject, error)
+	// ListSamlProviders List SAML identity providers
+	// (GET /api/v1/settings/saml/providers)
+	ListSamlProviders(ctx context.Context, request ListSamlProvidersRequestObject) (ListSamlProvidersResponseObject, error)
+	// CreateSamlProvider Add a SAML identity provider
+	// (POST /api/v1/settings/saml/providers)
+	CreateSamlProvider(ctx context.Context, request CreateSamlProviderRequestObject) (CreateSamlProviderResponseObject, error)
+	// DeleteSamlProvider Remove a SAML identity provider
+	// (DELETE /api/v1/settings/saml/providers/{providerId})
+	DeleteSamlProvider(ctx context.Context, request DeleteSamlProviderRequestObject) (DeleteSamlProviderResponseObject, error)
+	// GetSamlProvider Get a SAML identity provider
+	// (GET /api/v1/settings/saml/providers/{providerId})
+	GetSamlProvider(ctx context.Context, request GetSamlProviderRequestObject) (GetSamlProviderResponseObject, error)
+	// UpdateSamlProvider Change a SAML identity provider
+	// (PUT /api/v1/settings/saml/providers/{providerId})
+	UpdateSamlProvider(ctx context.Context, request UpdateSamlProviderRequestObject) (UpdateSamlProviderResponseObject, error)
 	// GetScimSettings Read the SCIM provisioning settings
 	// (GET /api/v1/settings/scim)
 	GetScimSettings(ctx context.Context, request GetScimSettingsRequestObject) (GetScimSettingsResponseObject, error)
@@ -35049,6 +36269,92 @@ func (sh *strictHandler) Reauthenticate(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReauthenticateResponseObject); ok {
 		if err := validResponse.VisitReauthenticateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteSamlLogin operation middleware
+func (sh *strictHandler) CompleteSamlLogin(w http.ResponseWriter, r *http.Request) {
+	var request CompleteSamlLoginRequestObject
+
+	if err := r.ParseForm(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode formdata: %w", err))
+		return
+	}
+	var body CompleteSamlLoginFormdataRequestBody
+	if err := runtime.BindForm(&body, r.Form, nil, nil); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't bind formdata: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteSamlLogin(ctx, request.(CompleteSamlLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteSamlLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteSamlLoginResponseObject); ok {
+		if err := validResponse.VisitCompleteSamlLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSamlMetadata operation middleware
+func (sh *strictHandler) GetSamlMetadata(w http.ResponseWriter, r *http.Request) {
+	var request GetSamlMetadataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSamlMetadata(ctx, request.(GetSamlMetadataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSamlMetadata")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSamlMetadataResponseObject); ok {
+		if err := validResponse.VisitGetSamlMetadataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartSamlLogin operation middleware
+func (sh *strictHandler) StartSamlLogin(w http.ResponseWriter, r *http.Request, providerId SsoProviderId, params StartSamlLoginParams) {
+	var request StartSamlLoginRequestObject
+
+	request.ProviderId = providerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartSamlLogin(ctx, request.(StartSamlLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartSamlLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartSamlLoginResponseObject); ok {
+		if err := validResponse.VisitStartSamlLoginResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -38858,6 +40164,177 @@ func (sh *strictHandler) UpdateMfaSettings(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMfaSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateMfaSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportSamlMetadata operation middleware
+func (sh *strictHandler) ImportSamlMetadata(w http.ResponseWriter, r *http.Request) {
+	var request ImportSamlMetadataRequestObject
+
+	var body ImportSamlMetadataJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportSamlMetadata(ctx, request.(ImportSamlMetadataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportSamlMetadata")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportSamlMetadataResponseObject); ok {
+		if err := validResponse.VisitImportSamlMetadataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSamlProviders operation middleware
+func (sh *strictHandler) ListSamlProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListSamlProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSamlProviders(ctx, request.(ListSamlProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSamlProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSamlProvidersResponseObject); ok {
+		if err := validResponse.VisitListSamlProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSamlProvider operation middleware
+func (sh *strictHandler) CreateSamlProvider(w http.ResponseWriter, r *http.Request) {
+	var request CreateSamlProviderRequestObject
+
+	var body CreateSamlProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSamlProvider(ctx, request.(CreateSamlProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSamlProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSamlProviderResponseObject); ok {
+		if err := validResponse.VisitCreateSamlProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSamlProvider operation middleware
+func (sh *strictHandler) DeleteSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request DeleteSamlProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSamlProvider(ctx, request.(DeleteSamlProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSamlProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSamlProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteSamlProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSamlProvider operation middleware
+func (sh *strictHandler) GetSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request GetSamlProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSamlProvider(ctx, request.(GetSamlProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSamlProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSamlProviderResponseObject); ok {
+		if err := validResponse.VisitGetSamlProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSamlProvider operation middleware
+func (sh *strictHandler) UpdateSamlProvider(w http.ResponseWriter, r *http.Request, providerId SsoProviderId) {
+	var request UpdateSamlProviderRequestObject
+
+	request.ProviderId = providerId
+
+	var body UpdateSamlProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSamlProvider(ctx, request.(UpdateSamlProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSamlProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSamlProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateSamlProviderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -53,4 +53,4 @@ export const filterStep = (expression: string): StepDraft => ({
 
 /** Whether the step opens a dialog when edited (the rest are formulas shown as text). */
 export const isEditable = (s: GridStep) =>
-  s.op === 'filter' || s.op === 'group' || s.op === 'bucket' || s.op === 'topN'
+  s.op === 'filter' || s.op === 'group' || s.op === 'bucket' || s.op === 'topN' || s.op === 'pivot'

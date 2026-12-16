@@ -662,8 +662,9 @@ func (s *Service) CompleteMFA(ctx context.Context, token string, a MFAAttempt) (
 		if len(ch.SessionData) > 0 {
 			_ = json.Unmarshal(ch.SessionData, &cd)
 		}
-		if cd.Via == string(MethodOIDC) {
-			method = MethodOIDC
+		switch Method(cd.Via) {
+		case MethodOIDC, MethodSAML:
+			method = Method(cd.Via)
 		}
 		if sess, err = s.createSessionMFA(ctx, q, u, method, true); err != nil {
 			return err
