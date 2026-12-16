@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"net/mail"
 	"runtime"
@@ -96,6 +97,10 @@ func (s *Server) SendTestEmail(ctx context.Context, req gen.SendTestEmailRequest
 func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequestObject) (gen.GetDiagnosticsResponseObject, error) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
+	heap := int64(math.MaxInt64)
+	if ms.HeapAlloc <= math.MaxInt64 {
+		heap = int64(ms.HeapAlloc)
+	}
 	settings := s.deps.Settings
 	if settings == nil {
 		settings = map[string]string{}
@@ -104,7 +109,7 @@ func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequest
 		GeneratedAt: time.Now().UTC(),
 		Status:      s.systemStatus(ctx),
 		Os:          runtime.GOOS, Arch: runtime.GOARCH, Cpus: runtime.NumCPU(),
-		Goroutines: runtime.NumGoroutine(), HeapBytes: int64(ms.HeapAlloc),
+		Goroutines: runtime.NumGoroutine(), HeapBytes: heap,
 		Settings: settings,
 	}, nil
 }
