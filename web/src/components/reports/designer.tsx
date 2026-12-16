@@ -37,6 +37,11 @@ interface DesignerProps {
   onChange: (d: ReportDefinition) => void
 }
 
+interface ReportDesignerProps extends DesignerProps {
+  /** Parameter values entered by the user, used by the preview. */
+  params?: Record<string, string>
+}
+
 const ELEMENT_TYPES: ElementType[] = ['text', 'field', 'expression', 'summary', 'line', 'box']
 const ZOOMS = [2, 2.5, 3, 4, 5]
 
@@ -51,7 +56,7 @@ function Tool({ className, ...props }: React.ComponentProps<typeof Button>) {
  * Controls are at least 44 px high for touch; the canvas works with finger,
  * pen, mouse and keyboard.
  */
-export function ReportDesigner({ definition, onChange }: DesignerProps) {
+export function ReportDesigner({ definition, onChange, params = {} }: ReportDesignerProps) {
   const { t } = useTranslation()
   const [selection, setSelection] = useState<Selection | undefined>()
   const [zoom, setZoom] = useState(3)
@@ -122,7 +127,7 @@ export function ReportDesigner({ definition, onChange }: DesignerProps) {
           onChange={onChange}
         />
         <p className="text-xs text-muted-foreground">{t('reports.designer.hint')}</p>
-        <ReportPreviewPanel definition={definition} />
+        <ReportPreviewPanel definition={definition} params={params} />
       </div>
       <aside className="space-y-4" aria-label={t('reports.designer.panel')}>
         {element && band && selection?.index !== undefined ? (
