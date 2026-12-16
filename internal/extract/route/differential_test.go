@@ -65,7 +65,7 @@ func (d testDialer) DialContext(ctx context.Context, network, address string) (n
 	return nd.DialContext(ctx, network, address)
 }
 
-func liveConfig(t *testing.T, db *pgtest.DB) (datasource.Config, testDialer) {
+func liveConfig(t testing.TB, db *pgtest.DB) (datasource.Config, testDialer) {
 	t.Helper()
 	u, err := url.Parse(db.URL)
 	if err != nil {
@@ -245,7 +245,9 @@ type harness struct {
 	extID  uuid.UUID
 	// strategy overrides the extract's refresh strategy when set.
 	strategy string
-	cfg      extract.StrategyConfig
+	// rows overrides the number of fixture rows (default 400).
+	rows int
+	cfg  extract.StrategyConfig
 }
 
 type opener struct{ s *datasource.Source }
@@ -254,7 +256,7 @@ func (o opener) Open(context.Context, uuid.UUID) (*datasource.Source, func(), er
 	return o.s, func() {}, nil
 }
 
-func newHarness(t *testing.T, opts ...func(*harness)) *harness {
+func newHarness(t testing.TB, opts ...func(*harness)) *harness {
 	t.Helper()
 	h := &harness{proj: project(), pol: policies()}
 	for _, o := range opts {
@@ -262,7 +264,11 @@ func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	}
 	db := pgtest.New(t)
 	ctx := t.Context()
-	if _, err := db.Pool.Exec(ctx, fixtureSQL); err != nil {
+	fixture := fixtureSQL
+	if h.rows > 0 {
+		fixture = strings.Replace(fixture, "generate_series(1, 400)", fmt.Sprintf("generate_series(1, %d)", h.rows), 1)
+	}
+	if _, err := db.Pool.Exec(ctx, fixture); err != nil {
 		t.Fatal(err)
 	}
 	cfg, dialer := liveConfig(t, db)
