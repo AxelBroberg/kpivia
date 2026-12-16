@@ -859,6 +859,269 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/metadata:
+    get:
+      operationId: getSamlMetadata
+      summary: SAML service provider metadata
+      description: |
+        Public. Kpivia's SAML 2.0 service provider metadata (entity ID, the
+        HTTP-POST assertion consumer service, signed assertions required), to
+        give to an identity provider. The same document serves every identity
+        provider. Needs `KPIVIA_PUBLIC_URL`; otherwise 422 `sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The metadata document.
+          content:
+            application/samlmetadata+xml:
+              schema:
+                type: string
+                format: binary
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/{providerId}/start:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: startSamlLogin
+      summary: Start a SAML single sign-on
+      description: |
+        Redirects the browser to the identity provider with a SAML
+        AuthnRequest (HTTP-Redirect binding). The RelayState is an opaque
+        server-side state that is also set in a short-lived HttpOnly cookie
+        tying the sign-in to this browser. `redirect` is a same-origin path to
+        return to afterwards; anything else is replaced by `/`. If the
+        provider is unknown or disabled the browser is sent to
+        `/login?ssoError=sso_unavailable`.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: redirect
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "302":
+          description: Redirect to the identity provider (or back to the sign-in page on failure).
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The HttpOnly SAML state cookie (SameSite=None; Secure, because the identity provider posts back cross-site).
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/saml/acs:
+    post:
+      operationId: completeSamlLogin
+      summary: SAML assertion consumer service
+      description: |
+        The ACS URL registered at the identity provider (HTTP-POST binding).
+        Verifies the XML signature against the configured certificates only,
+        the issuer, audience, destination, recipient, validity period, that the
+        response answers the request this browser started (InResponseTo) and
+        that the assertion has not been used before, then signs the person in
+        (session cookie) and redirects to the path chosen at the start. When a
+        second factor is still required the redirect goes to `/login#mfa=...`.
+        Every failure redirects to `/login?ssoError=<code>` with a generic code.
+      tags: [auth]
+      security: []
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                SAMLResponse:
+                  type: string
+                  maxLength: 700000
+                RelayState:
+                  type: string
+                  maxLength: 128
+      responses:
+        "302":
+          description: Redirect to the application or the sign-in page.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie on success; the state cookie is always cleared.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/providers:
+    get:
+      operationId: listSamlProviders
+      summary: List SAML identity providers
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: All SAML providers, enabled or not, sorted by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SamlProvider"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSamlProvider
+      summary: Add a SAML identity provider
+      description: "Audited. Holds no secrets: the certificates are public."
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlProviderInput"
+      responses:
+        "201":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/metadata/import:
+    post:
+      operationId: importSamlMetadata
+      summary: Read identity provider metadata
+      description: |
+        Fetches the metadata from `metadataUrl` (with the same SSRF-guarded
+        client as OIDC discovery) or reads pasted `metadataXml`, and returns the
+        entity ID, single sign-on URL and signing certificates to review.
+        Nothing is stored. Failures return 200 with `ok` false and a fixed
+        message; nothing from the document is echoed back.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlMetadataImportRequest"
+      responses:
+        "200":
+          description: The import result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlMetadataImportResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/settings/saml/providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/SsoProviderId"
+    get:
+      operationId: getSamlProvider
+      summary: Get a SAML identity provider
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateSamlProvider
+      summary: Change a SAML identity provider
+      description: "Replaces every setting, including the list of signing certificates (list the old and the new one during a rotation). Audited."
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamlProviderInput"
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SamlProvider"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSamlProvider
+      summary: Remove a SAML identity provider
+      description: Deletes the provider with its linked identities; people keep their accounts. Audited.
+      tags: [settings]
+      x-kpivia-permission: settings.manage
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/settings/sso:
     get:
       operationId: getSsoSettings
@@ -7083,7 +7346,11 @@ components:
           format: uuid
         name:
           type: string
-      required: [id, name]
+        kind:
+          type: string
+          enum: [oidc, saml]
+          description: Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+      required: [id, name, kind]
     SsoLoginProviders:
       type: object
       properties:
@@ -7109,7 +7376,16 @@ components:
           description: The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
         available:
           type: boolean
-          description: SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled.
+          description: SSO works on this server (public URL set, and encryption keys for OIDC) and at least one provider is enabled.
+        samlEntityId:
+          type: string
+          description: Kpivia's SAML entity ID (audience) to register at identity providers. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        samlAcsUrl:
+          type: string
+          description: SAML assertion consumer service URL (HTTP-POST).
+        samlMetadataUrl:
+          type: string
+          description: Where Kpivia's SAML service provider metadata is published.
       required: [enforce, breakGlassEmails, available]
     SsoSettingsInput:
       type: object
@@ -7255,6 +7531,176 @@ components:
           type: boolean
           description: The provider advertises S256 PKCE (or does not say). Only when ok.
       required: [ok, code, message]
+    SamlCertificate:
+      type: object
+      properties:
+        pem:
+          type: string
+        subject:
+          type: string
+        fingerprint:
+          type: string
+          description: SHA-256 of the certificate, hex with colons.
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+      required: [pem, subject, fingerprint, notBefore, notAfter]
+    SamlProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        idpEntityId:
+          type: string
+        ssoUrl:
+          type: string
+        metadataUrl:
+          type: string
+        certificates:
+          type: array
+          items:
+            $ref: "#/components/schemas/SamlCertificate"
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+        subjectAttribute:
+          type: string
+        emailAttribute:
+          type: string
+        nameAttribute:
+          type: string
+        groupsAttribute:
+          type: string
+        trustEmail:
+          type: boolean
+        trustIdpMfa:
+          type: boolean
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+        groupRoleMappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+        spEntityId:
+          type: string
+          description: Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set.
+        acsUrl:
+          type: string
+          description: Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, idpEntityId, ssoUrl, certificates, nameIdFormat, subjectAttribute, emailAttribute, nameAttribute, groupsAttribute, trustEmail, trustIdpMfa, enabled, jitProvisioning, groupRoleMappings, createdAt, updatedAt]
+    SamlProviderInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        idpEntityId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Issuer the identity provider puts into its responses and assertions.
+        ssoUrl:
+          type: string
+          maxLength: 2048
+          description: HTTP-Redirect single sign-on endpoint (https; http only for localhost).
+        metadataUrl:
+          type: string
+          maxLength: 2048
+          description: Where the metadata was read from; informational, never fetched during a sign-in.
+        certificates:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 16384
+          description: Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation.
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+          default: unspecified
+        subjectAttribute:
+          type: string
+          maxLength: 256
+          description: Attribute that identifies the person instead of the NameID.
+        emailAttribute:
+          type: string
+          maxLength: 256
+        nameAttribute:
+          type: string
+          maxLength: 256
+        groupsAttribute:
+          type: string
+          maxLength: 256
+        trustEmail:
+          type: boolean
+          default: false
+          description: The identity provider only issues email addresses it has verified. Needed to link a sign-in to an existing account by email; never assumed.
+        trustIdpMfa:
+          type: boolean
+          default: false
+          description: Accept a multi-factor authentication context in the assertion as the second factor.
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+        groupRoleMappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SsoGroupRole"
+      required: [name, idpEntityId, ssoUrl, certificates, enabled, jitProvisioning]
+    SamlMetadataImportRequest:
+      type: object
+      properties:
+        metadataUrl:
+          type: string
+          maxLength: 2048
+        metadataXml:
+          type: string
+          maxLength: 1048576
+      description: Exactly one of metadataUrl and metadataXml.
+    SamlMetadataImportResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        code:
+          type: string
+          enum: [ok, invalid_url, unreachable, invalid_metadata, no_redirect_binding, no_certificate]
+        message:
+          type: string
+        idpEntityId:
+          type: string
+        ssoUrl:
+          type: string
+        certificates:
+          type: array
+          items:
+            $ref: "#/components/schemas/SamlCertificate"
+        nameIdFormat:
+          type: string
+          enum: [unspecified, emailAddress, persistent]
+      required: [ok, code, message]
     TotpEnrolment:
       type: object
       properties:
@@ -7346,7 +7792,7 @@ components:
           description: Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token.
         authMethod:
           type: string
-          enum: [password, mfa, oidc, passkey, api_token]
+          enum: [password, mfa, oidc, saml, passkey, api_token]
         authenticatedAt:
           type: string
           format: date-time

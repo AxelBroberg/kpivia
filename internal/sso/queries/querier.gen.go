@@ -14,22 +14,39 @@ type Querier interface {
 	AddSyncedRole(ctx context.Context, arg AddSyncedRoleParams) error
 	// Single use: the row is gone as soon as it has been read.
 	ConsumeLoginState(ctx context.Context, stateHash []byte) (SsoLoginState, error)
+	// Single use: the row is gone as soon as it has been read.
+	ConsumeSAMLLoginState(ctx context.Context, stateHash []byte) (SamlLoginState, error)
 	CountEnabledProviders(ctx context.Context) (int64, error)
+	CountEnabledSAMLProviders(ctx context.Context) (int64, error)
 	CountOtherSyncedRoleSources(ctx context.Context, arg CountOtherSyncedRoleSourcesParams) (int64, error)
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) error
 	CreateLoginState(ctx context.Context, arg CreateLoginStateParams) error
 	CreateProvider(ctx context.Context, arg CreateProviderParams) (OidcProvider, error)
+	CreateSAMLLoginState(ctx context.Context, arg CreateSAMLLoginStateParams) error
+	CreateSAMLProvider(ctx context.Context, arg CreateSAMLProviderParams) (SamlProvider, error)
 	DeleteExpiredLoginStates(ctx context.Context) (int64, error)
+	DeleteExpiredSAMLAssertions(ctx context.Context) (int64, error)
+	DeleteExpiredSAMLLoginStates(ctx context.Context) (int64, error)
 	DeleteProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteSAMLProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (SsoIdentity, error)
 	GetProvider(ctx context.Context, id uuid.UUID) (OidcProvider, error)
+	GetSAMLProvider(ctx context.Context, id uuid.UUID) (SamlProvider, error)
 	ListEnabledProviders(ctx context.Context) ([]ListEnabledProvidersRow, error)
+	ListEnabledSAMLProviders(ctx context.Context) ([]ListEnabledSAMLProvidersRow, error)
 	ListProviders(ctx context.Context) ([]OidcProvider, error)
+	ListSAMLProviders(ctx context.Context) ([]SamlProvider, error)
 	ListSyncedRoles(ctx context.Context, arg ListSyncedRolesParams) ([]string, error)
+	// Returns one row when the assertion was new, none when it was seen before.
+	MarkSAMLAssertionSeen(ctx context.Context, arg MarkSAMLAssertionSeenParams) (int64, error)
+	// Provider ids of both kinds are registered here; deleting the registry row
+	// deletes the provider with its identities, synchronised roles and pending logins.
+	RegisterProvider(ctx context.Context, arg RegisterProviderParams) error
 	RemoveSyncedRole(ctx context.Context, arg RemoveSyncedRoleParams) error
 	RoleExists(ctx context.Context, key string) (bool, error)
 	TouchIdentity(ctx context.Context, id uuid.UUID) error
 	UpdateProvider(ctx context.Context, arg UpdateProviderParams) (OidcProvider, error)
+	UpdateSAMLProvider(ctx context.Context, arg UpdateSAMLProviderParams) (SamlProvider, error)
 	UserHasRole(ctx context.Context, arg UserHasRoleParams) (bool, error)
 }
 

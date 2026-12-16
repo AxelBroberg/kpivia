@@ -185,25 +185,32 @@ func (s *Service) Callback(ctx context.Context, in CallbackInput) (*CallbackResu
 	if code != "" {
 		return nil, s.failed(ctx, p.ID, nil, code)
 	}
+	return s.completeSignIn(ctx, auth.MethodOIDC, p.policy(), id, st.RedirectTo)
+}
+
+// completeSignIn is what follows a verified identity, whatever the protocol:
+// find or create the person, synchronise roles and create the session (or the
+// second-factor challenge).
+func (s *Service) completeSignIn(ctx context.Context, method auth.Method, p policy, id Identity, redirect string) (*CallbackResult, error) {
 	user, code, err := s.resolveUser(ctx, p, id)
 	if err != nil {
 		return nil, err
 	}
 	if code != "" {
-		return nil, s.failed(ctx, p.ID, user, code)
+		return nil, s.failedAs(ctx, method, p.ID, user, code)
 	}
 	if err := s.syncRoles(ctx, p, *user, id.Groups); err != nil {
 		return nil, err
 	}
 	res, err := s.auth.SignInExternal(ctx, auth.ExternalSignIn{
-		UserID: user.ID, MFAAsserted: id.MFAAsserted,
+		UserID: user.ID, Method: method, MFAAsserted: id.MFAAsserted,
 		Event: audit.Event{
 			Action: "auth.sso.login", Outcome: audit.Success,
-			Details: map[string]any{"provider_id": p.ID.String(), "method": string(auth.MethodOIDC), "mfa_asserted": id.MFAAsserted},
+			Details: map[string]any{"provider_id": p.ID.String(), "method": string(method), "mfa_asserted": id.MFAAsserted},
 		},
 	})
 	if errors.Is(err, auth.ErrInvalidCredentials) {
-		return nil, s.failed(ctx, p.ID, user, CodeAccountOff)
+		return nil, s.failedAs(ctx, method, p.ID, user, CodeAccountOff)
 	}
 	if err != nil {
 		return nil, err
@@ -212,13 +219,13 @@ func (s *Service) Callback(ctx context.Context, in CallbackInput) (*CallbackResu
 		err = s.record(ctx, nil, audit.Event{
 			Actor: audit.Actor{Type: audit.ActorUser, ID: user.ID.String(), Name: user.Email}, Action: "auth.sso.login",
 			Target: audit.Target{Type: "user", ID: user.ID.String()}, Outcome: audit.Success,
-			Details: map[string]any{"provider_id": p.ID.String(), "method": string(auth.MethodOIDC), "second_factor": "pending"},
+			Details: map[string]any{"provider_id": p.ID.String(), "method": string(method), "second_factor": "pending"},
 		})
 		if err != nil {
 			return nil, err
 		}
 	}
-	return &CallbackResult{Session: res.Session, MFA: res.MFA, Redirect: st.RedirectTo}, nil
+	return &CallbackResult{Session: res.Session, MFA: res.MFA, Redirect: redirect}, nil
 }
 
 // exchange trades the code for tokens and verifies the ID token. It returns
@@ -267,12 +274,40 @@ func (s *Service) exchange(ctx context.Context, p Provider, encSecret []byte, st
 	return id, "", nil
 }
 
+// policy is what the sign-in rules (linking, provisioning, role mapping)
+// need of a provider, whatever its kind: OpenID Connect and SAML providers
+// share them.
+type policy struct {
+	ID                   uuid.UUID
+	JIT                  bool
+	DefaultRole          string
+	Mappings             []GroupRole
+	RequireEmailVerified bool
+}
+
+func (p Provider) policy() policy {
+	return policy{ID: p.ID, JIT: p.JITProvisioning, DefaultRole: p.DefaultRole, Mappings: p.GroupRoleMappings, RequireEmailVerified: p.RequireEmailVerified}
+}
+
 // failed audits a failed sign-in and returns it. No tokens, codes or
 // claims are recorded, only the provider and a reason code.
 func (s *Service) failed(ctx context.Context, providerID uuid.UUID, u *auth.User, code string) error {
+	return s.failedAs(ctx, auth.MethodOIDC, providerID, u, code)
+}
+
+// failedAs is failed for a sign-in by the given method (oidc or saml).
+func (s *Service) failedAs(ctx context.Context, method auth.Method, providerID uuid.UUID, u *auth.User, code string) error {
+	return s.failedWith(ctx, method, providerID, u, code, "")
+}
+
+// failedWith is failedAs with a detail code for the audit log (SAML).
+func (s *Service) failedWith(ctx context.Context, method auth.Method, providerID uuid.UUID, u *auth.User, code, detail string) error {
 	e := audit.Event{
 		Actor: audit.Actor{Type: audit.ActorAnonymous}, Action: "auth.sso.login", Outcome: audit.Failure,
-		Details: map[string]any{"reason": code, "method": string(auth.MethodOIDC)},
+		Details: map[string]any{"reason": code, "method": string(method)},
+	}
+	if detail != "" {
+		e.Details["detail"] = detail
 	}
 	if providerID != uuid.Nil {
 		e.Target = providerTarget(providerID)
@@ -291,7 +326,7 @@ func (s *Service) failed(ctx context.Context, providerID uuid.UUID, u *auth.User
 // the sign-in is refused (the returned user, if any, is who it concerned).
 // Linking by email needs the provider to assert that the address is
 // verified; an unverified address is never matched.
-func (s *Service) resolveUser(ctx context.Context, p Provider, id Identity) (*auth.User, string, error) {
+func (s *Service) resolveUser(ctx context.Context, p policy, id Identity) (*auth.User, string, error) {
 	var lastErr error
 	for range 2 { // a concurrent first sign-in of the same person may win the race
 		u, code, err := s.resolveOnce(ctx, p, id)
@@ -308,7 +343,7 @@ func (s *Service) resolveUser(ctx context.Context, p Provider, id Identity) (*au
 
 var errRaced = errors.New("sso: concurrent sign-in")
 
-func (s *Service) resolveOnce(ctx context.Context, p Provider, id Identity) (*auth.User, string, error) {
+func (s *Service) resolveOnce(ctx context.Context, p policy, id Identity) (*auth.User, string, error) {
 	ident, err := s.q.GetIdentity(ctx, queries.GetIdentityParams{ProviderID: p.ID, Subject: id.Subject})
 	if err == nil {
 		u, err := s.auth.UserByID(ctx, ident.UserID)
@@ -341,7 +376,7 @@ func (s *Service) resolveOnce(ctx context.Context, p Provider, id Identity) (*au
 		}
 		return s.link(ctx, p, id, existing)
 	case errors.Is(err, auth.ErrNotFound):
-		if !p.JITProvisioning {
+		if !p.JIT {
 			return nil, CodeNoAccount, nil
 		}
 		return s.provision(ctx, p, id, email)
@@ -352,7 +387,7 @@ func (s *Service) resolveOnce(ctx context.Context, p Provider, id Identity) (*au
 
 // link attaches the identity to an existing user whose email the provider
 // verified (the caller checked).
-func (s *Service) link(ctx context.Context, p Provider, id Identity, u auth.User) (*auth.User, string, error) {
+func (s *Service) link(ctx context.Context, p policy, id Identity, u auth.User) (*auth.User, string, error) {
 	if u.Kind != auth.KindUser {
 		return nil, CodeNoAccount, nil
 	}
@@ -388,7 +423,7 @@ func (s *Service) link(ctx context.Context, p Provider, id Identity, u auth.User
 // provision creates the user of a first sign-in (JIT). The first-user hook
 // does not run, so nobody becomes an administrator this way; the provider's
 // default role is assigned in the same transaction.
-func (s *Service) provision(ctx context.Context, p Provider, id Identity, email string) (*auth.User, string, error) {
+func (s *Service) provision(ctx context.Context, p policy, id Identity, email string) (*auth.User, string, error) {
 	var u auth.User
 	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
 		var err error
@@ -425,15 +460,15 @@ func (s *Service) provision(ctx context.Context, p Provider, id Identity, email 
 // this sign-in. It adds missing roles and removes roles it granted earlier
 // that no longer apply, and touches nothing else: a role somebody assigned
 // by hand is neither tracked nor removed.
-func (s *Service) syncRoles(ctx context.Context, p Provider, u auth.User, groups []string) error {
+func (s *Service) syncRoles(ctx context.Context, p policy, u auth.User, groups []string) error {
 	tracked, err := s.q.ListSyncedRoles(ctx, queries.ListSyncedRolesParams{UserID: u.ID, ProviderID: p.ID})
 	if err != nil {
 		return err
 	}
-	if len(p.GroupRoleMappings) == 0 && len(tracked) == 0 {
+	if len(p.Mappings) == 0 && len(tracked) == 0 {
 		return nil
 	}
-	desired := DesiredRoles(p.GroupRoleMappings, groups)
+	desired := DesiredRoles(p.Mappings, groups)
 	principal := authz.UserPrincipal(u.ID)
 	var added, removed []string
 	for _, role := range desired {

@@ -464,7 +464,7 @@ const upgradeSessionToMFA = `-- name: UpgradeSessionToMFA :exec
 UPDATE sessions
 SET auth_method = CASE WHEN auth_method = 'password' THEN 'mfa' ELSE auth_method END,
     mfa_verified = true, authenticated_at = now()
-WHERE id = $1 AND auth_method IN ('password', 'oidc')
+WHERE id = $1 AND auth_method IN ('password', 'oidc', 'saml')
 `
 
 func (q *Queries) UpgradeSessionToMFA(ctx context.Context, id uuid.UUID) error {

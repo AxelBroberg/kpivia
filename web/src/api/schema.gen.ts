@@ -620,6 +620,156 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/saml/metadata': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * SAML service provider metadata
+     * @description Public. Kpivia's SAML 2.0 service provider metadata (entity ID, the
+     *     HTTP-POST assertion consumer service, signed assertions required), to
+     *     give to an identity provider. The same document serves every identity
+     *     provider. Needs `KPIVIA_PUBLIC_URL`; otherwise 422 `sso_unavailable`.
+     */
+    get: operations['getSamlMetadata']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/saml/{providerId}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /**
+     * Start a SAML single sign-on
+     * @description Redirects the browser to the identity provider with a SAML
+     *     AuthnRequest (HTTP-Redirect binding). The RelayState is an opaque
+     *     server-side state that is also set in a short-lived HttpOnly cookie
+     *     tying the sign-in to this browser. `redirect` is a same-origin path to
+     *     return to afterwards; anything else is replaced by `/`. If the
+     *     provider is unknown or disabled the browser is sent to
+     *     `/login?ssoError=sso_unavailable`.
+     */
+    get: operations['startSamlLogin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/saml/acs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * SAML assertion consumer service
+     * @description The ACS URL registered at the identity provider (HTTP-POST binding).
+     *     Verifies the XML signature against the configured certificates only,
+     *     the issuer, audience, destination, recipient, validity period, that the
+     *     response answers the request this browser started (InResponseTo) and
+     *     that the assertion has not been used before, then signs the person in
+     *     (session cookie) and redirects to the path chosen at the start. When a
+     *     second factor is still required the redirect goes to `/login#mfa=...`.
+     *     Every failure redirects to `/login?ssoError=<code>` with a generic code.
+     */
+    post: operations['completeSamlLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List SAML identity providers */
+    get: operations['listSamlProviders']
+    put?: never
+    /**
+     * Add a SAML identity provider
+     * @description Audited. Holds no secrets: the certificates are public.
+     */
+    post: operations['createSamlProvider']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/metadata/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Read identity provider metadata
+     * @description Fetches the metadata from `metadataUrl` (with the same SSRF-guarded
+     *     client as OIDC discovery) or reads pasted `metadataXml`, and returns the
+     *     entity ID, single sign-on URL and signing certificates to review.
+     *     Nothing is stored. Failures return 200 with `ok` false and a fixed
+     *     message; nothing from the document is echoed back.
+     */
+    post: operations['importSamlMetadata']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/saml/providers/{providerId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    /** Get a SAML identity provider */
+    get: operations['getSamlProvider']
+    /**
+     * Change a SAML identity provider
+     * @description Replaces every setting, including the list of signing certificates (list the old and the new one during a rotation). Audited.
+     */
+    put: operations['updateSamlProvider']
+    post?: never
+    /**
+     * Remove a SAML identity provider
+     * @description Deletes the provider with its linked identities; people keep their accounts. Audited.
+     */
+    delete: operations['deleteSamlProvider']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/settings/sso': {
     parameters: {
       query?: never
@@ -3966,6 +4116,11 @@ export interface components {
       /** Format: uuid */
       id: string
       name: string
+      /**
+       * @description Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
+       * @enum {string}
+       */
+      kind: 'oidc' | 'saml'
     }
     SsoLoginProviders: {
       items: components['schemas']['SsoLoginProvider'][]
@@ -3977,8 +4132,14 @@ export interface components {
       breakGlassEmails: string[]
       /** @description The redirect URI to register at every identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
       callbackUrl?: string
-      /** @description SSO works on this server (public URL and encryption keys are set) and at least one provider is enabled. */
+      /** @description SSO works on this server (public URL set, and encryption keys for OIDC) and at least one provider is enabled. */
       available: boolean
+      /** @description Kpivia's SAML entity ID (audience) to register at identity providers. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      samlEntityId?: string
+      /** @description SAML assertion consumer service URL (HTTP-POST). */
+      samlAcsUrl?: string
+      /** @description Where Kpivia's SAML service provider metadata is published. */
+      samlMetadataUrl?: string
     }
     SsoSettingsInput: {
       enforce: boolean
@@ -4056,6 +4217,102 @@ export interface components {
       /** @description The provider advertises S256 PKCE (or does not say). Only when ok. */
       pkce?: boolean
     }
+    SamlCertificate: {
+      pem: string
+      subject: string
+      /** @description SHA-256 of the certificate, hex with colons. */
+      fingerprint: string
+      /** Format: date-time */
+      notBefore: string
+      /** Format: date-time */
+      notAfter: string
+    }
+    SamlProvider: {
+      /** Format: uuid */
+      id: string
+      name: string
+      idpEntityId: string
+      ssoUrl: string
+      metadataUrl?: string
+      certificates: components['schemas']['SamlCertificate'][]
+      /** @enum {string} */
+      nameIdFormat: 'unspecified' | 'emailAddress' | 'persistent'
+      subjectAttribute: string
+      emailAttribute: string
+      nameAttribute: string
+      groupsAttribute: string
+      trustEmail: boolean
+      trustIdpMfa: boolean
+      enabled: boolean
+      jitProvisioning: boolean
+      defaultRole?: string
+      groupRoleMappings: components['schemas']['SsoGroupRole'][]
+      /** @description Entity ID of Kpivia to register at the identity provider. Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      spEntityId?: string
+      /** @description Assertion consumer service URL (HTTP-POST). Absent when `KPIVIA_PUBLIC_URL` is not set. */
+      acsUrl?: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    SamlProviderInput: {
+      name: string
+      /** @description Issuer the identity provider puts into its responses and assertions. */
+      idpEntityId: string
+      /** @description HTTP-Redirect single sign-on endpoint (https; http only for localhost). */
+      ssoUrl: string
+      /** @description Where the metadata was read from; informational, never fetched during a sign-in. */
+      metadataUrl?: string
+      /** @description Signing certificates (PEM or base64 DER). Assertions must be signed by one of them; list the old and the new certificate during a rotation. */
+      certificates: string[]
+      /**
+       * @default unspecified
+       * @enum {string}
+       */
+      nameIdFormat: 'unspecified' | 'emailAddress' | 'persistent'
+      /** @description Attribute that identifies the person instead of the NameID. */
+      subjectAttribute?: string
+      emailAttribute?: string
+      nameAttribute?: string
+      groupsAttribute?: string
+      /**
+       * @description The identity provider only issues email addresses it has verified. Needed to link a sign-in to an existing account by email; never assumed.
+       * @default false
+       */
+      trustEmail: boolean
+      /**
+       * @description Accept a multi-factor authentication context in the assertion as the second factor.
+       * @default false
+       */
+      trustIdpMfa: boolean
+      enabled: boolean
+      jitProvisioning: boolean
+      defaultRole?: string
+      groupRoleMappings?: components['schemas']['SsoGroupRole'][]
+    }
+    /** @description Exactly one of metadataUrl and metadataXml. */
+    SamlMetadataImportRequest: {
+      metadataUrl?: string
+      metadataXml?: string
+    }
+    SamlMetadataImportResult: {
+      ok: boolean
+      /** @enum {string} */
+      code:
+        | 'ok'
+        | 'invalid_url'
+        | 'unreachable'
+        | 'invalid_metadata'
+        | 'no_redirect_binding'
+        | 'no_certificate'
+      message: string
+      idpEntityId?: string
+      ssoUrl?: string
+      certificates?: components['schemas']['SamlCertificate'][]
+      /** @enum {string} */
+      nameIdFormat?: 'unspecified' | 'emailAddress' | 'persistent'
+    }
     TotpEnrolment: {
       /** @description Base32 secret for manual entry. */
       secret: string
@@ -4102,7 +4359,7 @@ export interface components {
       /** @description Send in the X-CSRF-Token header on every POST, PUT, PATCH and DELETE. Empty for API tokens, which need no CSRF token. */
       csrfToken: string
       /** @enum {string} */
-      authMethod: 'password' | 'mfa' | 'oidc' | 'passkey' | 'api_token'
+      authMethod: 'password' | 'mfa' | 'oidc' | 'saml' | 'passkey' | 'api_token'
       /** Format: date-time */
       authenticatedAt: string
       /** @description The MFA policy requires this user to set up a second factor. Until then every operation except enrolment returns 403 `mfa_enrolment_required`. */
@@ -6207,6 +6464,248 @@ export interface operations {
         content?: never
       }
       400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSamlMetadata: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The metadata document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/samlmetadata+xml': string
+        }
+      }
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  startSamlLogin: {
+    parameters: {
+      query?: {
+        redirect?: string
+      }
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Redirect to the identity provider (or back to the sign-in page on failure). */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The HttpOnly SAML state cookie (SameSite=None; Secure, because the identity provider posts back cross-site). */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  completeSamlLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          SAMLResponse?: string
+          RelayState?: string
+        }
+      }
+    }
+    responses: {
+      /** @description Redirect to the application or the sign-in page. */
+      302: {
+        headers: {
+          Location?: string
+          /** @description The session cookie on success; the state cookie is always cleared. */
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listSamlProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All SAML providers, enabled or not, sorted by name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['SamlProvider'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  importSamlMetadata: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlMetadataImportRequest']
+      }
+    }
+    responses: {
+      /** @description The import result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlMetadataImportResult']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SamlProviderInput']
+      }
+    }
+    responses: {
+      /** @description The provider. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SamlProvider']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteSamlProvider: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        providerId: components['parameters']['SsoProviderId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

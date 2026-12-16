@@ -127,14 +127,19 @@ func (s *Service) CallbackURL() string {
 // verifiers).
 func (s *Service) Configured() bool { return s.publicURL != "" && s.cipher != nil }
 
-// Available reports whether people can sign in with SSO now: Configured and
-// at least one enabled provider.
+// Available reports whether people can sign in with SSO now: the server is
+// configured for a kind of provider and at least one of that kind is enabled.
 func (s *Service) Available(ctx context.Context) (bool, error) {
-	if !s.Configured() {
-		return false, nil
+	if s.Configured() {
+		if n, err := s.q.CountEnabledProviders(ctx); err != nil || n > 0 {
+			return n > 0, err
+		}
 	}
-	n, err := s.q.CountEnabledProviders(ctx)
-	return n > 0, err
+	if s.SAMLConfigured() {
+		n, err := s.q.CountEnabledSAMLProviders(ctx)
+		return n > 0, err
+	}
+	return false, nil
 }
 
 func (s *Service) inTx(ctx context.Context, fn func(pgx.Tx, *queries.Queries) error) error {

@@ -206,7 +206,7 @@ func (q *Queries) DeleteExpiredLoginStates(ctx context.Context) (int64, error) {
 }
 
 const deleteProvider = `-- name: DeleteProvider :execrows
-DELETE FROM oidc_providers WHERE id = $1
+DELETE FROM sso_providers WHERE id = $1 AND kind = 'oidc'
 `
 
 func (q *Queries) DeleteProvider(ctx context.Context, id uuid.UUID) (int64, error) {
@@ -367,6 +367,22 @@ func (q *Queries) ListSyncedRoles(ctx context.Context, arg ListSyncedRolesParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const registerProvider = `-- name: RegisterProvider :exec
+INSERT INTO sso_providers (id, kind) VALUES ($1, $2)
+`
+
+type RegisterProviderParams struct {
+	ID   uuid.UUID
+	Kind string
+}
+
+// Provider ids of both kinds are registered here; deleting the registry row
+// deletes the provider with its identities, synchronised roles and pending logins.
+func (q *Queries) RegisterProvider(ctx context.Context, arg RegisterProviderParams) error {
+	_, err := q.db.Exec(ctx, registerProvider, arg.ID, arg.Kind)
+	return err
 }
 
 const removeSyncedRole = `-- name: RemoveSyncedRole :exec
