@@ -19,36 +19,36 @@ Flags: `-json` prints a machine-readable report; `-strict` also fails on warning
 ```yaml
 version: 1
 models:
-  - name: orders                 # lower_snake_case, unique
+  - name: orders # lower_snake_case, unique
     label: Orders
     description: One row per order.
-    data_source: warehouse       # name of the data source
-    table: { schema: shop, name: orders }   # or: sql: SELECT ... (raw SQL permission needed)
-    primary_key: [id]            # enables fan-out protection
+    data_source: warehouse # name of the data source
+    table: { schema: shop, name: orders } # or: sql: SELECT ... (raw SQL permission needed)
+    primary_key: [id] # enables fan-out protection
     owner: data-team
     certified: true
-    deprecated: false            # true flags the model and everything built on it in lineage and search
+    deprecated: false # true flags the model and everything built on it in lineage and search
 
     dimensions:
       - name: status
-        type: string             # string, integer, decimal, float, boolean, date, timestamp, timestamptz, json
+        type: string # string, integer, decimal, float, boolean, date, timestamp, timestamptz, json
       - name: ordered_at
         type: timestamptz
-        time_grains: [day, week, month, quarter, year]   # default: all grains the type supports
+        time_grains: [day, week, month, quarter, year] # default: all grains the type supports
       - name: email
         type: string
-        pii: email               # name, email, phone, address, national_id, ip_address, other
+        pii: email # name, email, phone, address, national_id, ip_address, other
       - name: amount_eur
         type: decimal
-        expr: ${amount} / 100    # raw SQL over columns (${column}); raw SQL permission needed
+        expr: ${amount} / 100 # raw SQL over columns (${column}); raw SQL permission needed
       - name: customer_id
         type: integer
-        column: cust_id          # defaults to the dimension name
+        column: cust_id # defaults to the dimension name
         hidden: true
 
     measures:
       - name: order_count
-        agg: count               # count, count_distinct, sum, avg, min, max, median
+        agg: count # count, count_distinct, sum, avg, min, max, median
       - name: revenue
         agg: sum
         column: amount
@@ -59,37 +59,37 @@ models:
         filters:
           - { dimension: status, op: eq, values: [completed] }
 
-    metrics:                     # calculations over measures; never raw SQL
+    metrics: # calculations over measures; never raw SQL
       - name: aov
-        type: ratio              # NULL when the denominator is 0
+        type: ratio # NULL when the denominator is 0
         numerator: revenue
         denominator: order_count
       - name: revenue_per_customer
         type: ratio
         numerator: revenue
-        denominator: customers.customer_count   # measures of joined models too
+        denominator: customers.customer_count # measures of joined models too
       - name: net_revenue
-        type: derived            # ${refs}, numbers, + - * / and parentheses
+        type: derived # ${refs}, numbers, + - * / and parentheses
         expr: "${revenue} * 0.8 - ${refunds}"
       - name: revenue_running
-        type: cumulative         # running total along a time dimension
-        measure: revenue         # sum, count, min or max measure
+        type: cumulative # running total along a time dimension
+        measure: revenue # sum, count, min or max measure
         time_dimension: ordered_at
       - name: revenue_yoy
         type: period_over_period
         measure: revenue
         time_dimension: ordered_at
-        grain: year              # compare with the same period one year earlier
-        offset: 1                # default 1
-        comparison: ratio        # previous, difference or ratio (relative change; default)
+        grain: year # compare with the same period one year earlier
+        offset: 1 # default 1
+        comparison: ratio # previous, difference or ratio (relative change; default)
 
-    joins:                       # declared on the side holding the foreign key
+    joins: # declared on the side holding the foreign key
       - model: customers
-        relationship: many_to_one   # many_to_one, one_to_one, one_to_many, many_to_many
-        type: left                  # left (default) or inner
+        relationship: many_to_one # many_to_one, one_to_one, one_to_many, many_to_many
+        type: left # left (default) or inner
         on: [{ from: customer_id, to: id }]
 
-    segments:                    # reusable named filters
+    segments: # reusable named filters
       - name: swedish_customers
         filters:
           - { dimension: customers.country, op: eq, values: [SE] }
@@ -107,9 +107,13 @@ A model can declare typed inputs for scenarios such as a growth rate or a price 
 
 ```yaml
 parameters:
-  - {name: growth, type: number, default: 0.05, min: -1, max: 1}
+  - { name: growth, type: number, default: 0.05, min: -1, max: 1 }
 metrics:
-  - {name: forecast, type: derived, expr: "${revenue} * (1 + ${param:growth})"}
+  - {
+      name: forecast,
+      type: derived,
+      expr: "${revenue} * (1 + ${param:growth})",
+    }
 ```
 
 `type` is `number` or `integer`; `default` applies when a query sets nothing; `min` and `max` are optional bounds. A query sets values with `parameters: {"sales.growth": 0.2}` (keys are `model.name`). Values are checked against the declared type and range, rejected when no model declares them, and passed to the database as bound parameters, never as SQL text, so the SQL of a query does not depend on them. Cached results are keyed by the values, so scenarios never share an entry. Parameters work in derived metrics only; they cannot appear in raw SQL expressions.

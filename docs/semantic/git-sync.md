@@ -60,7 +60,7 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - run: kpivia validate models/        # fast, offline, on every pull request too
+      - run: kpivia validate models/ # fast, offline, on every pull request too
       - run: kpivia models push .
         env:
           KPIVIA_DATABASE_URL: ${{ secrets.KPIVIA_DATABASE_URL }}
@@ -94,13 +94,13 @@ analytics/
 ```yaml
 # content/sales/revenue-by-status.question.yaml
 version: 1
-kind: question          # question, dashboard or analysis
+kind: question # question, dashboard or analysis
 id: 0198b3a2-7f1e-7c3a-9d52-5a1f0c4e8b11
 name: Revenue by status
 description: Orders per status
-definition:             # as in the API; ids of models and data sources are names
+definition: # as in the API; ids of models and data sources are names
   kind: semantic
-  model: orders         # dataSource: warehouse for a SQL question
+  model: orders # dataSource: warehouse for a SQL question
   query:
     measures: [orders.order_count]
     dimensions:

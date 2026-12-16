@@ -90,11 +90,11 @@ Sensitive changes (removing an authenticator app or passkey, new recovery codes)
 
 Administrators with `settings.manage` choose the policy under Admin → Security settings (`GET`/`PUT /api/v1/settings/mfa`, setting `mfa.required`):
 
-| Value | Who must use a second factor |
-|---|---|
-| `off` (default) | Nobody; users may opt in. |
-| `privileged` | Users who hold a role (directly or through a group) with `users.manage`, `groups.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
-| `all` | Every person (service accounts have no password and are not affected). |
+| Value           | Who must use a second factor                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `off` (default) | Nobody; users may opt in.                                                                                                                       |
+| `privileged`    | Users who hold a role (directly or through a group) with `users.manage`, `groups.manage`, `roles.manage`, `settings.manage` or `tokens.manage`. |
+| `all`           | Every person (service accounts have no password and are not affected).                                                                          |
 
 Users who must enrol but have not get a **restricted session**: they can sign in, but every API operation except the enrolment ones (their session, security status, authenticator app and passkey setup, password confirmation) answers `403` with code `mfa_enrolment_required`, and the web UI sends them to `/account/security`. As soon as they finish enrolling, the same session is released. Users who signed in with a passkey, or with the second step, are never restricted. A policy change applies to existing sessions within a few seconds, and is audited (`auth.settings.update`, with the old and new value).
 
@@ -147,9 +147,9 @@ refused address is refused.
 An identity provider inside your network, such as an internal Keycloak or
 ADFS, needs an explicit opt-in:
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `KPIVIA_SSO_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs that identity provider traffic may reach although they are private, for example `10.20.0.0/16` or `10.20.0.5`. Same convention as `KPIVIA_DELIVERY_EGRESS_ALLOW`. Link-local and metadata addresses stay refused whatever is listed |
+| Variable                  | Default | Meaning                                                                                                                                                                                                                                                          |
+| ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_SSO_EGRESS_ALLOW` | unset   | Comma-separated CIDRs or IPs that identity provider traffic may reach although they are private, for example `10.20.0.0/16` or `10.20.0.5`. Same convention as `KPIVIA_DELIVERY_EGRESS_ALLOW`. Link-local and metadata addresses stay refused whatever is listed |
 
 List the narrowest range that contains your provider; `127.0.0.0/8` is only
 needed for a provider on the same host. A blocked address looks to the admin
@@ -172,12 +172,12 @@ upgrade now reports `unreachable`, check whether it is on a private address.
 Provider notes (the issuer URL is the address whose
 `/.well-known/openid-configuration` lists the endpoints):
 
-| Provider | Issuer URL | Groups |
-|---|---|---|
-| Keycloak | `https://<host>/realms/<realm>` | Add a "Group Membership" mapper to the client (claim `groups`, full path off), or use claim `realm_access.roles` for realm roles |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | Enable group claims in the app's token configuration (ID tokens). The claim holds group object IDs; map those. Large tenants overflow into a link instead of a list, so assign groups to the app or use app roles (claim `roles`) |
-| Okta | `https://<org>.okta.com` (or a custom authorisation server such as `/oauth2/default`) | Add a groups claim to the ID token (for example matching `.*`) and set the claim name `groups` |
-| Google Workspace | `https://accounts.google.com` | Google sends no groups; use default role and manual role assignment, or put people in roles by hand |
+| Provider           | Issuer URL                                                                            | Groups                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keycloak           | `https://<host>/realms/<realm>`                                                       | Add a "Group Membership" mapper to the client (claim `groups`, full path off), or use claim `realm_access.roles` for realm roles                                                                                                  |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0`                                  | Enable group claims in the app's token configuration (ID tokens). The claim holds group object IDs; map those. Large tenants overflow into a link instead of a list, so assign groups to the app or use app roles (claim `roles`) |
+| Okta               | `https://<org>.okta.com` (or a custom authorisation server such as `/oauth2/default`) | Add a groups claim to the ID token (for example matching `.*`) and set the claim name `groups`                                                                                                                                    |
+| Google Workspace   | `https://accounts.google.com`                                                         | Google sends no groups; use default role and manual role assignment, or put people in roles by hand                                                                                                                               |
 
 ### How people are matched
 
@@ -188,16 +188,16 @@ Provider notes (the issuer URL is the address whose
   unverified address is never linked, and the sign-in fails with "email not
   verified". Providers that do not send `email_verified` cannot link existing
   accounts; a new account can still be created when the provider setting
-  *Require a verified email address* is off.
+  _Require a verified email address_ is off.
 - `email_verified` only counts when the provider's email claim is the standard
-  `email`. If you configure another claim (for example `upn`), turn on *The
-  provider verifies the email claim* for linking by email to work.
+  `email`. If you configure another claim (for example `upn`), turn on _The
+  provider verifies the email claim_ for linking by email to work.
 - **Administrator accounts are never linked by email automatically.** An
   account that holds `users.manage`, `groups.manage`, `roles.manage`,
   `settings.manage` or `tokens.manage` (directly or through a group) fails
   with `privileged_account`, even with a verified address and when SCIM
-  provisioned it. To link one, turn on *Allow linking administrator accounts
-  by email* on the provider, let that administrator sign in once, and turn it
+  provisioned it. To link one, turn on _Allow linking administrator accounts
+  by email_ on the provider, let that administrator sign in once, and turn it
   off again. The address must still be verified (or trusted, for SAML).
 - Invited users who have not accepted yet are activated by a verified match.
 - Disabled users cannot sign in.
@@ -251,17 +251,17 @@ turn it off in the database:
 The browser only sees a generic message; the audit log has the reason (event
 `auth.sso.login`, outcome `failure`, `details.reason`):
 
-| Message / reason | Usual cause |
-|---|---|
-| `sso_unavailable` | Provider disabled or deleted, discovery failed, or `KPIVIA_PUBLIC_URL` or encryption keys missing. Use **Test connection** |
-| `invalid_state` | Login expired (ten minutes), started in another browser, cookies blocked, or the callback was opened twice |
-| `exchange_failed` | Wrong client secret, redirect URI not registered exactly, provider unreachable from Kpivia |
-| `token_invalid` | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
-| `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it |
-| `no_account` | Provisioning is off and nobody matches the verified email |
-| `privileged_account` | The matching account holds administrative permissions and the provider does not allow linking those by email (see above) |
-| `account_disabled` | The Kpivia user is disabled |
-| `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
+| Message / reason               | Usual cause                                                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sso_unavailable`              | Provider disabled or deleted, discovery failed, or `KPIVIA_PUBLIC_URL` or encryption keys missing. Use **Test connection**                                                                  |
+| `invalid_state`                | Login expired (ten minutes), started in another browser, cookies blocked, or the callback was opened twice                                                                                  |
+| `exchange_failed`              | Wrong client secret, redirect URI not registered exactly, provider unreachable from Kpivia                                                                                                  |
+| `token_invalid`                | Wrong audience (client ID), issuer mismatch (compare the issuer URL with the `iss` claim, including a trailing slash), expired or unsigned token, clock skew, unsupported signing algorithm |
+| `no_email`, `email_unverified` | The provider omits `email` (add the `email` scope) or does not verify it                                                                                                                    |
+| `no_account`                   | Provisioning is off and nobody matches the verified email                                                                                                                                   |
+| `privileged_account`           | The matching account holds administrative permissions and the provider does not allow linking those by email (see above)                                                                    |
+| `account_disabled`             | The Kpivia user is disabled                                                                                                                                                                 |
+| `idp_error`                    | The provider refused (user denied, policy). Its details are not shown to the user                                                                                                           |
 
 Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
 private network, set `KPIVIA_SSO_EGRESS_ALLOW` (see above); only link-local
@@ -304,11 +304,11 @@ are mandatory; SHA-1 signatures are refused.
 
 Admin, SAML single sign-on shows three values (the same for every provider):
 
-| Value | Setting |
-|---|---|
-| Entity ID (audience) | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata` |
-| ACS URL, HTTP-POST binding | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/acs` |
-| SP metadata | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata` (publicly readable XML) |
+| Value                      | Setting                                                                 |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Entity ID (audience)       | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata`                         |
+| ACS URL, HTTP-POST binding | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/acs`                              |
+| SP metadata                | `<KPIVIA_PUBLIC_URL>/api/v1/auth/saml/metadata` (publicly readable XML) |
 
 Kpivia does not sign its requests, so the IdP needs no certificate from Kpivia.
 
@@ -336,7 +336,7 @@ Kpivia does not sign its requests, so the IdP needs no certificate from Kpivia.
    Names are matched against the attribute's `Name` and `FriendlyName`.
 
 The person is identified by the provider and the NameID (or the configured
-*subject attribute*, for example an object ID). Use a **persistent** NameID or a
+_subject attribute_, for example an object ID). Use a **persistent** NameID or a
 subject attribute that never changes. Transient NameIDs are refused. Kpivia
 asks the IdP for the NameID format you choose and refuses an assertion with a
 different one.
@@ -346,22 +346,22 @@ different one.
 1. Entra admin centre, Enterprise applications, New application, Create your
    own application, "Integrate any other application you don't find in the
    gallery (Non-gallery)". Single sign-on, SAML.
-2. Basic SAML Configuration: *Identifier (Entity ID)* is the Kpivia entity ID,
-   *Reply URL (Assertion Consumer Service URL)* is the ACS URL. Leave Sign-on
+2. Basic SAML Configuration: _Identifier (Entity ID)_ is the Kpivia entity ID,
+   _Reply URL (Assertion Consumer Service URL)_ is the ACS URL. Leave Sign-on
    URL and Relay State empty.
 3. Attributes and claims: the default `emailaddress`, `name` and `givenname`/
    `surname` claims work without configuration. For a stable subject set
-   *Unique User Identifier* to `user.objectid` with format *Persistent*, or set
-   the *Subject attribute* in Kpivia to
+   _Unique User Identifier_ to `user.objectid` with format _Persistent_, or set
+   the _Subject attribute_ in Kpivia to
    `http://schemas.microsoft.com/identity/claims/objectidentifier`. For groups,
    Add a group claim, "Groups assigned to the application", source attribute
-   *Group ID*; the values are group object IDs, which are what you map to roles.
-4. SAML Certificates: keep **Signing Option** at *Sign SAML assertion* (or
-   *response and assertion*) and SHA-256. Copy the **App Federation Metadata
-   Url** into Kpivia's *Metadata URL* and press Import.
+   _Group ID_; the values are group object IDs, which are what you map to roles.
+4. SAML Certificates: keep **Signing Option** at _Sign SAML assertion_ (or
+   _response and assertion_) and SHA-256. Copy the **App Federation Metadata
+   Url** into Kpivia's _Metadata URL_ and press Import.
 5. Assign users and groups to the application in Entra.
-6. Multi-factor: Entra reports it in `authnmethodsreferences`. Turn on *Trust
-   the identity provider's multi-factor authentication* only if a Conditional
+6. Multi-factor: Entra reports it in `authnmethodsreferences`. Turn on _Trust
+   the identity provider's multi-factor authentication_ only if a Conditional
    Access policy really requires MFA for this app.
 
 The certificate Entra generates expires (default three years). See rotation
@@ -374,11 +374,11 @@ below.
    RSA-SHA256 (or ECDSA), NameID format as you chose in Kpivia.
 2. Release the attributes you want (email, name, groups) and note their exact
    names; enter them in Kpivia if they are not one of the defaults. Okta: add
-   a *Group Attribute Statement* named `groups`. Keycloak: client scope mappers
+   a _Group Attribute Statement_ named `groups`. Keycloak: client scope mappers
    "User Property" for `email` and "Group list" for `groups` (full group path
-   off). ADFS: claim rule *Send LDAP Attributes as Claims*, outgoing claim
+   off). ADFS: claim rule _Send LDAP Attributes as Claims_, outgoing claim
    types `E-Mail Address`, `Name` and `Token-Groups - Unqualified Names`, plus
-   *Transform an Incoming Claim* for the NameID.
+   _Transform an Incoming Claim_ for the NameID.
 3. Import its metadata URL or XML in Kpivia, review, save, and test the sign-in
    with an account that is not an administrator first.
 
@@ -401,8 +401,8 @@ is not valid yet can be added in advance; an expired one is refused.
 Sessions show `saml` as the sign-in method. The instance's MFA policy applies as
 for passwords and OIDC: users with an authenticator app or passkey are asked
 for it after the redirect, whatever the policy, users without one must enrol first
-when the policy requires it. Only when *Trust
-the identity provider's multi-factor authentication* is on, an assertion whose
+when the policy requires it. Only when _Trust
+the identity provider's multi-factor authentication_ is on, an assertion whose
 AuthnContext is `MobileTwoFactorContract`, `TimeSyncToken` or Microsoft's
 `multipleauthn` (or whose `authnmethodsreferences` says `multipleauthn`, `mfa`,
 `otp` or `hwk`) counts as the second factor. This is off by default: unlike
@@ -414,17 +414,17 @@ claim means what you expect.
 Kpivia accepts a response only if all of this holds, and records `reason`
 `token_invalid` with a `detail` in the audit log otherwise:
 
-| Check | `detail` |
-|---|---|
-| XML signature by one of the provider's configured certificates (the certificate inside the message is ignored), on the assertion or the response; the signed content is what is read (signature wrapping), SHA-1 refused | `signature` |
-| Issuer equals the configured IdP entity ID | `issuer` |
-| Audience equals the SP entity ID | `audience` |
-| `Destination` and `Recipient` equal the ACS URL | `destination` |
-| `InResponseTo` equals the request this browser started; IdP-initiated responses refused | `in_response_to` |
-| Within `NotBefore`/`NotOnOrAfter` and recent (one minute of skew) | `expired`, `not_yet_valid` |
-| Assertion ID not seen before (kept until it expires) | `replay` |
-| Well-formed XML without DOCTYPE or entities; sane NameID (no transient, no control characters) | `malformed`, `subject` |
-| IdP answered with a failure status (user cancelled) | `status` (`idp_error`) |
+| Check                                                                                                                                                                                                                    | `detail`                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| XML signature by one of the provider's configured certificates (the certificate inside the message is ignored), on the assertion or the response; the signed content is what is read (signature wrapping), SHA-1 refused | `signature`                |
+| Issuer equals the configured IdP entity ID                                                                                                                                                                               | `issuer`                   |
+| Audience equals the SP entity ID                                                                                                                                                                                         | `audience`                 |
+| `Destination` and `Recipient` equal the ACS URL                                                                                                                                                                          | `destination`              |
+| `InResponseTo` equals the request this browser started; IdP-initiated responses refused                                                                                                                                  | `in_response_to`           |
+| Within `NotBefore`/`NotOnOrAfter` and recent (one minute of skew)                                                                                                                                                        | `expired`, `not_yet_valid` |
+| Assertion ID not seen before (kept until it expires)                                                                                                                                                                     | `replay`                   |
+| Well-formed XML without DOCTYPE or entities; sane NameID (no transient, no control characters)                                                                                                                           | `malformed`, `subject`     |
+| IdP answered with a failure status (user cancelled)                                                                                                                                                                      | `status` (`idp_error`)     |
 
 The pending login is one random value used as RelayState and in a
 `SameSite=None; Secure; HttpOnly` cookie (a cross-site POST cannot carry `Lax`
@@ -438,30 +438,30 @@ that every other API endpoint has. Behind a TLS-terminating proxy keep
 The browser sees the same codes as for OIDC (`?ssoError=`); the audit log
 (`auth.sso.login`, failure, `details.method = saml`) has `reason` and `detail`:
 
-| `detail` | Usual cause |
-|---|---|
-| `signature` | Wrong, rotated or expired certificate; IdP signs nothing or with SHA-1; response modified by a proxy |
-| `issuer` | Entity ID in Kpivia differs from the IdP's `Issuer` (Entra: `https://sts.windows.net/<tenant>/`; trailing slash matters) |
-| `audience` | The IdP's identifier for Kpivia is not exactly the SP entity ID |
-| `destination` | The IdP's ACS URL is not exactly the ACS URL (scheme, host, path); `KPIVIA_PUBLIC_URL` differs from the address in use |
-| `in_response_to` | IdP-initiated sign-in (not supported; start from Kpivia), or the IdP does not echo the request ID |
-| `expired`, `not_yet_valid` | Clock skew between Kpivia and the IdP of more than a minute |
-| `replay` | The browser submitted the same response twice |
-| `subject` | Transient NameID, or NameID format other than the configured one |
-| `invalid_state` (reason) | Login older than ten minutes, other browser, cookies blocked, or the SameSite=None cookie was dropped (check HTTPS) |
+| `detail`                   | Usual cause                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `signature`                | Wrong, rotated or expired certificate; IdP signs nothing or with SHA-1; response modified by a proxy                     |
+| `issuer`                   | Entity ID in Kpivia differs from the IdP's `Issuer` (Entra: `https://sts.windows.net/<tenant>/`; trailing slash matters) |
+| `audience`                 | The IdP's identifier for Kpivia is not exactly the SP entity ID                                                          |
+| `destination`              | The IdP's ACS URL is not exactly the ACS URL (scheme, host, path); `KPIVIA_PUBLIC_URL` differs from the address in use   |
+| `in_response_to`           | IdP-initiated sign-in (not supported; start from Kpivia), or the IdP does not echo the request ID                        |
+| `expired`, `not_yet_valid` | Clock skew between Kpivia and the IdP of more than a minute                                                              |
+| `replay`                   | The browser submitted the same response twice                                                                            |
+| `subject`                  | Transient NameID, or NameID format other than the configured one                                                         |
+| `invalid_state` (reason)   | Login older than ten minutes, other browser, cookies blocked, or the SameSite=None cookie was dropped (check HTTPS)      |
 
 Kpivia logs no assertions, attribute values or names; only the provider id and
 the `detail` code.
 
 ## Email (SMTP)
 
-| Variable | Default | Description |
-|---|---|---|
-| `KPIVIA_SMTP_HOST` | (unset) | SMTP server; unset disables email. |
-| `KPIVIA_SMTP_PORT` | 587 | |
-| `KPIVIA_SMTP_TLS` | `starttls` | `starttls` (required, connection fails without it), `tls` (implicit TLS, usually port 465) or `none` (only for a relay on localhost). |
-| `KPIVIA_SMTP_USERNAME` / `KPIVIA_SMTP_PASSWORD` | (unset) | Credentials; `KPIVIA_SMTP_PASSWORD_FILE` reads the password from a file. |
-| `KPIVIA_SMTP_FROM` | (unset) | Sender, for example `Kpivia <bi@example.com>`. Required with `KPIVIA_SMTP_HOST`. |
+| Variable                                        | Default    | Description                                                                                                                           |
+| ----------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_SMTP_HOST`                              | (unset)    | SMTP server; unset disables email.                                                                                                    |
+| `KPIVIA_SMTP_PORT`                              | 587        |                                                                                                                                       |
+| `KPIVIA_SMTP_TLS`                               | `starttls` | `starttls` (required, connection fails without it), `tls` (implicit TLS, usually port 465) or `none` (only for a relay on localhost). |
+| `KPIVIA_SMTP_USERNAME` / `KPIVIA_SMTP_PASSWORD` | (unset)    | Credentials; `KPIVIA_SMTP_PASSWORD_FILE` reads the password from a file.                                                              |
+| `KPIVIA_SMTP_FROM`                              | (unset)    | Sender, for example `Kpivia <bi@example.com>`. Required with `KPIVIA_SMTP_HOST`.                                                      |
 
 ## Audit events
 

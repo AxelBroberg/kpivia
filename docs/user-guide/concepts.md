@@ -26,12 +26,12 @@ A **dashboard** arranges several questions on one page, with shared filters, so 
 
 ## Where things are
 
-| Where | What you do there |
-| --- | --- |
-| **Home** | See the three steps to get started. |
-| **Explore** | Ask a question with the query builder or the SQL editor. |
-| **Dashboards** | Open and build dashboards. |
-| **Collections** | Find saved questions and dashboards. |
-| **Schedules** | Reports and alerts sent to you. |
-| **Data sources** | See and add what Kpivia can query. |
-| **Models** | Define fields and metrics for the query builder. |
+| Where            | What you do there                                        |
+| ---------------- | -------------------------------------------------------- |
+| **Home**         | See the three steps to get started.                      |
+| **Explore**      | Ask a question with the query builder or the SQL editor. |
+| **Dashboards**   | Open and build dashboards.                               |
+| **Collections**  | Find saved questions and dashboards.                     |
+| **Schedules**    | Reports and alerts sent to you.                          |
+| **Data sources** | See and add what Kpivia can query.                       |
+| **Models**       | Define fields and metrics for the query builder.         |

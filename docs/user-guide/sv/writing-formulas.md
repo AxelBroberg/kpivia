@@ -4,15 +4,15 @@ Formler i analysrutnätet ser ut som de i ett kalkylblad. Den här sidan går ig
 
 ## Grunderna
 
-| Du vill ha | Skriv |
-| --- | --- |
-| En kolumn | `revenue`, eller `[Net revenue]` när namnet har mellanslag, punkter eller tecken |
-| Tal och text | `12`, `0.5`, `"won"` (dubbla ett citattecken för att ta med det) |
-| Sant, falskt, tomt | `TRUE`, `FALSE`, `NULL` |
-| Räkna | `+ - * / ^`, och `5%` för 0,05 |
-| Foga ihop text | `[First] & " " & [Last]` |
-| Jämföra | `= <> < <= > >=` |
-| Kombinera test | `AND`, `OR`, `NOT` |
+| Du vill ha         | Skriv                                                                            |
+| ------------------ | -------------------------------------------------------------------------------- |
+| En kolumn          | `revenue`, eller `[Net revenue]` när namnet har mellanslag, punkter eller tecken |
+| Tal och text       | `12`, `0.5`, `"won"` (dubbla ett citattecken för att ta med det)                 |
+| Sant, falskt, tomt | `TRUE`, `FALSE`, `NULL`                                                          |
+| Räkna              | `+ - * / ^`, och `5%` för 0,05                                                   |
+| Foga ihop text     | `[First] & " " & [Last]`                                                         |
+| Jämföra            | `= <> < <= > >=`                                                                 |
+| Kombinera test     | `AND`, `OR`, `NOT`                                                               |
 
 Funktionsnamn är inte skiftlägeskänsliga. Division med noll ger en tom cell, inte ett fel, och jämförelse med ett tomt värde ger tomt (behandlas som falskt av filter); testa om något är tomt med `ISBLANK(x)`.
 

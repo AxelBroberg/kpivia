@@ -9,8 +9,8 @@ row_policies:
   # Sales staff see the customers in their own countries...
   - name: own_customers
     model: customers
-    groups: [sales]            # whom it restricts; empty = everyone
-    exempt_groups: [managers]  # never restricted by it
+    groups: [sales] # whom it restricts; empty = everyone
+    exempt_groups: [managers] # never restricted by it
     filters:
       - { dimension: country, op: in, user_attribute: country }
   # ...and their orders. A filter may use a joined model's dimension.
@@ -27,13 +27,13 @@ row_policies:
 
 column_policies:
   - name: mask_emails
-    pii: [email]       # every dimension tagged pii: email, in every model
-    action: mask       # NULL in results
+    pii: [email] # every dimension tagged pii: email, in every model
+    action: mask # NULL in results
     exempt_groups: [support]
   - name: no_names
     model: customers
     dimensions: [name]
-    action: deny       # queries selecting it are refused
+    action: deny # queries selecting it are refused
 ```
 
 ## Row policies

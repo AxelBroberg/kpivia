@@ -19,13 +19,13 @@ Use when analysing special-category data, large-scale profiling or monitoring, o
 
 ## 3. Risks to data subjects
 
-| Risk | Likelihood | Severity | Notes |
-|---|---|---|---|
-| Unauthorised access by a user | | | |
-| Re-identification from aggregated results | | | |
-| Leakage through exports or links | | | |
-| Excessive retention in cache, exports or audit log | | | |
-| Loss or corruption | | | |
+| Risk                                               | Likelihood | Severity | Notes |
+| -------------------------------------------------- | ---------- | -------- | ----- |
+| Unauthorised access by a user                      |            |          |       |
+| Re-identification from aggregated results          |            |          |       |
+| Leakage through exports or links                   |            |          |       |
+| Excessive retention in cache, exports or audit log |            |          |       |
+| Loss or corruption                                 |            |          |       |
 
 ## 4. Measures
 

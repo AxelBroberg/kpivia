@@ -3,21 +3,22 @@
 An **extract** is a copy of a table or a semantic model that Kpivia keeps up to date on a schedule. Questions that can use the copy answer quickly and put no load on your source system. This chapter explains when that is worth it, how to set it up, and how to tell how fresh the numbers are.
 
 ::: tip What you need
+
 - To see extracts and their freshness: the **Analyst**, **Editor** or **Admin** role and access to the data source.
 - To create, change, refresh or delete extracts, and to change a data source's mode: the **Admin** role (the `extracts.manage` permission) and management rights on the data source.
 - An administrator must have set up extract storage on the server. If you see a notice that extract storage is not configured, ask your administrator (`KPIVIA_EXTRACTS_DIR` in the [operations guide](../operations/extracts.md)).
-:::
+  :::
 
 ## Live or extract?
 
 By default every question runs **live**: Kpivia sends the query to the data source each time. That is always up to date, but a big table or a slow remote system can make charts and dashboards feel slow.
 
-| | Live | Extract |
-| --- | --- | --- |
-| Numbers are | current | as old as the last refresh |
-| Speed | depends on the source | fast, after a small fixed start-up cost |
-| Load on the source | every query | one read per refresh |
-| Good for | small tables, data that must be exact right now | large tables, remote or busy sources, dashboards many people open |
+|                    | Live                                            | Extract                                                           |
+| ------------------ | ----------------------------------------------- | ----------------------------------------------------------------- |
+| Numbers are        | current                                         | as old as the last refresh                                        |
+| Speed              | depends on the source                           | fast, after a small fixed start-up cost                           |
+| Load on the source | every query                                     | one read per refresh                                              |
+| Good for           | small tables, data that must be exact right now | large tables, remote or busy sources, dashboards many people open |
 
 Extracts pay off on large tables and remote or heavily used sources. On a small table in a fast database a live query can be as quick, so there is nothing to gain.
 

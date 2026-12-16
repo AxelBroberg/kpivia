@@ -16,7 +16,7 @@ The **Editor** role (the permission to run SQL) and access to at least one data 
 
 ![The SQL editor with a query and its chart](images/en/10-sql-editor.png)
 
-Below the editor you see the number of rows and the time taken. *Cached* means the answer came from a recent identical query. *Row limit reached* means the result was cut off: add a `LIMIT` or a tighter `WHERE`.
+Below the editor you see the number of rows and the time taken. _Cached_ means the answer came from a recent identical query. _Row limit reached_ means the result was cut off: add a `LIMIT` or a tighter `WHERE`.
 
 The editor works with the keyboard alone: press **Escape**, then **Tab**, to leave it.
 
@@ -36,7 +36,7 @@ The **History** tab lists the queries you ran, newest first, with whether each s
 
 ## Snippets
 
-The **Snippets** tab holds starting points such as *Row count*, *Group and count* and *Latest rows*. To keep a query of your own, type a name and select **Save the query as a snippet**. Snippets are kept in your browser, so they are not shared with colleagues and stay behind if you switch computers. Delete one with its delete button.
+The **Snippets** tab holds starting points such as _Row count_, _Group and count_ and _Latest rows_. To keep a query of your own, type a name and select **Save the query as a snippet**. Snippets are kept in your browser, so they are not shared with colleagues and stay behind if you switch computers. Delete one with its delete button.
 
 ## Good habits
 
@@ -47,9 +47,9 @@ The **Snippets** tab holds starting points such as *Row count*, *Group and count
 
 ## If something goes wrong
 
-| What you see | What to do |
-| --- | --- |
-| *You do not have permission to run SQL* | Ask for the Editor role. |
-| *No tables found* | The schema has not been synced. Ask a source manager to select **Sync schema**. |
-| An error mentioning a column or table | Check the spelling against the **Schema** tab; names may be case-sensitive in your database. |
-| *The query was cancelled* or a timeout | Narrow the query, or ask your administrator whether an [extract](concepts.md) could make it fast. |
+| What you see                            | What to do                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| _You do not have permission to run SQL_ | Ask for the Editor role.                                                                          |
+| _No tables found_                       | The schema has not been synced. Ask a source manager to select **Sync schema**.                   |
+| An error mentioning a column or table   | Check the spelling against the **Schema** tab; names may be case-sensitive in your database.      |
+| _The query was cancelled_ or a timeout  | Narrow the query, or ask your administrator whether an [extract](concepts.md) could make it fast. |

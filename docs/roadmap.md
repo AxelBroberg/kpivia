@@ -4,18 +4,18 @@ Kpivia is delivered in phases. Each phase has a GitHub milestone, an epic issue 
 
 Workflow: one branch per issue (`feat/<issue>-short-name`), PR to `main` with required CI, squash merge, Conventional Commits.
 
-| Phase | Theme | Epic |
-|---|---|---|
-| 0 | Foundations | [#9](https://github.com/AxelBroberg/kpivia/issues/9) |
-| 1 | Identity, access and audit | [#18](https://github.com/AxelBroberg/kpivia/issues/18) |
-| 2 | Data sources and query engine | [#28](https://github.com/AxelBroberg/kpivia/issues/28) |
-| 3 | Semantic layer | [#35](https://github.com/AxelBroberg/kpivia/issues/35) |
-| 4 | Exploration and visualisation | [#42](https://github.com/AxelBroberg/kpivia/issues/42) |
-| 5 | Dashboards and sharing | [#49](https://github.com/AxelBroberg/kpivia/issues/49) |
-| 6 | Scheduling, alerts and delivery | [#53](https://github.com/AxelBroberg/kpivia/issues/53) |
-| 7 | Enterprise and governance | [#61](https://github.com/AxelBroberg/kpivia/issues/61) |
-| 8 | AI assistant (optional) | [#64](https://github.com/AxelBroberg/kpivia/issues/64) |
-| 9 | Hardening and 1.0 release | [#70](https://github.com/AxelBroberg/kpivia/issues/70) |
+| Phase | Theme                           | Epic                                                   |
+| ----- | ------------------------------- | ------------------------------------------------------ |
+| 0     | Foundations                     | [#9](https://github.com/AxelBroberg/kpivia/issues/9)   |
+| 1     | Identity, access and audit      | [#18](https://github.com/AxelBroberg/kpivia/issues/18) |
+| 2     | Data sources and query engine   | [#28](https://github.com/AxelBroberg/kpivia/issues/28) |
+| 3     | Semantic layer                  | [#35](https://github.com/AxelBroberg/kpivia/issues/35) |
+| 4     | Exploration and visualisation   | [#42](https://github.com/AxelBroberg/kpivia/issues/42) |
+| 5     | Dashboards and sharing          | [#49](https://github.com/AxelBroberg/kpivia/issues/49) |
+| 6     | Scheduling, alerts and delivery | [#53](https://github.com/AxelBroberg/kpivia/issues/53) |
+| 7     | Enterprise and governance       | [#61](https://github.com/AxelBroberg/kpivia/issues/61) |
+| 8     | AI assistant (optional)         | [#64](https://github.com/AxelBroberg/kpivia/issues/64) |
+| 9     | Hardening and 1.0 release       | [#70](https://github.com/AxelBroberg/kpivia/issues/70) |
 
 ## Phase 0: Foundations
 
@@ -127,7 +127,6 @@ Ready for production in regulated environments.
 - [#68](https://github.com/AxelBroberg/kpivia/issues/68) Security testing: DAST, fuzzing, external pen test (`area:security`)
 - [#69](https://github.com/AxelBroberg/kpivia/issues/69) Documentation site (`area:docs`)
 
-
 ## Extracts (Phase 2 extension)
 
 Hyper-style scheduled copies of source data in embedded DuckDB, design in [ADR-0010](adr/0010-extracts.md). Epic [#142](https://github.com/AxelBroberg/kpivia/issues/142).
@@ -190,7 +189,6 @@ Product extensions after the 1.0 core: spreadsheet-style analysis with groups, i
 - [#172](https://github.com/AxelBroberg/kpivia/issues/172) Teams tabs and personal app
 - [#173](https://github.com/AxelBroberg/kpivia/issues/173) Entra ID SSO pass-through to embedded dashboards
 - [#174](https://github.com/AxelBroberg/kpivia/issues/174) Embedding security: frame-ancestors, CSP and cookie settings for Microsoft 365
-
 
 ## Milestone outcomes
 

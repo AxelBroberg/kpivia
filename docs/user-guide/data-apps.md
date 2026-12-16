@@ -3,9 +3,10 @@
 A **data app** is a set of pages that combines charts and tables with forms and an **approval flow**. People submit numbers such as budgets or forecasts, an approver accepts or rejects them, and Kpivia keeps a trail of who did what. Other questions and dashboards can then use the approved numbers.
 
 ::: tip What you need
+
 - To use an app: access to it (it was shared with you or you created it). What you see depends on your role: the person who built the app decides which pages, cards and actions each role gets. A missing button usually means your role does not include it.
 - To build or change an app: edit access to it. Apps are defined as text (JSON) today; ask an administrator or analyst to set one up, or see the [operations guide](../operations/data-apps.md).
-:::
+  :::
 
 ## Enter data
 

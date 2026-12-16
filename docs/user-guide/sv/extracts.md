@@ -3,21 +3,22 @@
 Ett **extrakt** är en kopia av en tabell eller semantisk modell som Kpivia håller uppdaterad enligt ett schema. Frågor som kan använda kopian svarar snabbt och belastar inte källsystemet. Det här kapitlet förklarar när det lönar sig, hur du ställer in det och hur du ser hur färsk datan är.
 
 ::: tip Det här behöver du
+
 - För att se extrakt och deras färskhet: rollen **Analyst**, **Editor** eller **Admin** och åtkomst till datakällan.
 - För att skapa, ändra, uppdatera eller ta bort extrakt och ändra en datakällas läge: rollen **Admin** (behörigheten `extracts.manage`) och hanteringsrätt på datakällan.
 - En administratör måste ha satt upp extraktlagring på servern. Ser du ett meddelande om att extraktlagring inte är konfigurerad, kontakta din administratör (`KPIVIA_EXTRACTS_DIR` i [driftguiden](../../operations/extracts.md)).
-:::
+  :::
 
 ## Live eller extrakt?
 
 Som standard körs varje fråga **live**: Kpivia skickar frågan till datakällan varje gång. Då är siffrorna alltid aktuella, men en stor tabell eller ett långsamt fjärrsystem kan göra diagram och instrumentpaneler sega.
 
-| | Live | Extrakt |
-| --- | --- | --- |
-| Siffrorna är | aktuella | så gamla som senaste uppdateringen |
-| Hastighet | beror på källan | snabb, efter en liten fast startkostnad |
-| Belastning på källan | varje fråga | en läsning per uppdatering |
-| Passar för | små tabeller, data som måste vara exakt just nu | stora tabeller, fjärr- eller hårt belastade källor, instrumentpaneler som många öppnar |
+|                      | Live                                            | Extrakt                                                                                |
+| -------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Siffrorna är         | aktuella                                        | så gamla som senaste uppdateringen                                                     |
+| Hastighet            | beror på källan                                 | snabb, efter en liten fast startkostnad                                                |
+| Belastning på källan | varje fråga                                     | en läsning per uppdatering                                                             |
+| Passar för           | små tabeller, data som måste vara exakt just nu | stora tabeller, fjärr- eller hårt belastade källor, instrumentpaneler som många öppnar |
 
 Extrakt lönar sig på stora tabeller och fjärr- eller hårt belastade källor. På en liten tabell i en snabb databas kan en live-fråga vara lika snabb, så då vinner du inget.
 

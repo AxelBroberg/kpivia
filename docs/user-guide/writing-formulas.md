@@ -4,15 +4,15 @@ Formulas in the analysis grid look like the ones in a spreadsheet. This page cov
 
 ## The basics
 
-| You want | Write |
-| --- | --- |
-| A column | `revenue`, or `[Net revenue]` when the name has spaces, dots or symbols |
-| Numbers and text | `12`, `0.5`, `"won"` (double a quote to include one) |
-| True, false, empty | `TRUE`, `FALSE`, `NULL` |
-| Arithmetic | `+ - * / ^`, and `5%` for 0.05 |
-| Join text | `[First] & " " & [Last]` |
-| Compare | `= <> < <= > >=` |
-| Combine tests | `AND`, `OR`, `NOT` |
+| You want           | Write                                                                   |
+| ------------------ | ----------------------------------------------------------------------- |
+| A column           | `revenue`, or `[Net revenue]` when the name has spaces, dots or symbols |
+| Numbers and text   | `12`, `0.5`, `"won"` (double a quote to include one)                    |
+| True, false, empty | `TRUE`, `FALSE`, `NULL`                                                 |
+| Arithmetic         | `+ - * / ^`, and `5%` for 0.05                                          |
+| Join text          | `[First] & " " & [Last]`                                                |
+| Compare            | `= <> < <= > >=`                                                        |
+| Combine tests      | `AND`, `OR`, `NOT`                                                      |
 
 Function names are not case-sensitive. Dividing by zero gives an empty cell, not an error, and comparing with an empty value gives empty (treated as false by filters); test for empty with `ISBLANK(x)`.
 

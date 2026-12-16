@@ -6,8 +6,8 @@
 {
   "measure": "orders.return_rate",
   "timeDimension": "orders.created_at",
-  "previous": {"from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z"},
-  "current": {"from": "2026-12-01T00:00:00Z", "to": "2027-01-01T00:00:00Z"},
+  "previous": { "from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z" },
+  "current": { "from": "2026-12-01T00:00:00Z", "to": "2027-01-01T00:00:00Z" },
   "dimensions": ["orders.region", "orders.channel"]
 }
 ```

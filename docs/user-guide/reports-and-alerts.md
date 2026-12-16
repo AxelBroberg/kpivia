@@ -3,9 +3,10 @@
 Kpivia can bring the numbers to you. A **scheduled report** sends a saved question on a timetable. An **alert** watches a saved question and tells you when something happens. A **followed metric** sends a short digest of how a number moved and why. All three are under **Schedules** in the menu.
 
 ::: tip What you need
+
 - A saved question for reports and alerts (see [Ask questions with the query builder](asking-questions.md)).
 - Recipients can be Kpivia users. Email addresses and chat channels are offered only if your administrator has set up email, Slack or Teams.
-:::
+  :::
 
 ## Who receives what
 
@@ -26,7 +27,7 @@ The report appears in the list with its status and **Next run**. Each row has bu
 
 ![The list of scheduled reports](images/en/41-reports.png)
 
-**Recent runs** shows what happened for each recipient: *Sent*, *Skipped* (for example no access) or *Failed*, with a short code explaining why. A run is *Partly delivered* when some recipients got it and others did not.
+**Recent runs** shows what happened for each recipient: _Sent_, _Skipped_ (for example no access) or _Failed_, with a short code explaining why. A run is _Partly delivered_ when some recipients got it and others did not.
 
 ## Create an alert
 
@@ -34,7 +35,7 @@ An alert checks a saved question on a schedule and notifies the recipients when 
 
 1. Open the **Alerts** tab and select **New alert**.
 2. Choose the question and a **Condition type**:
-   - **Threshold**: the value compares with a fixed number, for example *Sum of orders.revenue is less than 150000*. Name the **Column**, choose how to **Aggregate** the rows (first row, sum, minimum, maximum, average or count), the **Operator** and the **Value**.
+   - **Threshold**: the value compares with a fixed number, for example _Sum of orders.revenue is less than 150000_. Name the **Column**, choose how to **Aggregate** the rows (first row, sum, minimum, maximum, average or count), the **Operator** and the **Value**.
    - **Change**: the value has moved by a given percentage since the previous check, in any direction, an increase or a decrease. The first check is the baseline.
    - **Missing data**: the question returns no rows or an empty value, which often means a feed has stopped.
    - **Anomaly**: the latest point of a time series is unusual for its weekday or hour. The question must return a time column and a value column; choose a **Sensitivity**.
@@ -46,7 +47,7 @@ An alert checks a saved question on a schedule and notifies the recipients when 
 
 ![The list of alerts and their state](images/en/43-alerts.png)
 
-An alert is *OK*, *Firing* or *No data*. Use **Evaluate now** to check it immediately, **Snooze** to pause notifications for an hour, a day or a week while you look into it, and **History** to see state changes and which notices were sent, held back or failed.
+An alert is _OK_, _Firing_ or _No data_. Use **Evaluate now** to check it immediately, **Snooze** to pause notifications for an hour, a day or a week while you look into it, and **History** to see state changes and which notices were sent, held back or failed.
 
 ## Follow a metric
 
@@ -59,10 +60,10 @@ On the **Followed metrics** tab, **Follow a metric** sends a regular digest: the
 
 ## If something goes wrong
 
-| What you see | What to do |
-| --- | --- |
+| What you see                       | What to do                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
 | No email or channel type to choose | Your administrator has not set up email, Slack or Teams. Ask them; users can still be recipients. |
-| A recipient shows *Skipped* | They lack access to the question (or its data). Share it with them first. |
-| A report did not run | Check **Next run** and that it is not paused; a server that was down runs a missed report once. |
-| An alert never fires | Check the column name and the operator with **Evaluate now**, and look at **History**. |
-| You get an alert too often | Raise **Repeat every (minutes)** or snooze it. |
+| A recipient shows _Skipped_        | They lack access to the question (or its data). Share it with them first.                         |
+| A report did not run               | Check **Next run** and that it is not paused; a server that was down runs a missed report once.   |
+| An alert never fires               | Check the column name and the operator with **Evaluate now**, and look at **History**.            |
+| You get an alert too often         | Raise **Repeat every (minutes)** or snooze it.                                                    |

@@ -3,9 +3,10 @@
 En **instrumentpanel** samlar flera sparade frågor och anteckningar på en sida, med gemensamma filter, så att ett team kan titta på samma siffror. Instrumentpaneler visar aktuella data varje gång de öppnas: de sparar frågorna, inte resultaten.
 
 ::: tip Det här behöver du
+
 - Minst en [sparad fråga](asking-questions.md#spara-fragan). Instrumentpaneler byggs av frågor.
 - För att bygga eller ändra en instrumentpanel: behörighet att redigera den (du skapade den, eller den delades med dig som **Kan redigera**). För att bara titta räcker **Kan visa**.
-:::
+  :::
 
 ## Skapa en instrumentpanel
 
@@ -36,7 +37,7 @@ Använd **Lägg till flik** för en andra sida (till exempel "Försäljning" och
 Ett **filter för instrumentpanelen** avgränsar alla kort på en gång. Välj **Redigera filter** och sedan **Lägg till filter**.
 
 1. Ge filtret ett **Namn**, till exempel "Land".
-2. Välj **Typ** (text, tal, datum eller ja/nej) och hur det **Matchar**: *är*, *är inte*, *är något av*, *är inget av*, *innehåller* eller *börjar med* för text, och *är större än*, *är minst*, *är mellan* och så vidare för tal och datum.
+2. Välj **Typ** (text, tal, datum eller ja/nej) och hur det **Matchar**: _är_, _är inte_, _är något av_, _är inget av_, _innehåller_ eller _börjar med_ för text, och _är större än_, _är minst_, _är mellan_ och så vidare för tal och datum.
 3. Under **Gäller för** väljer du **Lägg till modell** och väljer modell och fält att filtrera på. Kort från en modell utan kopplat fält filtreras inte.
 4. Välj **Spara filter** och sedan **Klar**.
 
@@ -53,7 +54,7 @@ När du är nöjd väljer du **Spara**. Välj **Förkasta ändringar** för att 
 - **Helskärm** visar instrumentpanelen utan menyn, till exempel för ett möte.
 - **TV-läge** visar den i helskärm och bläddrar själv mellan flikarna, för en väggskärm.
 - **Redigera** (om du har behörighet) växlar till redigeringsläge.
-- Ett kort som visar *Kortet kunde inte läsas in* har ett problem med sin fråga; ett som säger *Du har inte åtkomst till den här frågan* använder en fråga du inte får öppna. Fråga dess ägare eller din administratör.
+- Ett kort som visar _Kortet kunde inte läsas in_ har ett problem med sin fråga; ett som säger _Du har inte åtkomst till den här frågan_ använder en fråga du inte får öppna. Fråga dess ägare eller din administratör.
 
 ### Vad händer om-parametrar
 
@@ -69,9 +70,9 @@ Varje sparning skapar en ny version, så tidigare lägen finns kvar. Att ta bort
 
 ## Om något går fel
 
-| Det du ser | Gör så här |
-| --- | --- |
-| *Instrumentpanelen finns inte eller så har du inte åtkomst* | Länken är fel, eller ingen har delat den med dig. Be ägaren [dela den](sharing.md). |
-| Ett kort är tomt efter filtrering | Ingenting matchar filtret, eller kortets modell är inte kopplad under **Redigera filter**. |
-| *Någon annan har sparat den här instrumentpanelen* | Ladda om sidan för att se deras version och gör om din ändring. |
-| Siffrorna skiljer sig från en kollegas | Du kan se andra data: dina [dataprinciper](../../semantic/policies.md) gäller för dig. |
+| Det du ser                                                  | Gör så här                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| _Instrumentpanelen finns inte eller så har du inte åtkomst_ | Länken är fel, eller ingen har delat den med dig. Be ägaren [dela den](sharing.md).        |
+| Ett kort är tomt efter filtrering                           | Ingenting matchar filtret, eller kortets modell är inte kopplad under **Redigera filter**. |
+| _Någon annan har sparat den här instrumentpanelen_          | Ladda om sidan för att se deras version och gör om din ändring.                            |
+| Siffrorna skiljer sig från en kollegas                      | Du kan se andra data: dina [dataprinciper](../../semantic/policies.md) gäller för dig.     |

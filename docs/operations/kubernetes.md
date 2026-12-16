@@ -6,14 +6,14 @@ The chart is secure by default: pods run as uid 65532 with a read-only root file
 
 ## What it deploys
 
-| Object | Purpose |
-|---|---|
-| `Deployment` `<release>-web` | HTTP API and UI (`KPIVIA_ROLES=web`), 2 replicas, rolling updates without downtime, spread over nodes |
-| `Deployment` `<release>-worker` | Background jobs (`KPIVIA_ROLES=worker`), so long queries and exports cannot starve requests (`worker.enabled`) |
-| `Job` `<release>-migrate` | `kpivia migrate up` as a Helm `pre-install`/`pre-upgrade` hook; a failed migration stops the upgrade before any pod is replaced |
-| `HorizontalPodAutoscaler`, `PodDisruptionBudget` | For web (and optionally worker) |
-| `Service`, optional `Ingress` | The Service exposes port 80 inside the cluster |
-| `NetworkPolicy` | Default deny; ingress to web on 8080, egress to DNS, PostgreSQL and (configurable) data sources |
+| Object                                           | Purpose                                                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Deployment` `<release>-web`                     | HTTP API and UI (`KPIVIA_ROLES=web`), 2 replicas, rolling updates without downtime, spread over nodes                           |
+| `Deployment` `<release>-worker`                  | Background jobs (`KPIVIA_ROLES=worker`), so long queries and exports cannot starve requests (`worker.enabled`)                  |
+| `Job` `<release>-migrate`                        | `kpivia migrate up` as a Helm `pre-install`/`pre-upgrade` hook; a failed migration stops the upgrade before any pod is replaced |
+| `HorizontalPodAutoscaler`, `PodDisruptionBudget` | For web (and optionally worker)                                                                                                 |
+| `Service`, optional `Ingress`                    | The Service exposes port 80 inside the cluster                                                                                  |
+| `NetworkPolicy`                                  | Default deny; ingress to web on 8080, egress to DNS, PostgreSQL and (configurable) data sources                                 |
 
 ## Install
 
@@ -50,12 +50,13 @@ Egress is denied except what you allow. Set, in your values:
 
 ```yaml
 networkPolicy:
-  ingressFrom:           # only your ingress controller
-    - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+  ingressFrom: # only your ingress controller
+    - namespaceSelector:
+        { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
   egress:
     database:
       to: [{ ipBlock: { cidr: 10.20.0.0/24 } }]
-    other:               # data sources, SMTP, OIDC provider, webhooks
+    other: # data sources, SMTP, OIDC provider, webhooks
       - ipBlock: { cidr: 203.0.113.0/24 }
 ```
 

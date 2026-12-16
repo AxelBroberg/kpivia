@@ -23,10 +23,10 @@ Every message carries a link to a page that needs no sign-in, where the recipien
 
 ## Alternatives considered
 
-- *A language model to explain movements.* Not reproducible, would send business data to a third party, and cannot promise exact reconciliation.
-- *Shapley or regression based attribution.* More general, but cost grows quickly with dimensions and the result is harder to reconcile and explain.
-- *Run insights as an administrator and filter afterwards.* Filtering after aggregation cannot remove a hidden value's contribution from a total; only compiling with the policies can.
-- *External anomaly services (Prophet, cloud APIs).* Violate ADR-0002 and the no-egress default.
+- _A language model to explain movements._ Not reproducible, would send business data to a third party, and cannot promise exact reconciliation.
+- _Shapley or regression based attribution._ More general, but cost grows quickly with dimensions and the result is harder to reconcile and explain.
+- _Run insights as an administrator and filter afterwards._ Filtering after aggregation cannot remove a hidden value's contribution from a total; only compiling with the policies can.
+- _External anomaly services (Prophet, cloud APIs)._ Violate ADR-0002 and the no-egress default.
 
 ## Consequences
 

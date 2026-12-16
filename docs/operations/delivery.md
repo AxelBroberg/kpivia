@@ -5,12 +5,12 @@ Microsoft Teams and signed webhooks (`internal/delivery`).
 
 ## Configuration
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `KPIVIA_SMTP_*` | unset | Email needs `KPIVIA_SMTP_HOST` and `KPIVIA_SMTP_FROM` (TLS by default). Without them the email channel is unavailable. |
-| `KPIVIA_PUBLIC_URL` | unset | Used for links back to Kpivia in messages. |
-| `KPIVIA_DELIVERY_EGRESS_ALLOW` | unset | CIDRs or IPs that Slack, Teams and webhook deliveries may reach although they are private. |
-| `KPIVIA_DELIVERY_MAX_ATTACHMENT_MB` | `10` | Largest attachment; bigger results are sent as a link. |
+| Variable                            | Default | Meaning                                                                                                                |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `KPIVIA_SMTP_*`                     | unset   | Email needs `KPIVIA_SMTP_HOST` and `KPIVIA_SMTP_FROM` (TLS by default). Without them the email channel is unavailable. |
+| `KPIVIA_PUBLIC_URL`                 | unset   | Used for links back to Kpivia in messages.                                                                             |
+| `KPIVIA_DELIVERY_EGRESS_ALLOW`      | unset   | CIDRs or IPs that Slack, Teams and webhook deliveries may reach although they are private.                             |
+| `KPIVIA_DELIVERY_MAX_ATTACHMENT_MB` | `10`    | Largest attachment; bigger results are sent as a link.                                                                 |
 
 ## Egress protection (SSRF)
 
