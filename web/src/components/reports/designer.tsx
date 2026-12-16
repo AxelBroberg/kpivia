@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { ReportDefinition } from '@/api/reports'
+import { reportQueryOptions, reportsQueryOptions, type ReportDefinition } from '@/api/reports'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -42,7 +43,15 @@ interface ReportDesignerProps extends DesignerProps {
   params?: Record<string, string>
 }
 
-const ELEMENT_TYPES: ElementType[] = ['text', 'field', 'expression', 'summary', 'line', 'box']
+const ELEMENT_TYPES: ElementType[] = [
+  'text',
+  'field',
+  'expression',
+  'summary',
+  'line',
+  'box',
+  'subreport',
+]
 const ZOOMS = [2, 2.5, 3, 4, 5]
 
 /** Touch-sized (44 px) tool button. */
@@ -315,6 +324,65 @@ function CheckField({
   )
 }
 
+function SubreportFields({
+  element,
+  fields,
+  onPatch,
+}: {
+  element: ReportElement
+  fields: string[]
+  onPatch: (p: Partial<ReportElement>) => void
+}) {
+  const { t } = useTranslation()
+  const reports = useQuery(reportsQueryOptions)
+  const child = useQuery({
+    ...reportQueryOptions(element.reportId ?? ''),
+    enabled: !!element.reportId,
+  })
+  const params = child.data?.definition.parameters ?? []
+  return (
+    <>
+      <SelectField
+        label={t('reports.props.subreport')}
+        value={element.reportId ?? ''}
+        options={[
+          { value: '', label: t('reports.props.subreportNone') },
+          ...(reports.data ?? []).map((r) => ({ value: r.id, label: r.name })),
+        ]}
+        onChange={(reportId) => {
+          onPatch({ reportId, linkField: undefined, linkParam: undefined })
+        }}
+      />
+      <SelectField
+        label={t('reports.props.linkParam')}
+        value={element.linkParam ?? ''}
+        options={[
+          { value: '', label: t('reports.props.linkNone') },
+          ...params.map((p) => ({ value: p.name, label: `@${p.name}` })),
+        ]}
+        onChange={(linkParam) => {
+          onPatch(
+            linkParam === ''
+              ? { linkParam: undefined, linkField: undefined }
+              : { linkParam, linkField: element.linkField ?? fields[0] },
+          )
+        }}
+      />
+      {element.linkParam && (
+        <SelectField
+          label={t('reports.props.linkField')}
+          value={element.linkField ?? ''}
+          options={fields.map((f) => ({ value: f, label: f }))}
+          onChange={(linkField) => {
+            onPatch({ linkField })
+          }}
+        />
+      )}
+      <p className="text-xs text-muted-foreground">{t('reports.props.subreportHint')}</p>
+    </>
+  )
+}
+
 function ElementPanel({
   element,
   fields,
@@ -328,7 +396,7 @@ function ElementPanel({
 }) {
   const { t } = useTranslation()
   const listId = useId()
-  const hasText = element.type !== 'line' && element.type !== 'box'
+  const hasText = element.type !== 'line' && element.type !== 'box' && element.type !== 'subreport'
   return (
     <Panel title={tl(`reports.element.${element.type}`)}>
       <datalist id={listId}>
@@ -354,6 +422,9 @@ function ElementPanel({
             onPatch({ field })
           }}
         />
+      )}
+      {element.type === 'subreport' && (
+        <SubreportFields element={element} fields={fields} onPatch={onPatch} />
       )}
       {element.type === 'expression' && (
         <TextField

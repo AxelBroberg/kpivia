@@ -1,3 +1,4 @@
+import { formatWithPattern } from './pattern'
 import { isNumericType, isTemporalType, toNumber, toTime } from './result'
 import type { Cell, QueryResult, ResultColumn } from './types'
 
@@ -19,6 +20,11 @@ export interface FormatOptions {
   dateGranularity?: DateGranularity
   /** IANA zone for timestamps; defaults to UTC so output is stable. */
   timeZone?: string
+  /**
+   * Excel-style pattern such as `#,##0.00;[Red](#,##0.00)`. Wins over the
+   * style and decimals when it is valid.
+   */
+  pattern?: string
   /** Text shown for SQL NULL. */
   nullText?: string
 }
@@ -55,6 +61,7 @@ export function inferFormat(col: ResultColumn): FormatOptions {
   if (s?.unit === 'currency') return { style: 'currency', currency: s.currency ?? 'USD' }
   if (s?.unit === 'percent') return { style: 'percent' }
   if (s?.unit === 'duration') return { style: 'duration' }
+  if (s?.format && formatWithPattern(1, s.format, 'en-US')) return { pattern: s.format }
   if (s?.format?.endsWith('%')) return { style: 'percent' }
   const n = col.name.toLowerCase()
   if (/(^|_)(pct|percent|percentage|rate|ratio|share)($|_)/.test(n)) return { style: 'percent' }
@@ -63,6 +70,10 @@ export function inferFormat(col: ResultColumn): FormatOptions {
 }
 
 export function formatNumber(value: number, opts: FormatOptions, locale: string): string {
+  if (opts.pattern) {
+    const p = formatWithPattern(value, opts.pattern, locale)
+    if (p) return `${opts.prefix ?? ''}${p.text}${opts.suffix ?? ''}`
+  }
   const style = opts.style ?? 'number'
   const digits =
     opts.decimals === undefined

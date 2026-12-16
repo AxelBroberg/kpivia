@@ -19,6 +19,7 @@ export const ids = {
   question: uid(0xa1),
   model: uid(0xb1),
   source: uid(0xc1),
+  kpiDashboard: uid(0xd2),
 }
 
 const user = {
@@ -95,6 +96,44 @@ const dashboard = {
       },
     ],
   },
+}
+
+/** One narrow KPI card showing a long number: the case that used to be cut off. */
+const kpiDashboard = {
+  ...dashboardItem,
+  id: ids.kpiDashboard,
+  name: 'Key figures',
+  definition: {
+    schemaVersion: 1,
+    tabs: [{ id: 't1', name: 'Overview' }],
+    cards: [
+      { id: 'k1', tab: 't1', type: 'question', questionId: ids.question, x: 0, y: 0, w: 3, h: 3 },
+      { id: 'k2', tab: 't1', type: 'question', questionId: ids.question, x: 3, y: 0, w: 6, h: 3 },
+    ],
+  },
+}
+
+const kpiQuestion = {
+  id: ids.question,
+  kind: 'question',
+  collectionId: null,
+  name: 'Total revenue',
+  description: '',
+  version: 1,
+  ...meta,
+  definition: {
+    kind: 'sql',
+    dataSourceId: ids.source,
+    sql: 'select 1',
+    visualisation: { type: 'kpi', settings: { measures: ['revenue'] } },
+  },
+}
+
+const kpiResult = {
+  columns: [{ name: 'revenue', type: 'decimal' }],
+  data: [[1234567890.12]],
+  rowCount: 1,
+  truncated: false,
 }
 
 const dataSource = {
@@ -206,6 +245,9 @@ function respond(
   if (path === `/api/v1/dashboards/${ids.dashboard}`) {
     return { body: get ? dashboard : { ...dashboard, version: 4 } }
   }
+  if (path === `/api/v1/dashboards/${ids.kpiDashboard}`) return { body: kpiDashboard }
+  if (path === `/api/v1/questions/${ids.question}`) return { body: kpiQuestion }
+  if (path === '/api/v1/queries' && method === 'POST') return { body: kpiResult }
   if (path === '/api/v1/datasources') return { body: list([dataSource]) }
   return { body: generated(method, path) }
 }
