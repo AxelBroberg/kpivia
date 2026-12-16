@@ -102,7 +102,7 @@ func (r DigestRunner) Build(ctx context.Context, spec schedule.FollowSpec, f ins
 	if err != nil {
 		return nil, err
 	}
-	return insight.BuildDigest(ctx, p, insightExecutor{r.s}, insight.DigestRequest{
+	return insight.BuildDigest(ctx, p, insightExecutor(r), insight.DigestRequest{
 		Measure: spec.Measure, TimeDimension: spec.TimeDimension, Filters: filters, Segments: spec.Segments,
 		Frequency: f, Location: loc, Now: now, Dimensions: spec.Dimensions,
 	})
