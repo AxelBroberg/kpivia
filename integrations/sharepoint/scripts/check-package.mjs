@@ -30,7 +30,6 @@ if (!files.some((f) => f.endsWith('AppManifest.xml'))) problems.push('AppManifes
 if (!files.some((f) => /ClientSideAssets\/.*\.js$/.test(f))) problems.push('no JavaScript bundle')
 
 const forbidden = [
-  [/\.sharepoint\.com/i, 'a SharePoint tenant address'],
   [/client_?secret/i, 'a client secret reference'],
   [/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./, 'something that looks like a token'],
   [/webApiPermissionRequests/, 'API permission requests (the package must request none)'],
@@ -38,6 +37,12 @@ const forbidden = [
 for (const f of files) {
   if (!/\.(js|json|xml|txt)$/.test(f)) continue
   const text = readFileSync(f, 'utf8')
+  for (const m of text.matchAll(/https?:\/\/([^/"'\s\\?#]+)/gi)) {
+    const host = m[1].toLowerCase()
+    if (host === 'sharepoint.com' || host.endsWith('.sharepoint.com')) {
+      problems.push(`${f.slice(dir.length + 1)} contains a SharePoint tenant address`)
+    }
+  }
   for (const [re, what] of forbidden) {
     if (re.test(text)) problems.push(`${f.slice(dir.length + 1)} contains ${what}`)
   }
