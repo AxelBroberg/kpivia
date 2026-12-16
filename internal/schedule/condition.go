@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
+	"time"
+
+	"github.com/AxelBroberg/kpivia/internal/insight"
 )
 
 // Alert states.
@@ -19,6 +23,13 @@ const (
 	CondThreshold = "threshold"
 	CondChange    = "change"
 	CondMissing   = "missing"
+	CondAnomaly   = "anomaly"
+)
+
+// Limits of an anomaly condition's annotations.
+const (
+	maxSuppressSpans = 50
+	maxSpanLabel     = 100
 )
 
 // Condition says when an alert fires.
@@ -26,11 +37,21 @@ const (
 //	{"kind":"threshold","column":"revenue","aggregate":"sum","op":"lt","value":1000}
 //	{"kind":"change","column":"orders","aggregate":"first","direction":"decrease","percent":20}
 //	{"kind":"missing"}
+//	{"kind":"anomaly","column":"revenue","timeColumn":"day","sensitivity":"medium"}
 //
 // threshold compares the aggregated column with value; change compares it with
 // the previous evaluation (the first evaluation only records the baseline);
 // missing never fires, it only reports no_data when the result is empty. Any
 // kind reports no_data when the result has no rows or the value is NULL.
+//
+// anomaly reads the question's result as a time series (column over
+// timeColumn, in any row order) and fires when the latest point is an
+// outlier against the seasonal norm of the earlier ones (ADR-0017). It
+// takes sensitivity (low, medium, high), direction, season (none,
+// day_of_week, hour_of_day; default inferred), minHistory, consecutive,
+// skipLast (leave out the period still in progress) and suppress, a list of
+// {"from","to","label"} annotations of known causes (dates or timestamps)
+// that are neither learned from nor flagged. Too little history reports ok.
 type Condition struct {
 	Kind      string   `json:"kind"`
 	Column    string   `json:"column,omitempty"`
@@ -39,6 +60,42 @@ type Condition struct {
 	Value     *float64 `json:"value,omitempty"`
 	Direction string   `json:"direction,omitempty"` // increase, decrease, any
 	Percent   *float64 `json:"percent,omitempty"`
+
+	TimeColumn  string       `json:"timeColumn,omitempty"`
+	Sensitivity string       `json:"sensitivity,omitempty"`
+	Season      string       `json:"season,omitempty"`
+	MinHistory  int          `json:"minHistory,omitempty"`
+	Consecutive int          `json:"consecutive,omitempty"`
+	SkipLast    bool         `json:"skipLast,omitempty"`
+	Suppress    []Annotation `json:"suppress,omitempty"`
+	spans       []insight.Span
+}
+
+// Annotation marks a time range with a known cause, so anomaly detection
+// leaves it alone. From and To are dates (YYYY-MM-DD, the whole day) or
+// RFC 3339 timestamps, both ends included.
+type Annotation struct {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Label string `json:"label,omitempty"`
+}
+
+func (a Annotation) span() (insight.Span, error) {
+	from, ok1 := insight.ParseTime(a.From)
+	to, ok2 := insight.ParseTime(a.To)
+	if !ok1 || !ok2 {
+		return insight.Span{}, fmt.Errorf("%w: annotation dates must be YYYY-MM-DD or RFC 3339", ErrInvalid)
+	}
+	if _, err := time.Parse(time.DateOnly, a.To); err == nil {
+		to = to.Add(24*time.Hour - time.Nanosecond) // the whole day
+	}
+	if to.Before(from) {
+		return insight.Span{}, fmt.Errorf("%w: annotation ends before it starts", ErrInvalid)
+	}
+	if n := len([]rune(a.Label)); n > maxSpanLabel {
+		return insight.Span{}, fmt.Errorf("%w: annotation labels have at most %d characters", ErrInvalid, maxSpanLabel)
+	}
+	return insight.Span{From: from, To: to, Label: strings.TrimSpace(a.Label)}, nil
 }
 
 // ParseCondition decodes and validates a condition.
@@ -94,9 +151,30 @@ func ParseCondition(raw []byte) (Condition, error) {
 		if *c.Percent < 0 {
 			return c, fmt.Errorf("%w: percent must not be negative", ErrInvalid)
 		}
+	case CondAnomaly:
+		if err := needCol(); err != nil {
+			return c, err
+		}
+		if c.TimeColumn == "" || len(c.TimeColumn) > 200 {
+			return c, fmt.Errorf("%w: timeColumn is required", ErrInvalid)
+		}
+		if len(c.Suppress) > maxSuppressSpans {
+			return c, fmt.Errorf("%w: at most %d annotations", ErrInvalid, maxSuppressSpans)
+		}
+		for _, a := range c.Suppress {
+			sp, err := a.span()
+			if err != nil {
+				return c, err
+			}
+			c.spans = append(c.spans, sp)
+		}
+		// Detect validates the rest, so the rules live in one place.
+		if _, err := insight.Detect(nil, c.params()); err != nil {
+			return c, fmt.Errorf("%w: %w", ErrInvalid, err)
+		}
 	case CondMissing:
 	default:
-		return c, fmt.Errorf("%w: condition kind must be threshold, change or missing", ErrInvalid)
+		return c, fmt.Errorf("%w: condition kind must be threshold, change, missing or anomaly", ErrInvalid)
 	}
 	return c, nil
 }
@@ -108,6 +186,68 @@ var ErrBadColumn = fmt.Errorf("%w: the condition's column is not in the result",
 type Outcome struct {
 	State string
 	Value *float64
+	// Detail explains the state in words, for anomaly conditions.
+	Detail string
+}
+
+func (c Condition) params() insight.Params {
+	return insight.Params{
+		Season: insight.Season(c.Season), Sensitivity: insight.Sensitivity(c.Sensitivity), Direction: c.Direction,
+		MinHistory: c.MinHistory, Consecutive: c.Consecutive, Suppress: c.spans,
+	}
+}
+
+// series reads the table as a time series.
+func (c Condition) series(t *Table) ([]insight.Point, error) {
+	vi, ti := -1, -1
+	for i, col := range t.Columns {
+		switch col.Name {
+		case c.Column:
+			vi = i
+		case c.TimeColumn:
+			ti = i
+		}
+	}
+	if vi < 0 || ti < 0 {
+		return nil, ErrBadColumn
+	}
+	var pts []insight.Point
+	for r := range t.Data[vi] {
+		v, ok := toFloat(t.Data[vi][r])
+		at, ok2 := insight.ParseTime(t.Data[ti][r])
+		if ok && ok2 {
+			pts = append(pts, insight.Point{T: at, V: v})
+		}
+	}
+	if c.SkipLast && len(pts) > 0 {
+		latest := 0
+		for i, p := range pts {
+			if p.T.After(pts[latest].T) {
+				latest = i
+			}
+		}
+		pts = append(pts[:latest], pts[latest+1:]...)
+	}
+	return pts, nil
+}
+
+func (c Condition) evaluateAnomaly(t *Table) (Outcome, error) {
+	pts, err := c.series(t)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if len(pts) == 0 {
+		return Outcome{State: StateNoData}, nil
+	}
+	v, err := insight.Detect(pts, c.params())
+	if err != nil {
+		return Outcome{}, fmt.Errorf("%w: %w", ErrInvalid, err)
+	}
+	out := Outcome{State: StateOK, Value: &v.Latest.V, Detail: v.Explanation}
+	if v.Anomalous {
+		out.State = StateFiring
+	}
+	return out, nil
 }
 
 func toFloat(v any) (float64, bool) {
@@ -184,6 +324,9 @@ func (c Condition) Evaluate(t *Table, prev *float64) (Outcome, error) {
 			return Outcome{State: StateNoData}, nil
 		}
 		return Outcome{State: StateOK}, nil
+	}
+	if c.Kind == CondAnomaly {
+		return c.evaluateAnomaly(t)
 	}
 	v, ok, err := c.value(t)
 	if err != nil {

@@ -112,6 +112,7 @@ func (e AlertConditionDirection) Valid() bool {
 
 // Defines values for AlertConditionKind.
 const (
+	Anomaly   AlertConditionKind = "anomaly"
 	Change    AlertConditionKind = "change"
 	Missing   AlertConditionKind = "missing"
 	Threshold AlertConditionKind = "threshold"
@@ -120,6 +121,8 @@ const (
 // Valid indicates whether the value is a known member of the AlertConditionKind enum.
 func (e AlertConditionKind) Valid() bool {
 	switch e {
+	case Anomaly:
+		return true
 	case Change:
 		return true
 	case Missing:
@@ -155,6 +158,48 @@ func (e AlertConditionOp) Valid() bool {
 	case AlertConditionOpLte:
 		return true
 	case AlertConditionOpNeq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionSeason.
+const (
+	AlertConditionSeasonDayOfWeek AlertConditionSeason = "day_of_week"
+	AlertConditionSeasonHourOfDay AlertConditionSeason = "hour_of_day"
+	AlertConditionSeasonNone      AlertConditionSeason = "none"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionSeason enum.
+func (e AlertConditionSeason) Valid() bool {
+	switch e {
+	case AlertConditionSeasonDayOfWeek:
+		return true
+	case AlertConditionSeasonHourOfDay:
+		return true
+	case AlertConditionSeasonNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertConditionSensitivity.
+const (
+	High   AlertConditionSensitivity = "high"
+	Low    AlertConditionSensitivity = "low"
+	Medium AlertConditionSensitivity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the AlertConditionSensitivity enum.
+func (e AlertConditionSensitivity) Valid() bool {
+	switch e {
+	case High:
+		return true
+	case Low:
+		return true
+	case Medium:
 		return true
 	default:
 		return false
@@ -2297,7 +2342,7 @@ type AcceptInviteRequest struct {
 
 // Alert defines model for Alert.
 type Alert struct {
-	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 	Condition        AlertCondition          `json:"condition"`
 	CreatedAt        time.Time               `json:"createdAt"`
 	Cron             string                  `json:"cron"`
@@ -2327,15 +2372,41 @@ type AlertState string
 // AlertTargetKind defines model for Alert.TargetKind.
 type AlertTargetKind string
 
-// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+// AlertCondition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 type AlertCondition struct {
 	Aggregate *AlertConditionAggregate `json:"aggregate,omitempty"`
 	Column    *string                  `json:"column,omitempty"`
-	Direction *AlertConditionDirection `json:"direction,omitempty"`
-	Kind      AlertConditionKind       `json:"kind"`
-	Op        *AlertConditionOp        `json:"op,omitempty"`
-	Percent   *float64                 `json:"percent,omitempty"`
-	Value     *float64                 `json:"value,omitempty"`
+
+	// Consecutive Anomaly only. How many latest points must all be anomalous; default 1.
+	Consecutive *int                     `json:"consecutive,omitempty"`
+	Direction   *AlertConditionDirection `json:"direction,omitempty"`
+	Kind        AlertConditionKind       `json:"kind"`
+
+	// MinHistory Anomaly only. Points needed before anything is flagged; default 14.
+	MinHistory *int              `json:"minHistory,omitempty"`
+	Op         *AlertConditionOp `json:"op,omitempty"`
+	Percent    *float64          `json:"percent,omitempty"`
+
+	// Season Anomaly only. Defaults to the pattern the spacing of the points suggests.
+	Season *AlertConditionSeason `json:"season,omitempty"`
+
+	// Sensitivity Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+	Sensitivity *AlertConditionSensitivity `json:"sensitivity,omitempty"`
+
+	// SkipLast Anomaly only. Leave out the newest period, which is still in progress.
+	SkipLast *bool `json:"skipLast,omitempty"`
+
+	// Suppress Anomaly only. Annotations of known causes, which are neither learned from nor flagged.
+	Suppress *[]struct {
+		// From A date (the whole day) or an RFC 3339 timestamp.
+		From  string  `json:"from"`
+		Label *string `json:"label,omitempty"`
+		To    string  `json:"to"`
+	} `json:"suppress,omitempty"`
+
+	// TimeColumn Anomaly only. The date or timestamp column of the series.
+	TimeColumn *string  `json:"timeColumn,omitempty"`
+	Value      *float64 `json:"value,omitempty"`
 }
 
 // AlertConditionAggregate defines model for AlertCondition.Aggregate.
@@ -2349,6 +2420,12 @@ type AlertConditionKind string
 
 // AlertConditionOp defines model for AlertCondition.Op.
 type AlertConditionOp string
+
+// AlertConditionSeason Anomaly only. Defaults to the pattern the spacing of the points suggests.
+type AlertConditionSeason string
+
+// AlertConditionSensitivity Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+type AlertConditionSensitivity string
 
 // AlertEvent defines model for AlertEvent.
 type AlertEvent struct {
@@ -2370,7 +2447,7 @@ type AlertEventNotice string
 
 // AlertInput defines model for AlertInput.
 type AlertInput struct {
-	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind.
+	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 	Condition AlertCondition `json:"condition"`
 
 	// Cron Five-field cron expression; evaluations must be at least 5 minutes apart.

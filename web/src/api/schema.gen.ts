@@ -5313,10 +5313,10 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
-    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. An empty result or NULL value is the `no_data` state for every kind. */
+    /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind. */
     AlertCondition: {
       /** @enum {string} */
-      kind: 'threshold' | 'change' | 'missing'
+      kind: 'threshold' | 'change' | 'missing' | 'anomaly'
       column?: string
       /**
        * @default first
@@ -5331,6 +5331,31 @@ export interface components {
       direction?: 'increase' | 'decrease' | 'any'
       /** Format: double */
       percent?: number
+      /** @description Anomaly only. The date or timestamp column of the series. */
+      timeColumn?: string
+      /**
+       * @description Anomaly only. The robust z-score a point must reach is 4, 3 or 2.5; default medium.
+       * @enum {string}
+       */
+      sensitivity?: 'low' | 'medium' | 'high'
+      /**
+       * @description Anomaly only. Defaults to the pattern the spacing of the points suggests.
+       * @enum {string}
+       */
+      season?: 'none' | 'day_of_week' | 'hour_of_day'
+      /** @description Anomaly only. Points needed before anything is flagged; default 14. */
+      minHistory?: number
+      /** @description Anomaly only. How many latest points must all be anomalous; default 1. */
+      consecutive?: number
+      /** @description Anomaly only. Leave out the newest period, which is still in progress. */
+      skipLast?: boolean
+      /** @description Anomaly only. Annotations of known causes, which are neither learned from nor flagged. */
+      suppress?: {
+        /** @description A date (the whole day) or an RFC 3339 timestamp. */
+        from: string
+        to: string
+        label?: string
+      }[]
     }
     AlertInput: {
       name: string

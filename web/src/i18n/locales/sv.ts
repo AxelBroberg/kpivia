@@ -1265,8 +1265,11 @@ export const sv: Resources = {
         threshold: 'Tröskelvärde',
         change: 'Förändring',
         missing: 'Saknade data',
+        anomaly: 'Avvikelse',
       },
       kindHints: {
+        anomaly:
+          'Larmar när den senaste punkten i en tidsserie är ovanlig för veckodagen eller timmen. Frågan måste returnera en tidskolumn och en värdekolumn.',
         threshold: 'Larmar när värdet jämförs som valt med ett fast tal.',
         change:
           'Larmar när värdet ändrats sedan föregående kontroll. Första kontrollen är utgångsläget.',
@@ -1298,6 +1301,15 @@ export const sv: Resources = {
       describeThreshold: '{{target}} {{op}} {{value}}',
       describeChange: '{{target}}: {{direction}} på {{percent}} % eller mer',
       describeMissing: 'Inga data',
+      describeAnomaly:
+        '{{column}} över {{timeColumn}}: ovanliga värden (känslighet {{sensitivity}})',
+      timeColumn: 'Tidskolumn',
+      sensitivity: 'Känslighet',
+      sensitivities: {
+        low: 'Låg (bara stora avvikelser)',
+        medium: 'Medel',
+        high: 'Hög (även mindre avvikelser)',
+      },
       repeatMinutes: 'Upprepa var (minuter)',
       repeatHint: '0 meddelar en gång per förändring.',
       notifyOnRecovery: 'Meddela när det är normalt igen',
