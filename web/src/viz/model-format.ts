@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { QueryResult } from './types'
 
 /** The part of a semantic model definition that carries field formats. */
