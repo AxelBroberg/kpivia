@@ -1,0 +1,49 @@
+# Live versus extract latency (ADR-0010, #141). Nightly and manual, never on
+# pull requests: loading 10M rows into PostgreSQL and building the extract takes
+# minutes and the numbers depend on the runner. The benchmark is
+# internal/extract/route/bench_test.go; results are printed in the job log and
+# uploaded as an artifact. It records numbers and does not gate anything.
+name: Extract benchmark
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # nightly 03:17 UTC, after the load test
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: Rows in the benchmark table
+        default: "10000000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extract-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    name: Benchmark
+    runs-on: ubuntu-24.04 # Docker is available for Testcontainers.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Benchmark
+        env:
+          KPIVIA_INTEGRATION: "1"
+          KPIVIA_BENCH_ROWS: ${{ inputs.rows || '10000000' }}
+        run: |
+          set -eu
+          go test ./internal/extract/route -run '^$' -bench ExtractVsLive -benchtime 10x \
+            -timeout 80m | tee "$RUNNER_TEMP/extract-bench.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extract-bench
+          path: ${{ runner.temp }}/extract-bench.txt
+          retention-days: 30

@@ -30,6 +30,16 @@ Never run them against production. Sign-in is rate limited per client IP, so `ap
 - `dashboard_first_tile` and `dashboard_all_tiles` are custom trends: the fastest tile and the whole batch of 12 parallel tile queries.
 - Check Prometheus metrics ([observability.md](observability.md)) and PostgreSQL's `pg_stat_statements` when a budget is missed. Typical causes: a too-small `KPIVIA_DATABASE_MAX_CONNS`, a cold or disabled result cache, or CPU limits that throttle the pod.
 
+## Extract benchmark
+
+The `Extract benchmark` workflow (nightly 03:17 UTC and on demand) compares live and extract latency for the same semantic queries on a PostgreSQL table of 10M rows (`rows` input, `KPIVIA_BENCH_ROWS`). It runs `BenchmarkExtractVsLive` in `internal/extract/route`, which compiles each query through the router, once against the source and once against the extract, and uploads the numbers as an artifact. It records results and does not gate anything. Run it locally with a Docker or `KPIVIA_TEST_DATABASE_URL` database:
+
+```sh
+KPIVIA_INTEGRATION=1 KPIVIA_BENCH_ROWS=1000000 go test ./internal/extract/route -run '^$' -bench ExtractVsLive -benchtime 10x
+```
+
+Reading it: every extract query opens the generation, so there is a fixed cost of tens of milliseconds. On small tables or a source on the same host a live query can be as fast or faster (at 300k rows on a local PostgreSQL the two are within the same range); extracts pay off on large tables, remote or busy sources, and repeated aggregations. The benchmark does not include a k6 scenario: the k6 load scripts run SQL questions, which are never routed to extracts.
+
 ## Sizing hints
 
 - One web replica with 250m CPU request comfortably serves the metadata budget; add replicas for query concurrency rather than raw request rate.
