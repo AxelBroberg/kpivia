@@ -63,6 +63,7 @@
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
+//	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
 //	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
@@ -147,6 +148,7 @@ type Config struct {
 	Jobs            Jobs
 	DataSource      DataSource
 	Delivery        Delivery
+	SSO             SSO
 	Schedule        Schedule
 	Lineage         Lineage
 	QueryCache      QueryCache
@@ -165,6 +167,16 @@ type Schedule struct {
 	// SendAsOwner permits subscriptions that query as their owner for
 	// recipients without an account. Off by default.
 	SendAsOwner bool
+}
+
+// SSO configures single sign-on egress (internal/sso).
+type SSO struct {
+	// EgressAllow lists CIDR prefixes or IPs that identity provider traffic
+	// (OIDC discovery, key sets, token and userinfo endpoints, SAML
+	// metadata) may reach even though they are private, for an identity
+	// provider on the internal network. Without it loopback, private and
+	// link-local ranges are denied.
+	EgressAllow []string
 }
 
 // Delivery configures report and alert delivery (internal/delivery).
@@ -629,6 +641,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
 	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
+	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
 	p.duration("QUERY_CACHE_TTL", &cfg.QueryCache.TTL)
 	p.int("QUERY_CACHE_MEMORY_MB", &cfg.QueryCache.MemoryMB)
@@ -686,7 +699,7 @@ func (c Config) Validate() error {
 	for _, l := range []struct {
 		name  string
 		items []string
-	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}} {
+	}{{"DATASOURCE_EGRESS_ALLOW", c.DataSource.EgressAllow}, {"DATASOURCE_EGRESS_DENY", c.DataSource.EgressDeny}, {"DELIVERY_EGRESS_ALLOW", c.Delivery.EgressAllow}, {"SSO_EGRESS_ALLOW", c.SSO.EgressAllow}} {
 		for _, item := range l.items {
 			if _, err := netip.ParsePrefix(item); err == nil {
 				continue

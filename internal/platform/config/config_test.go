@@ -338,3 +338,20 @@ func TestExtractsConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestSSOEgressAllowConfig(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.SSO.EgressAllow) != 0 {
+		t.Fatalf("default allows private ranges: %v", cfg.SSO.EgressAllow)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_SSO_EGRESS_ALLOW": "10.20.0.0/16, 10.20.0.5"}))
+	if err != nil || len(cfg.SSO.EgressAllow) != 2 {
+		t.Fatalf("%+v %v", cfg.SSO, err)
+	}
+	if _, err := Load(env(map[string]string{"KPIVIA_SSO_EGRESS_ALLOW": "internal.example.com"})); err == nil {
+		t.Fatal("hostname accepted")
+	}
+}

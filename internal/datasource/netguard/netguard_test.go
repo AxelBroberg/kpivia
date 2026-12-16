@@ -96,3 +96,19 @@ func TestDialerChecksEveryResolvedAddress(t *testing.T) {
 		t.Fatalf("denied destinations were dialled: %v", dialled)
 	}
 }
+
+func TestPolicyDenyPrivate(t *testing.T) {
+	p := Policy{DenyPrivate: true, PrivateAllow: []netip.Prefix{netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("169.254.0.0/16")}}
+	for addr, want := range map[string]bool{
+		"10.1.2.3": true, "10.2.0.1": false, "127.0.0.1": false, "::1": false, "192.168.0.1": false,
+		"169.254.169.254": false, // AlwaysDenied beats the allow list
+		"8.8.8.8":         true,
+	} {
+		if got := p.Permits(netip.MustParseAddr(addr)); got != want {
+			t.Errorf("Permits(%s) = %v, want %v", addr, got, want)
+		}
+	}
+	if !(Policy{}).Permits(netip.MustParseAddr("127.0.0.1")) {
+		t.Error("zero policy must stay permissive for data sources")
+	}
+}

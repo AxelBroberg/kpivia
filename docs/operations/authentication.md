@@ -126,9 +126,37 @@ Requirements on the server:
 - Encryption keys are configured (`docs/operations/encryption.md`): the client
   secret is stored encrypted and is never shown again (`secretSet: true`).
 - Kpivia can reach the provider's issuer URL over `https`. Plain `http` works
-  only for `localhost`, `127.0.0.1` and `::1`. Link-local addresses (cloud
-  metadata) are always refused, requests have timeouts, and responses are
-  limited to 1 MiB.
+  only for `localhost`, `127.0.0.1` and `::1`, and only when those are
+  allowed as described under [Network access to the identity provider](#network-access-to-the-identity-provider).
+  Requests have timeouts, and responses are limited to 1 MiB.
+
+### Network access to the identity provider
+
+Everything Kpivia fetches from an identity provider (OIDC discovery, key
+sets, token and userinfo endpoints, SAML metadata, including every endpoint
+named in a discovery document and every redirect) goes through an egress
+filter, so that an administrator who can enter a URL cannot make the server
+probe your internal network. By default these addresses are refused:
+loopback (`127.0.0.0/8`, `::1`), private ranges (RFC 1918 `10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16`, carrier-grade NAT `100.64.0.0/10`, unique
+local `fc00::/7`), link-local (including the cloud metadata address
+`169.254.169.254`) and multicast. The address is resolved once and the checked
+address is the one dialled (no DNS rebinding); a name that resolves to any
+refused address is refused.
+
+An identity provider inside your network, such as an internal Keycloak or
+ADFS, needs an explicit opt-in:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_SSO_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs that identity provider traffic may reach although they are private, for example `10.20.0.0/16` or `10.20.0.5`. Same convention as `KPIVIA_DELIVERY_EGRESS_ALLOW`. Link-local and metadata addresses stay refused whatever is listed |
+
+List the narrowest range that contains your provider; `127.0.0.0/8` is only
+needed for a provider on the same host. A blocked address looks to the admin
+like any other unreachable address (code `unreachable`, "check the address,
+TLS certificate and network access from Kpivia"), so the form cannot be used to
+tell which internal addresses exist. If a provider that worked before the
+upgrade now reports `unreachable`, check whether it is on a private address.
 
 ### Setting up a provider
 
@@ -236,8 +264,8 @@ The browser only sees a generic message; the audit log has the reason (event
 | `idp_error` | The provider refused (user denied, policy). Its details are not shown to the user |
 
 Kpivia logs no tokens, codes, secrets or claims. If the provider sits in a
-private network, no extra setting is needed: only link-local addresses are
-refused.
+private network, set `KPIVIA_SSO_EGRESS_ALLOW` (see above); only link-local
+and metadata addresses are refused regardless.
 
 ### Audit events
 

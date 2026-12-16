@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -83,6 +84,10 @@ type Deps struct {
 	// PublicURL is KPIVIA_PUBLIC_URL; without it SSO is unavailable (the
 	// callback URL derives from it).
 	PublicURL string
+	// EgressAllow lists private ranges that identity providers may be
+	// reached at (KPIVIA_SSO_EGRESS_ALLOW); without it loopback, private
+	// and link-local addresses are refused.
+	EgressAllow []netip.Prefix
 	// HTTPClient replaces the guarded client for identity provider traffic;
 	// tests only.
 	HTTPClient *http.Client
@@ -124,7 +129,7 @@ func New(d Deps) *Service {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
 	if s.client == nil {
-		s.client = newHTTPClient()
+		s.client = newHTTPClient(d.EgressAllow)
 	}
 	return s
 }

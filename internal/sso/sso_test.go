@@ -1,12 +1,16 @@
 package sso
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/AxelBroberg/kpivia/internal/datasource/netguard"
 )
 
 func TestMapClaims(t *testing.T) {
@@ -156,7 +160,7 @@ func TestHTTPClientLimits(t *testing.T) {
 		}
 	}))
 	defer big.Close()
-	c := newHTTPClient()
+	c := newHTTPClient(loopback)
 	resp, err := c.Get(big.URL) //nolint:noctx // test
 	if err != nil {
 		t.Fatal(err)
@@ -191,5 +195,55 @@ func TestHTTPClientLimits(t *testing.T) {
 	if resp, err := c.Get("https://169.254.169.254/latest/meta-data"); err == nil { //nolint:noctx // test
 		_ = resp.Body.Close()
 		t.Fatal("metadata address reachable")
+	}
+}
+
+var loopback = []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
+
+func TestHTTPClientEgressPolicy(t *testing.T) {
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
+	defer idp.Close()
+
+	get := func(c *http.Client, u string) error {
+		resp, err := c.Get(u) //nolint:noctx // test
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	}
+	// The default refuses a loopback identity provider.
+	if err := get(newHTTPClient(nil), idp.URL); err == nil || !errors.Is(err, netguard.ErrDenied) {
+		t.Errorf("default policy reached loopback: %v", err)
+	}
+	// Opting in allows exactly the listed range.
+	if err := get(newHTTPClient(loopback), idp.URL); err != nil {
+		t.Errorf("opt-in refused loopback: %v", err)
+	}
+	other := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	if err := get(newHTTPClient(other), idp.URL); err == nil {
+		t.Error("allowing 10.0.0.0/8 opened loopback")
+	}
+	// Link-local and metadata addresses stay refused whatever is allowed.
+	all := []netip.Prefix{netip.MustParsePrefix("0.0.0.0/0"), netip.MustParsePrefix("::/0")}
+	if err := get(newHTTPClient(all), "https://169.254.169.254/"); err == nil || !errors.Is(err, netguard.ErrDenied) {
+		t.Errorf("metadata address reachable: %v", err)
+	}
+}
+
+func TestEgressPolicyRanges(t *testing.T) {
+	p := EgressPolicy(nil)
+	for _, a := range []string{"127.0.0.1", "::1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "fd12::1", "169.254.169.254", "100.64.0.1", "::ffff:10.0.0.1"} {
+		if p.Permits(netip.MustParseAddr(a)) {
+			t.Errorf("%s permitted by default", a)
+		}
+	}
+	for _, a := range []string{"8.8.8.8", "93.184.216.34", "2606:4700::1111"} {
+		if !p.Permits(netip.MustParseAddr(a)) {
+			t.Errorf("%s refused", a)
+		}
+	}
+	q := EgressPolicy([]netip.Prefix{netip.MustParsePrefix("10.5.0.0/16")})
+	if !q.Permits(netip.MustParseAddr("10.5.1.1")) || q.Permits(netip.MustParseAddr("10.6.0.1")) {
+		t.Error("allow list not honoured")
 	}
 }

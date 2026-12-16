@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 )
 
@@ -34,9 +35,30 @@ var AlwaysDenied = []netip.Prefix{
 	netip.MustParsePrefix("fd00:ec2::254/128"), // AWS IMDS over IPv6
 }
 
+// PrivateRanges are loopback, private (RFC 1918), carrier-grade NAT, unique
+// local and similar ranges: reachable only when a policy that sets
+// DenyPrivate lists them in PrivateAllow.
+var PrivateRanges = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("10.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("127.0.0.0/8"),
+	netip.MustParsePrefix("172.16.0.0/12"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.168.0.0/16"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("::1/128"),
+	netip.MustParsePrefix("fc00::/7"),
+}
+
 // Policy decides which destination addresses are reachable. The zero value
 // allows everything except AlwaysDenied.
 type Policy struct {
+	// DenyPrivate also denies PrivateRanges, except the addresses in
+	// PrivateAllow. AlwaysDenied stays denied whatever PrivateAllow says.
+	DenyPrivate  bool
+	PrivateAllow []netip.Prefix
+
 	// Allow, when non-empty, is the exhaustive list of reachable ranges.
 	Allow []netip.Prefix
 	// Deny lists further unreachable ranges (in addition to AlwaysDenied).
@@ -55,6 +77,10 @@ func (p Policy) Permits(addr netip.Addr) bool {
 		if d.Contains(addr) {
 			return false
 		}
+	}
+	if p.DenyPrivate && !slices.ContainsFunc(p.PrivateAllow, func(a netip.Prefix) bool { return a.Contains(addr) }) &&
+		slices.ContainsFunc(PrivateRanges, func(a netip.Prefix) bool { return a.Contains(addr) }) {
+		return false
 	}
 	if len(p.Allow) == 0 {
 		return true

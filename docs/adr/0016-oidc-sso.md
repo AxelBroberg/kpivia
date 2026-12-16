@@ -36,8 +36,13 @@ without risking a lock-out.
   navigation. Any callback clears the cookie, so a failed attempt needs a
   fresh start.
 - **Egress is guarded.** All provider traffic goes through a client built on
-  `internal/datasource/netguard` (no link-local or cloud metadata addresses,
-  DNS answers pinned between check and connect, no proxy from the
+  `internal/datasource/netguard` (no loopback, private, link-local or cloud
+  metadata addresses, unless the operator lists private ranges in
+  `KPIVIA_SSO_EGRESS_ALLOW` for an identity provider on the internal network,
+  the same convention as `KPIVIA_DELIVERY_EGRESS_ALLOW`; link-local and metadata
+  stay refused; a blocked address reports the same generic `unreachable` code
+  as any other failure so the form cannot probe the network; before this
+  decision private ranges were reachable; DNS answers pinned between check and connect, no proxy from the
   environment), accepts only `https` (`http` only for `localhost`,
   `127.0.0.1`, `::1`, so that CI can use a container), checks every request,
   including the endpoints named in a discovery document and redirects, has
