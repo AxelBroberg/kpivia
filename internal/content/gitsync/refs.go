@@ -62,6 +62,14 @@ func (n Names) ToPortable(kind string, def map[string]any) {
 				swap(m, idModel, nameModel, n.ModelByID)
 			}
 		}
+	case content.KindDocument:
+		// Stored SQL names its data source by id; semantic queries use
+		// model.field names already.
+		for _, q := range asList(def["queries"]) {
+			if inner, ok := q["query"].(map[string]any); ok {
+				swap(inner, idDataSource, nameDataSource, n.DataSourceByID)
+			}
+		}
 	}
 }
 
@@ -102,6 +110,14 @@ func (n Names) FromPortable(kind string, def map[string]any) error {
 			for j, m := range asList(f["mappings"]) {
 				if err := swap(m, idModel, nameModel, n.ModelByName, "semantic model", false); err != nil {
 					return fmt.Errorf("filters[%d].mappings[%d]: %w", i, j, err)
+				}
+			}
+		}
+	case content.KindDocument:
+		for i, q := range asList(def["queries"]) {
+			if inner, ok := q["query"].(map[string]any); ok {
+				if err := swap(inner, idDataSource, nameDataSource, n.DataSourceByName, "data source", true); err != nil {
+					return fmt.Errorf("queries[%d]: %w", i, err)
 				}
 			}
 		}

@@ -15,7 +15,7 @@ import {
   Share2,
   Undo2,
 } from 'lucide-react'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -89,7 +89,16 @@ import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
 import { Ribbon, type RibbonActions } from './ribbon'
-import { refreshAll, resultKey, RunsPausedContext, useQueryResult } from './use-results'
+import {
+  refreshAll,
+  resultKey,
+  RunsPausedContext,
+  SavedDocumentContext,
+  savedResultKey,
+  savedDocument,
+  useCanQuery,
+  useQueryResult,
+} from './use-results'
 import { useWide } from './use-wide'
 
 // The builder and the SQL editor are large: they load when the query panel first opens.
@@ -101,7 +110,22 @@ type SheetName = 'properties' | 'objects' | null
 const toolbarButton = 'min-h-11 min-w-11'
 
 export function DocumentEditor({ document: doc }: { document: Document }) {
+  // Saved queries run through the document's own endpoint (viewers need only read access).
+  const saved = useMemo(
+    () => savedDocument(doc.id, doc.version, doc.definition.queries),
+    [doc.id, doc.version, doc.definition.queries],
+  )
+  return (
+    <SavedDocumentContext.Provider value={saved}>
+      <EditorBody document={doc} />
+    </SavedDocumentContext.Provider>
+  )
+}
+
+function EditorBody({ document: doc }: { document: Document }) {
+  const saved = useContext(SavedDocumentContext)
   const { t } = useTranslation()
+  const canQuery = useCanQuery()
   const queryClient = useQueryClient()
   const wide = useWide()
 
@@ -135,7 +159,8 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
   const labelOf = (field: string) => objects.find((o) => o.name === field)?.label ?? field
   const refreshing = useIsFetching({
-    predicate: (q) => q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql',
+    predicate: (q) =>
+      q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql' || q.queryKey[1] === 'run',
   })
   const dirty = name !== doc.name || JSON.stringify(definition) !== JSON.stringify(doc.definition)
 
@@ -168,9 +193,11 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
     const stored = findQuery(definition, qid)
     const q = stored && parseQuery(stored.query)
     if (!q || !isRunnable(q)) return undefined
-    const col = queryClient
-      .getQueryData<QueryResult>(resultKey(q))
-      ?.columns.find((c) => c.name === field)
+    // An edited query has its own cached result; an unchanged one the saved run's.
+    const cached =
+      queryClient.getQueryData<QueryResult>(resultKey(q)) ??
+      (saved ? queryClient.getQueryData<QueryResult>(savedResultKey(saved, qid)) : undefined)
+    const col = cached?.columns.find((c) => c.name === field)
     return col ? (isMeasure(col) ? 'measure' : 'dimension') : undefined
   }
   const objectInfos = objects.map((o) => ({ name: o.name, kind: o.kind }))
@@ -465,7 +492,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
       readOnly={readOnly}
       onSelectQuery={setQueryId}
       onAdd={addObject}
-      onEditQueries={openQueries}
+      onEditQueries={canQuery ? openQueries : undefined}
     />
   )
 
@@ -534,7 +561,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
                 </Button>
               ))}
             </div>
-            {readOnly ? null : (
+            {readOnly || !canQuery ? null : (
               <Button variant="outline" className={toolbarButton} onClick={openQueries}>
                 <Pencil aria-hidden="true" />
                 {t('documents.editor.editQueries')}
@@ -713,7 +740,7 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
                   onSelectSection={selectSection}
                   isDimension={isDimension}
                   hasQueries={definition.queries.length > 0}
-                  onOpenQueries={openQueries}
+                  onOpenQueries={canQuery ? openQueries : undefined}
                 />
               </RunsPausedContext.Provider>
             )}

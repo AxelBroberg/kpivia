@@ -344,3 +344,69 @@ func TestIntegrationContentPromotion(t *testing.T) {
 		t.Errorf("rollback events = %d, want 2", n)
 	}
 }
+
+func TestIntegrationContentSyncDocument(t *testing.T) {
+	db := pgtest.New(t)
+	t.Setenv("KPIVIA_DATABASE_URL", db.URL)
+	t.Setenv("KPIVIA_LOG_LEVEL", "error")
+	if _, err := db.Pool.Exec(t.Context(), "INSERT INTO data_sources (id, name, kind) VALUES ($1, 'Warehouse', 'postgres')", uuid.Must(uuid.NewV7())); err != nil {
+		t.Fatal(err)
+	}
+
+	repo := t.TempDir()
+	doc := uuid.NewString()
+	file := filepath.Join(repo, "content", "reviews", "q4.document.yaml")
+	writeFile(t, filepath.Join(repo, "content", "reviews", "collection.yaml"), "version: 1\nname: Reviews\n")
+	writeFile(t, file, `version: 1
+kind: document
+id: `+doc+`
+name: Q4 sales review
+definition:
+  schemaVersion: 1
+  queries:
+    - id: q1
+      name: Revenue
+      query:
+        kind: semantic
+        measures: [orders.revenue]
+    - id: q2
+      name: Raw
+      query:
+        kind: sql
+        dataSource: warehouse
+        sql: select 1
+  reports:
+    - id: r1
+      name: Overview
+      layout: canvas
+      blocks:
+        - {id: b1, type: table, kind: vertical, queryId: q1, x: 16, y: 16, w: 360, h: 220}
+`)
+	if out, errOut, code := runCLI(t, "content", "push", repo); code != 0 || !strings.Contains(out, "2 created") {
+		t.Fatalf("push: exit %d\n%s%s", code, out, errOut)
+	}
+	if n := count(t, db, "content_items WHERE id = '"+doc+"' AND kind = 'document' AND definition->'queries'->1->'query'->>'dataSourceId' IN (SELECT id::text FROM data_sources)"); n != 1 {
+		t.Fatal("the data source name was not resolved to its id")
+	}
+	if out, _, code := runCLI(t, "content", "push", repo); code != 0 || !strings.Contains(out, "2 unchanged") {
+		t.Fatalf("second push should change nothing: exit %d\n%s", code, out)
+	}
+
+	// Pull is portable and push of the pulled files changes nothing.
+	pulled := t.TempDir()
+	if out, errOut, code := runCLI(t, "content", "pull", pulled); code != 0 || !strings.Contains(out, "wrote 1 items") {
+		t.Fatalf("pull: exit %d\n%s%s", code, out, errOut)
+	}
+	body := snapshot(t, pulled)[filepath.Join("content", "reviews", "q4-sales-review.document.yaml")]
+	if !strings.Contains(body, "dataSource: Warehouse") || strings.Contains(body, "dataSourceId") {
+		t.Errorf("pulled document is not portable:\n%s", body)
+	}
+	if out, errOut, code := runCLI(t, "content", "push", "-dry-run", pulled); code != 0 || !strings.Contains(out, "2 unchanged") {
+		t.Fatalf("push of pulled files should change nothing: exit %d\n%s%s", code, out, errOut)
+	}
+	// An invalid document stores nothing.
+	writeFile(t, file, strings.Replace(snapshot(t, filepath.Join(repo, "content"))[filepath.Join("reviews", "q4.document.yaml")], "schemaVersion: 1", "schemaVersion: 9", 1))
+	if _, _, code := runCLI(t, "content", "push", repo); code != 1 {
+		t.Fatalf("invalid document accepted: exit %d", code)
+	}
+}

@@ -14,7 +14,7 @@
 //	kpivia validate  check semantic model YAML files
 //	kpivia import-dbt convert dbt semantic models and metrics
 //	kpivia models    push or pull models and policies as files (git sync)
-//	kpivia content   push or pull collections, questions, dashboards and analyses as files (git sync)
+//	kpivia content   push or pull collections, questions, dashboards, analyses and documents as files (git sync)
 //	kpivia version   print build information
 package main
 
@@ -53,7 +53,7 @@ Commands:
   extracts  Check extract storage: extracts check.
   validate  Check semantic model YAML files: validate <file or directory>...
   models    Sync models and policies with a directory in git: models push|pull <dir>
-  content   Sync collections, questions, dashboards and analyses with a directory in git: content push|pull <dir>
+  content   Sync collections, questions, dashboards, analyses and documents with a directory in git: content push|pull <dir>
   import-dbt  Convert dbt semantic models and metrics: import-dbt -data-source NAME <project or manifest.json>
   version   Print build information.
   help      Show this help.

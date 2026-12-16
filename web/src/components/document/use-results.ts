@@ -4,6 +4,8 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 
+import { myPermissionsQueryOptions } from '@/api/access'
+import { runDocumentQuery } from '@/api/documents'
 import { modelsQueryOptions, runSemanticQuery } from '@/api/semantic'
 import { runSql } from '@/api/sql'
 import { withModelFormats } from '@/viz/model-format'
@@ -21,6 +23,39 @@ const SEMANTIC_KEY = ['semantic', 'run'] as const
  */
 export const RunsPausedContext = createContext(false)
 
+/**
+ * The saved version of the document being shown. A query that is unchanged
+ * since the last save runs through the document's own endpoint, which needs
+ * only the right to read the document; an edited one is run ad hoc, which
+ * needs the query builder.
+ */
+export interface SavedDocument {
+  id: string
+  version: number
+  /** The stored query of each saved query ID, as JSON. */
+  queries: ReadonlyMap<string, string>
+}
+
+export const SavedDocumentContext = createContext<SavedDocument | undefined>(undefined)
+
+export function savedDocument(
+  id: string,
+  version: number,
+  queries: readonly { id: string; query: unknown }[],
+): SavedDocument {
+  return { id, version, queries: new Map(queries.map((q) => [q.id, JSON.stringify(q.query)])) }
+}
+
+/** The cache key of a saved query's result from the document endpoint. */
+export const savedResultKey = (saved: SavedDocument, queryId: string) =>
+  ['document', 'run', saved.id, saved.version, queryId] as const
+
+/** Whether the caller may use the query builder; false until known. */
+export function useCanQuery() {
+  const perms = useQuery(myPermissionsQueryOptions)
+  return perms.data?.includes('query.builder') === true
+}
+
 const FIVE_MINUTES = 5 * 60_000
 
 export function resultKey(q: DocQuery) {
@@ -30,21 +65,42 @@ export function resultKey(q: DocQuery) {
 }
 
 /**
- * The result of a stored query, run with the viewer's own permissions through
- * the existing endpoints. Semantic runs share their cache entry with the
- * builder in the query panel, so a query is not run twice.
+ * The result of a stored query, run with the viewer's own permissions. Saved
+ * queries run through the document endpoint, so viewers need nothing beyond
+ * read access; edited ones use the builder's endpoints, whose semantic runs
+ * share their cache entry with the query panel so a query is not run twice.
  */
 export function useQueryResult(stored: StoredQuery | undefined, pausedNow?: boolean) {
   const inherited = useContext(RunsPausedContext)
   const paused = pausedNow ?? inherited
-  const models = useQuery(modelsQueryOptions)
+  const saved = useContext(SavedDocumentContext)
+  const perms = useQuery(myPermissionsQueryOptions)
+  const canQuery = perms.data?.includes('query.builder') === true
+  const models = useQuery({ ...modelsQueryOptions, enabled: canQuery })
   const query = stored ? parseQuery(stored.query) : undefined
   const runnable = query !== undefined && isRunnable(query)
-  const needsModels = query?.kind !== 'sql'
+  // Unchanged since the last save, or the caller cannot run anything else.
+  const useSaved =
+    saved !== undefined &&
+    stored !== undefined &&
+    saved.queries.has(stored.id) &&
+    (saved.queries.get(stored.id) === JSON.stringify(stored.query) || !canQuery)
+  const needsModels = query?.kind !== 'sql' && canQuery
+  const key =
+    query && runnable
+      ? useSaved
+        ? savedResultKey(saved, stored.id)
+        : resultKey(query)
+      : (['document', 'idle'] as const)
   return useQuery({
-    queryKey: query && runnable ? resultKey(query) : ['document', 'idle'],
+    queryKey: key,
     queryFn: async ({ signal }): Promise<VizResult> => {
       if (!query) throw new Error('no query')
+      const formats = (models.data ?? []).map((m) => m.model)
+      if (useSaved) {
+        const result = (await runDocumentQuery(saved.id, stored.id, signal)) as VizResult
+        return query.kind === 'sql' ? result : withModelFormats(result, formats)
+      }
       if (query.kind === 'sql') {
         return runSql({
           dataSourceId: query.dataSourceId,
@@ -53,12 +109,9 @@ export function useQueryResult(stored: StoredQuery | undefined, pausedNow?: bool
           signal,
         }) as Promise<VizResult>
       }
-      return withModelFormats(
-        await runSemanticQuery(semanticBody(query), signal),
-        (models.data ?? []).map((m) => m.model),
-      )
+      return withModelFormats(await runSemanticQuery(semanticBody(query), signal), formats)
     },
-    enabled: !paused && runnable && (!needsModels || !models.isPending),
+    enabled: !paused && runnable && !perms.isPending && (!needsModels || !models.isPending),
     retry: false,
     refetchOnWindowFocus: false,
     // A query set to refresh on open always asks again; others reuse a recent result.
@@ -71,7 +124,7 @@ export function refreshAll(queryClient: QueryClient) {
   return queryClient.invalidateQueries({
     predicate: (q) =>
       (q.queryKey[0] === 'semantic' && q.queryKey[1] === 'run') ||
-      (q.queryKey[0] === 'document' && q.queryKey[1] === 'sql'),
+      (q.queryKey[0] === 'document' && (q.queryKey[1] === 'sql' || q.queryKey[1] === 'run')),
   })
 }
 

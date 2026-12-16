@@ -2813,6 +2813,24 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/permissions/mine:
+    get:
+      operationId: listMyPermissions
+      summary: List the caller's permissions
+      description: The instance-wide permissions the caller holds through their roles, so a client can hide what would be refused. Not an authorisation decision; the server checks every request.
+      tags: [access]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The permissions the caller holds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/roles:
     get:
       operationId: listRoles
@@ -5189,6 +5207,65 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/queries/{queryId}/run:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+      - name: queryId
+        in: path
+        required: true
+        description: ID of a query inside the document definition (not an execution ID).
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+    post:
+      operationId: runDocumentQuery
+      summary: Run a query stored in a document
+      description: |
+        Runs one of the queries stored in the saved document, as the caller,
+        so a viewer who may read the document sees its data without the
+        `query.builder` or `query.sql` permissions (ADR-0029). The query is
+        always read from the stored definition on the server; the request
+        cannot supply a query, and unknown body fields are ignored. Only the
+        caller's own access applies: a view grant on the document and on the
+        query's data source, and for semantic queries the row and column
+        policies of ADR-0007. A stored SQL query runs as written (raw SQL is
+        not subject to semantic policies, as with `POST /api/v1/queries`);
+        saving SQL into a document needs `query.sql`, so only authors who
+        could run it themselves can store it. Results are cached per caller
+        like other queries and every execution is audited.
+      tags: [documents]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDocumentQueryRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -13671,6 +13748,18 @@ components:
         draft:
           $ref: "#/components/schemas/SemanticModelDefinition"
       required: [query, dialect]
+    RunDocumentQueryRequest:
+      type: object
+      description: Only how to run the stored query; it never carries a query.
+      properties:
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
     RunSemanticQueryRequest:
       type: object
       properties:

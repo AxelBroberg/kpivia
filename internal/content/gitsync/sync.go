@@ -24,7 +24,7 @@ import (
 
 // Kinds are the content kinds that sync handles. Items of other kinds are
 // neither exported nor pruned.
-var Kinds = []string{content.KindQuestion, content.KindDashboard, content.KindAnalysis}
+var Kinds = []string{content.KindQuestion, content.KindDashboard, content.KindAnalysis, content.KindDocument}
 
 // versionComment is stored with every version a push creates.
 const versionComment = "Synced from git"
@@ -220,7 +220,7 @@ func validate(t *Tree, names Names, otherQuestions map[uuid.UUID]bool) ([]prepar
 		}
 	}
 	validators := map[string]content.Validator{
-		content.KindQuestion: content.ValidateQuestion, content.KindDashboard: content.ValidateDashboard, content.KindAnalysis: content.ValidateAnalysis,
+		content.KindQuestion: content.ValidateQuestion, content.KindDashboard: content.ValidateDashboard, content.KindAnalysis: content.ValidateAnalysis, content.KindDocument: content.ValidateDocument,
 	}
 	var out []prepared
 	for _, it := range t.Items {

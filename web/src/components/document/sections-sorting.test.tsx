@@ -93,6 +93,14 @@ const definition = (blocks: unknown[], sections?: unknown[]) => ({
 function setup(def: unknown) {
   return mockApi({
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
+    'GET /api/v1/permissions/mine': () =>
+      jsonResponse({
+        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
+          key,
+          description: key,
+        })),
+      }),
+    [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
     'POST /api/v1/semantic/query': () => jsonResponse(result),
   })

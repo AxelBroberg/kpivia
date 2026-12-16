@@ -517,7 +517,7 @@ function EmptyPage({
         <p className="text-sm text-muted-foreground">
           {hasQueries ? t('documents.onboarding.dropBody') : t('documents.onboarding.startBody')}
         </p>
-        {!hasQueries && (
+        {!hasQueries && onOpenQueries && (
           <Button className="min-h-11" onClick={onOpenQueries}>
             <Database aria-hidden="true" />
             {t('documents.onboarding.chooseData')}
