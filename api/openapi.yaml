@@ -4958,6 +4958,98 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/webhooks:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: listDataAppWebhooks
+      summary: List the webhooks of a data app and whether they are signed
+      description: Needs `manage` on the app. Secrets are never returned.
+      tags: [apps]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The webhooks of the app definition.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DataAppWebhookStatus"
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: rotateDataAppWebhookSecret
+      summary: Create or replace the signing secret of a webhook
+      description: |
+        Generates a new secret and returns it. This is the only time it is
+        shown: it is stored encrypted and cannot be read again. From the next
+        delivery on, every request carries `X-Kpivia-Signature: t=<unix>,v1=<hex>`
+        where `v1` is the hex HMAC-SHA256 of `<t>.<body>` with the secret (see
+        the delivery documentation). A signed webhook is never sent unsigned.
+        Needs `manage` on the app. Audited; the secret is not.
+      tags: [apps]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The new secret.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret:
+                    type: string
+                required: [secret]
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: clearDataAppWebhookSecret
+      summary: Stop signing a webhook
+      description: Needs `manage` on the app. Audited.
+      tags: [apps]
+      x-kpivia-permission: content.share
+      responses:
+        "204":
+          description: The secret was removed.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/search:
     get:
       operationId: searchContent
@@ -9399,6 +9491,17 @@ components:
           type: string
           description: The last failure to refresh the copy; empty when it worked.
       required: [sourceId, table, publishedAt, pending, error]
+    DataAppWebhookStatus:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        signed:
+          type: boolean
+          description: Whether deliveries carry a signature.
+      required: [id, name, signed]
     DirectoryEntry:
       type: object
       properties:

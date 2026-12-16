@@ -46,22 +46,43 @@ func (q *Queries) AssignRequest(ctx context.Context, arg AssignRequestParams) (A
 }
 
 const claimOutbox = `-- name: ClaimOutbox :many
-SELECT id, request_id, event_seq, webhook_id, url, event, payload, state, attempts, next_at, last_error, created_at, done_at FROM app_outbox
-WHERE state = 'pending' AND next_at <= now()
-ORDER BY next_at
+SELECT o.id, o.request_id, o.event_seq, o.webhook_id, o.url, o.event, o.payload, o.state, o.attempts, o.next_at, o.last_error, o.created_at, o.done_at, r.app_id, w.secret AS signing_secret
+FROM app_outbox o
+JOIN app_requests r ON r.id = o.request_id
+LEFT JOIN app_webhook_secrets w ON w.app_id = r.app_id AND w.webhook_id = o.webhook_id
+WHERE o.state = 'pending' AND o.next_at <= now()
+ORDER BY o.next_at
 LIMIT $1
-FOR UPDATE SKIP LOCKED
+FOR UPDATE OF o SKIP LOCKED
 `
 
-func (q *Queries) ClaimOutbox(ctx context.Context, maxRows int32) ([]AppOutbox, error) {
+type ClaimOutboxRow struct {
+	ID            uuid.UUID
+	RequestID     uuid.UUID
+	EventSeq      int64
+	WebhookID     string
+	Url           string
+	Event         string
+	Payload       json.RawMessage
+	State         string
+	Attempts      int32
+	NextAt        time.Time
+	LastError     string
+	CreatedAt     time.Time
+	DoneAt        *time.Time
+	AppID         uuid.UUID
+	SigningSecret []byte
+}
+
+func (q *Queries) ClaimOutbox(ctx context.Context, maxRows int32) ([]ClaimOutboxRow, error) {
 	rows, err := q.db.Query(ctx, claimOutbox, maxRows)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []AppOutbox{}
+	items := []ClaimOutboxRow{}
 	for rows.Next() {
-		var i AppOutbox
+		var i ClaimOutboxRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.RequestID,
@@ -76,6 +97,8 @@ func (q *Queries) ClaimOutbox(ctx context.Context, maxRows int32) ([]AppOutbox, 
 			&i.LastError,
 			&i.CreatedAt,
 			&i.DoneAt,
+			&i.AppID,
+			&i.SigningSecret,
 		); err != nil {
 			return nil, err
 		}
@@ -118,6 +141,23 @@ func (q *Queries) DecideRequest(ctx context.Context, arg DecideRequestParams) (A
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteWebhookSecret = `-- name: DeleteWebhookSecret :execrows
+DELETE FROM app_webhook_secrets WHERE app_id = $1 AND webhook_id = $2
+`
+
+type DeleteWebhookSecretParams struct {
+	AppID     uuid.UUID
+	WebhookID string
+}
+
+func (q *Queries) DeleteWebhookSecret(ctx context.Context, arg DeleteWebhookSecretParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteWebhookSecret, arg.AppID, arg.WebhookID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getRequest = `-- name: GetRequest :one
@@ -367,6 +407,30 @@ func (q *Queries) ListRequests(ctx context.Context, arg ListRequestsParams) ([]A
 	return items, nil
 }
 
+const listWebhookSecretIDs = `-- name: ListWebhookSecretIDs :many
+SELECT webhook_id FROM app_webhook_secrets WHERE app_id = $1
+`
+
+func (q *Queries) ListWebhookSecretIDs(ctx context.Context, appID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listWebhookSecretIDs, appID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var webhook_id string
+		if err := rows.Scan(&webhook_id); err != nil {
+			return nil, err
+		}
+		items = append(items, webhook_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markOutboxFailed = `-- name: MarkOutboxFailed :exec
 UPDATE app_outbox
 SET state = 'failed', attempts = attempts + 1, done_at = now(), last_error = $1
@@ -419,6 +483,31 @@ func (q *Queries) PurgeOutbox(ctx context.Context, before time.Time) (int64, err
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setWebhookSecret = `-- name: SetWebhookSecret :exec
+INSERT INTO app_webhook_secrets (id, app_id, webhook_id, secret, created_by)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (app_id, webhook_id) DO UPDATE SET secret = EXCLUDED.secret, created_by = EXCLUDED.created_by, created_at = now()
+`
+
+type SetWebhookSecretParams struct {
+	ID        uuid.UUID
+	AppID     uuid.UUID
+	WebhookID string
+	Secret    []byte
+	CreatedBy *uuid.UUID
+}
+
+func (q *Queries) SetWebhookSecret(ctx context.Context, arg SetWebhookSecretParams) error {
+	_, err := q.db.Exec(ctx, setWebhookSecret,
+		arg.ID,
+		arg.AppID,
+		arg.WebhookID,
+		arg.Secret,
+		arg.CreatedBy,
+	)
+	return err
 }
 
 const touchRequest = `-- name: TouchRequest :one

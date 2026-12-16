@@ -78,7 +78,7 @@ func (s *Service) DeliverDue(ctx context.Context, batch int) (int, error) {
 	if s.d.Delivery == nil {
 		return 0, nil
 	}
-	var rows []queries.AppOutbox
+	var rows []queries.ClaimOutboxRow
 	if err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
 		var err error
 		rows, err = s.q.WithTx(tx).ClaimOutbox(ctx, int32(batch)) //nolint:gosec // small constant
@@ -89,22 +89,37 @@ func (s *Service) DeliverDue(ctx context.Context, batch int) (int, error) {
 		for _, o := range rows {
 			var p outboxPayload
 			_ = json.Unmarshal(o.Payload, &p)
-			err := s.d.Delivery.Deliver(ctx, delivery.Target{Kind: delivery.KindWebhook, URL: o.Url}, delivery.Message{
-				ID: o.ID.String(), Event: p.Event, Subject: p.Subject, Text: p.Text, Link: p.Link,
-			})
-			var perm *delivery.PermanentError
-			switch {
-			case err == nil:
-				err = q.MarkOutboxSent(ctx, o.ID)
-			case errors.As(err, &perm) || errors.Is(err, delivery.ErrInvalidTarget) || errors.Is(err, delivery.ErrEgressDenied) || int(o.Attempts)+1 >= MaxAttempts:
-				err = q.MarkOutboxFailed(ctx, queries.MarkOutboxFailedParams{ID: o.ID, LastError: truncate(err.Error())})
-			default:
-				err = q.MarkOutboxRetry(ctx, queries.MarkOutboxRetryParams{
-					ID: o.ID, NextAt: s.d.Now().Add(backoff(int(o.Attempts))), LastError: truncate(err.Error()),
+			target := delivery.Target{Kind: delivery.KindWebhook, URL: o.Url}
+			var derr error
+			if len(o.SigningSecret) > 0 {
+				// A signed webhook is never sent unsigned.
+				var plain []byte
+				if s.d.Crypto == nil {
+					derr = errors.New("signing secret unavailable")
+				} else if plain, derr = s.d.Crypto.Decrypt(ctx, o.SigningSecret, secretAAD(o.AppID, o.WebhookID)); derr != nil {
+					derr = errors.New("signing secret unavailable")
+				}
+				target.Secret = string(plain)
+			}
+			if derr == nil {
+				derr = s.d.Delivery.Deliver(ctx, target, delivery.Message{
+					ID: o.ID.String(), Event: p.Event, Subject: p.Subject, Text: p.Text, Link: p.Link,
 				})
 			}
-			if err != nil {
-				return err
+			var perm *delivery.PermanentError
+			var merr error
+			switch {
+			case derr == nil:
+				merr = q.MarkOutboxSent(ctx, o.ID)
+			case errors.As(derr, &perm) || errors.Is(derr, delivery.ErrInvalidTarget) || errors.Is(derr, delivery.ErrEgressDenied) || int(o.Attempts)+1 >= MaxAttempts:
+				merr = q.MarkOutboxFailed(ctx, queries.MarkOutboxFailedParams{ID: o.ID, LastError: truncate(derr.Error())})
+			default:
+				merr = q.MarkOutboxRetry(ctx, queries.MarkOutboxRetryParams{
+					ID: o.ID, NextAt: s.d.Now().Add(backoff(int(o.Attempts))), LastError: truncate(derr.Error()),
+				})
+			}
+			if merr != nil {
+				return merr
 			}
 		}
 		return nil

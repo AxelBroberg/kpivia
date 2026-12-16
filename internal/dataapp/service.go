@@ -18,6 +18,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/dataapp/queries"
 	"github.com/AxelBroberg/kpivia/internal/delivery"
 	"github.com/AxelBroberg/kpivia/internal/input"
@@ -60,6 +61,8 @@ type Auditor interface {
 // Apps loads app definitions, authorising the caller (view on the app).
 type Apps interface {
 	GetItem(ctx context.Context, kind string, id uuid.UUID) (content.Item, error)
+	// RequireItem checks the caller's level on an app, for its settings.
+	RequireItem(ctx context.Context, level authz.Level, kind string, id uuid.UUID) error
 }
 
 // Inputs reads input tables and rows with the caller's own access.
@@ -82,6 +85,9 @@ type Deps struct {
 	Roles    Roles
 	Audit    Auditor
 	Delivery delivery.Delivery
+	// Crypto seals webhook signing secrets; without it webhooks cannot be
+	// signed and secrets cannot be set.
+	Crypto *crypto.Service
 	// PublicURL, when set, is the base of links in webhook messages.
 	PublicURL string
 	Now       func() time.Time

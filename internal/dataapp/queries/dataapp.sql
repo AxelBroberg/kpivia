@@ -45,11 +45,25 @@ INSERT INTO app_outbox (id, request_id, event_seq, webhook_id, url, event, paylo
 VALUES (@id, @request_id, @event_seq, @webhook_id, @url, @event, @payload);
 
 -- name: ClaimOutbox :many
-SELECT * FROM app_outbox
-WHERE state = 'pending' AND next_at <= now()
-ORDER BY next_at
+SELECT o.*, r.app_id, w.secret AS signing_secret
+FROM app_outbox o
+JOIN app_requests r ON r.id = o.request_id
+LEFT JOIN app_webhook_secrets w ON w.app_id = r.app_id AND w.webhook_id = o.webhook_id
+WHERE o.state = 'pending' AND o.next_at <= now()
+ORDER BY o.next_at
 LIMIT @max_rows
-FOR UPDATE SKIP LOCKED;
+FOR UPDATE OF o SKIP LOCKED;
+
+-- name: SetWebhookSecret :exec
+INSERT INTO app_webhook_secrets (id, app_id, webhook_id, secret, created_by)
+VALUES (@id, @app_id, @webhook_id, @secret, @created_by)
+ON CONFLICT (app_id, webhook_id) DO UPDATE SET secret = EXCLUDED.secret, created_by = EXCLUDED.created_by, created_at = now();
+
+-- name: DeleteWebhookSecret :execrows
+DELETE FROM app_webhook_secrets WHERE app_id = @app_id AND webhook_id = @webhook_id;
+
+-- name: ListWebhookSecretIDs :many
+SELECT webhook_id FROM app_webhook_secrets WHERE app_id = @app_id;
 
 -- name: MarkOutboxSent :exec
 UPDATE app_outbox SET state = 'sent', attempts = attempts + 1, done_at = now(), last_error = '' WHERE id = @id;

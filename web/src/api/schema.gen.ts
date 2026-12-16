@@ -2854,6 +2854,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/data-apps/{appId}/webhooks': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the webhooks of a data app and whether they are signed
+     * @description Needs `manage` on the app. Secrets are never returned.
+     */
+    get: operations['listDataAppWebhooks']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/webhooks/{webhookId}/secret': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        webhookId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Create or replace the signing secret of a webhook
+     * @description Generates a new secret and returns it. This is the only time it is
+     *     shown: it is stored encrypted and cannot be read again. From the next
+     *     delivery on, every request carries `X-Kpivia-Signature: t=<unix>,v1=<hex>`
+     *     where `v1` is the hex HMAC-SHA256 of `<t>.<body>` with the secret (see
+     *     the delivery documentation). A signed webhook is never sent unsigned.
+     *     Needs `manage` on the app. Audited; the secret is not.
+     */
+    put: operations['rotateDataAppWebhookSecret']
+    post?: never
+    /**
+     * Stop signing a webhook
+     * @description Needs `manage` on the app. Audited.
+     */
+    delete: operations['clearDataAppWebhookSecret']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -5058,6 +5112,12 @@ export interface components {
       pending: boolean
       /** @description The last failure to refresh the copy; empty when it worked. */
       error: string
+    }
+    DataAppWebhookStatus: {
+      id: string
+      name: string
+      /** @description Whether deliveries carry a signature. */
+      signed: boolean
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -12336,6 +12396,91 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDataAppWebhooks: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The webhooks of the app definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['DataAppWebhookStatus'][]
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  rotateDataAppWebhookSecret: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        webhookId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The new secret. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            secret: string
+          }
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  clearDataAppWebhookSecret: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        webhookId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The secret was removed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

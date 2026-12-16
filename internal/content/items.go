@@ -264,3 +264,14 @@ func (s *Service) SetItemAccess(ctx context.Context, kind string, id uuid.UUID, 
 	}
 	return s.deps.Grants.Grant(ctx, authz.Resource{Type: kind, ID: id}, p, level)
 }
+
+// RequireItem returns nil when the caller holds at least level on an item,
+// directly or through its collection, and ErrNotFound when they cannot see it.
+// Other modules use it to guard their own settings for an item.
+func (s *Service) RequireItem(ctx context.Context, level authz.Level, kind string, id uuid.UUID) error {
+	row, err := s.load(ctx, s.q, kind, id)
+	if err != nil {
+		return err
+	}
+	return s.requireItem(ctx, level, kind, id, row.CollectionID)
+}

@@ -5,28 +5,10 @@
 package queries
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 )
-
-// Outbound webhook deliveries of data apps; sent through the delivery egress policy.
-type AppOutbox struct {
-	ID        uuid.UUID
-	RequestID uuid.UUID
-	EventSeq  int64
-	WebhookID string
-	Url       string
-	Event     string
-	Payload   json.RawMessage
-	State     string
-	Attempts  int32
-	NextAt    time.Time
-	LastError string
-	CreatedAt time.Time
-	DoneAt    *time.Time
-}
 
 // Approval requests of data apps (internal/dataapp); every change is also a row of app_request_events.
 type AppRequest struct {

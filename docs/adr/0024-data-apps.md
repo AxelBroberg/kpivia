@@ -46,9 +46,13 @@ row and column policies or the SSRF protection of the delivery stream.
   row data or comments. They are queued in an outbox table in the action's own
   transaction and sent by a worker with exponential backoff, at most 8 times;
   a refused destination (egress policy) is given up at once. Failures never
-  roll back the action. Signing secrets for webhooks are not part of this
-  change: the URL is the only credential, so a receiver should put an
-  unguessable token in it (as Slack and Teams do) until signing is added.
+  roll back the action. Webhooks can be signed: a manager of the app creates a
+  per-webhook secret (`PUT /api/v1/data-apps/{id}/webhooks/{webhook}/secret`),
+  which is shown once, stored encrypted (`internal/crypto`, bound to the app
+  and webhook) and never readable again. Deliveries then carry the
+  `X-Kpivia-Signature` header of the delivery stream, and a signed webhook is
+  never sent unsigned: if its secret cannot be decrypted the delivery waits
+  and is retried. Setting and clearing a secret is audited without the value.
 
 ## Consequences
 

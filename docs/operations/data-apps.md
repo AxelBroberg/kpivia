@@ -54,7 +54,24 @@ Webhooks use the delivery stream's egress policy (see
 metadata addresses are refused unless an administrator lists them in
 `KPIVIA_DELIVERY_EGRESS_ALLOW` (metadata addresses are never allowed),
 redirects are not followed and a refused destination is given up at once. A
-webhook is not signed; keep an unguessable token in the URL.
+webhook can be signed, see below.
+
+### Signing
+
+Managers of the app (`manage` grant) create a signing secret per webhook:
+
+```
+PUT /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret   -> {"secret": "whsec_..."}
+DELETE /api/v1/data-apps/{appId}/webhooks/{webhookId}/secret
+GET /api/v1/data-apps/{appId}/webhooks                       -> which webhooks are signed
+```
+
+The secret is shown once; Kpivia stores it encrypted and cannot show it again,
+so rotate it if it is lost. From then on every delivery carries
+`X-Kpivia-Signature: t=<unix>,v1=<hex>` (HMAC-SHA256 of `<t>.<body>`, the same
+scheme as other webhooks, see [delivery](delivery.md)); reject requests with
+an old `t`. A signed webhook is never sent unsigned. This needs the
+encryption keys (`KPIVIA_ENCRYPTION_KEYS`).
 
 ## Permissions
 

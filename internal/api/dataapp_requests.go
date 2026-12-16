@@ -29,6 +29,8 @@ func dataAppError(err error) error {
 		return clientError(http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, dataapp.ErrConflict):
 		return clientError(http.StatusConflict, err.Error())
+	case errors.Is(err, dataapp.ErrUnavailable):
+		return clientError(http.StatusServiceUnavailable, err.Error())
 	case errors.Is(err, dataapp.ErrForbidden):
 		return clientError(http.StatusForbidden, "You are not allowed to do this.")
 	}
@@ -134,4 +136,46 @@ func (s *Server) GetDataAppViewer(ctx context.Context, r gen.GetDataAppViewerReq
 		return nil, dataAppError(err)
 	}
 	return gen.GetDataAppViewer200JSONResponse{Roles: roles}, nil
+}
+
+// ListDataAppWebhooks implements gen.StrictServerInterface.
+func (s *Server) ListDataAppWebhooks(ctx context.Context, r gen.ListDataAppWebhooksRequestObject) (gen.ListDataAppWebhooksResponseObject, error) {
+	svc, err := s.dataApps()
+	if err != nil {
+		return nil, err
+	}
+	list, err := svc.Webhooks(ctx, r.AppId)
+	if err != nil {
+		return nil, dataAppError(err)
+	}
+	out := gen.ListDataAppWebhooks200JSONResponse{Items: make([]gen.DataAppWebhookStatus, len(list))}
+	for i, h := range list {
+		out.Items[i] = gen.DataAppWebhookStatus{Id: h.ID, Name: h.Name, Signed: h.Signed}
+	}
+	return out, nil
+}
+
+// RotateDataAppWebhookSecret implements gen.StrictServerInterface.
+func (s *Server) RotateDataAppWebhookSecret(ctx context.Context, r gen.RotateDataAppWebhookSecretRequestObject) (gen.RotateDataAppWebhookSecretResponseObject, error) {
+	svc, err := s.dataApps()
+	if err != nil {
+		return nil, err
+	}
+	secret, err := svc.RotateWebhookSecret(ctx, r.AppId, r.WebhookId)
+	if err != nil {
+		return nil, dataAppError(err)
+	}
+	return gen.RotateDataAppWebhookSecret200JSONResponse{Secret: secret}, nil
+}
+
+// ClearDataAppWebhookSecret implements gen.StrictServerInterface.
+func (s *Server) ClearDataAppWebhookSecret(ctx context.Context, r gen.ClearDataAppWebhookSecretRequestObject) (gen.ClearDataAppWebhookSecretResponseObject, error) {
+	svc, err := s.dataApps()
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.ClearWebhookSecret(ctx, r.AppId, r.WebhookId); err != nil {
+		return nil, dataAppError(err)
+	}
+	return gen.ClearDataAppWebhookSecret204Response{}, nil
 }

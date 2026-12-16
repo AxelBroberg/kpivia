@@ -178,6 +178,7 @@ func EncryptedFields() []crypto.Field {
 		{Table: "data_sources", Column: "secrets", IDColumn: "id"},
 		{Table: "user_totp", Column: "secret", IDColumn: "user_id"},
 		{Table: "delivery_channels", Column: "secrets", IDColumn: "id"},
+		{Table: "app_webhook_secrets", Column: "secret", IDColumn: "id"},
 		{Table: "oidc_providers", Column: "client_secret", IDColumn: "id"},
 		{Table: "sso_login_states", Column: "code_verifier", IDColumn: "id"},
 	}

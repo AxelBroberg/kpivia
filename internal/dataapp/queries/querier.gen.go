@@ -13,8 +13,9 @@ import (
 
 type Querier interface {
 	AssignRequest(ctx context.Context, arg AssignRequestParams) (AppRequest, error)
-	ClaimOutbox(ctx context.Context, maxRows int32) ([]AppOutbox, error)
+	ClaimOutbox(ctx context.Context, maxRows int32) ([]ClaimOutboxRow, error)
 	DecideRequest(ctx context.Context, arg DecideRequestParams) (AppRequest, error)
+	DeleteWebhookSecret(ctx context.Context, arg DeleteWebhookSecretParams) (int64, error)
 	GetRequest(ctx context.Context, arg GetRequestParams) (AppRequest, error)
 	GetRequestForUpdate(ctx context.Context, arg GetRequestForUpdateParams) (AppRequest, error)
 	InsertEvent(ctx context.Context, arg InsertEventParams) (AppRequestEvent, error)
@@ -22,10 +23,12 @@ type Querier interface {
 	InsertRequest(ctx context.Context, arg InsertRequestParams) (AppRequest, error)
 	ListEvents(ctx context.Context, requestID uuid.UUID) ([]AppRequestEvent, error)
 	ListRequests(ctx context.Context, arg ListRequestsParams) ([]AppRequest, error)
+	ListWebhookSecretIDs(ctx context.Context, appID uuid.UUID) ([]string, error)
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
 	MarkOutboxSent(ctx context.Context, id uuid.UUID) error
 	PurgeOutbox(ctx context.Context, before time.Time) (int64, error)
+	SetWebhookSecret(ctx context.Context, arg SetWebhookSecretParams) error
 	TouchRequest(ctx context.Context, id uuid.UUID) (AppRequest, error)
 }
 
