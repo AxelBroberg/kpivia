@@ -20,6 +20,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/dataapp"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
@@ -49,6 +50,9 @@ type Deps struct {
 	// Input manages governed input tables and their rows; nil without a
 	// database.
 	Input *input.Service
+	// DataApp runs approval requests and webhooks of data apps; nil without
+	// a database.
+	DataApp *dataapp.Service
 	// ExtractRouter answers semantic queries from extracts when a data
 	// source or model is in extract or auto mode; nil runs everything live.
 	ExtractRouter *route.Router

@@ -4756,6 +4756,178 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    get:
+      operationId: listAppRequests
+      summary: List the approval requests of a data app
+      description: Newest first. Needs `view` on the app. Requests hold ids only; the row itself is read through the input table, with the caller's own access.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: after
+          in: query
+          description: The ID of the last request of the previous page.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppRequest"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: submitAppRequest
+      summary: Ask for approval of a row
+      description: |
+        Runs a `submit` action of the app: opens a request for one row of the
+        app's input table. The caller needs `view` on the app, `edit` on the
+        table and must be able to read the row. A row has at most one open
+        request. The action is added to the request's trail and audited, and
+        the action's webhooks are queued.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRequestSubmit"
+      responses:
+        "201":
+          description: The open request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests/{requestId}/actions:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/AppRequestId"
+    post:
+      operationId: actOnAppRequest
+      summary: Approve, reject, comment on or assign a request
+      description: |
+        Runs an action of the app on a request. Approving and rejecting need
+        one of the app's approver roles and are refused to the person who
+        submitted the request. Every action is appended to the trail, audited
+        and queues the action's webhooks. Actions hidden from the caller's role
+        by the app do not exist for them.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRequestAction"
+      responses:
+        "200":
+          description: The request after the action.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/data-apps/{appId}/requests/{requestId}/events:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/AppRequestId"
+    get:
+      operationId: listAppRequestEvents
+      summary: Read the trail of a request
+      description: The append-only history of a request, oldest first. Comments are text people wrote; nothing here is row data.
+      tags: [apps]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The trail.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppRequestEvent"
+                required: [items]
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/search:
     get:
       operationId: searchContent
@@ -7493,6 +7665,13 @@ components:
       schema:
         type: string
         format: uuid
+    AppRequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     VersionNumber:
       name: version
       in: path
@@ -8986,6 +9165,93 @@ components:
             definition:
               $ref: "#/components/schemas/DataAppDefinition"
           required: [definition]
+    AppRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        tableId:
+          type: string
+          format: uuid
+        rowId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [pending, approved, rejected]
+        submittedBy:
+          type: string
+          format: uuid
+        assigneeId:
+          type: [string, "null"]
+          format: uuid
+        decidedBy:
+          type: [string, "null"]
+          format: uuid
+        decidedAt:
+          type: [string, "null"]
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, appId, tableId, rowId, state, submittedBy, version, createdAt, updatedAt]
+    AppRequestSubmit:
+      type: object
+      properties:
+        actionId:
+          type: string
+          description: The id of a `submit` action of the app.
+        rowId:
+          type: string
+          format: uuid
+        comment:
+          type: string
+          maxLength: 2000
+      required: [actionId, rowId]
+    AppRequestAction:
+      type: object
+      properties:
+        actionId:
+          type: string
+          description: The id of an approve, reject, comment or assign action of the app.
+        comment:
+          type: string
+          maxLength: 2000
+        assignee:
+          type: string
+          format: uuid
+          description: Required for an assign action.
+      required: [actionId]
+    AppRequestEvent:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int64
+        action:
+          type: string
+          enum: [submit, approve, reject, comment, assign]
+        actorId:
+          type: string
+          format: uuid
+        comment:
+          type: string
+        assigneeId:
+          type: [string, "null"]
+          format: uuid
+        at:
+          type: string
+          format: date-time
+      required: [seq, action, actorId, comment, at]
     DirectoryEntry:
       type: object
       properties:

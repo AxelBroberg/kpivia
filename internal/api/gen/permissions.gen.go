@@ -15,6 +15,7 @@ type Operation struct {
 // to its method, path and permission.
 var Operations = map[string]Operation{
 	"AcceptInvite":                  {Method: "POST", Path: "/api/v1/auth/invite/accept", Permission: "public"},
+	"ActOnAppRequest":               {Method: "POST", Path: "/api/v1/data-apps/{appId}/requests/{requestId}/actions", Permission: "content.read"},
 	"AddGroupMember":                {Method: "PUT", Path: "/api/v1/groups/{groupId}/members/{userId}", Permission: "groups.manage"},
 	"AnalyseMetricDrivers":          {Method: "POST", Path: "/api/v1/semantic/drivers", Permission: "query.builder"},
 	"AssignRole":                    {Method: "POST", Path: "/api/v1/roles/{roleKey}/assignments", Permission: "roles.manage"},
@@ -133,6 +134,8 @@ var Operations = map[string]Operation{
 	"ListAlerts":                    {Method: "GET", Path: "/api/v1/alerts", Permission: "schedules.manage"},
 	"ListAnalysisAccess":            {Method: "GET", Path: "/api/v1/analyses/{analysisId}/access", Permission: "content.share"},
 	"ListAnalysisVersions":          {Method: "GET", Path: "/api/v1/analyses/{analysisId}/versions", Permission: "content.read"},
+	"ListAppRequestEvents":          {Method: "GET", Path: "/api/v1/data-apps/{appId}/requests/{requestId}/events", Permission: "content.read"},
+	"ListAppRequests":               {Method: "GET", Path: "/api/v1/data-apps/{appId}/requests", Permission: "content.read"},
 	"ListAuditEvents":               {Method: "GET", Path: "/api/v1/audit/events", Permission: "audit.read"},
 	"ListCollectionAccess":          {Method: "GET", Path: "/api/v1/collections/{collectionId}/access", Permission: "content.share"},
 	"ListCollections":               {Method: "GET", Path: "/api/v1/collections", Permission: "content.read"},
@@ -234,6 +237,7 @@ var Operations = map[string]Operation{
 	"StartSamlLogin":                {Method: "GET", Path: "/api/v1/auth/saml/{providerId}/start", Permission: "public"},
 	"StartSsoLogin":                 {Method: "GET", Path: "/api/v1/auth/sso/{providerId}/start", Permission: "public"},
 	"StartTotpEnrolment":            {Method: "POST", Path: "/api/v1/auth/mfa/totp/start", Permission: "authenticated"},
+	"SubmitAppRequest":              {Method: "POST", Path: "/api/v1/data-apps/{appId}/requests", Permission: "content.read"},
 	"SyncDataSource":                {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/sync", Permission: "datasources.manage"},
 	"TestDataSource":                {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/test", Permission: "datasources.manage"},
 	"TestDataSourceSettings":        {Method: "POST", Path: "/api/v1/datasources/test", Permission: "datasources.manage"},

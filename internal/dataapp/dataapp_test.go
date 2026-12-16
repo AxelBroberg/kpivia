@@ -1,0 +1,309 @@
+package dataapp_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/dataapp"
+	"github.com/AxelBroberg/kpivia/internal/delivery"
+	"github.com/AxelBroberg/kpivia/internal/input"
+	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
+)
+
+func TestMain(m *testing.M) { pgtest.Main(m) }
+
+type ctxKey struct{}
+
+func as(id uuid.UUID) context.Context { return context.WithValue(context.Background(), ctxKey{}, id) }
+
+func subject(ctx context.Context) (authz.Subject, bool) {
+	id, _ := ctx.Value(ctxKey{}).(uuid.UUID)
+	return authz.Subject{UserID: id, Kind: authz.KindUser}, id != uuid.Nil
+}
+
+type fakeApps struct{ def json.RawMessage }
+
+func (f fakeApps) GetItem(_ context.Context, kind string, id uuid.UUID) (content.Item, error) {
+	if kind != content.KindApp {
+		return content.Item{}, content.ErrNotFound
+	}
+	return content.Item{ItemSummary: content.ItemSummary{ID: id, Kind: kind}, Definition: f.def}, nil
+}
+
+// fakeInputs lets a test choose the caller's level on the table and which rows
+// exist for them.
+type fakeInputs struct {
+	level authz.Level
+	rows  map[uuid.UUID]bool
+}
+
+func (f fakeInputs) GetTable(_ context.Context, id uuid.UUID) (input.Table, error) {
+	if f.level == authz.LevelNone {
+		return input.Table{}, input.ErrNotFound
+	}
+	return input.Table{ID: id, Level: f.level}, nil
+}
+
+func (f fakeInputs) GetRow(_ context.Context, t, r uuid.UUID) (input.Row, error) {
+	if !f.rows[r] {
+		return input.Row{}, input.ErrNotFound
+	}
+	return input.Row{ID: r, TableID: t}, nil
+}
+
+type fakeRoles map[uuid.UUID][]string
+
+func (f fakeRoles) RoleKeys(_ context.Context, id uuid.UUID) ([]string, error) { return f[id], nil }
+
+type fakeDelivery struct {
+	mu   sync.Mutex
+	sent []delivery.Message
+	urls []string
+	err  error
+}
+
+func (f *fakeDelivery) Deliver(_ context.Context, t delivery.Target, m delivery.Message) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
+	f.sent = append(f.sent, m)
+	f.urls = append(f.urls, t.URL)
+	return nil
+}
+
+type env struct {
+	svc                       *dataapp.Service
+	db                        *pgtest.DB
+	app, table, row           uuid.UUID
+	maker, approver, outsider uuid.UUID
+	dlv                       *fakeDelivery
+	inputs                    *fakeInputs
+	now                       time.Time
+}
+
+func definition(table uuid.UUID, hookURL string) json.RawMessage {
+	return json.RawMessage(fmt.Sprintf(`{"schemaVersion":1,"pages":[{"id":"p","name":"Requests"}],
+	"actions":[
+	 {"id":"submit","type":"submit","label":"Submit","webhooks":["erp"]},
+	 {"id":"approve","type":"approve","label":"Approve","visibleTo":["editor","admin"],"webhooks":["erp"]},
+	 {"id":"reject","type":"reject","label":"Reject","visibleTo":["editor","admin"],"requireComment":true},
+	 {"id":"comment","type":"comment","label":"Comment"},
+	 {"id":"assign","type":"assign","label":"Assign"}],
+	"approval":{"inputTableId":%q,"approverRoles":["editor","admin"]},
+	"webhooks":[{"id":"erp","name":"ERP","url":%q}]}`, table, hookURL))
+}
+
+func newEnv(t *testing.T, hookURL string, dlv delivery.Delivery) *env {
+	t.Helper()
+	db := pgtest.New(t)
+	e := &env{db: db, app: uuid.New(), table: uuid.New(), row: uuid.New(), now: time.Now(), dlv: &fakeDelivery{}}
+	e.maker, e.approver, e.outsider = db.NewUser(t), db.NewUser(t), db.NewUser(t)
+	e.inputs = &fakeInputs{level: authz.LevelEdit, rows: map[uuid.UUID]bool{e.row: true}}
+	if dlv == nil {
+		dlv = e.dlv
+	}
+	e.svc = dataapp.New(dataapp.Deps{
+		DB: db.Pool, Subject: subject, Apps: fakeApps{definition(e.table, hookURL)}, Inputs: e.inputs,
+		Roles: fakeRoles{e.maker: {"analyst"}, e.approver: {"editor"}, e.outsider: {"viewer"}},
+		Audit: audit.NewStore(db.Pool), Delivery: dlv, Now: func() time.Time { return e.now },
+	})
+	return e
+}
+
+func (e *env) count(t *testing.T, q string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := e.db.Pool.QueryRow(t.Context(), q, args...).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestApprovalFlowTrailAndWebhooks(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	req, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, "please approve")
+	if err != nil || req.State != dataapp.StatePending {
+		t.Fatalf("submit: %+v %v", req, err)
+	}
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); !errors.Is(err, dataapp.ErrConflict) {
+		t.Fatalf("second open request: want ErrConflict, got %v", err)
+	}
+	// The submitter may not approve their own request, nor may a non-approver.
+	if _, err := e.svc.Act(as(e.maker), e.app, req.ID, dataapp.ActionInput{ActionID: "approve"}); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("approve hidden from analyst: want ErrNotFound, got %v", err)
+	}
+	if _, err := e.svc.Act(as(e.outsider), e.app, req.ID, dataapp.ActionInput{ActionID: "approve"}); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("approve hidden from viewer: want ErrNotFound, got %v", err)
+	}
+	got, err := e.svc.Act(as(e.approver), e.app, req.ID, dataapp.ActionInput{ActionID: "approve", Comment: "ok"})
+	if err != nil || got.State != dataapp.StateApproved || got.DecidedBy == nil || *got.DecidedBy != e.approver {
+		t.Fatalf("approve: %+v %v", got, err)
+	}
+	if _, err := e.svc.Act(as(e.approver), e.app, req.ID, dataapp.ActionInput{ActionID: "approve"}); !errors.Is(err, dataapp.ErrConflict) {
+		t.Fatalf("decided twice: want ErrConflict, got %v", err)
+	}
+	// Comments stay possible after a decision.
+	if _, err := e.svc.Act(as(e.outsider), e.app, req.ID, dataapp.ActionInput{ActionID: "comment", Comment: "thanks"}); err != nil {
+		t.Fatalf("comment: %v", err)
+	}
+	events, err := e.svc.Events(as(e.maker), e.app, req.ID)
+	if err != nil || len(events) != 3 || events[0].Action != "submit" || events[1].Action != "approve" || events[2].Action != "comment" {
+		t.Fatalf("trail: %+v %v", events, err)
+	}
+	// Audit events exist for each action and carry no comment text.
+	if n := e.count(t, "SELECT count(*) FROM audit_events WHERE action LIKE 'app.request.%' AND outcome = 'success'"); n != 3 {
+		t.Fatalf("audit events: %d", n)
+	}
+	if n := e.count(t, "SELECT count(*) FROM audit_events WHERE details::text LIKE '%thanks%' OR details::text LIKE '%please approve%'"); n != 0 {
+		t.Fatal("comment text leaked into the audit log")
+	}
+	// Webhooks: submit and approve queue one each, delivered once.
+	n, err := e.svc.DeliverDue(t.Context(), 10)
+	if err != nil || n != 2 || len(e.dlv.sent) != 2 || e.dlv.urls[0] != "https://erp.example.com/hook" {
+		t.Fatalf("deliver: n=%d err=%v sent=%d", n, err, len(e.dlv.sent))
+	}
+	if n, _ := e.svc.DeliverDue(t.Context(), 10); n != 0 {
+		t.Fatalf("delivered again: %d", n)
+	}
+	if e.dlv.sent[0].Event != "app.request.submit" || e.dlv.sent[0].ID == "" {
+		t.Fatalf("message: %+v", e.dlv.sent[0])
+	}
+}
+
+func TestFourEyesAndDenialsAreAudited(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	// The approver also submits; they may not approve their own request.
+	req, err := e.svc.Submit(as(e.approver), e.app, "submit", e.row, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Act(as(e.approver), e.app, req.ID, dataapp.ActionInput{ActionID: "approve"}); !errors.Is(err, dataapp.ErrForbidden) {
+		t.Fatalf("self approval: want ErrForbidden, got %v", err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM audit_events WHERE action = 'app.request.approve' AND outcome = 'denied'"); n != 1 {
+		t.Fatalf("denial not audited: %d", n)
+	}
+	if got, _ := e.svc.List(as(e.approver), e.app, "pending", nil, 10); len(got) != 1 || got[0].State != dataapp.StatePending {
+		t.Fatalf("request changed by the refused action: %+v", got)
+	}
+	// Reject needs a comment; assign needs an assignee.
+	if _, err := e.svc.Act(as(e.maker), e.app, req.ID, dataapp.ActionInput{ActionID: "reject"}); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("reject hidden from analyst: %v", err)
+	}
+	other := e.db.NewUser(t)
+	e.svc = dataapp.New(dataapp.Deps{
+		DB: e.db.Pool, Subject: subject, Apps: fakeApps{definition(e.table, "https://erp.example.com/hook")}, Inputs: e.inputs,
+		Roles: fakeRoles{other: {"admin"}}, Audit: audit.NewStore(e.db.Pool), Delivery: e.dlv,
+	})
+	if _, err := e.svc.Act(as(other), e.app, req.ID, dataapp.ActionInput{ActionID: "reject"}); !errors.Is(err, dataapp.ErrInvalid) {
+		t.Fatalf("reject without comment: want ErrInvalid, got %v", err)
+	}
+	if _, err := e.svc.Act(as(other), e.app, req.ID, dataapp.ActionInput{ActionID: "assign"}); !errors.Is(err, dataapp.ErrInvalid) {
+		t.Fatalf("assign without assignee: want ErrInvalid, got %v", err)
+	}
+	a := other
+	if r, err := e.svc.Act(as(other), e.app, req.ID, dataapp.ActionInput{ActionID: "assign", Assignee: &a}); err != nil || r.AssigneeID == nil || *r.AssigneeID != other {
+		t.Fatalf("assign: %+v %v", r, err)
+	}
+	if r, err := e.svc.Act(as(other), e.app, req.ID, dataapp.ActionInput{ActionID: "reject", Comment: "no"}); err != nil || r.State != dataapp.StateRejected {
+		t.Fatalf("reject: %+v %v", r, err)
+	}
+}
+
+func TestSubmitNeedsTableAccess(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	e.inputs.level = authz.LevelView
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); !errors.Is(err, dataapp.ErrForbidden) {
+		t.Fatalf("view-only submitter: want ErrForbidden, got %v", err)
+	}
+	e.inputs.level = authz.LevelNone
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("invisible table: want ErrNotFound, got %v", err)
+	}
+	e.inputs.level = authz.LevelEdit
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", uuid.New(), ""); !errors.Is(err, dataapp.ErrNotFound) {
+		t.Fatalf("unseen row: want ErrNotFound, got %v", err)
+	}
+	if _, err := e.svc.Submit(context.Background(), e.app, "submit", e.row, ""); !errors.Is(err, authz.ErrUnauthenticated) {
+		t.Fatalf("anonymous: %v", err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM app_requests"); n != 0 {
+		t.Fatalf("refused submissions left %d requests", n)
+	}
+}
+
+func TestTrailIsAppendOnly(t *testing.T) {
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		"UPDATE app_request_events SET comment = 'changed'",
+		"DELETE FROM app_request_events",
+		"TRUNCATE app_request_events",
+	} {
+		if _, err := e.db.Pool.Exec(t.Context(), q); err == nil {
+			t.Errorf("%q succeeded on an append-only trail", q)
+		}
+	}
+	// The request cannot be deleted while its trail exists.
+	if _, err := e.db.Pool.Exec(t.Context(), "DELETE FROM app_requests"); err == nil {
+		t.Error("request deleted although its trail references it")
+	}
+}
+
+func TestWebhookEgressPolicyAndRetries(t *testing.T) {
+	// Real router: loopback and metadata destinations are refused and the
+	// delivery is given up, not retried.
+	for _, url := range []string{"https://127.0.0.1/hook", "https://169.254.169.254/latest", "https://10.0.0.5/x"} {
+		eg, err := delivery.NewEgress(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := newEnv(t, url, delivery.NewRouter(nil, eg))
+		if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := e.svc.DeliverDue(t.Context(), 10); err != nil || n != 1 {
+			t.Fatalf("%s: n=%d err=%v", url, n, err)
+		}
+		if got := e.count(t, "SELECT count(*) FROM app_outbox WHERE state = 'failed' AND attempts = 1"); got != 1 {
+			t.Errorf("%s: delivery not refused by the egress policy", url)
+		}
+	}
+	// Transient errors back off and are retried, then given up.
+	e := newEnv(t, "https://erp.example.com/hook", nil)
+	e.dlv.err = errors.New("endpoint answered HTTP 503")
+	if _, err := e.svc.Submit(as(e.maker), e.app, "submit", e.row, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.DeliverDue(t.Context(), 10); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(t, "SELECT count(*) FROM app_outbox WHERE state = 'pending' AND attempts = 1 AND next_at > now()"); n != 1 {
+		t.Fatal("transient failure not scheduled for retry")
+	}
+	for range dataapp.MaxAttempts {
+		if _, err := e.db.Pool.Exec(t.Context(), "UPDATE app_outbox SET next_at = now() - interval '1 second' WHERE state = 'pending'"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.svc.DeliverDue(t.Context(), 10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := e.count(t, "SELECT count(*) FROM app_outbox WHERE state = 'failed'"); n != 1 {
+		t.Fatal("delivery not given up after the maximum attempts")
+	}
+}

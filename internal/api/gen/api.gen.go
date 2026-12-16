@@ -269,6 +269,54 @@ func (e AnalysisDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for AppRequestState.
+const (
+	AppRequestStateApproved AppRequestState = "approved"
+	AppRequestStatePending  AppRequestState = "pending"
+	AppRequestStateRejected AppRequestState = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the AppRequestState enum.
+func (e AppRequestState) Valid() bool {
+	switch e {
+	case AppRequestStateApproved:
+		return true
+	case AppRequestStatePending:
+		return true
+	case AppRequestStateRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppRequestEventAction.
+const (
+	AppRequestEventActionApprove AppRequestEventAction = "approve"
+	AppRequestEventActionAssign  AppRequestEventAction = "assign"
+	AppRequestEventActionComment AppRequestEventAction = "comment"
+	AppRequestEventActionReject  AppRequestEventAction = "reject"
+	AppRequestEventActionSubmit  AppRequestEventAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the AppRequestEventAction enum.
+func (e AppRequestEventAction) Valid() bool {
+	switch e {
+	case AppRequestEventActionApprove:
+		return true
+	case AppRequestEventActionAssign:
+		return true
+	case AppRequestEventActionComment:
+		return true
+	case AppRequestEventActionReject:
+		return true
+	case AppRequestEventActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous      AuditEventActorType = "anonymous"
@@ -622,25 +670,25 @@ func (e DataAppKind) Valid() bool {
 
 // Defines values for DataAppActionType.
 const (
-	Approve DataAppActionType = "approve"
-	Assign  DataAppActionType = "assign"
-	Comment DataAppActionType = "comment"
-	Reject  DataAppActionType = "reject"
-	Submit  DataAppActionType = "submit"
+	DataAppActionTypeApprove DataAppActionType = "approve"
+	DataAppActionTypeAssign  DataAppActionType = "assign"
+	DataAppActionTypeComment DataAppActionType = "comment"
+	DataAppActionTypeReject  DataAppActionType = "reject"
+	DataAppActionTypeSubmit  DataAppActionType = "submit"
 )
 
 // Valid indicates whether the value is a known member of the DataAppActionType enum.
 func (e DataAppActionType) Valid() bool {
 	switch e {
-	case Approve:
+	case DataAppActionTypeApprove:
 		return true
-	case Assign:
+	case DataAppActionTypeAssign:
 		return true
-	case Comment:
+	case DataAppActionTypeComment:
 		return true
-	case Reject:
+	case DataAppActionTypeReject:
 		return true
-	case Submit:
+	case DataAppActionTypeSubmit:
 		return true
 	default:
 		return false
@@ -2954,6 +3002,27 @@ func (e ListContentParamsKind) Valid() bool {
 	}
 }
 
+// Defines values for ListAppRequestsParamsState.
+const (
+	ListAppRequestsParamsStateApproved ListAppRequestsParamsState = "approved"
+	ListAppRequestsParamsStatePending  ListAppRequestsParamsState = "pending"
+	ListAppRequestsParamsStateRejected ListAppRequestsParamsState = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ListAppRequestsParamsState enum.
+func (e ListAppRequestsParamsState) Valid() bool {
+	switch e {
+	case ListAppRequestsParamsStateApproved:
+		return true
+	case ListAppRequestsParamsStatePending:
+		return true
+	case ListAppRequestsParamsStateRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchDirectoryParamsType.
 const (
 	SearchDirectoryParamsTypeGroup SearchDirectoryParamsType = "group"
@@ -3241,6 +3310,56 @@ type AnalysisVersion struct {
 	// RestoredFrom The version this one restored, if any.
 	RestoredFrom *int `json:"restoredFrom"`
 	Version      int  `json:"version"`
+}
+
+// AppRequest defines model for AppRequest.
+type AppRequest struct {
+	AppId       openapi_types.UUID  `json:"appId"`
+	AssigneeId  *openapi_types.UUID `json:"assigneeId"`
+	CreatedAt   time.Time           `json:"createdAt"`
+	DecidedAt   *time.Time          `json:"decidedAt"`
+	DecidedBy   *openapi_types.UUID `json:"decidedBy"`
+	Id          openapi_types.UUID  `json:"id"`
+	RowId       openapi_types.UUID  `json:"rowId"`
+	State       AppRequestState     `json:"state"`
+	SubmittedBy openapi_types.UUID  `json:"submittedBy"`
+	TableId     openapi_types.UUID  `json:"tableId"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+	Version     int                 `json:"version"`
+}
+
+// AppRequestState defines model for AppRequest.State.
+type AppRequestState string
+
+// AppRequestAction defines model for AppRequestAction.
+type AppRequestAction struct {
+	// ActionId The id of an approve, reject, comment or assign action of the app.
+	ActionId string `json:"actionId"`
+
+	// Assignee Required for an assign action.
+	Assignee *openapi_types.UUID `json:"assignee,omitempty"`
+	Comment  *string             `json:"comment,omitempty"`
+}
+
+// AppRequestEvent defines model for AppRequestEvent.
+type AppRequestEvent struct {
+	Action     AppRequestEventAction `json:"action"`
+	ActorId    openapi_types.UUID    `json:"actorId"`
+	AssigneeId *openapi_types.UUID   `json:"assigneeId"`
+	At         time.Time             `json:"at"`
+	Comment    string                `json:"comment"`
+	Seq        int64                 `json:"seq"`
+}
+
+// AppRequestEventAction defines model for AppRequestEvent.Action.
+type AppRequestEventAction string
+
+// AppRequestSubmit defines model for AppRequestSubmit.
+type AppRequestSubmit struct {
+	// ActionId The id of a `submit` action of the app.
+	ActionId string             `json:"actionId"`
+	Comment  *string            `json:"comment,omitempty"`
+	RowId    openapi_types.UUID `json:"rowId"`
 }
 
 // AuditEvent One audit event, in the same form as the SIEM export.
@@ -6932,6 +7051,9 @@ type AnalysisId = openapi_types.UUID
 // AppId defines model for AppId.
 type AppId = openapi_types.UUID
 
+// AppRequestId defines model for AppRequestId.
+type AppRequestId = openapi_types.UUID
+
 // ChannelId defines model for ChannelId.
 type ChannelId = openapi_types.UUID
 
@@ -7083,6 +7205,18 @@ type DiffDataAppVersionsParams struct {
 	From int `form:"from" json:"from"`
 	To   int `form:"to" json:"to"`
 }
+
+// ListAppRequestsParams defines parameters for ListAppRequests.
+type ListAppRequestsParams struct {
+	State *ListAppRequestsParamsState `form:"state,omitempty" json:"state,omitempty"`
+
+	// After The ID of the last request of the previous page.
+	After *openapi_types.UUID `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAppRequestsParamsState defines parameters for ListAppRequests.
+type ListAppRequestsParamsState string
 
 // PreviewUploadMultipartBody defines body for PreviewUpload for multipart/form-data ContentType.
 type PreviewUploadMultipartBody struct {
@@ -7313,6 +7447,12 @@ type SetDataAppAccessJSONRequestBody = ResourceGrant
 
 // MoveDataAppJSONRequestBody defines body for MoveDataApp for application/json ContentType.
 type MoveDataAppJSONRequestBody = ContentMove
+
+// SubmitAppRequestJSONRequestBody defines body for SubmitAppRequest for application/json ContentType.
+type SubmitAppRequestJSONRequestBody = AppRequestSubmit
+
+// ActOnAppRequestJSONRequestBody defines body for ActOnAppRequest for application/json ContentType.
+type ActOnAppRequestJSONRequestBody = AppRequestAction
 
 // RestoreDataAppVersionJSONRequestBody defines body for RestoreDataAppVersion for application/json ContentType.
 type RestoreDataAppVersionJSONRequestBody = VersionRestore
@@ -8116,6 +8256,18 @@ type ServerInterface interface {
 	// MoveDataApp Move a data app to another collection
 	// (POST /api/v1/data-apps/{appId}/move)
 	MoveDataApp(w http.ResponseWriter, r *http.Request, appId AppId)
+	// ListAppRequests List the approval requests of a data app
+	// (GET /api/v1/data-apps/{appId}/requests)
+	ListAppRequests(w http.ResponseWriter, r *http.Request, appId AppId, params ListAppRequestsParams)
+	// SubmitAppRequest Ask for approval of a row
+	// (POST /api/v1/data-apps/{appId}/requests)
+	SubmitAppRequest(w http.ResponseWriter, r *http.Request, appId AppId)
+	// ActOnAppRequest Approve, reject, comment on or assign a request
+	// (POST /api/v1/data-apps/{appId}/requests/{requestId}/actions)
+	ActOnAppRequest(w http.ResponseWriter, r *http.Request, appId AppId, requestId AppRequestId)
+	// ListAppRequestEvents Read the trail of a request
+	// (GET /api/v1/data-apps/{appId}/requests/{requestId}/events)
+	ListAppRequestEvents(w http.ResponseWriter, r *http.Request, appId AppId, requestId AppRequestId)
 	// ListDataAppVersions List the version history of a data app
 	// (GET /api/v1/data-apps/{appId}/versions)
 	ListDataAppVersions(w http.ResponseWriter, r *http.Request, appId AppId)
@@ -10736,6 +10888,170 @@ func (siw *ServerInterfaceWrapper) MoveDataApp(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveDataApp(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAppRequests operation middleware
+func (siw *ServerInterfaceWrapper) ListAppRequests(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAppRequestsParams
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "after", r.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "after", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppRequests(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitAppRequest operation middleware
+func (siw *ServerInterfaceWrapper) SubmitAppRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitAppRequest(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActOnAppRequest operation middleware
+func (siw *ServerInterfaceWrapper) ActOnAppRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId AppRequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", r.PathValue("requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActOnAppRequest(w, r, appId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAppRequestEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListAppRequestEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", r.PathValue("appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId AppRequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", r.PathValue("requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppRequestEvents(w, r, appId, requestId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15078,6 +15394,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/diff", wrapper.DiffDataAppVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/access", wrapper.ListDataAppAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/data-apps/{appId}/access", wrapper.SetDataAppAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests", wrapper.ListAppRequests)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests", wrapper.SubmitAppRequest)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/actions", wrapper.ActOnAppRequest)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/data-apps/{appId}/requests/{requestId}/events", wrapper.ListAppRequestEvents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/search", wrapper.SearchContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/extracts/settings", wrapper.GetExtractSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/lineage", wrapper.GetLineage)
@@ -22686,6 +23006,515 @@ type MoveDataAppdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveDataAppdefaultApplicationProblemPlusJSONResponse) VisitMoveDataAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestsRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params ListAppRequestsParams
+}
+
+type ListAppRequestsResponseObject interface {
+	VisitListAppRequestsResponse(w http.ResponseWriter) error
+}
+
+type ListAppRequests200JSONResponse struct {
+	Items []AppRequest `json:"items"`
+}
+
+func (response ListAppRequests200JSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAppRequests400ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequests401ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequests403ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequests404ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequests409ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequests422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequests422ApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAppRequestsdefaultApplicationProblemPlusJSONResponse) VisitListAppRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequestRequestObject struct {
+	AppId AppId `json:"appId"`
+	Body  *SubmitAppRequestJSONRequestBody
+}
+
+type SubmitAppRequestResponseObject interface {
+	VisitSubmitAppRequestResponse(w http.ResponseWriter) error
+}
+
+type SubmitAppRequest201JSONResponse AppRequest
+
+func (response SubmitAppRequest201JSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitAppRequest400ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest401ApplicationProblemPlusJSONResponse Problem
+
+func (response SubmitAppRequest401ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest403ApplicationProblemPlusJSONResponse Problem
+
+func (response SubmitAppRequest403ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest404ApplicationProblemPlusJSONResponse Problem
+
+func (response SubmitAppRequest404ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest409ApplicationProblemPlusJSONResponse Problem
+
+func (response SubmitAppRequest409ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequest422ApplicationProblemPlusJSONResponse Problem
+
+func (response SubmitAppRequest422ApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAppRequestdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SubmitAppRequestdefaultApplicationProblemPlusJSONResponse) VisitSubmitAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequestRequestObject struct {
+	AppId     AppId        `json:"appId"`
+	RequestId AppRequestId `json:"requestId"`
+	Body      *ActOnAppRequestJSONRequestBody
+}
+
+type ActOnAppRequestResponseObject interface {
+	VisitActOnAppRequestResponse(w http.ResponseWriter) error
+}
+
+type ActOnAppRequest200JSONResponse AppRequest
+
+func (response ActOnAppRequest200JSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAppRequest400ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest401ApplicationProblemPlusJSONResponse Problem
+
+func (response ActOnAppRequest401ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest403ApplicationProblemPlusJSONResponse Problem
+
+func (response ActOnAppRequest403ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest404ApplicationProblemPlusJSONResponse Problem
+
+func (response ActOnAppRequest404ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest409ApplicationProblemPlusJSONResponse Problem
+
+func (response ActOnAppRequest409ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequest422ApplicationProblemPlusJSONResponse Problem
+
+func (response ActOnAppRequest422ApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAppRequestdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ActOnAppRequestdefaultApplicationProblemPlusJSONResponse) VisitActOnAppRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEventsRequestObject struct {
+	AppId     AppId        `json:"appId"`
+	RequestId AppRequestId `json:"requestId"`
+}
+
+type ListAppRequestEventsResponseObject interface {
+	VisitListAppRequestEventsResponse(w http.ResponseWriter) error
+}
+
+type ListAppRequestEvents200JSONResponse struct {
+	Items []AppRequestEvent `json:"items"`
+}
+
+func (response ListAppRequestEvents200JSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAppRequestEvents400ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequestEvents401ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequestEvents403ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequestEvents404ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequestEvents409ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEvents422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAppRequestEvents422ApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppRequestEventsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAppRequestEventsdefaultApplicationProblemPlusJSONResponse) VisitListAppRequestEventsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -38929,6 +39758,18 @@ type StrictServerInterface interface {
 	// MoveDataApp Move a data app to another collection
 	// (POST /api/v1/data-apps/{appId}/move)
 	MoveDataApp(ctx context.Context, request MoveDataAppRequestObject) (MoveDataAppResponseObject, error)
+	// ListAppRequests List the approval requests of a data app
+	// (GET /api/v1/data-apps/{appId}/requests)
+	ListAppRequests(ctx context.Context, request ListAppRequestsRequestObject) (ListAppRequestsResponseObject, error)
+	// SubmitAppRequest Ask for approval of a row
+	// (POST /api/v1/data-apps/{appId}/requests)
+	SubmitAppRequest(ctx context.Context, request SubmitAppRequestRequestObject) (SubmitAppRequestResponseObject, error)
+	// ActOnAppRequest Approve, reject, comment on or assign a request
+	// (POST /api/v1/data-apps/{appId}/requests/{requestId}/actions)
+	ActOnAppRequest(ctx context.Context, request ActOnAppRequestRequestObject) (ActOnAppRequestResponseObject, error)
+	// ListAppRequestEvents Read the trail of a request
+	// (GET /api/v1/data-apps/{appId}/requests/{requestId}/events)
+	ListAppRequestEvents(ctx context.Context, request ListAppRequestEventsRequestObject) (ListAppRequestEventsResponseObject, error)
 	// ListDataAppVersions List the version history of a data app
 	// (GET /api/v1/data-apps/{appId}/versions)
 	ListDataAppVersions(ctx context.Context, request ListDataAppVersionsRequestObject) (ListDataAppVersionsResponseObject, error)
@@ -41876,6 +42717,127 @@ func (sh *strictHandler) MoveDataApp(w http.ResponseWriter, r *http.Request, app
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveDataAppResponseObject); ok {
 		if err := validResponse.VisitMoveDataAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppRequests operation middleware
+func (sh *strictHandler) ListAppRequests(w http.ResponseWriter, r *http.Request, appId AppId, params ListAppRequestsParams) {
+	var request ListAppRequestsRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppRequests(ctx, request.(ListAppRequestsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppRequests")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppRequestsResponseObject); ok {
+		if err := validResponse.VisitListAppRequestsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitAppRequest operation middleware
+func (sh *strictHandler) SubmitAppRequest(w http.ResponseWriter, r *http.Request, appId AppId) {
+	var request SubmitAppRequestRequestObject
+
+	request.AppId = appId
+
+	var body SubmitAppRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitAppRequest(ctx, request.(SubmitAppRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitAppRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitAppRequestResponseObject); ok {
+		if err := validResponse.VisitSubmitAppRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActOnAppRequest operation middleware
+func (sh *strictHandler) ActOnAppRequest(w http.ResponseWriter, r *http.Request, appId AppId, requestId AppRequestId) {
+	var request ActOnAppRequestRequestObject
+
+	request.AppId = appId
+	request.RequestId = requestId
+
+	var body ActOnAppRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ActOnAppRequest(ctx, request.(ActOnAppRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActOnAppRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActOnAppRequestResponseObject); ok {
+		if err := validResponse.VisitActOnAppRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppRequestEvents operation middleware
+func (sh *strictHandler) ListAppRequestEvents(w http.ResponseWriter, r *http.Request, appId AppId, requestId AppRequestId) {
+	var request ListAppRequestEventsRequestObject
+
+	request.AppId = appId
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppRequestEvents(ctx, request.(ListAppRequestEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppRequestEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppRequestEventsResponseObject); ok {
+		if err := validResponse.VisitListAppRequestEventsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

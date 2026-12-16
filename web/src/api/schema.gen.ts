@@ -2752,6 +2752,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/data-apps/{appId}/requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the approval requests of a data app
+     * @description Newest first. Needs `view` on the app. Requests hold ids only; the row itself is read through the input table, with the caller's own access.
+     */
+    get: operations['listAppRequests']
+    put?: never
+    /**
+     * Ask for approval of a row
+     * @description Runs a `submit` action of the app: opens a request for one row of the
+     *     app's input table. The caller needs `view` on the app, `edit` on the
+     *     table and must be able to read the row. A row has at most one open
+     *     request. The action is added to the request's trail and audited, and
+     *     the action's webhooks are queued.
+     */
+    post: operations['submitAppRequest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/requests/{requestId}/actions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Approve, reject, comment on or assign a request
+     * @description Runs an action of the app on a request. Approving and rejecting need
+     *     one of the app's approver roles and are refused to the person who
+     *     submitted the request. Every action is appended to the trail, audited
+     *     and queues the action's webhooks. Actions hidden from the caller's role
+     *     by the app do not exist for them.
+     */
+    post: operations['actOnAppRequest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/data-apps/{appId}/requests/{requestId}/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    /**
+     * Read the trail of a request
+     * @description The append-only history of a request, oldest first. Comments are text people wrote; nothing here is row data.
+     */
+    get: operations['listAppRequestEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -4845,6 +4925,61 @@ export interface components {
     }
     DataAppVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['DataAppDefinition']
+    }
+    AppRequest: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      appId: string
+      /** Format: uuid */
+      tableId: string
+      /** Format: uuid */
+      rowId: string
+      /** @enum {string} */
+      state: 'pending' | 'approved' | 'rejected'
+      /** Format: uuid */
+      submittedBy: string
+      /** Format: uuid */
+      assigneeId?: string | null
+      /** Format: uuid */
+      decidedBy?: string | null
+      /** Format: date-time */
+      decidedAt?: string | null
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    AppRequestSubmit: {
+      /** @description The id of a `submit` action of the app. */
+      actionId: string
+      /** Format: uuid */
+      rowId: string
+      comment?: string
+    }
+    AppRequestAction: {
+      /** @description The id of an approve, reject, comment or assign action of the app. */
+      actionId: string
+      comment?: string
+      /**
+       * Format: uuid
+       * @description Required for an assign action.
+       */
+      assignee?: string
+    }
+    AppRequestEvent: {
+      /** Format: int64 */
+      seq: number
+      /** @enum {string} */
+      action: 'submit' | 'approve' | 'reject' | 'comment' | 'assign'
+      /** Format: uuid */
+      actorId: string
+      comment: string
+      /** Format: uuid */
+      assigneeId?: string | null
+      /** Format: date-time */
+      at: string
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -7284,6 +7419,7 @@ export interface components {
     DashboardId: string
     AnalysisId: string
     AppId: string
+    AppRequestId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
@@ -11959,6 +12095,141 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAppRequests: {
+    parameters: {
+      query?: {
+        state?: 'pending' | 'approved' | 'rejected'
+        /** @description The ID of the last request of the previous page. */
+        after?: string
+        limit?: number
+      }
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Requests. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AppRequest'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  submitAppRequest: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppRequestSubmit']
+      }
+    }
+    responses: {
+      /** @description The open request. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppRequest']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  actOnAppRequest: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppRequestAction']
+      }
+    }
+    responses: {
+      /** @description The request after the action. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppRequest']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAppRequestEvents: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        appId: components['parameters']['AppId']
+        requestId: components['parameters']['AppRequestId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The trail. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['AppRequestEvent'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

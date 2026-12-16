@@ -538,6 +538,33 @@ func (s *Service) ListRows(ctx context.Context, tableID uuid.UUID, after *uuid.U
 	return out, nil
 }
 
+// GetRow returns one row the caller may read, with restricted columns hidden
+// from people who do not manage the table. Rows they may not see do not exist
+// for them.
+func (s *Service) GetRow(ctx context.Context, tableID, rowID uuid.UUID) (Row, error) {
+	if err := s.require(ctx, authz.InputRead); err != nil {
+		return Row{}, err
+	}
+	t, err := s.load(ctx, s.q, tableID, false)
+	if err != nil {
+		return Row{}, err
+	}
+	sub, err := s.subject(ctx)
+	if err != nil {
+		return Row{}, err
+	}
+	r, err := s.q.GetRow(ctx, queries.GetRowParams{TableID: tableID, ID: rowID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Row{}, ErrNotFound
+	} else if err != nil {
+		return Row{}, err
+	}
+	if !canSee(t, r.OwnerID, sub.UserID) {
+		return Row{}, ErrNotFound
+	}
+	return toRow(t, r)
+}
+
 // canSee reports whether the caller may read a row of a table.
 func canSee(t Table, owner *uuid.UUID, caller uuid.UUID) bool {
 	return t.ReadScope == ScopeAll || t.Level >= authz.LevelManage || (owner != nil && *owner == caller)
