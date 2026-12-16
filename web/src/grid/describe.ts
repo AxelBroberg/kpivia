@@ -37,6 +37,10 @@ export function describeStep(s: GridStep, t: TFunction): string {
     case 'select':
       return t('grid.steps.select', { count: s.select?.columns.length ?? 0 })
     case 'pivot':
-      return s.id
+      return t('grid.steps.pivotBy', {
+        values: (s.pivot?.values ?? []).map((v) => v.name).join(', '),
+        rows: (s.pivot?.rows ?? []).join(', '),
+        columns: (s.pivot?.columns ?? []).join(', '),
+      })
   }
 }

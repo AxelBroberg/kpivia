@@ -246,6 +246,7 @@ export const en = {
       filter: 'Keep rows where {{expression}}',
       keepGroups: 'Keep groups of {{by}} where {{condition}}',
       select: 'Show {{count}} columns',
+      pivotBy: 'Pivot {{values}} by {{rows}} and {{columns}}',
       pivot: 'Pivot view',
       formula: 'Add {{name}} = {{formula}}',
       bucket: 'Group {{column}} into {{name}}',
