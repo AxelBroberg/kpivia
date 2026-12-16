@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"mime"
 	"net/http"
 	"strconv"
@@ -604,4 +605,16 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request, _ *session
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// clampInt32 converts a paging value to the database's 32-bit integer, with
+// explicit bounds on both sides.
+func clampInt32(n int) int32 {
+	if n < 0 {
+		return 0
+	}
+	if n > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	return int32(n)
 }

@@ -3,7 +3,6 @@ package scim
 import (
 	"context"
 	"errors"
-	"math"
 	"strings"
 	"time"
 
@@ -121,7 +120,7 @@ func (s *Service) addGroups(ctx context.Context, us []User) error {
 // ListUsers returns a page of people and the total number of matches.
 func (s *Service) ListUsers(ctx context.Context, lq ListQuery) ([]User, int, error) {
 	skip, limit := lq.Start-1, lq.Count
-	params := queries.FindUsersParams{Skip: int32(min(skip, math.MaxInt32)), MaxRows: int32(min(limit, math.MaxInt32))} //nolint:gosec // clamped to the int32 range above
+	params := queries.FindUsersParams{Skip: clampInt32(skip), MaxRows: clampInt32(limit)}
 	inGo := false
 	if lq.Filter != nil {
 		attr, val, ok := simpleEq(lq.Filter)

@@ -3,7 +3,6 @@ package scim
 import (
 	"context"
 	"errors"
-	"math"
 	"strings"
 	"time"
 
@@ -97,7 +96,7 @@ func (s *Service) GetGroup(ctx context.Context, id uuid.UUID) (Group, error) {
 // ListGroups returns a page of SCIM groups and the number of matches.
 func (s *Service) ListGroups(ctx context.Context, lq ListQuery) ([]Group, int, error) {
 	skip, limit := lq.Start-1, lq.Count
-	params := queries.FindGroupsParams{Skip: int32(min(skip, math.MaxInt32)), MaxRows: int32(min(limit, math.MaxInt32))} //nolint:gosec // clamped to the int32 range above
+	params := queries.FindGroupsParams{Skip: clampInt32(skip), MaxRows: clampInt32(limit)}
 	inGo := false
 	if lq.Filter != nil {
 		attr, val, ok := simpleEq(lq.Filter)
