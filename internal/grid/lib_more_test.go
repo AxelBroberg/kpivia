@@ -205,7 +205,12 @@ func TestPeriodFunctionsCompileEverywhere(t *testing.T) {
 		for _, f := range []string{`YTD(revenue, day)`, `QTD(revenue, day BY region)`, `MTD(revenue, day)`, `YOY(revenue, day)`, `QOQ_PCT(revenue, day)`, `MOM(revenue, day, "day")`, `WOW_PCT(revenue, day)`, `COHORT_INDEX(MIN(day BY region), day, "quarter")`} {
 			q := steps(grid.Step{ID: "f", Op: grid.OpFormula, Formula: &grid.FormulaStep{Name: "X", Expression: f}})
 			_, err := grid.Compile(baseQuery(), d, q, grid.Options{})
-			if err != nil && !strings.Contains(err.Error(), "date parts are not supported") && !(name == "clickhouse" && !strings.HasPrefix(f, "YTD") && !strings.HasPrefix(f, "QTD") && !strings.HasPrefix(f, "MTD") && !strings.HasPrefix(f, "COHORT")) {
+			ok := err == nil || strings.Contains(err.Error(), "date parts are not supported")
+			sameData := !strings.HasPrefix(f, "YTD") && !strings.HasPrefix(f, "QTD") && !strings.HasPrefix(f, "MTD") && !strings.HasPrefix(f, "COHORT")
+			if name == "clickhouse" && sameData {
+				ok = true // documented: no correlated subqueries
+			}
+			if !ok {
 				t.Errorf("%s: %s: %v", name, f, err)
 			}
 		}
