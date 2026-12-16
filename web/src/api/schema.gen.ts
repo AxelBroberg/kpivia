@@ -1960,7 +1960,7 @@ export interface paths {
     }
     /**
      * List the content of a collection
-     * @description Content items (questions, later dashboards) in one collection or at the root.
+     * @description Content items (questions, dashboards, analyses) in one collection or at the root.
      */
     get: operations['listContent']
     put?: never
@@ -2346,6 +2346,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/analyses': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save an analysis
+     * @description An analysis is a saved spreadsheet-style grid: a base semantic query plus ordered steps (formulas, filters, groups, thresholds). Only the recipe is stored, never data or results; running it uses the viewer's own permissions. Saving into a collection needs `edit` on it; without `collectionId` it is private to you and admins. The saver gets `manage`. Version 1 is stored in the history.
+     */
+    post: operations['createAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Get an analysis */
+    get: operations['getAnalysis']
+    /**
+     * Save a new version of an analysis
+     * @description Needs `edit`. `version` is the version you based your change on; 409 if someone saved since.
+     */
+    put: operations['updateAnalysis']
+    post?: never
+    /**
+     * Delete an analysis and its history
+     * @description Needs `manage`.
+     */
+    delete: operations['deleteAnalysis']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move an analysis to another collection
+     * @description Needs `edit` on the analysis and on the destination. Moving creates no version.
+     */
+    post: operations['moveAnalysis']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** List the version history of an analysis */
+    get: operations['listAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    /** Get one version of an analysis */
+    get: operations['getAnalysisVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/versions/{version}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore an earlier version
+     * @description Saves the content of this version as a new version; history is kept. Needs `edit`.
+     */
+    post: operations['restoreAnalysisVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /** Compare two versions of an analysis */
+    get: operations['diffAnalysisVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/analyses/{analysisId}/access': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    /**
+     * List who may use an analysis
+     * @description Access also comes from the analysis's collection. Needs `manage` on the analysis.
+     */
+    get: operations['listAnalysisAccess']
+    /**
+     * Grant or revoke access to an analysis
+     * @description Sets one user's or group's level; `none` revokes it. Needs `manage` on the analysis.
+     */
+    put: operations['setAnalysisAccess']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/search': {
     parameters: {
       query?: never
@@ -2381,6 +2557,46 @@ export interface paths {
      * @description Whether this server has extract storage configured and which encryption it uses.
      */
     get: operations['getExtractSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Lineage graph
+     * @description What feeds what: data sources, tables, columns, semantic models and their fields, saved questions, dashboards, extracts, alerts and subscriptions. Only objects you can see are included, and so are edges between them; lineage never reveals other objects. Edges found by parsing saved SQL are best effort and carry a confidence. Without focus, the whole graph without columns; with focus, that object, what it depends on (up) and what depends on it (down).
+     */
+    get: operations['getLineage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/lineage/impact': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Impact of changing an object
+     * @description Everything you can see that depends, directly or not, on a node, nearest first, with counts per kind. Objects you cannot see are not listed or counted.
+     */
+    get: operations['getLineageImpact']
     put?: never
     post?: never
     delete?: never
@@ -3860,7 +4076,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      kind: 'question' | 'dashboard'
+      kind: 'question' | 'dashboard' | 'analysis'
       /** Format: uuid */
       collectionId: string | null
       name: string
@@ -4009,6 +4225,40 @@ export interface components {
     }
     DashboardVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['DashboardDefinition']
+    }
+    /**
+     * @description A saved spreadsheet-style analysis; never data. `query` is the
+     *     GridQuery that runs it: a base semantic query plus ordered steps.
+     *     Running it applies the viewer's own data permissions, so sharing an
+     *     analysis never shares data. Up to 200 steps, 256 KiB.
+     */
+    AnalysisDefinition: {
+      /** @enum {integer} */
+      schemaVersion: 1
+      query: components['schemas']['GridQuery']
+    }
+    Analysis: components['schemas']['ContentItem'] & {
+      definition: components['schemas']['AnalysisDefinition']
+    }
+    AnalysisCreate: {
+      /** Format: uuid */
+      collectionId?: string | null
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      comment?: string
+    }
+    AnalysisUpdate: {
+      /** @description The version this change is based on. */
+      version: number
+      name: string
+      description?: string
+      definition: components['schemas']['AnalysisDefinition']
+      /** @description Shown in the version history. */
+      comment?: string
+    }
+    AnalysisVersion: components['schemas']['VersionSummary'] & {
+      definition: components['schemas']['AnalysisDefinition']
     }
     DirectoryEntry: {
       /** @enum {string} */
@@ -5650,6 +5900,76 @@ export interface components {
       /** Format: date-time */
       refreshedAt: string
     }
+    /** @enum {string} */
+    LineageKind:
+      | 'datasource'
+      | 'table'
+      | 'column'
+      | 'model'
+      | 'dimension'
+      | 'measure'
+      | 'metric'
+      | 'question'
+      | 'dashboard'
+      | 'extract'
+      | 'alert'
+      | 'subscription'
+    LineageNode: {
+      /** @description Stable node ID, kind and key separated by a colon. */
+      id: string
+      kind: components['schemas']['LineageKind']
+      name: string
+      /** @description ID of the object itself when it has a page. */
+      ref?: string
+      detail?: string
+    }
+    /** @description from feeds to: a change to the source can affect the target. */
+    LineageEdge: {
+      from: string
+      to: string
+      /** @enum {string} */
+      relation:
+        | 'contains'
+        | 'reads'
+        | 'defines'
+        | 'derives'
+        | 'joins'
+        | 'uses'
+        | 'card'
+        | 'filter'
+        | 'target'
+        | 'extracts'
+        | 'runs_on'
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /**
+       * Format: double
+       * @description 1 for exact edges, the parser's confidence for best-effort edges.
+       */
+      score: number
+    }
+    LineageGraph: {
+      nodes: components['schemas']['LineageNode'][]
+      edges: components['schemas']['LineageEdge'][]
+      /** @description True when the graph was cut at the node limit; focus on an object to see more. */
+      truncated: boolean
+      focus?: string
+    }
+    LineageAffected: {
+      node: components['schemas']['LineageNode']
+      distance: number
+      /** @enum {string} */
+      confidence: 'exact' | 'best_effort'
+      /** Format: double */
+      score: number
+    }
+    LineageImpact: {
+      root: components['schemas']['LineageNode']
+      affected: components['schemas']['LineageAffected'][]
+      counts: {
+        [key: string]: number
+      }
+    }
     Extract: components['schemas']['ExtractInput'] & {
       /** Format: uuid */
       id: string
@@ -6139,6 +6459,7 @@ export interface components {
     CollectionId: string
     QuestionId: string
     DashboardId: string
+    AnalysisId: string
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
@@ -9414,7 +9735,7 @@ export interface operations {
       query?: {
         /** @description List the contents of this collection. Omit to list the root, where only your own items appear. */
         collectionId?: string
-        kind?: 'question' | 'dashboard'
+        kind?: 'question' | 'dashboard' | 'analysis'
       }
       header?: never
       path?: never
@@ -10117,6 +10438,329 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  createAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisCreate']
+      }
+    }
+    responses: {
+      /** @description The saved analysis (version 1). */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalysisUpdate']
+      }
+    }
+    responses: {
+      /** @description The analysis; a new version unless nothing changed. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  moveAnalysis: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContentMove']
+      }
+    }
+    responses: {
+      /** @description The moved analysis. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisVersions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Versions, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionSummary'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The version with its definition. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnalysisVersion']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  restoreAnalysisVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+        version: components['parameters']['VersionNumber']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VersionRestore']
+      }
+    }
+    responses: {
+      /** @description The analysis, now at a new version with the restored content. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Analysis']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  diffAnalysisVersions: {
+    parameters: {
+      query: {
+        from: number
+        to: number
+      }
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description What changed from `from` to `to`, member by member. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['VersionChange'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The grants set on this analysis itself. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceGrantList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setAnalysisAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        analysisId: components['parameters']['AnalysisId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceGrant']
+      }
+    }
+    responses: {
+      /** @description The grant was set. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   searchContent: {
     parameters: {
       query?: {
@@ -10173,6 +10817,67 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineage: {
+    parameters: {
+      query?: {
+        /** @description Node ID, for example question:0194c7a6-0000-7000-8000-000000000001. */
+        focus?: string
+        /** @description Steps to follow upstream from the focus (default 2, at most 20; 0 for none). */
+        up?: number
+        /** @description Steps to follow downstream from the focus (default 2, at most 20; 0 for none). */
+        down?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The graph. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageGraph']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLineageImpact: {
+    parameters: {
+      query: {
+        node: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The affected objects. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LineageImpact']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      503: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

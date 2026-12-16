@@ -43,6 +43,7 @@ import { BUILT_IN_SNIPPETS, type Snippet, loadSnippets, saveSnippets } from '@/l
 import { Visualization } from '@/viz/Visualization'
 
 import { FreshnessBadge } from './freshness-badge'
+import { FreshnessRefresh } from './freshness-refresh'
 
 // CodeMirror is large: it loads only when the SQL editor opens.
 const SqlEditor = lazy(() => import('./sql-editor'))
@@ -341,6 +342,7 @@ function ResultPane({ run }: { run: RunState }) {
         {t('sql.summary', { count: result.rowCount, ms: result.durationMs ?? 0 })}
         {result.cached && <Badge variant="secondary">{t('sql.cached')}</Badge>}
         <FreshnessBadge freshness={result.freshness} />
+        <FreshnessRefresh freshness={result.freshness} />
         {result.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
       </p>
       <div className="rounded-lg border bg-card p-3">

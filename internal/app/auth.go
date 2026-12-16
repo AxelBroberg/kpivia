@@ -105,7 +105,7 @@ func (a *App) authMiddleware(next http.Handler) http.Handler {
 	// site, by design. It is protected by what the response proves instead:
 	// an XML signature by the configured certificates, the state cookie that
 	// ties it to the browser that started the sign-in, and the InResponseTo
-	// of a request issued here (docs/adr/0018-saml-sso.md).
+	// of a request issued here (docs/adr/0020-saml-sso.md).
 	cop.AddInsecureBypassPattern("POST " + auth.SAMLACSPath)
 	h := cop.Handler(auth.Middleware(a.Auth, a.cookies())(next))
 	// Only the API uses sessions; static files and probes skip the lookup.

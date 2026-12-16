@@ -8,6 +8,8 @@ import { DataPicker } from '@/components/grid/data-picker'
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AnalysisMenu } from '@/components/grid/analysis-menu'
+import type { Analysis } from '@/api/analyses'
 import type { GridQuery } from '@/grid/contract'
 import { createLocalEngine } from '@/grid/engine'
 import { sampleOrders } from '@/grid/sample'
@@ -22,11 +24,28 @@ export const Route = createFileRoute('/analysis')({
   component: AnalysisPage,
 })
 
-type Source = { kind: 'choose' } | { kind: 'sample' } | { kind: 'model'; base: GridQuery['base'] }
+interface Saved {
+  id: string
+  name: string
+  version: number
+}
+
+type Source =
+  | { kind: 'choose' }
+  | { kind: 'sample' }
+  | { kind: 'model'; base: GridQuery['base']; saved?: Saved; initial?: GridQuery; key: number }
 
 function AnalysisPage() {
   const { t } = useTranslation()
   const [source, setSource] = useState<Source>({ kind: 'choose' })
+  const [latest, setLatest] = useState<GridQuery | undefined>()
+  const opened = (a: Analysis): Source => ({
+    kind: 'model',
+    base: a.definition.query.base,
+    initial: a.definition.query,
+    saved: { id: a.id, name: a.name, version: a.version },
+    key: Date.now(),
+  })
   const sample = useMemo(() => createLocalEngine(sampleOrders()), [])
   const server = useMemo(() => createServerEngine(), [])
   const functions = useQuery({ ...gridFunctionsQueryOptions, enabled: source.kind === 'model' })
@@ -42,14 +61,28 @@ function AnalysisPage() {
         description={t('grid.description')}
         actions={
           source.kind !== 'choose' && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSource({ kind: 'choose' })
-              }}
-            >
-              {t('grid.data.change')}
-            </Button>
+            <>
+              {source.kind === 'model' && (
+                <AnalysisMenu
+                  current={source.saved}
+                  query={latest}
+                  onSaved={(a) => {
+                    setSource({ ...source, saved: { id: a.id, name: a.name, version: a.version } })
+                  }}
+                  onOpen={(a) => {
+                    setSource(opened(a))
+                  }}
+                />
+              )}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSource({ kind: 'choose' })
+                }}
+              >
+                {t('grid.data.change')}
+              </Button>
+            </>
           )
         }
       />
@@ -57,7 +90,13 @@ function AnalysisPage() {
         <div className="space-y-6">
           <DataPicker
             onOpen={(base) => {
-              setSource({ kind: 'model', base })
+              setSource({ kind: 'model', base, key: Date.now() })
+            }}
+          />
+          <AnalysisMenu
+            onSaved={() => undefined}
+            onOpen={(a) => {
+              setSource(opened(a))
             }}
           />
           <div className="border-t pt-4">
@@ -81,8 +120,11 @@ function AnalysisPage() {
       {source.kind === 'model' && (
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           <Workbook
+            key={source.key}
             engine={server}
             base={source.base}
+            initial={source.initial}
+            onQueryChange={setLatest}
             docs={docs}
             checkFormula={checkGridFormula}
           />

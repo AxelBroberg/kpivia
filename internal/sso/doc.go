@@ -1,7 +1,7 @@
 // Package sso signs people in with OpenID Connect (authorisation code flow
 // with PKCE, state and nonce) and SAML 2.0 (SP-initiated Web Browser SSO)
 // against identity providers that administrators configure at runtime. See
-// docs/adr/0016-oidc-sso.md and docs/adr/0018-saml-sso.md.
+// docs/adr/0016-oidc-sso.md and docs/adr/0020-saml-sso.md.
 //
 // The flow:
 //

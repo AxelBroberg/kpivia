@@ -9,7 +9,7 @@ import {
   Undo2,
   Braces,
 } from 'lucide-react'
-import { useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -33,17 +33,26 @@ interface Props {
   base: GridQuery['base']
   /** Server function library; the built-in set is used when absent. */
   docs?: readonly FnDoc[]
+  /** A saved analysis to start from: its steps, ordering and totals. */
+  initial?: GridQuery
+  /** Called with the current query whenever it changes, so the page can save it. */
+  onQueryChange?: (query: GridQuery) => void
   /** Server formula check (columns in scope are added here). */
   checkFormula?: (req: GridFormulaCheckRequest, signal: AbortSignal) => Promise<GridFormulaCheck>
 }
 
-export function Workbook({ engine, base, docs, checkFormula }: Props) {
+export function Workbook({ engine, base, initial, onQueryChange, docs, checkFormula }: Props) {
   const { t } = useTranslation()
-  const [history, dispatch] = useReducer(historyReducer, initialHistory)
+  const [history, dispatch] = useReducer(historyReducer, {
+    ...initialHistory,
+    steps: initial?.steps ?? [],
+  })
   const [dialog, setDialog] = useState<DialogRequest | null>(null)
   const [showSteps, setShowSteps] = useState(true)
-  const [sort, setSort] = useState<{ column: string; desc: boolean } | null>(null)
-  const [totals, setTotals] = useState(false)
+  const [sort, setSort] = useState<{ column: string; desc: boolean } | null>(
+    initial?.sort?.[0] ? { column: initial.sort[0].column, desc: !!initial.sort[0].desc } : null,
+  )
+  const [totals, setTotals] = useState(initial?.totals ?? false)
   const [pivot, setPivot] = useState<PivotView | null>(null)
 
   const gridQuery: GridQuery = {
@@ -54,6 +63,12 @@ export function Workbook({ engine, base, docs, checkFormula }: Props) {
     totals,
     explain: false,
   }
+
+  useEffect(() => {
+    onQueryChange?.(gridQuery)
+    // gridQuery is rebuilt each render; its parts are the dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, history.steps, sort, totals])
 
   const query = useQuery({
     queryKey: ['grid', base, history.steps, sort, totals],

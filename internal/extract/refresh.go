@@ -157,8 +157,10 @@ func (r *Refresher) Run(ctx context.Context, id uuid.UUID) error {
 	fctx := context.WithoutCancel(ctx)
 	switch {
 	case err == nil:
+		recordRefresh(fctx, "success", began, r.deps.Now(), rows, gen.SizeBytes)
 		return r.finishOK(fctx, def, gen, rows, began)
 	case errors.Is(err, errCancelled):
+		recordRefresh(fctx, "cancelled", began, r.deps.Now(), 0, 0)
 		if err := r.q.FinishRefreshCancelled(fctx, id); err != nil {
 			return err
 		}
@@ -169,6 +171,7 @@ func (r *Refresher) Run(ctx context.Context, id uuid.UUID) error {
 		return ctx.Err()
 	default:
 		log.WarnContext(ctx, "extract refresh failed", "extract", id.String(), "error", err)
+		recordRefresh(fctx, "failed", began, r.deps.Now(), 0, 0)
 		return r.finishFailed(fctx, def, err)
 	}
 }

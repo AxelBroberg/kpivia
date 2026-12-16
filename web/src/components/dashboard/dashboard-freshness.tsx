@@ -1,0 +1,64 @@
+import { useQueries } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { questionRunOptions } from '@/api/dashboards'
+import { Button } from '@/components/ui/button'
+import { useExtractRefresh } from '@/components/explore/use-extract-refresh'
+
+import type { DashboardFilter, FilterValues } from './filters'
+import type { DashboardDefinition } from './model'
+
+/** "Data as of <oldest extract-backed tile>" for the header, plus a refresh action. */
+export function DashboardFreshness({
+  cards,
+  filters,
+  values,
+}: {
+  cards: DashboardDefinition['cards']
+  filters: readonly DashboardFilter[]
+  values: FilterValues
+}) {
+  const { t, i18n } = useTranslation()
+  const { denied, pending, refresh } = useExtractRefresh()
+  const questionIds = [
+    ...new Set(cards.flatMap((c) => (c.type === 'question' && c.questionId ? [c.questionId] : []))),
+  ]
+  // Same keys as the tiles, so these share the tiles' requests.
+  const runs = useQueries({
+    queries: questionIds.map((id) => questionRunOptions(id, filters, values)),
+  })
+  const extracts = new Map<string, number>()
+  let oldest: number | undefined
+  for (const run of runs) {
+    const f = run.data?.result.freshness
+    if (f?.mode !== 'extract') continue
+    const at = f.refreshedAt ? Date.parse(f.refreshedAt) : Number.NaN
+    if (!Number.isNaN(at)) oldest = oldest === undefined ? at : Math.min(oldest, at)
+    if (f.extractId) extracts.set(f.extractId, at)
+  }
+  if (extracts.size === 0 && oldest === undefined) return null
+  return (
+    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+      {oldest !== undefined && (
+        <span role="status">
+          {t('extracts.dataAsOf', { when: new Date(oldest).toLocaleString(i18n.language) })}
+        </span>
+      )}
+      {extracts.size > 0 && !denied && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={pending}
+          onClick={() => {
+            refresh([...extracts.keys()])
+          }}
+        >
+          <RefreshCw aria-hidden="true" />
+          {t('extracts.refreshData')}
+        </Button>
+      )}
+    </div>
+  )
+}

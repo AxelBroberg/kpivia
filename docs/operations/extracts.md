@@ -71,6 +71,67 @@ Each refresh builds a new generation, a single DuckDB file `<uuid>.duckdb` in `K
 
 The directory must be on a local volume (single replica) or a shared ReadWriteMany volume. Do not put it on a network file system without working file locking.
 
+## Deployment
+
+Extracts are off until `KPIVIA_EXTRACTS_DIR` points at a writable directory. The root filesystem of the image and Helm chart is read-only, so the directory must be a volume.
+
+**Compose.** Add an override file next to `docker-compose.yml` (for example `extracts.yml`) and start with `docker compose -f docker-compose.yml -f extracts.yml up -d`:
+
+```yaml
+services:
+  kpivia:
+    environment:
+      KPIVIA_EXTRACTS_DIR: /var/lib/kpivia-extracts
+    volumes:
+      - extracts:/var/lib/kpivia-extracts
+volumes:
+  extracts:
+```
+
+The server runs as uid 65532. A new named volume is created with the ownership of the mount point in the image; if the directory is not writable the server refuses to start with an `extracts:` error, so check `docker compose logs kpivia`. `kpivia extracts check` verifies encryption. Back the volume up only if you accept that backups hold extract data past an erasure (see [encryption](#encryption)); extracts can always be rebuilt from the source, so most installs do not back them up.
+
+**Helm.** Enable `data.persistence` and set the directory with `extraEnv`:
+
+```yaml
+data:
+  persistence: { enabled: true, size: 50Gi }
+extraEnv:
+  KPIVIA_EXTRACTS_DIR: /var/lib/kpivia/extracts
+```
+
+With one replica a ReadWriteOnce claim is enough. If you run `web` and `worker` as separate Deployments (below), they read and write the same files, so use a ReadWriteMany claim with working file locking, or keep to a single pod with both roles.
+
+**Roles.** The `worker` role builds extracts and the `web` role reads them to answer queries. Both need the volume. With `KPIVIA_ROLES=web,worker` (the default) in one process there is nothing to share. When you split roles, mount the same shared volume in both and size `KPIVIA_EXTRACTS_MEMORY_LIMIT_MB` and `KPIVIA_EXTRACTS_THREADS` against the container limits, because a refresh can use that much memory next to normal job load.
+
+## Metrics
+
+With `KPIVIA_METRICS_ADDR` set, `/metrics` exposes (names as Prometheus shows them; labels never carry extract names, ids or data):
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `kpivia_extract_refresh_total` | `outcome` = `success`, `failed`, `cancelled` | Finished refreshes. Alert on a rising `failed` rate. |
+| `kpivia_extract_refresh_duration_seconds` | `outcome` | Refresh duration histogram. |
+| `kpivia_extract_refresh_rows_total` | | Rows loaded by successful refreshes. |
+| `kpivia_extract_refresh_bytes_total` | | Bytes written by successful refreshes. |
+| `kpivia_extract_route_total` | `served_from` = `extract`, `live` | Semantic queries considered for an extract and where they were answered. The share of `extract` is the hit rate. |
+
+Per extract status, the last error and the next refresh are on the Extracts page and in `GET /api/v1/extracts`; the audit log has every refresh, promote, retire and erasure.
+
+## Sizing
+
+- **Disk.** A generation is typically 20 to 50 percent of the source's size, because DuckDB compresses columns. During a refresh the old and the new generation exist together, and a retired one lingers for `KPIVIA_EXTRACTS_GRACE`, so plan for about 2.5 times the extract's size per extract and set `KPIVIA_EXTRACTS_QUOTA_MB` accordingly. Incremental refreshes still write a complete new generation.
+- **Memory.** DuckDB uses up to `KPIVIA_EXTRACTS_MEMORY_LIMIT_MB` per build or read instance and spills to `<dir>/tmp`. Keep the container limit at least that plus the usual Kpivia footprint.
+- **CPU.** A refresh uses up to `KPIVIA_EXTRACTS_THREADS` threads; the source's own load is bounded by `KPIVIA_EXTRACTS_MAX_CONCURRENT_PER_SOURCE` and `KPIVIA_EXTRACTS_MAX_ROWS_PER_SECOND`.
+- **Frequency.** Refresh no more often than the source data changes and than users need. Use incremental strategies for large append-only or upsert tables.
+
+## When not to use extracts
+
+- Data must be current to the second, or users must see their own writes immediately. Use live mode (extracts are as old as their last refresh; the freshness badge says how old).
+- Small, fast sources: a live query is already quick and avoids storing a copy.
+- Tables so large that one refresh does not finish within `KPIVIA_EXTRACTS_REFRESH_TIMEOUT` or the extract size limit. Narrow the extract with columns and a filter, or use an incremental strategy.
+- Data that policy forbids copying outside the source. Row policies and masks still apply to extracts, but the unfiltered rows are stored on the Kpivia volume.
+- Queries that span several models, or models with expression dimensions, are answered live even when extracts exist.
+
 ## Settings
 
 | Variable | Default | Meaning |
