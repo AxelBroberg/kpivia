@@ -18,6 +18,7 @@ type Querier interface {
 	GetGenerationForUpdate(ctx context.Context, id uuid.UUID) (ExtractGeneration, error)
 	GetPromoted(ctx context.Context, extractID uuid.UUID) (ExtractGeneration, error)
 	InsertGeneration(ctx context.Context, arg InsertGenerationParams) (ExtractGeneration, error)
+	LastFullRefresh(ctx context.Context, extractID uuid.UUID) (time.Time, error)
 	ListDestroyable(ctx context.Context, arg ListDestroyableParams) ([]ExtractGeneration, error)
 	ListGenerations(ctx context.Context, extractID uuid.UUID) ([]ExtractGeneration, error)
 	ListLiveFiles(ctx context.Context) ([]ListLiveFilesRow, error)

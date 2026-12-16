@@ -2,6 +2,10 @@ package extract
 
 import (
 	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -31,6 +35,7 @@ var (
 	errShrunk    = errors.New("the new copy has far fewer rows than the serving one")
 	errTooBig    = errors.New("the extract is larger than its byte limit")
 	errColumns   = errors.New("the source columns do not match the extract's column list")
+	errWatermark = errors.New("the watermark column must be an integer, a date or a timestamp")
 )
 
 // SourceOpener opens a data source for reading (internal/datasource/sources).
@@ -45,6 +50,9 @@ type ModelLoader func(ctx context.Context, id uuid.UUID) (*semantic.Model, error
 type Generations interface {
 	Begin(ctx context.Context, extractID uuid.UUID, estimateBytes int64) (*store.Staging, error)
 	Sweep(ctx context.Context) (int, error)
+	BeginFrom(ctx context.Context, extractID uuid.UUID, estimateBytes int64, prev uuid.UUID) (*store.Staging, error)
+	Promoted(ctx context.Context, extractID uuid.UUID) (store.Generation, error)
+	LastFullRefresh(ctx context.Context, extractID uuid.UUID) (time.Time, bool, error)
 	Retire(ctx context.Context, extractID uuid.UUID) error
 	DestroyRetired(ctx context.Context, extractID uuid.UUID) (int, error)
 }
@@ -202,6 +210,10 @@ func (r *Refresher) acquireSourceSlot(ctx context.Context, source uuid.UUID) (fu
 	return nil, false, nil
 }
 
+// errNeedFull aborts an incremental build that cannot continue; the refresh
+// is redone as a full load.
+var errNeedFull = errors.New("an incremental refresh is not possible")
+
 func (r *Refresher) execute(ctx context.Context, def queries.ExtractDefinition) (store.Generation, int64, error) {
 	prev, err := r.serving(ctx, def.ID)
 	if err != nil {
@@ -216,23 +228,116 @@ func (r *Refresher) execute(ctx context.Context, def queries.ExtractDefinition) 
 	if err != nil {
 		return store.Generation{}, 0, err
 	}
-	sql, err := r.extractQuery(ctx, def, src.Info(), cols)
+	sql, err := r.extractQuery(ctx, def, src.Info(), cols, nil)
 	if err != nil {
 		return store.Generation{}, 0, err
 	}
-	want := def.Columns
+	b := &build{def: def, src: src, sql: sql, cols: cols, prev: prev, hash: definitionHash(def, sql)}
+	b.want = def.Columns
 	if len(cols) > 0 {
-		want = cols
+		b.want = cols
 	}
+	b.inc, b.reason = r.incrementalBase(ctx, def, prev, b.hash)
+	var gen store.Generation
+	var rows int64
+	if b.inc != nil {
+		gen, rows, err = r.build(ctx, b)
+		if errors.Is(err, errNeedFull) {
+			b.inc, b.reason = nil, err.Error()
+			gen, rows, err = r.build(ctx, b)
+		}
+	} else {
+		gen, rows, err = r.build(ctx, b)
+	}
+	if err != nil {
+		return store.Generation{}, 0, err
+	}
+	if len(left) > 0 {
+		// Which policy-denied columns were left out is part of the audit trail.
+		_ = r.recordSystem(context.WithoutCancel(ctx), "extract.refresh.columns_excluded", def.ID, map[string]any{"columns": left, "generation_id": gen.ID.String()})
+	}
+	if def.Strategy != StrategyFull && b.inc == nil && b.reason != "" {
+		_ = r.recordSystem(context.WithoutCancel(ctx), "extract.refresh.full_forced", def.ID, map[string]any{"reason": b.reason, "generation_id": gen.ID.String()})
+	}
+	return gen, rows, nil
+}
 
+// build is one attempt to make a generation: a delta on the serving one when
+// b.inc is set, otherwise a full load.
+type build struct {
+	def    queries.ExtractDefinition
+	src    *datasource.Source
+	sql    string
+	cols   []string
+	want   []string
+	prev   *Serving
+	hash   string
+	inc    *store.Generation // the serving generation to extend, or nil
+	reason string            // why an incremental strategy ran a full load
+}
+
+// definitionHash fingerprints what a generation holds: the extraction query
+// and the columns the strategy depends on. Settings that only change timing
+// (lookback, periodic full refresh) are left out.
+func definitionHash(def queries.ExtractDefinition, sql string) string {
+	var cfg StrategyConfig
+	_ = json.Unmarshal(def.StrategyConfig, &cfg)
+	keys := make([]string, len(cfg.KeyColumns))
+	for i, k := range cfg.KeyColumns {
+		keys[i] = strings.ToLower(k)
+	}
+	sum := sha256.Sum256([]byte(strings.Join([]string{sql, def.Strategy, strings.ToLower(cfg.WatermarkColumn), strings.Join(keys, ",")}, "\x00")))
+	return hex.EncodeToString(sum[:])
+}
+
+// incrementalBase decides whether the refresh can extend the serving
+// generation. When it cannot it says why (empty for a full strategy).
+func (r *Refresher) incrementalBase(ctx context.Context, def queries.ExtractDefinition, prev *Serving, hash string) (*store.Generation, string) {
+	if def.Strategy == StrategyFull {
+		return nil, ""
+	}
+	switch {
+	case prev == nil:
+		return nil, "there is no serving generation yet"
+	case def.EraseRequestedAt.Valid:
+		return nil, "data was erased at the source"
+	case def.ConsecutiveFailures >= 2:
+		return nil, "incremental refreshes failed repeatedly"
+	}
+	gen, err := r.deps.Generations.Promoted(ctx, def.ID)
+	if err != nil {
+		return nil, "the serving generation could not be read"
+	}
+	if gen.DefinitionHash != hash || len(gen.Columns) == 0 {
+		return nil, "the definition changed since the serving generation was built"
+	}
+	var cfg StrategyConfig
+	_ = json.Unmarshal(def.StrategyConfig, &cfg)
+	if every := time.Duration(cfg.FullRefreshEverySeconds) * time.Second; every > 0 {
+		at, ok, err := r.deps.Generations.LastFullRefresh(ctx, def.ID)
+		if err != nil || !ok || r.deps.Now().Sub(at) >= every {
+			return nil, "the periodic full refresh is due"
+		}
+	}
+	return &gen, ""
+}
+
+func (r *Refresher) build(ctx context.Context, b *build) (store.Generation, int64, error) {
+	def := b.def
 	estimate := defaultEstimate
-	if prev != nil {
-		estimate = prev.SizeBytes + prev.SizeBytes/5
+	if b.prev != nil {
+		estimate = b.prev.SizeBytes + b.prev.SizeBytes/5
 	}
 	if def.MaxBytes > 0 && estimate > def.MaxBytes {
 		estimate = def.MaxBytes
 	}
-	st, err := r.deps.Generations.Begin(ctx, def.ID, estimate)
+	var st *store.Staging
+	var err error
+	if b.inc != nil {
+		st, err = r.deps.Generations.BeginFrom(ctx, def.ID, estimate, b.inc.ID)
+	} else {
+		st, err = r.deps.Generations.Begin(ctx, def.ID, estimate)
+	}
 	if err != nil {
 		return store.Generation{}, 0, err
 	}
@@ -243,47 +348,14 @@ func (r *Refresher) execute(ctx context.Context, def queries.ExtractDefinition) 
 		}
 	}()
 
-	q := datasource.Query{SQL: sql, Bulk: true, Timeout: r.deps.Config.Timeout, BatchSize: 8192}
-	if def.MaxRows > 0 {
-		q.MaxRows = def.MaxRows + 1 // one more than allowed proves the limit was exceeded
+	var rows int64
+	var loaded []string
+	if b.inc != nil {
+		rows, loaded, err = r.loadDelta(ctx, b, st)
+	} else {
+		rows, loaded, err = r.loadFull(ctx, b, st)
 	}
-	rs, err := src.Query(ctx, q)
 	if err != nil {
-		return store.Generation{}, 0, fmt.Errorf("query data source: %w", err)
-	}
-	defer rs.Close()
-
-	last := time.Now()
-	rows, loaded, err := loadStream(ctx, st.DB, rs, loadOptions{
-		MaxRows: def.MaxRows, RowsPerSecond: r.deps.Config.RowsPerSecond,
-		OnBatch: func(n int64) error {
-			if time.Since(last) < r.deps.ProgressEvery {
-				return nil
-			}
-			last = time.Now()
-			cancelled, err := r.q.UpdateProgress(ctx, queries.UpdateProgressParams{ID: def.ID, ProgressRows: n})
-			if err != nil {
-				return err
-			}
-			if cancelled {
-				return errCancelled
-			}
-			if def.MaxBytes > 0 {
-				if size, err := st.Size(); err == nil && size > def.MaxBytes*2 {
-					return errTooBig // early exit; the exact check follows the checkpoint
-				}
-			}
-			return nil
-		},
-	})
-	if err != nil {
-		return store.Generation{}, 0, err
-	}
-	maxShrink := r.deps.Config.MaxShrinkPercent
-	if def.EraseRequestedAt.Valid {
-		maxShrink = 100 // erased rows are expected to be missing
-	}
-	if err := validate(want, loaded, rows, prev, maxShrink); err != nil {
 		return store.Generation{}, 0, err
 	}
 	if _, err := st.DB.ExecContext(ctx, "CHECKPOINT "+store.Alias); err != nil {
@@ -298,17 +370,185 @@ func (r *Refresher) execute(ctx context.Context, def queries.ExtractDefinition) 
 		}
 	}
 	st.SetColumns(loaded)
+	st.SetMeta(b.hash, b.inc == nil)
 	gen, err := st.Promote(ctx, rows)
 	if err != nil {
 		promoted = true // Promote abandons the staging generation itself
 		return store.Generation{}, 0, err
 	}
 	promoted = true
-	if len(left) > 0 {
-		// Which policy-denied columns were left out is part of the audit trail.
-		_ = r.recordSystem(context.WithoutCancel(ctx), "extract.refresh.columns_excluded", def.ID, map[string]any{"columns": left, "generation_id": gen.ID.String()})
-	}
 	return gen, rows, nil
+}
+
+func (r *Refresher) progress(ctx context.Context, def queries.ExtractDefinition, st *store.Staging) func(int64) error {
+	last := time.Now()
+	return func(n int64) error {
+		if time.Since(last) < r.deps.ProgressEvery {
+			return nil
+		}
+		last = time.Now()
+		cancelled, err := r.q.UpdateProgress(ctx, queries.UpdateProgressParams{ID: def.ID, ProgressRows: n})
+		if err != nil {
+			return err
+		}
+		if cancelled {
+			return errCancelled
+		}
+		if def.MaxBytes > 0 {
+			if size, err := st.Size(); err == nil && size > def.MaxBytes*2 {
+				return errTooBig // early exit; the exact check follows the checkpoint
+			}
+		}
+		return nil
+	}
+}
+
+func (r *Refresher) loadFull(ctx context.Context, b *build, st *store.Staging) (int64, []string, error) {
+	def := b.def
+	q := datasource.Query{SQL: b.sql, Bulk: true, Timeout: r.deps.Config.Timeout, BatchSize: 8192}
+	if def.MaxRows > 0 {
+		q.MaxRows = def.MaxRows + 1 // one more than allowed proves the limit was exceeded
+	}
+	rs, err := b.src.Query(ctx, q)
+	if err != nil {
+		return 0, nil, fmt.Errorf("query data source: %w", err)
+	}
+	defer rs.Close()
+	rows, loaded, err := loadStream(ctx, st.DB, rs, loadOptions{
+		MaxRows: def.MaxRows, RowsPerSecond: r.deps.Config.RowsPerSecond, OnBatch: r.progress(ctx, def, st),
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	maxShrink := r.deps.Config.MaxShrinkPercent
+	if def.EraseRequestedAt.Valid {
+		maxShrink = 100 // erased rows are expected to be missing
+	}
+	if err := validate(b.want, loaded, rows, b.prev, maxShrink); err != nil {
+		return 0, nil, err
+	}
+	return rows, loaded, nil
+}
+
+// loadDelta builds the generation from the serving one plus the rows past
+// its watermark: appended for the append strategy, merged by key (with a
+// lookback window) for upsert.
+func (r *Refresher) loadDelta(ctx context.Context, b *build, st *store.Staging) (int64, []string, error) {
+	def, prev := b.def, b.inc
+	var cfg StrategyConfig
+	_ = json.Unmarshal(def.StrategyConfig, &cfg)
+	if !hasColumn(prev.Columns, cfg.WatermarkColumn) {
+		return 0, nil, fmt.Errorf("%w: the watermark column %q is not extracted", errNeedFull, cfg.WatermarkColumn)
+	}
+	wm, err := watermark(ctx, st.DB, cfg.WatermarkColumn)
+	if err != nil {
+		return 0, nil, err
+	}
+	if wm == nil {
+		return 0, nil, fmt.Errorf("%w: the serving generation has no watermark", errNeedFull)
+	}
+	df := &deltaFilter{Column: cfg.WatermarkColumn, Inclusive: def.Strategy == StrategyUpsert, Arg: wm}
+	if def.Strategy == StrategyUpsert && cfg.LookbackSeconds > 0 {
+		df.Arg = lookback(wm, time.Duration(cfg.LookbackSeconds)*time.Second)
+	}
+	sql, err := r.extractQuery(ctx, def, b.src.Info(), b.cols, df)
+	if err != nil {
+		return 0, nil, err
+	}
+	q := datasource.Query{SQL: sql, Args: []any{df.Arg}, Bulk: true, Timeout: r.deps.Config.Timeout, BatchSize: 8192}
+	if def.MaxRows > 0 {
+		q.MaxRows = def.MaxRows + 1
+	}
+	rs, err := b.src.Query(ctx, q)
+	if err != nil {
+		return 0, nil, fmt.Errorf("query data source: %w", err)
+	}
+	defer rs.Close()
+	// A source whose columns changed gets a full load, never a delta.
+	names := rs.Schema().Fields()
+	if len(names) != len(prev.Columns) {
+		return 0, nil, fmt.Errorf("%w: the source columns changed", errNeedFull)
+	}
+	for i, f := range names {
+		if !strings.EqualFold(f.Name, prev.Columns[i]) {
+			return 0, nil, fmt.Errorf("%w: the source columns changed", errNeedFull)
+		}
+	}
+	data := store.Alias + ".main." + quoteDuck(TableName)
+	old := store.PrevAlias + ".main." + quoteDuck(TableName)
+	opts := loadOptions{MaxRows: def.MaxRows, RowsPerSecond: r.deps.Config.RowsPerSecond, OnBatch: r.progress(ctx, def, st)}
+	if def.Strategy == StrategyAppend {
+		if _, err := st.DB.ExecContext(ctx, "CREATE TABLE "+data+" AS SELECT * FROM "+old); err != nil {
+			return 0, nil, fmt.Errorf("copy serving generation: %w", err)
+		}
+		opts.Existing = true
+		if _, _, err := loadStream(ctx, st.DB, rs, opts); err != nil {
+			return 0, nil, err
+		}
+	} else {
+		for _, k := range cfg.KeyColumns {
+			if !hasColumn(prev.Columns, k) {
+				return 0, nil, fmt.Errorf("%w: the key column %q is not extracted", errNeedFull, k)
+			}
+		}
+		delta := store.Alias + ".main.delta"
+		opts.Table = "delta"
+		if _, _, err := loadStream(ctx, st.DB, rs, opts); err != nil {
+			return 0, nil, err
+		}
+		same := make([]string, len(cfg.KeyColumns))
+		for i, k := range cfg.KeyColumns {
+			same[i] = "d." + quoteDuck(k) + " IS NOT DISTINCT FROM p." + quoteDuck(k)
+		}
+		for _, stmt := range []string{
+			"CREATE TABLE " + data + " AS SELECT p.* FROM " + old + " p WHERE NOT EXISTS (SELECT 1 FROM " + delta + " d WHERE " + strings.Join(same, " AND ") + ")",
+			"INSERT INTO " + data + " SELECT * FROM " + delta,
+			"DROP TABLE " + delta,
+		} {
+			if _, err := st.DB.ExecContext(ctx, stmt); err != nil {
+				return 0, nil, fmt.Errorf("merge delta: %w", err)
+			}
+		}
+	}
+	var total int64
+	if err := st.DB.QueryRowContext(ctx, "SELECT count(*) FROM "+data).Scan(&total); err != nil {
+		return 0, nil, fmt.Errorf("count extract rows: %w", err)
+	}
+	if def.MaxRows > 0 && total > def.MaxRows {
+		return 0, nil, ErrTooManyRows
+	}
+	return total, prev.Columns, nil
+}
+
+func hasColumn(cols []string, c string) bool {
+	return slices.ContainsFunc(cols, func(x string) bool { return strings.EqualFold(x, c) })
+}
+
+// watermark returns the largest value of col in the serving generation and
+// its DuckDB type. Only integers, dates and timestamps are monotonic enough.
+func watermark(ctx context.Context, db *sql.DB, col string) (any, error) {
+	var v any
+	var typ string
+	q := "SELECT max(" + quoteDuck(col) + "), typeof(max(" + quoteDuck(col) + ")) FROM " + store.PrevAlias + ".main." + quoteDuck(TableName)
+	if err := db.QueryRowContext(ctx, q).Scan(&v, &typ); err != nil {
+		return nil, fmt.Errorf("read watermark: %w", err)
+	}
+	switch typ {
+	case "BIGINT", "DATE", "TIMESTAMP":
+		return v, nil
+	}
+	return nil, fmt.Errorf("%w (it is %s)", errWatermark, typ)
+}
+
+// lookback moves a watermark back by d (by d seconds for integers).
+func lookback(v any, d time.Duration) any {
+	switch x := v.(type) {
+	case time.Time:
+		return x.Add(-d)
+	case int64:
+		return x - int64(d/time.Second)
+	}
+	return v
 }
 
 // validate checks the loaded copy before it replaces the serving one.
@@ -346,7 +586,7 @@ func (r *Refresher) serving(ctx context.Context, id uuid.UUID) (*Serving, error)
 
 // extractQuery builds the SELECT that reads the extract's source in the
 // source's dialect, quoting every identifier through the dialect.
-func (r *Refresher) extractQuery(ctx context.Context, def queries.ExtractDefinition, info datasource.Info, cols []string) (string, error) {
+func (r *Refresher) extractQuery(ctx context.Context, def queries.ExtractDefinition, info datasource.Info, cols []string, df *deltaFilter) (string, error) {
 	d, ok := dialect.ByName(info.Dialect)
 	if !ok {
 		return "", fmt.Errorf("no SQL dialect %q", info.Dialect)
@@ -376,8 +616,19 @@ func (r *Refresher) extractQuery(ctx context.Context, def queries.ExtractDefinit
 			return "", err
 		}
 		sql := "SELECT " + list + " FROM " + from
+		var conds []string
 		if def.Filter != "" {
-			sql += " WHERE (" + def.Filter + ")"
+			conds = append(conds, "("+def.Filter+")")
+		}
+		if df != nil {
+			c, err := df.cond(d, quoteAll)
+			if err != nil {
+				return "", err
+			}
+			conds = append(conds, c)
+		}
+		if len(conds) > 0 {
+			sql += " WHERE " + strings.Join(conds, " AND ")
 		}
 		return sql, nil
 	case SourceModel:
@@ -397,16 +648,50 @@ func (r *Refresher) extractQuery(ctx context.Context, def queries.ExtractDefinit
 			if err != nil {
 				return "", err
 			}
-			return "SELECT " + list + " FROM " + from, nil
+			return withDelta(d, quoteAll, "SELECT "+list+" FROM "+from, df)
 		}
 		raw := strings.TrimRight(strings.TrimSpace(m.SQL), "; \n\t")
 		alias, err := quoteAll("kpivia_model")
 		if err != nil {
 			return "", err
 		}
-		return "SELECT " + list + " FROM (" + raw + ") AS " + alias, nil
+		return withDelta(d, quoteAll, "SELECT "+list+" FROM ("+raw+") AS "+alias, df)
 	}
 	return "", errors.New("unknown extract source kind")
+}
+
+// deltaFilter restricts an extraction query to rows past a watermark.
+type deltaFilter struct {
+	Column string
+	// Inclusive reads rows equal to the watermark too (upserts re-read a
+	// lookback window; appends only read newer rows).
+	Inclusive bool
+	// Arg is the bound watermark value.
+	Arg any
+}
+
+func (f *deltaFilter) cond(d semantic.Dialect, quote func(...string) (string, error)) (string, error) {
+	col, err := quote(f.Column)
+	if err != nil {
+		return "", err
+	}
+	op := " > "
+	if f.Inclusive {
+		op = " >= "
+	}
+	return col + op + d.Placeholder(1), nil
+}
+
+// withDelta appends the delta condition to a statement without a WHERE.
+func withDelta(d semantic.Dialect, quote func(...string) (string, error), sql string, f *deltaFilter) (string, error) {
+	if f == nil {
+		return sql, nil
+	}
+	c, err := f.cond(d, quote)
+	if err != nil {
+		return "", err
+	}
+	return sql + " WHERE " + c, nil
 }
 
 // columnList quotes an explicit column list, or returns * for none.
@@ -464,7 +749,7 @@ func (r *Refresher) columns(ctx context.Context, def queries.ExtractDefinition, 
 	}
 	// Ask the source for the column names: a one-row probe, nothing is kept.
 	info := src.Info()
-	probe, err := r.extractQuery(ctx, def, info, nil)
+	probe, err := r.extractQuery(ctx, def, info, nil, nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -585,6 +870,8 @@ func safeMessage(err error) string {
 		return "The new copy has far fewer rows than the serving one, so it was not used. Check the source and the extract's filter, then refresh again."
 	case errors.Is(err, errColumns):
 		return "The source columns no longer match the extract's column list."
+	case errors.Is(err, errWatermark):
+		return "The watermark column must be an integer, a date or a timestamp."
 	case errors.Is(err, datasource.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
 		return "The refresh took longer than the allowed time."
 	case errors.Is(err, datasource.ErrBusy):
