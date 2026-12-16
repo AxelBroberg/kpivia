@@ -63,7 +63,7 @@ var descriptions = map[Permission]string{
 	ContentCreate:     "Create dashboards, questions and collections.",
 	ContentShare:      "Share content you manage with users and groups, and look them up by name.",
 	ExportDownload:    "Download query results and export dashboards.",
-	SchedulesManage:   "Create and manage your own report subscriptions and alerts.",
+	SchedulesManage:   "Create and manage your own report subscriptions, alerts and metric follows.",
 	SchedulesAdmin:    "Manage everyone's subscriptions and alerts, delivery channels, and send-as-owner delivery.",
 	ExtractsRead:      "See extracts and how fresh they are (subject to access to the data source).",
 	ExtractsManage:    "Create, change, pause, refresh and delete extracts of data sources you manage.",

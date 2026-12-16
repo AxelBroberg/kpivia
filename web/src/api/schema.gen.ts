@@ -2891,6 +2891,130 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/follows': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List followed metrics
+     * @description Your followed metrics. With `all=true` and `schedules.admin`, everyone's.
+     */
+    get: operations['listFollows']
+    put?: never
+    /**
+     * Follow a metric
+     * @description Sends a digest of a semantic measure or metric (value, change against
+     *     the previous period, trend and top drivers) on a daily, weekly or
+     *     monthly schedule. Without recipients it is a personal digest for you.
+     *     The digest is built once per recipient, as that recipient, so nobody
+     *     receives more than their own row and column policies allow; a
+     *     recipient without an account only gets a notice without numbers.
+     *     Every message carries unsubscribe and frequency links, so
+     *     `KPIVIA_PUBLIC_URL` must be set.
+     */
+    post: operations['createFollow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/follows/{followId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    /**
+     * Get a followed metric
+     * @description Owner or `schedules.admin`; others get 404.
+     */
+    get: operations['getFollow']
+    /**
+     * Replace a follow's settings
+     * @description Recipients who stay keep their own choices (unsubscribed, frequency).
+     */
+    put: operations['updateFollow']
+    post?: never
+    /** Stop following a metric */
+    delete: operations['deleteFollow']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/follows/{followId}/send': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a digest now
+     * @description Queues an immediate digest for the last complete period.
+     */
+    post: operations['sendFollowNow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/digests/preferences/lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Read a digest recipient's choices
+     * @description Behind the link in every digest. The token in the link is the
+     *     credential; it only gives access to these choices, never to data. It
+     *     is posted, not put in the URL, so that it stays out of server logs.
+     */
+    post: operations['getDigestPreferences']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/digests/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unsubscribe from a digest or change its frequency
+     * @description Unsubscribes, subscribes again, or sets a frequency no more frequent
+     *     than the follow's own. Audited. No session is needed; the token is
+     *     the credential.
+     */
+    post: operations['setDigestPreferences']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/alerts/{alertId}/history': {
     parameters: {
       query?: never
@@ -5373,6 +5497,88 @@ export interface components {
       /** @description Webhook signing secret (HMAC-SHA256). Stored encrypted and never returned. */
       secret?: string
     }
+    /** @enum {string} */
+    DigestFrequency: 'daily' | 'weekly' | 'monthly'
+    FollowInput: {
+      name: string
+      /** @description `model.name` of a measure or metric. */
+      measure: string
+      /** @description `model.name` of the date or timestamp dimension periods are cut on. */
+      timeDimension: string
+      filters?: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments?: string[]
+      /** @description Dimensions to look for drivers in; empty means the model's visible string and boolean dimensions. */
+      dimensions?: string[]
+      frequency: components['schemas']['DigestFrequency']
+      /**
+       * @description Local hour of the day digests are sent.
+       * @default 7
+       */
+      hour: number
+      /** @example Europe/Stockholm */
+      timezone: string
+      /**
+       * @description Build digests as the owner for recipients without an account. Admin-controlled, audited, off by default.
+       * @default false
+       */
+      sendAsOwner: boolean
+      /** @default true */
+      enabled: boolean
+      /** @description Empty means you alone. */
+      recipients?: components['schemas']['SubscriptionRecipient'][]
+    }
+    FollowRecipient: components['schemas']['SubscriptionRecipient'] & {
+      frequency?: components['schemas']['DigestFrequency']
+      unsubscribed: boolean
+    }
+    Follow: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      ownerId: string
+      name: string
+      measure: string
+      timeDimension: string
+      filters: {
+        field: string
+        op: components['schemas']['SemanticFilterOp']
+        values?: components['schemas']['SemanticValue'][]
+      }[]
+      segments: string[]
+      dimensions: string[]
+      frequency: components['schemas']['DigestFrequency']
+      hour: number
+      timezone: string
+      sendAsOwner: boolean
+      enabled: boolean
+      /** Format: date-time */
+      nextRunAt: string | null
+      /** Format: date-time */
+      lastRunAt: string | null
+      recipients: components['schemas']['FollowRecipient'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    DigestPreferences: {
+      name: string
+      measure: string
+      frequency: components['schemas']['DigestFrequency']
+      defaultFrequency: components['schemas']['DigestFrequency']
+      unsubscribed: boolean
+      allowedFrequencies: components['schemas']['DigestFrequency'][]
+    }
+    DigestPreferenceChange: {
+      token: string
+      /** @enum {string} */
+      action: 'unsubscribe' | 'resubscribe' | 'frequency'
+      frequency?: components['schemas']['DigestFrequency']
+    }
     /** @description `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind. */
     AlertCondition: {
       /** @enum {string} */
@@ -5586,6 +5792,7 @@ export interface components {
   parameters: {
     SsoProviderId: string
     AlertId: string
+    FollowId: string
     RefreshJobId: string
     ExtractId: string
     SubscriptionId: string
@@ -10592,6 +10799,233 @@ export interface operations {
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listFollows: {
+    parameters: {
+      query?: {
+        all?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Follows. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            items: components['schemas']['Follow'][]
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FollowInput']
+      }
+    }
+    responses: {
+      /** @description The follow. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The follow. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updateFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FollowInput']
+      }
+    }
+    responses: {
+      /** @description The follow. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Follow']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteFollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  sendFollowNow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        followId: components['parameters']['FollowId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Queued. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDigestPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          token: string
+        }
+      }
+    }
+    responses: {
+      /** @description The choices. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DigestPreferences']
+        }
+      }
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDigestPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DigestPreferenceChange']
+      }
+    }
+    responses: {
+      /** @description The choices after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DigestPreferences']
+        }
+      }
       404: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']

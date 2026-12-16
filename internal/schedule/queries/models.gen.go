@@ -62,6 +62,38 @@ type DeliveryChannel struct {
 	UpdatedAt time.Time
 }
 
+type FollowRecipient struct {
+	ID             uuid.UUID
+	FollowID       uuid.UUID
+	Kind           string
+	UserID         *uuid.UUID
+	Email          *string
+	ChannelID      *uuid.UUID
+	Frequency      *string
+	UnsubscribedAt pgtype.Timestamptz
+	Token          []byte
+}
+
+type MetricFollow struct {
+	ID            uuid.UUID
+	OwnerID       uuid.UUID
+	Name          string
+	Measure       string
+	TimeDimension string
+	Filters       []byte
+	Segments      []byte
+	Dimensions    []byte
+	Frequency     string
+	Hour          int16
+	Timezone      string
+	SendAsOwner   bool
+	Enabled       bool
+	NextRunAt     pgtype.Timestamptz
+	LastRunAt     pgtype.Timestamptz
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type RefreshJob struct {
 	ID              uuid.UUID
 	OwnerID         uuid.UUID
