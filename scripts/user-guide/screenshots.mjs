@@ -426,6 +426,55 @@ for (const lang of (process.env.LANGS ?? "en,sv").split(",")) {
   await page.waitForTimeout(800);
   await shot(page, lang, "43-alerts");
 
+
+  // 10. Extracts: fast copies of a model (needs KPIVIA_EXTRACTS_DIR on the server).
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto(`${base}/extracts`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^(New extract|Nytt extrakt)/ }).first().click();
+  const ext = page.getByRole("dialog");
+  await ext.locator("select[name=sourceKind]").selectOption({ index: 1 });
+  await page.waitForTimeout(400);
+  await ext.locator("input[name=name]").fill(lang === "sv" ? "Ordrar, timkopia" : "Orders hourly copy");
+  await ext.locator("select").nth(1).selectOption({ index: 1 });
+  await ext.locator("input[name=cron]").fill("0 * * * *");
+  await ext.locator("input[name=timezone]").fill("Europe/Stockholm");
+  await ext.locator("input[name=maxStalenessMinutes]").fill("120");
+  await shot(page, lang, "50-new-extract");
+  if (lang === "en") {
+    await ext.locator("button[type=submit], [data-slot=dialog-footer] button").last().click();
+    await page.getByRole("button", { name: /Refresh Orders hourly copy now/ }).click();
+    await page.waitForSelector("text=/1,500 rows/", { timeout: 60000 });
+    await page.waitForSelector("[data-sonner-toast]", { state: "detached" }).catch(() => {});
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await page.waitForTimeout(800);
+  await shot(page, lang, "51-extracts");
+
+  // Let queries use the extract while it is fresh enough.
+  await page.goto(`${base}/data-sources`);
+  await page.getByRole("link", { name: "Demo shop" }).first().click();
+  await page.getByRole("tab", { name: /^(Settings|Inställningar)$/ }).click();
+  await page.waitForTimeout(600);
+  if (lang === "en") {
+    await page.locator("select").last().selectOption({ label: "Auto" });
+    await page.waitForSelector("text=/Extract mode saved/");
+    await page.waitForSelector("[data-sonner-toast]", { state: "detached" }).catch(() => {});
+  }
+  await page.locator("select").last().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await shot(page, lang, "52-extract-mode");
+
+  // The result says when it came from an extract.
+  await page.goto(`${base}/explore/builder`);
+  await page.getByLabel(/^Revenue$/).check();
+  const g2 = page.getByLabel(/^(Add a grouping|Lägg till gruppering)/);
+  await g2.selectOption({ label: (await g2.locator("option").allTextContents()).find((o) => o.startsWith("Order date")) });
+  await page.waitForSelector("svg, canvas, table", { timeout: 30000 });
+  await page.waitForTimeout(1000);
+  await shot(page, lang, "53-extract-freshness");
+
   await page.context().close();
 }
 

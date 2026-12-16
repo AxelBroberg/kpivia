@@ -16,7 +16,7 @@ This guide is for people who use Kpivia every day to look at numbers, answer que
 6. [Analyse data like a spreadsheet](spreadsheet-analysis.md), [write formulas](writing-formulas.md) and look up any [function](function-reference.md).
 7. [Build and use dashboards](dashboards.md), [share them](sharing.md) and get [reports, alerts and digests](reports-and-alerts.md).
 
-More chapters are added as features land: extracts and performance.
+8. [Make questions fast with extracts](extracts.md): when to use live data or a copy, and how to read freshness.
 
 ## How the guide is written
 

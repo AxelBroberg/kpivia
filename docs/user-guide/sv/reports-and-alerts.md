@@ -55,7 +55,7 @@ På fliken **Följda mått** skickar **Följ ett mått** ett regelbundet sammand
 ## Kanaler och uppdateringsjobb
 
 - **Kanaler** är Slack-, Microsoft Teams- eller webhook-mål som rapporter och larm kan använda. En administratör eller en användare med rätt behörighet lägger till dem med en https-adress, som lagras krypterad och aldrig visas igen.
-- **Uppdateringsjobb** håller en frågas resultat färska i cachen för valda användare, eller skriver dem till en tabell. De är mest till för administratörer; se kapitlet om extrakt och prestanda i den här guiden när det finns.
+- **Uppdateringsjobb** håller en frågas resultat färska i cachen för valda användare, eller skriver dem till en tabell. De är mest till för administratörer; se [extrakt](extracts.md) för hur kopior av data hålls färska.
 
 ## Om något går fel
 
