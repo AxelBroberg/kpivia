@@ -127,7 +127,6 @@ type engine struct {
 	groupFoot map[string]band
 	repeat    []activeHeader
 	err       error
-	firstPage bool
 }
 
 type activeHeader struct {
@@ -142,7 +141,7 @@ type activeHeader struct {
 func Layout(def json.RawMessage, rows []Row) ([]Page, error) {
 	var d definition
 	if err := json.Unmarshal(def, &d); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	size, ok := pageSizes[d.Page.Size]
 	if !ok {
@@ -375,7 +374,7 @@ func (e *engine) summary(el element, s scope) string {
 	if el.Scope == "report" {
 		rows = e.all
 	}
-	var sum, min, max float64
+	var sum, lo, hi float64
 	n := 0
 	for _, r := range rows {
 		if el.Fn == "count" {
@@ -386,11 +385,11 @@ func (e *engine) summary(el element, s scope) string {
 		if !ok {
 			continue
 		}
-		if n == 0 || f < min {
-			min = f
+		if n == 0 || f < lo {
+			lo = f
 		}
-		if n == 0 || f > max {
-			max = f
+		if n == 0 || f > hi {
+			hi = f
 		}
 		sum += f
 		n++
@@ -402,9 +401,9 @@ func (e *engine) summary(el element, s scope) string {
 	case "sum":
 		v = sum
 	case "min":
-		v = min
+		v = lo
 	case "max":
-		v = max
+		v = hi
 	case "avg":
 		if n > 0 {
 			v = sum / float64(n)

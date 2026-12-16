@@ -63,7 +63,7 @@ func TestPaginationRepeatsHeaderAndNumbersPages(t *testing.T) {
 	}
 	for i, p := range pages {
 		tx := texts(p)
-		if tx[len(tx)-1] != "Confidential" && !(i == len(pages)-1) {
+		if tx[len(tx)-1] != "Confidential" && i != len(pages)-1 {
 			t.Errorf("page %d lacks footer: %v", i+1, tx)
 		}
 		if want := fmt.Sprintf("Page %d of %d", i+1, len(pages)); !contains(tx, want) {
