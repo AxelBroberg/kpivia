@@ -1618,6 +1618,33 @@ export const fr: PartialResources = {
     cardForbidden: 'Vous n’avez pas accès à cette question.',
     editing: 'Modification',
   },
+  embed: {
+    connecting: 'Connexion à Microsoft 365…',
+    errorTitle: 'Cette page ne peut pas être affichée ici',
+    forbidden: "Vous n'avez pas accès à ce tableau de bord.",
+    error: {
+      'not-configured':
+        "L'intégration à Microsoft 365 n'est pas configurée sur ce serveur Kpivia. Contactez un administrateur.",
+      'host-not-allowed':
+        "Cette page Kpivia ne peut pas être affichée sur ce site. Demandez à un administrateur de l'autoriser.",
+      'no-host': 'Ouvrez cette page depuis Microsoft Teams ou une page SharePoint.',
+      'token-timeout': "Microsoft 365 n'a pas fourni la connexion à temps. Rechargez la page.",
+      'token-rejected':
+        "Kpivia n'a pas accepté votre connexion Microsoft. Demandez à un administrateur de vérifier que votre compte existe dans Kpivia.",
+      unavailable: "Kpivia n'est pas disponible pour le moment. Réessayez dans un instant.",
+    },
+    home: {
+      title: 'Tableaux de bord',
+      empty: 'Aucun tableau de bord',
+      emptyBody: 'Les tableaux de bord que vous pouvez ouvrir apparaissent ici.',
+    },
+    configure: {
+      title: 'Choisir un tableau de bord',
+      description:
+        "L'onglet affiche ce tableau de bord à tous les membres du canal, chacun avec son propre accès.",
+      saveFailed: "Impossible d'enregistrer l'onglet.",
+    },
+  },
   pages: {
     charts: {
       title: 'Graphiques',

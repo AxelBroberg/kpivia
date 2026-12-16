@@ -2066,6 +2066,33 @@ export const en = {
     cardForbidden: 'You do not have access to this question.',
     editing: 'Editing',
   },
+  embed: {
+    connecting: 'Connecting to Microsoft 365…',
+    errorTitle: 'This page cannot be shown here',
+    forbidden: 'You do not have access to this dashboard.',
+    error: {
+      'not-configured':
+        'Microsoft 365 embedding is not set up on this Kpivia server. Ask an administrator.',
+      'host-not-allowed':
+        'This Kpivia page may not be shown on this site. Ask an administrator to allow it.',
+      'no-host': 'Open this page from Microsoft Teams or a SharePoint page.',
+      'token-timeout': 'Microsoft 365 did not provide a sign-in in time. Reload the page.',
+      'token-rejected':
+        'Kpivia did not accept your Microsoft sign-in. Ask an administrator to check that your account is set up in Kpivia.',
+      unavailable: 'Kpivia is not available right now. Try again in a moment.',
+    },
+    home: {
+      title: 'Dashboards',
+      empty: 'No dashboards yet',
+      emptyBody: 'Dashboards that you can open appear here.',
+    },
+    configure: {
+      title: 'Choose a dashboard',
+      description:
+        'The tab shows this dashboard to everyone in the channel, each with their own access.',
+      saveFailed: 'Could not save the tab.',
+    },
+  },
   pages: {
     charts: {
       title: 'Charts',

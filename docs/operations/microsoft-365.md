@@ -78,3 +78,18 @@ Group mappings are applied from the token's `groups` claim on every exchange, li
 ### The session
 
 The embed session is a bearer token that lives at most 15 minutes, or as long as the Entra token if that is shorter, and is held in memory by the embedded page, which asks the host for a new Entra token before it expires. It can only read dashboards and run their queries (`content.read`, `query.builder`, `query.sql`), whatever else the person's roles allow; it cannot create or change anything, create API tokens or reach administration. It stops working when the account is disabled. Sessions do not appear in the person's API token list. Kpivia's MFA policy applies to sign-ins to Kpivia, not to embed sessions; enforce MFA for the Kpivia app registration with Conditional Access in Entra.
+
+## Embed addresses
+
+Embedded pages live under `/embed/` and carry no secrets in their address. They work only inside an allowed host (see above).
+
+| Address | Shows |
+|---|---|
+| `/embed/dashboards/<id>` | A dashboard, read-only: no editing, sharing or deleting, whatever the person's roles. |
+| `/embed/questions/<id>` | One question or KPI tile filling the frame. |
+| `/embed/home` | The dashboards the person can open (the Teams personal tab). |
+| `/embed/teams/configure` | The configuration page of the Teams channel tab. |
+
+Search parameters: `host=teams` for Teams tabs; `hostOrigin=https://contoso.sharepoint.com` for other hosts (it must be on the `KPIVIA_EMBED_FRAME_ANCESTORS` list, and the page only ever writes to that origin); `title=false` hides the dashboard title; `tab=<tab id>` opens a tab; `filters={"region":"EU"}` sets initial filter values by filter id (viewers can still change them; they are not a security boundary, row and column policies are).
+
+The page follows the host's theme (light, dark, high contrast shows as dark) and language. Messages between a SharePoint host and the page are accepted only from the host window at the allow-listed origin and only in the documented formats; the Entra token never appears in an address.

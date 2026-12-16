@@ -2096,6 +2096,33 @@ export const sv: Resources = {
     cardForbidden: 'Du har inte åtkomst till den här frågan.',
     editing: 'Redigerar',
   },
+  embed: {
+    connecting: 'Ansluter till Microsoft 365…',
+    errorTitle: 'Den här sidan kan inte visas här',
+    forbidden: 'Du har inte åtkomst till den här instrumentpanelen.',
+    error: {
+      'not-configured':
+        'Inbäddning i Microsoft 365 är inte konfigurerad på den här Kpivia-servern. Fråga en administratör.',
+      'host-not-allowed':
+        'Den här Kpivia-sidan får inte visas på den här webbplatsen. Be en administratör tillåta den.',
+      'no-host': 'Öppna den här sidan från Microsoft Teams eller en SharePoint-sida.',
+      'token-timeout': 'Microsoft 365 levererade ingen inloggning i tid. Läs in sidan igen.',
+      'token-rejected':
+        'Kpivia godkände inte din Microsoft-inloggning. Be en administratör kontrollera att ditt konto finns i Kpivia.',
+      unavailable: 'Kpivia är inte tillgängligt just nu. Försök igen om en stund.',
+    },
+    home: {
+      title: 'Instrumentpaneler',
+      empty: 'Inga instrumentpaneler ännu',
+      emptyBody: 'Instrumentpaneler som du kan öppna visas här.',
+    },
+    configure: {
+      title: 'Välj en instrumentpanel',
+      description:
+        'Fliken visar den här instrumentpanelen för alla i kanalen, var och en med sin egen åtkomst.',
+      saveFailed: 'Det gick inte att spara fliken.',
+    },
+  },
   pages: {
     charts: {
       title: 'Diagram',
