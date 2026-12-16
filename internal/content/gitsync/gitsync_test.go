@@ -4,6 +4,7 @@
 package gitsync
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/AxelBroberg/kpivia/internal/content"
 )
 
 var (
@@ -217,5 +220,31 @@ func TestSlug(t *testing.T) {
 		if got := Slug(in); got != want {
 			t.Errorf("Slug(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// The demo deployment seeds its example documents through content sync: every
+// document file must parse, resolve its names and validate.
+func TestDemoDocumentsAreValid(t *testing.T) {
+	tree, err := Read("../../../deploy/demo/analytics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, it := range tree.Items {
+		if it.Kind != content.KindDocument {
+			continue
+		}
+		n++
+		def, err := json.Marshal(it.Definition)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := content.ValidateDocument(def); err != nil {
+			t.Errorf("%s: %v", it.Source, err)
+		}
+	}
+	if n < 2 {
+		t.Fatalf("expected the demo documents, found %d", n)
 	}
 }
