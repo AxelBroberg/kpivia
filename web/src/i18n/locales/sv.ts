@@ -478,6 +478,7 @@ export const sv: Resources = {
     },
   },
   format: {
+    names: 'Kolumnnamn',
     title: 'Talformat',
     preset: 'Förinställning',
     decimals: 'Decimaler',

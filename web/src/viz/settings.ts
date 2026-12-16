@@ -118,6 +118,8 @@ export interface VizSettings {
   showLegend?: boolean
   showValues?: boolean
   format?: Record<string, FormatOptions>
+  /** Per-chart display names keyed by column name; win over model labels. */
+  labels?: Record<string, string>
   conditional?: ConditionalRule[]
   annotations?: Annotation[]
 }
