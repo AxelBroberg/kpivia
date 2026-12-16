@@ -93,7 +93,8 @@ for (const lang of ["sv", "en"]) {
   await page.context().close();
 }
 
-for (const lang of ["en", "sv"]) {
+// LANGS=sv re-runs only one language against a server that already holds the demo content.
+for (const lang of (process.env.LANGS ?? "en,sv").split(",")) {
   const page = await newPage(lang);
   await signIn(page, lang);
   await page.waitForSelector("text=/Online|Online/");
@@ -160,6 +161,24 @@ for (const lang of ["en", "sv"]) {
     await page.waitForSelector("text=/Question .*saved|Question saved/");
   } else {
     await page.keyboard.press("Escape");
+  }
+
+  if (lang === "en") {
+    // A second question for the dashboard chapter.
+    await page.goto(`${base}/explore/builder`);
+    await page.getByLabel(/^Revenue$/).check();
+    const grouping = page.getByLabel(/^Add a grouping/);
+    const channel = (await grouping.locator("option").allTextContents()).find((o) => o.startsWith("Sales channel"));
+    await grouping.selectOption({ label: channel });
+    await page.waitForSelector("svg, canvas, table", { timeout: 30000 });
+    await page.getByRole("button", { name: /Save question/ }).first().click();
+    await page.getByRole("dialog").getByLabel(/^Name$/).fill("Revenue by channel");
+    await page.getByRole("dialog").getByRole("button", { name: /^Save question/ }).click();
+    await page.waitForSelector("text=/Question saved/");
+    await page.goto(`${base}/explore/builder`);
+    await page.getByLabel(/^Revenue$/).check();
+    await page.getByLabel(/^Add a grouping/).selectOption({ label: (await page.getByLabel(/^Add a grouping/).locator("option").allTextContents()).find((o) => o.startsWith("Order date")) });
+    await page.waitForSelector("svg, canvas, table", { timeout: 30000 });
   }
 
   // Narrow it down: only orders from Sweden, best months first.
@@ -280,6 +299,132 @@ for (const lang of ["en", "sv"]) {
   } else {
     await page.keyboard.press("Escape");
   }
+
+
+  // 8. Dashboards. The viewport is wider so that cards sit side by side.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(`${base}/dashboards`);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: /^(New dashboard|Ny instrumentpanel)/ }).first().click();
+  const newDash = page.getByRole("dialog");
+  await newDash.getByLabel(/^(Name|Namn)$/).fill("Shop overview");
+  await shot(page, lang, "30-new-dashboard");
+  let dashboardUrl;
+  if (lang === "en") {
+    await newDash.getByRole("button", { name: /^New dashboard/ }).click();
+    await page.waitForURL(/dashboards\/[0-9a-f-]+/);
+    dashboardUrl = page.url().split("?")[0];
+    for (const q of ["Revenue by month", "Revenue by channel"]) {
+      await page.getByRole("button", { name: /^Add card/ }).click();
+      await page.getByRole("menuitem", { name: /Question card/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: q }).click();
+      await page.waitForTimeout(800);
+    }
+    await page.getByRole("button", { name: /^Add card/ }).click();
+    await page.getByRole("menuitem", { name: /Text card/ }).click();
+    await page.waitForTimeout(500);
+    // Put the second chart next to the first by dragging its handle.
+    const handles = page.locator('[aria-label="Move card"], [title="Move card"]');
+    const first = await handles.nth(0).boundingBox();
+    const second = await handles.nth(1).boundingBox();
+    await page.mouse.move(second.x + 4, second.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(second.x + 200, second.y - 100, { steps: 10 });
+    await page.mouse.move(first.x + 640, first.y + 4, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Edit text" }).first().click();
+    await page.getByRole("dialog").locator("textarea").fill("**Shop overview.** Revenue is the sum of all order amounts. Use the filter above to look at one country.");
+    await page.getByRole("dialog").getByRole("button", { name: /^Apply/ }).click();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: /^Edit filters/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Add filter/ }).click();
+    await page.getByRole("dialog").getByLabel(/^Name$/).fill("Country");
+    await page.getByRole("dialog").getByRole("button", { name: /^Add model/ }).click();
+    await page.waitForTimeout(400);
+    const selects = page.getByRole("dialog").locator("select");
+    const n = await selects.count();
+    await selects.nth(n - 2).selectOption({ index: 1 });
+    await page.waitForTimeout(300);
+    const fieldSel = page.getByRole("dialog").locator("select").nth(n - 1);
+    const country = (await fieldSel.locator("option").allTextContents()).find((o) => o === "orders.country");
+    await fieldSel.selectOption({ label: country });
+    await shot(page, lang, "32-dashboard-filter");
+    await page.getByRole("dialog").getByRole("button", { name: /^Save filter/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Done/ }).click();
+    await shot(page, lang, "31-dashboard-edit");
+    await page.getByRole("button", { name: /^Save$/ }).click();
+    await page.waitForSelector("text=/Dashboard saved/");
+  } else {
+    await page.keyboard.press("Escape");
+    await page.goto(`${base}/dashboards`);
+    await page.getByRole("link", { name: "Shop overview" }).first().click();
+    await page.waitForURL(/dashboards\/[0-9a-f-]+/);
+    dashboardUrl = page.url().split("?")[0];
+    await page.goto(`${dashboardUrl}?edit=true`);
+    await page.waitForTimeout(1500);
+    await shot(page, lang, "31-dashboard-edit");
+    await page.getByRole("button", { name: /^(Edit filters|Redigera filter)/ }).click();
+    await page.waitForTimeout(500);
+    await shot(page, lang, "32-dashboard-filter");
+    await page.keyboard.press("Escape");
+  }
+  // The finished dashboard, with the filter bar.
+  await page.goto(dashboardUrl);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  await shot(page, lang, "33-dashboard-view");
+  await page.getByRole("button", { name: /^(Share|Dela)$/ }).first().click();
+  await page.waitForTimeout(600);
+  await shot(page, lang, "34-share-dashboard");
+  await page.keyboard.press("Escape");
+  await page.goto(`${base}/dashboards`);
+  await page.waitForLoadState("networkidle");
+  await shot(page, lang, "30-dashboards");
+
+  // 9. Reports and alerts.
+  await page.setViewportSize({ width: 1200, height: 1000 });
+  await page.goto(`${base}/schedules`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^(New report|Ny rapport)/ }).first().click();
+  const report = page.getByRole("dialog");
+  await report.getByLabel(/^(Name|Namn)$/).fill(lang === "sv" ? "Måndagens intäkter" : "Monday revenue");
+  await report.locator("select").nth(0).selectOption({ label: "Revenue by channel" });
+  await report.getByLabel(/^(Schedule|Schema)$/).selectOption({ index: 2 });
+  await report.getByLabel(/^(Time zone|Tidszon)$/).selectOption("Europe/Stockholm");
+  await report.locator("select").filter({ hasText: /Alex Demo/ }).selectOption({ index: 1 });
+  await report.getByRole("button", { name: /^(Add recipient|Lägg till mottagare)/ }).click();
+  await shot(page, lang, "40-new-report");
+  if (lang === "en") {
+    await report.getByRole("button", { name: /^Save/ }).click();
+    await page.waitForSelector("text=/Saved report/");
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await page.waitForTimeout(800);
+  await shot(page, lang, "41-reports");
+
+  await page.getByRole("tab", { name: /^(Alerts|Larm)/ }).click();
+  await page.getByRole("button", { name: /^(New alert|Nytt larm)/ }).first().click();
+  const alert = page.getByRole("dialog");
+  await alert.getByLabel(/^(Name|Namn)$/).fill(lang === "sv" ? "Låga intäkter" : "Low revenue");
+  await alert.locator("select").nth(0).selectOption({ label: "Revenue by channel" });
+  await alert.getByLabel(/^(Column|Kolumn)$/).fill("orders.revenue");
+  await alert.getByLabel(/^(Aggregate|Aggregering)$/).selectOption({ index: 1 });
+  await alert.getByLabel(/^(Operator)$/).selectOption({ index: 2 });
+  await alert.getByLabel(/^(Value|Värde)$/).fill("150000");
+  await alert.locator("select").filter({ hasText: /Alex Demo/ }).selectOption({ index: 1 });
+  await alert.getByRole("button", { name: /^(Add recipient|Lägg till mottagare)/ }).click();
+  await shot(page, lang, "42-new-alert");
+  if (lang === "en") {
+    await alert.getByRole("button", { name: /^Save/ }).click();
+    await page.waitForSelector("text=/Saved alert/");
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await page.waitForTimeout(800);
+  await shot(page, lang, "43-alerts");
 
   await page.context().close();
 }

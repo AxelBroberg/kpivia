@@ -14,8 +14,9 @@ Den här guiden är till för dig som använder Kpivia varje dag för att titta 
 5. [Ställ frågor med frågebyggaren](asking-questions.md) och [skriv SQL](sql-editor.md).
 
 6. [Analysera data som i ett kalkylblad](spreadsheet-analysis.md), [skriv formler](writing-formulas.md) och slå upp valfri [funktion](function-reference.md).
+7. [Bygg och använd instrumentpaneler](dashboards.md), [dela dem](sharing.md) och få [rapporter, larm och sammandrag](reports-and-alerts.md).
 
-Fler kapitel kommer i takt med att funktionerna blir klara: instrumentpaneler med delning, prenumerationer och larm samt extrakt och prestanda.
+Fler kapitel kommer i takt med att funktionerna blir klara: extrakt och prestanda.
 
 ## Så är guiden skriven
 
