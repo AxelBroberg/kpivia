@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package opsalert summarises recent operational problems for administrators:
 // background jobs that ran out of retries and scheduled reports that failed
 // to deliver. It reads what River and the schedule module already store, so
