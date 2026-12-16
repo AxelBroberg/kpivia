@@ -1,0 +1,168 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { describe, expect, it } from 'vitest'
+
+import { fromRows } from '@/viz/result'
+import type { QueryResult } from '@/viz/types'
+
+import {
+  applyRanking,
+  applySorts,
+  clearSort,
+  filterToValue,
+  moveSort,
+  sectionValues,
+  setSortDir,
+  shapeResult,
+  sortOf,
+} from './shape'
+
+const sales: QueryResult = fromRows(
+  [
+    { name: 'region', type: 'string', semantic: { role: 'dimension' } },
+    { name: 'channel', type: 'string', semantic: { role: 'dimension' } },
+    { name: 'revenue', type: 'decimal', semantic: { role: 'measure' } },
+  ],
+  [
+    ['south', 'web', '20.5'],
+    ['north', 'shop', '100'],
+    ['north', 'web', '9'],
+    ['east', 'web', null],
+    ['west', 'shop', '1000'],
+  ],
+)
+
+const col = (r: QueryResult, name: string) => r.data[r.columns.findIndex((c) => c.name === name)]
+
+describe('applySorts', () => {
+  it('sorts text ascending and descending', () => {
+    expect(col(applySorts(sales, [{ field: 'region', dir: 'asc' }]), 'region')).toEqual([
+      'east',
+      'north',
+      'north',
+      'south',
+      'west',
+    ])
+    expect(col(applySorts(sales, [{ field: 'region', dir: 'desc' }]), 'region')).toEqual([
+      'west',
+      'south',
+      'north',
+      'north',
+      'east',
+    ])
+  })
+
+  it('sorts measures as numbers, not text, and keeps missing values last in both directions', () => {
+    expect(col(applySorts(sales, [{ field: 'revenue', dir: 'asc' }]), 'revenue')).toEqual([
+      '9',
+      '20.5',
+      '100',
+      '1000',
+      null,
+    ])
+    expect(col(applySorts(sales, [{ field: 'revenue', dir: 'desc' }]), 'revenue')).toEqual([
+      '1000',
+      '100',
+      '20.5',
+      '9',
+      null,
+    ])
+  })
+
+  it('orders several sorts by priority and keeps whole rows together', () => {
+    const r = applySorts(sales, [
+      { field: 'region', dir: 'asc' },
+      { field: 'revenue', dir: 'desc' },
+    ])
+    expect(col(r, 'region')).toEqual(['east', 'north', 'north', 'south', 'west'])
+    expect(col(r, 'revenue')).toEqual([null, '100', '9', '20.5', '1000'])
+    expect(col(r, 'channel')).toEqual(['web', 'shop', 'web', 'web', 'shop'])
+    expect(r.rowCount).toBe(5)
+  })
+
+  it('is stable, ignores unknown fields and does not touch the input', () => {
+    const before = JSON.stringify(sales)
+    expect(applySorts(sales, [{ field: 'nope', dir: 'asc' }])).toBe(sales)
+    expect(applySorts(sales, undefined)).toBe(sales)
+    expect(col(applySorts(sales, [{ field: 'channel', dir: 'asc' }]), 'region')).toEqual([
+      'north',
+      'west',
+      'south',
+      'north',
+      'east',
+    ])
+    expect(JSON.stringify(sales)).toBe(before)
+  })
+})
+
+describe('applyRanking', () => {
+  it('keeps the top N by a measure, best first', () => {
+    const r = applyRanking(sales, { measure: 'revenue', n: 2, order: 'top' })
+    expect(col(r, 'revenue')).toEqual(['1000', '100'])
+    expect(col(r, 'region')).toEqual(['west', 'north'])
+    expect(r.rowCount).toBe(2)
+  })
+
+  it('keeps the bottom N and skips rows without a value', () => {
+    const r = applyRanking(sales, { measure: 'revenue', n: 2, order: 'bottom' })
+    expect(col(r, 'revenue')).toEqual(['9', '20.5'])
+  })
+
+  it('returns everything for an unknown measure and handles N above the row count', () => {
+    expect(applyRanking(sales, { measure: 'x', n: 2, order: 'top' })).toBe(sales)
+    expect(applyRanking(sales, undefined)).toBe(sales)
+    expect(applyRanking(sales, { measure: 'revenue', n: 99, order: 'top' }).rowCount).toBe(4)
+  })
+
+  it('ranks first, then sorts the survivors', () => {
+    const r = shapeResult(sales, {
+      ranking: { measure: 'revenue', n: 3, order: 'top' },
+      sorts: [{ field: 'region', dir: 'asc' }],
+    })
+    expect(col(r, 'region')).toEqual(['north', 'south', 'west'])
+  })
+})
+
+describe('sort list edits', () => {
+  it('adds new sorts last, changes a direction in place and clears', () => {
+    let s = setSortDir(undefined, 'a', 'asc')
+    s = setSortDir(s, 'b', 'desc')
+    s = setSortDir(s, 'a', 'desc')
+    expect(s).toEqual([
+      { field: 'a', dir: 'desc' },
+      { field: 'b', dir: 'desc' },
+    ])
+    expect(sortOf(s, 'b')).toEqual({ dir: 'desc', position: 2 })
+    expect(sortOf(s, 'z')).toBeUndefined()
+    expect(clearSort(s, 'a')).toEqual([{ field: 'b', dir: 'desc' }])
+  })
+
+  it('moves a sort within the order', () => {
+    const s = [
+      { field: 'a', dir: 'asc' as const },
+      { field: 'b', dir: 'asc' as const },
+      { field: 'c', dir: 'asc' as const },
+    ]
+    expect(moveSort(s, 2, 0).map((x) => x.field)).toEqual(['c', 'a', 'b'])
+    expect(moveSort(s, 0, 99).map((x) => x.field)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('sections', () => {
+  it('lists distinct values in result order, or sorted', () => {
+    expect(sectionValues(sales, 'region')).toEqual(['south', 'north', 'east', 'west'])
+    expect(sectionValues(sales, 'region', 'asc')).toEqual(['east', 'north', 'south', 'west'])
+    expect(sectionValues(sales, 'region', 'desc')).toEqual(['west', 'south', 'north', 'east'])
+    expect(sectionValues(sales, 'nope')).toEqual([])
+    expect(sectionValues(undefined, 'region')).toEqual([])
+  })
+
+  it('filters a result to one value, whole rows, and leaves other results alone', () => {
+    const r = filterToValue(sales, 'region', 'north')
+    expect(col(r, 'revenue')).toEqual(['100', '9'])
+    expect(col(r, 'channel')).toEqual(['shop', 'web'])
+    expect(r.rowCount).toBe(2)
+    expect(filterToValue(sales, 'nope', 'x')).toBe(sales)
+  })
+})

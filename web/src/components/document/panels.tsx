@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
+import { SectionPanel, SortRankPanel } from './analyse-panel'
 import { insertIndex, type DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
 import { kindLabel, parseSpec, specValue, tl } from './labels'
@@ -20,8 +21,10 @@ import {
   TABLE_KINDS,
   type BlockSpec,
   type DocumentBlock,
+  type DocumentSection,
   type TreeNode,
 } from './model'
+import type { Ranking, SortDir, SortSpec } from './shape'
 import { type DataObject } from './objects'
 import { readSlots, slotsFor, slotTakes, type Classify, type SlotDef, type SlotId } from './slots'
 
@@ -70,6 +73,16 @@ interface InspectorProps {
   /** A block was dropped at an insertion index of the stack order (back to front). */
   onReorderBlock: (blockId: string, toIndex: number) => void
   onRemoveBlock: (blockId: string) => void
+  /** A block was dropped on a section (or on the report, `undefined`) in the structure, or picked in its select. */
+  onMoveToSection: (blockId: string, sectionId: string | undefined) => void
+  sections: readonly DocumentSection[]
+  selectedSection: DocumentSection | undefined
+  onSorts: (sorts: SortSpec[]) => void
+  onRanking: (ranking: Ranking | undefined) => void
+  onSectionDimension: (sectionId: string, field: string) => void
+  onSectionSort: (sectionId: string, sort: SortDir | undefined) => void
+  onSectionBreak: (sectionId: string) => void
+  onSectionRemove: (sectionId: string) => void
 }
 
 /** Turn into, data assignment, document structure and format, for the selected block. */
@@ -93,11 +106,42 @@ export function Inspector({
   onRemoveField,
   onReorderBlock,
   onRemoveBlock,
+  onMoveToSection,
+  sections,
+  selectedSection,
+  onSorts,
+  onRanking,
+  onSectionDimension,
+  onSectionSort,
+  onSectionBreak,
+  onSectionRemove,
 }: InspectorProps) {
   const { t } = useTranslation()
   const applyId = useId()
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto">
+      {selectedSection && (
+        <Section title={t('documents.panel.section')}>
+          <SectionPanel
+            section={selectedSection}
+            dimensions={objects.filter((o) => o.kind === 'dimension')}
+            objectLabel={objectLabel}
+            readOnly={readOnly}
+            onDimension={(f) => {
+              onSectionDimension(selectedSection.id, f)
+            }}
+            onSort={(s) => {
+              onSectionSort(selectedSection.id, s)
+            }}
+            onBreak={() => {
+              onSectionBreak(selectedSection.id)
+            }}
+            onRemove={() => {
+              onSectionRemove(selectedSection.id)
+            }}
+          />
+        </Section>
+      )}
       <Section title={t('documents.panel.turnInto')}>
         <NativeSelect
           id={TURN_INTO_ID}
@@ -168,19 +212,48 @@ export function Inspector({
           {t('documents.panel.instantApply')}
         </label>
       </Section>
+      <Section title={t('documents.sort.title')}>
+        <SortRankPanel
+          block={block}
+          readOnly={readOnly}
+          objectLabel={objectLabel}
+          classify={classify}
+          onSorts={onSorts}
+          onRanking={onRanking}
+        />
+      </Section>
       <Section title={t('documents.panel.structure')}>
+        {block && sections.length > 0 && (
+          <NativeSelect
+            aria-label={t('documents.panel.sectionMove')}
+            disabled={readOnly}
+            value={block.sectionId ?? ''}
+            onChange={(e) => {
+              onMoveToSection(block.id, e.target.value || undefined)
+            }}
+          >
+            <option value="">{t('documents.panel.sectionNone')}</option>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {t('documents.panel.structureSection', { dimension: s.dimension })}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
         {tree && (
           <ul className="grid gap-0.5 text-sm" aria-label={t('documents.panel.structure')}>
             <li>
-              <TreeButton
-                depth={0}
+              <ReportRow
                 selected={!selectedId && !selectedSectionId}
+                readOnly={readOnly}
                 onClick={onSelectReport}
+                onMove={onMoveToSection}
               >
                 {t('documents.panel.structureReport', { name: tree.label })}
-              </TreeButton>
+              </ReportRow>
               <TreeRows
                 nodes={tree.children}
+                depth={1}
                 selectedId={selectedId}
                 selectedSectionId={selectedSectionId}
                 readOnly={readOnly}
@@ -188,6 +261,7 @@ export function Inspector({
                 onSelectSection={onSelectSection}
                 onReorder={onReorderBlock}
                 onRemove={onRemoveBlock}
+                onMove={onMoveToSection}
               />
             </li>
           </ul>
@@ -390,9 +464,40 @@ function SlotItem({
   )
 }
 
-/** Blocks and sections of the report: select, drag to reorder the stack, delete. */
+/** The report row of the structure: dropping a block on it takes the block out of its section. */
+function ReportRow({
+  selected,
+  readOnly,
+  onClick,
+  onMove,
+  children,
+}: {
+  selected: boolean
+  readOnly: boolean
+  onClick: () => void
+  onMove: (blockId: string, sectionId: string | undefined) => void
+  children: React.ReactNode
+}) {
+  const [dropRef, drop] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    accepts: (p) => p.type === 'tree',
+    onDrop: (p) => {
+      if (p.type === 'tree') onMove(p.blockId, undefined)
+    },
+  })
+  return (
+    <div ref={dropRef} className={cn('rounded-md', dropRing(drop))}>
+      <TreeButton depth={0} selected={selected} onClick={onClick}>
+        {children}
+      </TreeButton>
+    </div>
+  )
+}
+
+/** Blocks and sections of the report: select, drag to reorder the stack or into a section, delete. */
 function TreeRows({
   nodes,
+  depth,
   selectedId,
   selectedSectionId,
   readOnly,
@@ -400,8 +505,10 @@ function TreeRows({
   onSelectSection,
   onReorder,
   onRemove,
+  onMove,
 }: {
   nodes: TreeNode[]
+  depth: 1 | 2
   selectedId: string | undefined
   selectedSectionId: string | undefined
   readOnly: boolean
@@ -409,9 +516,8 @@ function TreeRows({
   onSelectSection: (id: string) => void
   onReorder: (blockId: string, toIndex: number) => void
   onRemove: (blockId: string) => void
+  onMove: (blockId: string, sectionId: string | undefined) => void
 }) {
-  const { t } = useTranslation()
-  const blocks = nodes.filter((n) => n.kind === 'block')
   return (
     <ul className="grid gap-0.5">
       {nodes.map((n) =>
@@ -419,7 +525,8 @@ function TreeRows({
           <TreeBlockRow
             key={`block:${n.id}`}
             id={n.id}
-            index={blocks.findIndex((b) => b.id === n.id)}
+            index={n.stackIndex}
+            depth={depth}
             label={`${kindLabel(n.block.kind)} (${n.id})`}
             selected={n.id === selectedId}
             readOnly={readOnly}
@@ -428,26 +535,80 @@ function TreeRows({
             onRemove={onRemove}
           />
         ) : (
-          <li key={`section:${n.id}`}>
-            <TreeButton
-              depth={1}
-              selected={n.id === selectedSectionId}
-              onClick={() => {
-                onSelectSection(n.id)
-              }}
-            >
-              {t('documents.panel.structureSection', { dimension: n.label })}
-            </TreeButton>
-          </li>
+          <TreeSectionRow
+            key={`section:${n.id}`}
+            node={n}
+            selected={n.id === selectedSectionId}
+            readOnly={readOnly}
+            onSelectSection={onSelectSection}
+            onMove={onMove}
+          >
+            {n.children.length > 0 && (
+              <TreeRows
+                nodes={n.children}
+                depth={2}
+                selectedId={selectedId}
+                selectedSectionId={selectedSectionId}
+                readOnly={readOnly}
+                onSelectBlock={onSelectBlock}
+                onSelectSection={onSelectSection}
+                onReorder={onReorder}
+                onRemove={onRemove}
+                onMove={onMove}
+              />
+            )}
+          </TreeSectionRow>
         ),
       )}
     </ul>
   )
 }
 
+function TreeSectionRow({
+  node,
+  selected,
+  readOnly,
+  onSelectSection,
+  onMove,
+  children,
+}: {
+  node: TreeNode
+  selected: boolean
+  readOnly: boolean
+  onSelectSection: (id: string) => void
+  onMove: (blockId: string, sectionId: string | undefined) => void
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation()
+  const [dropRef, drop] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    accepts: (p) => p.type === 'tree',
+    onDrop: (p) => {
+      if (p.type === 'tree') onMove(p.blockId, node.id)
+    },
+  })
+  return (
+    <li>
+      <div ref={dropRef} className={cn('rounded-md', dropRing(drop))}>
+        <TreeButton
+          depth={1}
+          selected={selected}
+          onClick={() => {
+            onSelectSection(node.id)
+          }}
+        >
+          {t('documents.panel.structureSection', { dimension: node.label })}
+        </TreeButton>
+      </div>
+      {children}
+    </li>
+  )
+}
+
 function TreeBlockRow({
   id,
   index,
+  depth,
   label,
   selected,
   readOnly,
@@ -457,6 +618,7 @@ function TreeBlockRow({
 }: {
   id: string
   index: number
+  depth: 1 | 2
   label: string
   selected: boolean
   readOnly: boolean
@@ -488,7 +650,7 @@ function TreeBlockRow({
     >
       <GripVertical aria-hidden="true" className="ml-1 size-4 shrink-0 text-muted-foreground" />
       <TreeButton
-        depth={0}
+        depth={depth}
         selected={selected}
         onClick={() => {
           onSelect(id)
@@ -518,7 +680,7 @@ function TreeButton({
   onClick,
   children,
 }: {
-  depth: 0 | 1
+  depth: 0 | 1 | 2
   selected: boolean
   onClick: () => void
   children: React.ReactNode
@@ -530,7 +692,8 @@ function TreeButton({
       onClick={onClick}
       className={cn(
         'flex min-h-11 w-full min-w-0 flex-1 touch-manipulation items-center rounded-md px-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        depth === 1 && 'pl-6',
+        depth === 1 && 'pl-3',
+        depth === 2 && 'pl-7',
         selected ? 'bg-primary/10 font-medium text-primary' : 'hover:bg-accent',
       )}
     >

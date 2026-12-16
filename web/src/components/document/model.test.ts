@@ -25,6 +25,17 @@ import {
   addReport,
   addSection,
   bringToFront,
+  pageLayout,
+  moveToSection,
+  settleBlock,
+  setBlockRanking,
+  setBlockSort,
+  setBlockSorts,
+  setSectionDimension,
+  setSectionSort,
+  MAX_SECTIONS,
+  SECTION_HEADER,
+  DROP_STRIP,
   documentTree,
   duplicateBlock,
   emptyDocument,
@@ -513,3 +524,143 @@ describe('drag and drop edits', () => {
     expect(findBlock(d, 'r1', 'b3')?.z).toBe(2)
   })
 })
+
+describe('sections over a query', () => {
+  const base = () => {
+    const q = addQuery(emptyDocument(), 'Sales')
+    let d = addSection(q.definition, 'r1', 'orders.region', q.id).definition
+    d = addBlock(d, 'r1', { type: 'table', kind: 'vertical' }, { x: 16, y: 16 }, 's1').definition
+    d = addBlock(d, 'r1', { type: 'cell', kind: 'blank' }, { x: 16, y: 16 }).definition
+    return d
+  }
+
+  it('stores the query and the section a block repeats in, and ignores unknown ones', () => {
+    const d = base()
+    expect(d.reports[0]?.sections).toEqual([
+      { id: 's1', dimension: 'orders.region', queryId: 'q1' },
+    ])
+    expect(findBlock(d, 'r1', 'b1')?.sectionId).toBe('s1')
+    expect(findBlock(d, 'r1', 'b2')?.sectionId).toBeUndefined()
+    const none = addBlock(d, 'r1', { type: 'cell', kind: 'blank' }, undefined, 'zz')
+    expect(findBlock(none.definition, 'r1', none.id ?? '')?.sectionId).toBeUndefined()
+    expect(
+      addSection(d, 'r1', 'x', 'unknown').definition.reports[0]?.sections?.[1]?.queryId,
+    ).toBeUndefined()
+  })
+
+  it('limits the sections of a report', () => {
+    let d = emptyDocument()
+    for (let i = 0; i < MAX_SECTIONS + 2; i++) d = addSection(d, 'r1', `d${String(i)}`).definition
+    expect(d.reports[0]?.sections).toHaveLength(MAX_SECTIONS)
+  })
+
+  it('changes the dimension and order of a section', () => {
+    let d = setSectionDimension(base(), 'r1', 's1', 'orders.country', 'q1')
+    expect(d.reports[0]?.sections?.[0]?.dimension).toBe('orders.country')
+    expect(setSectionDimension(d, 'r1', 's1', '  ', 'q1')).toBe(d)
+    d = setSectionSort(d, 'r1', 's1', 'desc')
+    expect(d.reports[0]?.sections?.[0]?.sort).toBe('desc')
+    expect(
+      'sort' in (setSectionSort(d, 'r1', 's1', undefined).reports[0]?.sections?.[0] ?? {}),
+    ).toBe(false)
+  })
+
+  it('shows blocks under their section in the structure tree', () => {
+    const tree = documentTree(base(), 'r1')
+    expect(tree?.children.map((c) => `${c.kind}:${c.id}`)).toEqual(['section:s1', 'block:b2'])
+    const section = tree?.children[0]
+    expect(section?.children.map((c) => c.id)).toEqual(['b1'])
+  })
+
+  it('lays the bands out below the free blocks and the drop strip', () => {
+    const r = must(findReportOf(base()))
+    const free = pageLayout(r, { strip: false })
+    expect(free.headerHeight).toBe(16 + 64 + 16)
+    const lay = pageLayout(r, { strip: true })
+    expect(lay.bands[0]?.top).toBe(lay.headerHeight + DROP_STRIP)
+    // The band holds its block (y 16 + 220) and a 16 px margin below the header row.
+    expect(lay.bands[0]?.height).toBe(SECTION_HEADER + 16 + 220 + 16)
+    expect(pageLayout(r, { strip: true, repeats: { s1: 3 } }).bands[0]?.height).toBe(
+      3 * (SECTION_HEADER + 16 + 220 + 16),
+    )
+    expect(pageLayout(r, { headerHeight: 500 }).headerHeight).toBe(500)
+  })
+
+  it('moves a block between the page and a section, keeping it on screen where it can', () => {
+    let d = base()
+    const lay = pageLayout(must(findReportOf(d)), { strip: true })
+    // Out: below the free blocks.
+    d = moveToSection(d, 'r1', 'b1', undefined)
+    expect(findBlock(d, 'r1', 'b1')?.sectionId).toBeUndefined()
+    expect(findBlock(d, 'r1', 'b1')?.y).toBe(88)
+    expect(moveToSection(d, 'r1', 'b1', undefined)).toBe(d)
+    // In: from the free area to the band; y is relative to the band's content.
+    d = moveBlock(d, 'r1', 'b2', 8, lay.bands[0]?.top ? lay.bands[0].top + SECTION_HEADER + 40 : 0)
+    const r = must(findReportOf(d))
+    d = moveToSection(d, 'r1', 'b2', 's1', pageLayout(r, { strip: true }))
+    expect(findBlock(d, 'r1', 'b2')?.sectionId).toBe('s1')
+    expect(moveToSection(d, 'r1', 'b2', 'nope')).toBe(d)
+  })
+
+  it('settles a dragged free block into the band it was dropped over', () => {
+    let d = base()
+    const frozen = pageLayout(must(findReportOf(d)), { strip: true })
+    const top = frozen.bands[0]?.top ?? 0
+    d = moveBlock(d, 'r1', 'b2', 24, top + SECTION_HEADER + 24)
+    const settled = settleBlock(d, 'r1', 'b2', frozen)
+    const b = findBlock(settled, 'r1', 'b2')
+    expect(b?.sectionId).toBe('s1')
+    expect(b?.y).toBe(24)
+    expect(b?.x).toBe(24)
+    // Over the page header: stays free.
+    const stay = moveBlock(d, 'r1', 'b2', 24, 8)
+    expect(settleBlock(stay, 'r1', 'b2', frozen)).toBe(stay)
+  })
+
+  it('keeps the blocks of a removed section on the page', () => {
+    const d = removeSection(base(), 'r1', 's1')
+    expect(d.reports[0]?.sections).toEqual([])
+    expect(findBlock(d, 'r1', 'b1')?.sectionId).toBeUndefined()
+  })
+
+  it('drops a removed query from sections', () => {
+    const d = removeQuery(base(), 'q1')
+    expect(d.reports[0]?.sections?.[0]?.queryId).toBeUndefined()
+  })
+})
+
+describe('sorting and ranking a block', () => {
+  const base = () => addBlock(emptyDocument(), 'r1', { type: 'table', kind: 'vertical' }).definition
+
+  it('adds sorts in order, flips a direction in place and clears', () => {
+    let d = setBlockSort(base(), 'r1', 'b1', 'a', 'asc')
+    d = setBlockSort(d, 'r1', 'b1', 'b', 'desc')
+    d = setBlockSort(d, 'r1', 'b1', 'a', 'desc')
+    expect(findBlock(d, 'r1', 'b1')?.sorts).toEqual([
+      { field: 'a', dir: 'desc' },
+      { field: 'b', dir: 'desc' },
+    ])
+    d = setBlockSort(d, 'r1', 'b1', 'a', undefined)
+    d = setBlockSort(d, 'r1', 'b1', 'b', undefined)
+    expect('sorts' in (findBlock(d, 'r1', 'b1') ?? {})).toBe(false)
+  })
+
+  it('replaces the sorts and caps them', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({
+      field: `f${String(i)}`,
+      dir: 'asc' as const,
+    }))
+    expect(findBlock(setBlockSorts(base(), 'r1', 'b1', many), 'r1', 'b1')?.sorts).toHaveLength(10)
+  })
+
+  it('sets and clears a ranking, clamping N', () => {
+    let d = setBlockRanking(base(), 'r1', 'b1', { measure: 'revenue', n: 5000, order: 'top' })
+    expect(findBlock(d, 'r1', 'b1')?.ranking).toEqual({ measure: 'revenue', n: 1000, order: 'top' })
+    d = setBlockRanking(d, 'r1', 'b1', { measure: 'revenue', n: 0, order: 'bottom' })
+    expect(findBlock(d, 'r1', 'b1')?.ranking?.n).toBe(1)
+    d = setBlockRanking(d, 'r1', 'b1', undefined)
+    expect('ranking' in (findBlock(d, 'r1', 'b1') ?? {})).toBe(false)
+  })
+})
+
+const findReportOf = (d: DocumentDefinition) => d.reports[0]

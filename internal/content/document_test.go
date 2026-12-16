@@ -4,7 +4,9 @@
 package content
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,9 +20,10 @@ const goodDocument = `{"schemaVersion":1,
 "variables":[{"id":"v1","name":"Total","formula":"SUM([amount])"}],
 "reports":[{"id":"r1","name":"Overview","layout":"canvas",
  "filters":[{"field":"year","op":"eq","value":2026}],
- "sections":[{"id":"s1","dimension":"region","break":true,"sort":"asc"}],
+ "sections":[{"id":"s1","dimension":"region","queryId":"q1","break":true,"sort":"asc"}],
  "blocks":[{"id":"b1","type":"table","kind":"vertical","queryId":"q1","x":0,"y":0,"w":400,"h":200,"assignment":{"rows":["region"]}},
- {"id":"b2","type":"chart","kind":"column","queryId":"q1","x":0,"y":210,"w":400,"h":200,"format":{"decimals":2},"z":1},
+ {"id":"b2","type":"chart","kind":"column","queryId":"q1","sectionId":"s1","x":0,"y":210,"w":400,"h":200,"format":{"decimals":2},"z":1,
+  "sorts":[{"field":"region","dir":"asc"},{"field":"revenue","dir":"desc"}],"ranking":{"measure":"revenue","n":5,"order":"top"}},
  {"id":"b3","type":"cell","kind":"formula","x":410,"y":0,"w":100,"h":30,"formula":"=1+1","text":"hi"}]},
  {"id":"r2","name":"Invoice","layout":"print","blocks":[],"print":{"schemaVersion":1}}]}`
 
@@ -51,12 +54,26 @@ func TestValidateDocument(t *testing.T) {
 		"layout":            rep(`"layout":"canvas"`, `"layout":"grid"`),
 		"dup report":        rep(`"id":"r2"`, `"id":"r1"`),
 		"section dim":       rep(`"dimension":"region"`, `"dimension":""`),
+		"section query":     rep(`"queryId":"q1","break"`, `"queryId":"nope","break"`),
+		"section sort":      rep(`"sort":"asc"`, `"sort":"up"`),
+		"too many sections": `{"schemaVersion":1,"queries":[],"reports":[{"id":"r","name":"n","layout":"canvas","sections":[` + sectionsN(MaxDocumentSections+1) + `],"blocks":[]}]}`,
+		"dup section":       rep(`"sections":[{"id":"s1"`, `"sections":[{"id":"s1","dimension":"x"},{"id":"s1"`),
+		"block section":     rep(`"sectionId":"s1"`, `"sectionId":"s9"`),
+		"sort dir":          rep(`"dir":"asc"`, `"dir":"up"`),
+		"sort field":        rep(`"field":"region","dir"`, `"field":"","dir"`),
+		"dup sort field":    rep(`"field":"revenue","dir"`, `"field":"region","dir"`),
+		"too many sorts":    rep(`"sorts":[`, `"sorts":[`+many(MaxBlockSorts, `{"field":"x","dir":"asc"}`)+`,`),
+		"ranking n":         rep(`"n":5`, `"n":0`),
+		"ranking n large":   rep(`"n":5`, `"n":1001`),
+		"ranking order":     rep(`"order":"top"`, `"order":"first"`),
+		"ranking measure":   rep(`"measure":"revenue"`, `"measure":""`),
+		"ranking types":     rep(`"n":5`, `"n":"5"`),
 		"print type":        rep(`"print":{"schemaVersion":1}`, `"print":3`),
 		"block type":        rep(`"type":"table"`, `"type":"image"`),
 		"table kind":        rep(`"kind":"vertical"`, `"kind":"pie"`),
 		"chart kind":        rep(`"kind":"column"`, `"kind":"vertical"`),
 		"cell kind":         rep(`"kind":"formula"`, `"kind":"column"`),
-		"block query":       rep(`"queryId":"q1","x":0,"y":210`, `"queryId":"nope","x":0,"y":210`),
+		"block query":       rep(`"queryId":"q1","sectionId"`, `"queryId":"nope","sectionId"`),
 		"dup block":         rep(`"id":"b2"`, `"id":"b1"`),
 		"negative geometry": rep(`"x":410`, `"x":-1`),
 		"huge geometry":     rep(`"w":100,`, `"w":100001,`),
@@ -74,6 +91,17 @@ func TestValidateDocument(t *testing.T) {
 	}
 }
 
+func sectionsN(n int) string {
+	var b strings.Builder
+	for i := 0; i < n; i++ {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(`{"id":"s` + strconv.Itoa(i) + `","dimension":"d"}`)
+	}
+	return b.String()
+}
+
 func blocksN(n int) string {
 	var b strings.Builder
 	for i := 0; i < n; i++ {
@@ -83,4 +111,21 @@ func blocksN(n int) string {
 		b.WriteString(`{"id":"b` + strconv.Itoa(i) + `","type":"cell","kind":"blank","x":0,"y":0,"w":1,"h":1}`)
 	}
 	return b.String()
+}
+
+// The demo deployment seeds an example document through the API: it must stay valid.
+func TestDemoDocumentIsValid(t *testing.T) {
+	raw, err := os.ReadFile("../../deploy/demo/analytics/documents/q4-sales-review.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Definition json.RawMessage `json:"definition"`
+	}
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateDocument(file.Definition); err != nil {
+		t.Fatalf("demo document: %v", err)
+	}
 }

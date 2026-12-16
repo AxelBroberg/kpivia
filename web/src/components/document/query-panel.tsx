@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQueryClient } from '@tanstack/react-query'
-import { Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { BookOpen, Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,6 +38,8 @@ import {
   type DocumentDefinition,
   type StoredQuery,
 } from './model'
+import { questionQuery } from './question'
+import { QuestionPicker } from './question-picker'
 import { resultKey } from './use-results'
 
 /**
@@ -72,6 +74,7 @@ export function QueryPanel({
   const { t } = useTranslation()
   const selected = queryId ? findQuery(definition, queryId) : undefined
   const atMax = definition.queries.length >= MAX_QUERIES
+  const [picking, setPicking] = useState(false)
 
   // Fall back to the first query when the selected one is gone or nothing is selected.
   useEffect(() => {
@@ -174,6 +177,17 @@ export function QueryPanel({
               <Plus aria-hidden="true" />
               {t('documents.queries.add')}
             </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full justify-start"
+              disabled={atMax}
+              onClick={() => {
+                setPicking(true)
+              }}
+            >
+              <BookOpen aria-hidden="true" />
+              {t('documents.queries.addQuestion')}
+            </Button>
             <p className="text-xs text-muted-foreground">
               {t('documents.queries.count', { used: definition.queries.length, max: MAX_QUERIES })}
             </p>
@@ -197,6 +211,21 @@ export function QueryPanel({
             )}
           </div>
         </div>
+        {picking && (
+          <QuestionPicker
+            onClose={() => {
+              setPicking(false)
+            }}
+            onPick={(question) => {
+              const query = questionQuery(question.definition)
+              if (!query) return
+              // A copy: later edits to the document's query never reach the saved question.
+              const r = addQuery(definition, question.name, query)
+              onCommit(r.definition)
+              if (r.id) onSelect(r.id)
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
