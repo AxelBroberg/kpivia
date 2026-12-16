@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { saveFormatRegion } from '@/api/auth'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -45,7 +48,13 @@ export function FormatRegionCard() {
             id="format-region"
             value={region}
             onChange={(e) => {
-              setFormatRegion(e.target.value)
+              const next = e.target.value
+              const previous = region
+              setFormatRegion(next)
+              saveFormatRegion(next).catch(() => {
+                setFormatRegion(previous)
+                toast.error(t('account.formatRegion.saveFailed'))
+              })
             }}
           >
             <option value="">{t('account.formatRegion.followLanguage')}</option>

@@ -38,6 +38,7 @@ export function getFormatRegion(): string {
 }
 
 export function setFormatRegion(region: string) {
+  if (getFormatRegion() === region) return
   try {
     if (region) localStorage.setItem(FORMAT_REGION_KEY, region)
     else localStorage.removeItem(FORMAT_REGION_KEY)

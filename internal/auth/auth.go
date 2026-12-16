@@ -63,6 +63,9 @@ type User struct {
 	DisplayName string
 	Status      Status
 	HasPassword bool
+	// FormatRegion is the region (for example sv-SE) that formats the
+	// person's numbers and dates; empty follows the interface language.
+	FormatRegion string
 	// MFAEnabled is set by ListUsers and GetUser.
 	MFAEnabled  bool
 	LastLoginAt *time.Time
@@ -157,10 +160,12 @@ var (
 	ErrEmailTaken         = errors.New("auth: email already in use")
 	ErrInvalidEmail       = errors.New("auth: invalid email address")
 	ErrInvalidName        = errors.New("auth: invalid display name")
-	ErrNotFound           = errors.New("auth: not found")
-	ErrWrongPassword      = errors.New("auth: current password is incorrect")
-	ErrNoPublicURL        = errors.New("auth: KPIVIA_PUBLIC_URL is not set")
-	ErrSelf               = errors.New("auth: cannot do this to your own account")
+	// ErrInvalidRegion: not one of the supported format regions.
+	ErrInvalidRegion = errors.New("auth: unsupported format region")
+	ErrNotFound      = errors.New("auth: not found")
+	ErrWrongPassword = errors.New("auth: current password is incorrect")
+	ErrNoPublicURL   = errors.New("auth: KPIVIA_PUBLIC_URL is not set")
+	ErrSelf          = errors.New("auth: cannot do this to your own account")
 	// ErrInvalidExpiry: an API token's expiry is in the past or beyond the
 	// configured maximum lifetime.
 	ErrInvalidExpiry = errors.New("auth: invalid token expiry")

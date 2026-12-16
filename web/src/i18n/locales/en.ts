@@ -500,10 +500,11 @@ export const en = {
     formatRegion: {
       title: 'Number and date format',
       description:
-        'Choose which country’s conventions format numbers, currencies and dates. This is separate from the interface language and is saved in this browser.',
+        'Choose which country’s conventions format numbers, currencies and dates. This is separate from the interface language and is saved to your account, so it follows you across devices and applies to emails and exports.',
       label: 'Format region',
       followLanguage: 'Same as the interface language',
       example: 'Example:',
+      saveFailed: 'Could not save the format region. Try again.',
     },
     title: 'Your account',
     description: 'Password and devices where you are signed in.',

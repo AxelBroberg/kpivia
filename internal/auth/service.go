@@ -234,14 +234,15 @@ func normaliseName(name string) (string, error) {
 
 func toUser(u queries.User) User {
 	return User{
-		ID:          u.ID,
-		Kind:        Kind(u.Kind),
-		Email:       u.Email,
-		DisplayName: u.DisplayName,
-		Status:      Status(u.Status),
-		HasPassword: u.PasswordHash != nil,
-		LastLoginAt: u.LastLoginAt,
-		CreatedAt:   u.CreatedAt,
+		ID:           u.ID,
+		Kind:         Kind(u.Kind),
+		Email:        u.Email,
+		DisplayName:  u.DisplayName,
+		Status:       Status(u.Status),
+		HasPassword:  u.PasswordHash != nil,
+		FormatRegion: u.FormatRegion,
+		LastLoginAt:  u.LastLoginAt,
+		CreatedAt:    u.CreatedAt,
 	}
 }
 

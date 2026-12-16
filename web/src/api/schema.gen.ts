@@ -282,6 +282,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Change my preferences
+     * @description Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+     */
+    put: operations['updatePreferences']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/sessions': {
     parameters: {
       query?: never
@@ -6255,12 +6275,21 @@ export interface components {
       status: 'invited' | 'active' | 'disabled'
       /** @description Whether the user has a local password (false for SSO-only and invited users). */
       hasPassword: boolean
+      /**
+       * @description Region (for example sv-SE) that formats the user's numbers and dates; empty follows the interface language.
+       * @example sv-SE
+       */
+      formatRegion?: string
       /** @description Whether the user has a second factor. Only set in user lists and when reading one user. */
       mfaEnabled?: boolean
       /** Format: date-time */
       lastLoginAt?: string
       /** Format: date-time */
       createdAt: string
+    }
+    PreferencesRequest: {
+      /** @description One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language. */
+      formatRegion: string
     }
     /** @description The password was correct but a second factor is needed. No session exists yet. */
     MfaRequired: {
@@ -8771,6 +8800,33 @@ export interface operations {
         }
       }
       401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  updatePreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreferencesRequest']
+      }
+    }
+    responses: {
+      /** @description The updated user. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User']
+        }
+      }
+      401: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

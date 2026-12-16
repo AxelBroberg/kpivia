@@ -64,6 +64,8 @@ func authProblem(err error) (p problem.Details, ok bool) {
 		return mk(http.StatusUnprocessableEntity, "invalid_email", "Enter a valid email address.")
 	case errors.Is(err, auth.ErrInvalidName):
 		return mk(http.StatusUnprocessableEntity, "invalid_name", "Enter a name of 1 to 200 characters.")
+	case errors.Is(err, auth.ErrInvalidRegion):
+		return mk(http.StatusUnprocessableEntity, "invalid_region", "Choose one of the supported format regions.")
 	case errors.Is(err, auth.ErrNotFound):
 		return mk(http.StatusNotFound, "not_found", "")
 	case errors.Is(err, auth.ErrNoPublicURL):
@@ -107,15 +109,16 @@ func writeAuthProblem(w http.ResponseWriter, r *http.Request, p problem.Details)
 
 func toAPIUser(u auth.User) gen.User {
 	return gen.User{
-		Id:          u.ID,
-		Kind:        gen.UserKind(u.Kind),
-		Email:       u.Email,
-		DisplayName: u.DisplayName,
-		Status:      gen.UserStatus(u.Status),
-		HasPassword: u.HasPassword,
-		MfaEnabled:  &u.MFAEnabled,
-		LastLoginAt: u.LastLoginAt,
-		CreatedAt:   u.CreatedAt,
+		Id:           u.ID,
+		Kind:         gen.UserKind(u.Kind),
+		Email:        u.Email,
+		DisplayName:  u.DisplayName,
+		Status:       gen.UserStatus(u.Status),
+		HasPassword:  u.HasPassword,
+		FormatRegion: &u.FormatRegion,
+		MfaEnabled:   &u.MFAEnabled,
+		LastLoginAt:  u.LastLoginAt,
+		CreatedAt:    u.CreatedAt,
 	}
 }
 
@@ -270,6 +273,19 @@ func (s *Server) RevokeSession(ctx context.Context, r gen.RevokeSessionRequestOb
 		return nil, err
 	}
 	return gen.RevokeSession204Response{}, nil
+}
+
+// UpdatePreferences saves the current user's preferences.
+func (s *Server) UpdatePreferences(ctx context.Context, r gen.UpdatePreferencesRequestObject) (gen.UpdatePreferencesResponseObject, error) {
+	a, err := s.authSvc()
+	if err != nil {
+		return nil, err
+	}
+	u, err := a.SetFormatRegion(ctx, r.Body.FormatRegion)
+	if err != nil {
+		return nil, err
+	}
+	return gen.UpdatePreferences200JSONResponse(toAPIUser(u)), nil
 }
 
 // ChangePassword changes the current user's password.
