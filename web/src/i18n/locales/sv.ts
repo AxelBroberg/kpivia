@@ -34,6 +34,10 @@ export const sv: Resources = {
     updateCheck: 'Uppdateringskontroll på',
     yes: 'Ja',
     no: 'Nej',
+    diagnostics: 'Diagnostikpaket',
+    diagnosticsBody:
+      'En JSON-fil med bygge, hälsa, körtidsvärden och icke-hemliga inställningar att bifoga i ett supportärende. Den innehåller inga värdnamn, inloggningsuppgifter eller användardata.',
+    diagnosticsDownload: 'Ladda ner diagnostik',
     testMail: 'Skicka ett testmejl',
     testMailBody:
       'Kontrollera att utgående e-post fungerar med de konfigurerade SMTP-inställningarna.',
@@ -1613,6 +1617,7 @@ export const sv: Resources = {
       none: 'Ingen bilaga (endast länk)',
       csv: 'CSV',
       xlsx: 'Excel (xlsx)',
+      pdf: 'PDF',
     },
     recipientKind: {
       user: 'Användare',
@@ -1623,6 +1628,11 @@ export const sv: Resources = {
       name: 'Namn',
       question: 'Sparad fråga',
       questionSearch: 'Sök fråga',
+      targetKind: 'Mål',
+      kindQuestion: 'Sparad fråga',
+      kindReport: 'Sidindelad rapport',
+      report: 'Sidindelad rapport',
+      reportPlaceholder: 'Välj en rapport',
       questionPlaceholder: 'Välj en fråga',
       questionFixed: 'Frågan kan inte ändras efter att den skapats.',
       schedule: 'Schema',
@@ -2096,7 +2106,13 @@ export const sv: Resources = {
     saved: 'Rapporten sparades',
     save: 'Spara',
     saveFirst: 'Spara ändringarna innan du laddar ner',
-    downloadPdf: 'Ladda ner PDF',
+    download: {
+      pdf: 'Ladda ner PDF',
+      xlsx: 'Ladda ner Excel',
+      csv: 'Ladda ner CSV',
+    },
+    paramTrue: 'Sant',
+    paramFalse: 'Falskt',
     updated: 'Uppdaterad {{date}}',
     empty: 'Inga rapporter ännu',
     emptyBody:

@@ -64,6 +64,9 @@ function route(url: string, init?: RequestInit) {
       ],
     })
   }
+  if (path === `/api/v1/reports/${id}/xlsx`) {
+    return new Response('PK', { headers: { 'Content-Type': 'application/octet-stream' } })
+  }
   if (path === `/api/v1/reports/${id}/pdf`) {
     return new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
   }
@@ -179,5 +182,27 @@ describe('reports', () => {
     expect(await screen.findByText('Acme AB')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Page 1' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('first 500 rows')
+  })
+
+  it('downloads the rows as Excel and previews with the entered parameter', async () => {
+    const user = userEvent.setup()
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    await renderApp(`/reports/${id}`)
+    await screen.findByRole('button', { name: 'Field: [orders.customer]' })
+    await user.type(screen.getByLabelText('@year'), '2025')
+    await user.click(screen.getByRole('button', { name: 'Download Excel' }))
+    await user.click(screen.getByRole('button', { name: 'Preview with real data' }))
+    await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.map(([req]) => req as Request)
+      expect(
+        calls.some((r) => r.url.includes('/xlsx') && r.url.includes('param=year%3D2025')),
+      ).toBe(true)
+    })
+    const preview = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.map(([req]) => req as Request)
+      .find((r) => r.url.endsWith('/reports/preview'))
+    expect(await preview?.clone().json()).toMatchObject({ params: ['year=2025'] })
   })
 })

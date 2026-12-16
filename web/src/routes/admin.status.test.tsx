@@ -30,12 +30,23 @@ describe('system status page', () => {
       calls.push(url)
       if (url.endsWith('/admin/mail/test'))
         return Promise.resolve(new Response(null, { status: 204 }))
+      if (url.endsWith('/admin/diagnostics'))
+        return Promise.resolve(
+          jsonResponse({ generatedAt: '2026-12-16T12:00:00Z', status, settings: {} }),
+        )
       if (url.endsWith('/admin/status')) return Promise.resolve(jsonResponse(status))
       return Promise.resolve(jsonResponse({ version: '1.2.3', commit: 'abc', buildTime: 'x' }))
     })
     const { container } = await renderApp('/admin/status')
     expect(await screen.findByText('1.2.3')).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
+    const createUrl = vi.fn(() => 'blob:x')
+    URL.createObjectURL = createUrl
+    URL.revokeObjectURL = vi.fn()
+    await userEvent.click(screen.getByRole('button', { name: 'Download diagnostics' }))
+    await vi.waitFor(() => {
+      expect(createUrl).toHaveBeenCalled()
+    })
     await userEvent.type(screen.getByLabelText('Send to'), 'a@example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Send test email' }))
     expect(await screen.findByText('Test email sent to a@example.com')).toBeInTheDocument()
