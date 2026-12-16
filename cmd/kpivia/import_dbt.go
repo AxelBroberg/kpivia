@@ -98,7 +98,7 @@ func importSource(path string, opts dbt.Options) (*dbt.Result, error) {
 // writeModels writes one YAML file per model. Existing files are replaced,
 // so that re-running the import updates a checked-out repository.
 func writeModels(dir string, p *semantic.Project) error {
-	if err := os.MkdirAll(dir, 0o750); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil { //nolint:gosec // The operator names the output directory on the command line.
 		return err
 	}
 	for _, m := range p.Models {
@@ -107,7 +107,7 @@ func writeModels(dir string, p *semantic.Project) error {
 			return err
 		}
 		// Model names are validated identifiers, so the file name is safe.
-		if err := os.WriteFile(filepath.Join(dir, m.Name+".yaml"), b, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, m.Name+".yaml"), b, 0o600); err != nil { //nolint:gosec // The operator names the output directory on the command line.
 			return err
 		}
 	}

@@ -15,4 +15,5 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0009](0009-content-model.md) | Content items, collections and versions | Accepted |
 | [0010](0010-extracts.md) | Extracts: scheduled copies of source data in embedded DuckDB | Accepted |
 | [0011](0011-dbt-import-as-conversion.md) | dbt semantic models are imported by conversion, exactly or not at all | Accepted |
-| [0012](0012-multi-factor-authentication.md) | Multi-factor authentication | Accepted |
+| [0012](0012-git-sync-through-the-cli.md) | Git sync of models is a CLI the operator runs, not an integration | Accepted |
+| [0013](0013-multi-factor-authentication.md) | Multi-factor authentication | Accepted |

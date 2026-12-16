@@ -24,6 +24,12 @@ ARG NODE_IMAGE=node:26.15.0-trixie-slim@sha256:a1d9d671994fc2d26e297ac56b4b1522a
 # are Debian 13, like the builder.
 ARG CGO_ENABLED=1
 
+# DuckDB version of the embedded engine (the go-duckdb bindings in go.mod).
+# internal/extract/store has a test that fails when this drifts, so bump both
+# together. The httpfs extension (OpenSSL crypto for encrypted extracts,
+# ADR-0010) is bundled into the image: nothing is downloaded at runtime.
+ARG DUCKDB_VERSION=v2.0.1
+
 # ---------------------------------------------------------------------------
 # Web UI
 # ---------------------------------------------------------------------------
@@ -39,6 +45,29 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build
+
+# ---------------------------------------------------------------------------
+# DuckDB extensions (httpfs), fetched once at build time for the target
+# platform and version. DuckDB verifies the extension signature when loading
+# (unsigned extensions stay disabled), and the checksum is printed in the
+# build log for provenance. Without cgo there is no DuckDB and the directory
+# stays empty.
+# ---------------------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS duckdb-ext
+ARG TARGETARCH
+ARG CGO_ENABLED
+ARG DUCKDB_VERSION
+RUN set -eu; mkdir -p /ext; \
+    if [ "$CGO_ENABLED" = 1 ]; then \
+      case "$TARGETARCH" in amd64) platform=linux_amd64 ;; arm64) platform=linux_arm64 ;; \
+        *) echo "unsupported target $TARGETARCH" >&2; exit 1 ;; esac; \
+      dir="/ext/$DUCKDB_VERSION/$platform"; mkdir -p "$dir"; \
+      curl --fail --silent --show-error --location --retry 3 \
+        "https://extensions.duckdb.org/$DUCKDB_VERSION/$platform/httpfs.duckdb_extension.gz" \
+        | gunzip > "$dir/httpfs.duckdb_extension"; \
+      test -s "$dir/httpfs.duckdb_extension"; \
+      sha256sum "$dir/httpfs.duckdb_extension"; \
+    fi
 
 # ---------------------------------------------------------------------------
 # Go server
@@ -98,6 +127,8 @@ LABEL org.opencontainers.image.title="Kpivia" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${CREATED}"
 COPY --from=build /out/kpivia /usr/local/bin/kpivia
+COPY --from=duckdb-ext /ext /usr/local/lib/kpivia/duckdb-extensions
+ENV KPIVIA_EXTRACTS_EXTENSION_DIR=/usr/local/lib/kpivia/duckdb-extensions
 # Listen on all interfaces inside the container (the binary's default is loopback).
 ENV KPIVIA_HTTP_ADDR=:8080
 EXPOSE 8080
