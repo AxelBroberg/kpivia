@@ -2709,6 +2709,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/reports/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Lay out a report design with real data, as pages
+     * @description Runs the design's first dataset as the caller (data policies apply),
+     *     capped at 500 rows, and returns the laid-out pages as positioned
+     *     primitives for an on-screen preview. Works on an unsaved design.
+     *     `truncated` says rows were left out. Nothing is stored. Needs
+     *     `query.builder`.
+     */
+    post: operations['previewReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/reports/{reportId}/pdf': {
     parameters: {
       query?: never
@@ -5301,6 +5325,26 @@ export interface components {
     }
     Report: components['schemas']['ContentItem'] & {
       definition: components['schemas']['ReportDefinition']
+    }
+    ReportPreview: {
+      truncated: boolean
+      pages: {
+        number: number
+        width: number
+        height: number
+        items: {
+          /** @enum {string} */
+          kind: 'text' | 'line' | 'box'
+          x: number
+          y: number
+          w: number
+          h: number
+          text?: string
+          align?: string
+          bold?: boolean
+          size?: number
+        }[]
+      }[]
     }
     ReportCreate: {
       /** Format: uuid */
@@ -12534,6 +12578,39 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  previewReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          definition: components['schemas']['ReportDefinition']
+          /** @description Parameters as `name=value`, like the PDF endpoint. */
+          params?: string[]
+        }
+      }
+    }
+    responses: {
+      /** @description The laid-out pages. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReportPreview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 
 import { DatasetPicker } from './dataset-picker'
 import { tl } from './labels'
+import { ReportPreviewPanel } from './preview'
 
 import { ReportCanvas, type Selection } from './canvas'
 import {
@@ -121,6 +122,7 @@ export function ReportDesigner({ definition, onChange }: DesignerProps) {
           onChange={onChange}
         />
         <p className="text-xs text-muted-foreground">{t('reports.designer.hint')}</p>
+        <ReportPreviewPanel definition={definition} />
       </div>
       <aside className="space-y-4" aria-label={t('reports.designer.panel')}>
         {element && band && selection?.index !== undefined ? (

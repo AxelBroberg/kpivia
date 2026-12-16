@@ -59,51 +59,96 @@ func tableRows(t *schedule.Table) []layout.Row {
 	return rows
 }
 
-// renderReportItem runs the first dataset of a report as the caller in ctx
-// and returns the PDF.
-func (s *Server) renderReportItem(ctx context.Context, item content.Item, supplied []string) ([]byte, error) {
+// previewRows caps the rows of an on-screen preview.
+const previewRows = 500
+
+// PreviewReport implements gen.StrictServerInterface. It lays out an
+// unsaved design with the caller's own data for the on-screen preview.
+func (s *Server) PreviewReport(ctx context.Context, r gen.PreviewReportRequestObject) (gen.PreviewReportResponseObject, error) {
+	if r.Body == nil {
+		return nil, errMissingBody
+	}
+	def, err := json.Marshal(r.Body.Definition)
+	if err != nil {
+		return nil, clientError(http.StatusBadRequest, "The design is not valid JSON.")
+	}
+	if err := content.ValidateReport(def); err != nil {
+		return nil, clientError(http.StatusUnprocessableEntity, err.Error())
+	}
+	var supplied []string
+	if r.Body.Params != nil {
+		supplied = *r.Body.Params
+	}
+	pages, truncated, err := s.runReport(ctx, def, supplied, previewRows)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(map[string]any{"truncated": truncated, "pages": pages})
+	if err != nil {
+		return nil, err
+	}
+	var out gen.ReportPreview
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return gen.PreviewReport200JSONResponse(out), nil
+}
+
+// runReport runs the first dataset of a report definition as the caller in
+// ctx, capped at maxRows (truncated says rows were left out), and lays it out.
+func (s *Server) runReport(ctx context.Context, definition json.RawMessage, supplied []string, maxRows int) ([]layout.Page, bool, error) {
 	var def struct {
 		Datasets []struct {
 			Query json.RawMessage `json:"query"`
 		} `json:"datasets"`
 	}
-	if err := json.Unmarshal(item.Definition, &def); err != nil || len(def.Datasets) == 0 {
-		return nil, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
+	if err := json.Unmarshal(definition, &def); err != nil || len(def.Datasets) == 0 {
+		return nil, false, clientError(http.StatusUnprocessableEntity, "The report has no dataset.")
 	}
-	params, err := report.ResolveParams(item.Definition, supplied)
+	params, err := report.ResolveParams(definition, supplied)
 	if err != nil {
-		return nil, clientError(http.StatusBadRequest, err.Error())
+		return nil, false, clientError(http.StatusBadRequest, err.Error())
 	}
 	bound, err := report.Bind(def.Datasets[0].Query, params)
 	if err != nil {
-		return nil, clientError(http.StatusUnprocessableEntity, err.Error())
+		return nil, false, clientError(http.StatusUnprocessableEntity, err.Error())
 	}
 	var sq gen.SemanticQuery
 	if err := json.Unmarshal(bound, &sq); err != nil {
-		return nil, clientError(http.StatusUnprocessableEntity, "The dataset query is not a semantic query.")
+		return nil, false, clientError(http.StatusUnprocessableEntity, "The dataset query is not a semantic query.")
 	}
 	req, err := s.semanticRequest(ctx, sq)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	req.MaxRows = maxReportRows
+	req.MaxRows = int64(maxRows)
 	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), req)
 	if err != nil {
-		return nil, queryError(err)
+		return nil, false, queryError(err)
 	}
 	tbl, err := schedule.CollectTable(ctx, x)
 	if err != nil {
-		return nil, queryError(err)
+		return nil, false, queryError(err)
 	}
-	if tbl.Truncated {
-		return nil, clientError(http.StatusUnprocessableEntity, "The report has more than 100,000 rows; narrow the dataset.")
-	}
-	pages, err := layout.With(item.Definition, tableRows(tbl), params)
+	pages, err := layout.With(definition, tableRows(tbl), params)
 	if err != nil {
 		if errors.Is(err, layout.ErrTooLarge) || errors.Is(err, layout.ErrInvalid) {
-			return nil, clientError(http.StatusUnprocessableEntity, err.Error())
+			return nil, false, clientError(http.StatusUnprocessableEntity, err.Error())
 		}
+		return nil, false, err
+	}
+	return pages, tbl.Truncated, nil
+}
+
+// renderReportItem runs a stored report as the caller in ctx and returns the
+// PDF. A result over the row cap is refused instead of printing part of it.
+func (s *Server) renderReportItem(ctx context.Context, item content.Item, supplied []string) ([]byte, error) {
+	pages, truncated, err := s.runReport(ctx, item.Definition, supplied, maxReportRows)
+	if err != nil {
 		return nil, err
+	}
+	if truncated {
+		return nil, clientError(http.StatusUnprocessableEntity, "The report has more than 100,000 rows; narrow the dataset.")
 	}
 	return pdf.Render(pages, pdf.Meta{Title: item.Name})
 }

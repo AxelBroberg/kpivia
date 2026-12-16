@@ -51,6 +51,19 @@ function route(url: string, init?: RequestInit) {
   const path = new URL(url).pathname
   if (path === '/api/v1/collections') return jsonResponse({ items: [] })
   if (path === '/api/v1/content') return jsonResponse({ items: [item] })
+  if (path === '/api/v1/reports/preview') {
+    return jsonResponse({
+      truncated: true,
+      pages: [
+        {
+          number: 1,
+          width: 210,
+          height: 297,
+          items: [{ kind: 'text', x: 10, y: 10, w: 40, h: 5, text: 'Acme AB' }],
+        },
+      ],
+    })
+  }
   if (path === `/api/v1/reports/${id}/pdf`) {
     return new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
   }
@@ -156,5 +169,15 @@ describe('reports', () => {
       expect(call).toBeDefined()
       expect((call?.[0] as Request).url).toContain('param=year%3D2026')
     })
+  })
+
+  it('previews the laid-out pages with real data', async () => {
+    const user = userEvent.setup()
+    await renderApp(`/reports/${id}`)
+    await screen.findByRole('button', { name: 'Field: [orders.customer]' })
+    await user.click(screen.getByRole('button', { name: 'Preview with real data' }))
+    expect(await screen.findByText('Acme AB')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Page 1' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('first 500 rows')
   })
 })
