@@ -336,6 +336,15 @@ export const documentsEn = {
     previewHint: 'The data preview uses the defaults.',
   },
   queryPanel: {
+    ask: {
+      title: 'Ask a question',
+      placeholder: 'e.g. Revenue by month in 2025',
+      button: 'Ask',
+      asking: 'Asking…',
+      privacy:
+        'Your question and the names of the fields you may query are sent to {{provider}}. No data rows are sent.',
+      applied: 'Query filled in from your question. Check it before you run it.',
+    },
     refreshExtract: 'Refresh extract',
     objects: 'Objects',
     model: 'Model',

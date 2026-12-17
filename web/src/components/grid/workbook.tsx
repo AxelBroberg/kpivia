@@ -123,7 +123,21 @@ export function Workbook({
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   })
-  const data = query.data
+  // With the server engine an edit is first answered from a sample, so the
+  // grid reacts at once, and the exact result replaces it when it arrives. A
+  // query that a newer edit supersedes is aborted through its signal, and the
+  // server cancels the statement at the source (#151).
+  const preview = useQuery({
+    queryKey: ['grid', 'preview', base, history.steps, sort, totals],
+    queryFn: ({ signal }) => engine.run({ ...runQuery, offset: 0, preview: true }, signal),
+    enabled: !!serverPivot && page === 0,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  })
+  const exactReady = !!query.data && !query.isPlaceholderData
+  const showPreview = !exactReady && !!preview.data && !preview.isPlaceholderData
+  const data = showPreview ? preview.data : query.data
+  const approximate = showPreview && !!data?.approximate
   const result = data?.result
 
   const scope = useMemo<Scope | null>(() => {
@@ -309,6 +323,26 @@ export function Workbook({
                   )
                 }}
               />
+              {approximate && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  {t('grid.preview')}
+                </p>
+              )}
+              {!approximate && data.servedFrom === 'extract' && (
+                <p className="text-xs text-muted-foreground">{t('grid.servedFromExtract')}</p>
+              )}
+              {data.warnings?.length ? (
+                <ul aria-label={t('grid.costWarnings')} className="space-y-0.5 text-xs">
+                  {data.warnings.map((w) => (
+                    <li
+                      key={`${w.stepId}-${w.code}`}
+                      className="text-amber-700 dark:text-amber-400"
+                    >
+                      {w.message}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <p role="status">
                   {data.totalRows !== undefined && data.totalRows > result.rowCount
