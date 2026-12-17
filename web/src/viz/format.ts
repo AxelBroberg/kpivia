@@ -20,6 +20,13 @@ export interface FormatOptions {
   suffix?: string
   /** Percent values are ratios (0.25 = 25 %) unless this is true. */
   percentIsWhole?: boolean
+  /**
+   * Group digits with the locale's thousands separator. Absent keeps the
+   * default of the style; `false` turns grouping off, `true` forces it. Ignored
+   * for compact and duration styles and when a pattern applies (the pattern
+   * wins).
+   */
+  thousands?: boolean
   dateGranularity?: DateGranularity
   /** IANA zone for timestamps; defaults to UTC so output is stable. */
   timeZone?: string
@@ -82,6 +89,7 @@ export function formatNumber(value: number, opts: FormatOptions, locale: string)
     opts.decimals === undefined
       ? {}
       : { minimumFractionDigits: opts.decimals, maximumFractionDigits: opts.decimals }
+  const grouping = opts.thousands === undefined ? {} : { useGrouping: opts.thousands }
   let out: string
   switch (style) {
     case 'currency':
@@ -91,6 +99,7 @@ export function formatNumber(value: number, opts: FormatOptions, locale: string)
         // Cents add noise to large amounts.
         ...(Math.abs(value) >= 1000 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
         ...digits,
+        ...grouping,
       }).format(value)
       break
     case 'percent':
@@ -98,6 +107,7 @@ export function formatNumber(value: number, opts: FormatOptions, locale: string)
         style: 'percent',
         maximumFractionDigits: 1,
         ...digits,
+        ...grouping,
       }).format(opts.percentIsWhole ? value / 100 : value)
       break
     case 'compact':
@@ -114,6 +124,7 @@ export function formatNumber(value: number, opts: FormatOptions, locale: string)
       out = numberFormat(locale, {
         maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
         ...digits,
+        ...grouping,
       }).format(value)
   }
   return `${opts.prefix ?? ''}${out}${opts.suffix ?? ''}`

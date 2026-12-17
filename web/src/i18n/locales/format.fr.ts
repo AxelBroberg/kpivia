@@ -115,6 +115,9 @@ export const formatFr: PartialSectionResources<'format'> = {
   currency: 'Devise',
   prefix: 'Préfixe',
   suffix: 'Suffixe',
+  thousands: 'Séparateur de milliers',
+  thousandsPatternHint:
+    'Un format personnalisé est défini et décide du groupement. Videz-le pour utiliser ce commutateur.',
   pattern: 'Format personnalisé',
   patternHint:
     'Style Excel, par exemple #,##0.00 ou 0.0,,"M". Laissez vide pour utiliser le préréglage.',

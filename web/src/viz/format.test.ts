@@ -12,6 +12,48 @@ import {
   inferGranularity,
 } from './format'
 
+describe('thousands switch', () => {
+  it('keeps the default grouping when absent and honours true and false', () => {
+    expect(formatNumber(1234567.5, {}, 'en-US')).toBe('1,234,568')
+    expect(formatNumber(1234567.5, { thousands: true }, 'en-US')).toBe('1,234,568')
+    expect(formatNumber(1234567.5, { thousands: false }, 'en-US')).toBe('1234568')
+    expect(formatNumber(-1234.5, { thousands: false, decimals: 1 }, 'en-US')).toBe('-1234.5')
+    expect(formatNumber(-1234.5, { thousands: true, decimals: 1 }, 'en-US')).toBe('-1,234.5')
+  })
+
+  it('uses the separator of the locale', () => {
+    expect(formatNumber(1234567, { thousands: true }, 'sv-SE')).toBe('1\u00a0234\u00a0567')
+    expect(formatNumber(1234567, { thousands: true }, 'de-DE')).toBe('1.234.567')
+    expect(formatNumber(1234567, { thousands: false }, 'de-DE')).toBe('1234567')
+    // 1234 is not grouped by Spanish defaults; true forces it.
+    expect(formatNumber(1234, { thousands: true }, 'es-ES')).toBe('1.234')
+  })
+
+  it('applies to currency and percent', () => {
+    expect(
+      formatNumber(1234567, { style: 'currency', currency: 'EUR', thousands: false }, 'en-US'),
+    ).toBe('€1234567')
+    expect(
+      formatNumber(1234.5, { style: 'percent', percentIsWhole: true, thousands: false }, 'en-US'),
+    ).toBe('1234.5%')
+    expect(formatNumber(12345.6, { style: 'percent', percentIsWhole: true }, 'en-US')).toBe(
+      '12,345.6%',
+    )
+  })
+
+  it('lets a custom pattern win and skips compact and duration', () => {
+    expect(formatNumber(1234567, { pattern: '#,##0', thousands: false }, 'en-US')).toBe('1,234,567')
+    expect(formatNumber(1_520_000, { style: 'compact', thousands: false }, 'en-US')).toBe('1.5M')
+    expect(formatNumber(3700, { style: 'duration', thousands: false }, 'en-US')).toBe('1h 1m')
+  })
+
+  it('reaches column formatters', () => {
+    const f = createFormatter({ name: 'n', type: 'integer' }, 'en-US', { thousands: false })
+    expect(f(1234567)).toBe('1234567')
+    expect(f(null)).toBe('–')
+  })
+})
+
 describe('formatNumber', () => {
   it('formats plain numbers by locale', () => {
     expect(formatNumber(1234.567, {}, 'en-US')).toBe('1,235')
