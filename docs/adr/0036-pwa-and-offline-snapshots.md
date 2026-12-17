@@ -1,4 +1,4 @@
-# ADR-0030: Installable PWA and offline dashboard snapshots
+# ADR-0036: Installable PWA and offline dashboard snapshots
 
 - Status: Accepted
 - Date: 2026-12-17

@@ -17,6 +17,7 @@ import { isMeasure, isTemporalType } from '@/viz/result'
 import type { Cell, ResultColumn } from '@/viz/types'
 
 import { formatOf, type BlockFormat } from './block-format'
+import { CrossStylePanel } from './cross-style-panel'
 import { kindLabel } from './labels'
 import { compatibleChartKinds, STACKING_KINDS } from './chart-kinds'
 import type { BlockSpec, DocumentBlock } from './model'
@@ -171,10 +172,25 @@ export default function BlockFormatSection({
     )
   } else if (block.type === 'table') {
     const fields = block.kind !== 'cross'
+    const crossValue =
+      block.kind === 'cross'
+        ? columns.find((c) => {
+            const v = block.assignment?.values
+            return Array.isArray(v) && v[0] === c.name
+          })
+        : undefined
     body = (
       <>
         <ColumnPicker columns={columns} value={current.name} onChange={setPicked} />
         {numberFormat(current)}
+        {block.kind === 'cross' && (
+          <CrossStylePanel
+            value={f.crossStyle}
+            onChange={(next) => {
+              patch({ crossStyle: next })
+            }}
+          />
+        )}
         {fields && block.kind === 'vertical' && (
           <TableStylePanel
             columns={[current]}
@@ -204,6 +220,19 @@ export default function BlockFormatSection({
               patch({ conditional: rules })
             }}
           />
+        )}
+        {crossValue && (
+          <>
+            <p className="text-sm text-muted-foreground">{t('documents.format.crossRules')}</p>
+            <RulesEditor
+              columns={[crossValue]}
+              rules={f.conditional ?? []}
+              wholeRow={false}
+              onChange={(rules) => {
+                patch({ conditional: rules })
+              }}
+            />
+          </>
         )}
       </>
     )

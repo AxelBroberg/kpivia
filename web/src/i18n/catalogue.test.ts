@@ -59,8 +59,8 @@ function pluralParts(key: string): { base: string; category: string } | null {
   return PLURAL_SUFFIXES.includes(category) && pluralBases.has(base) ? { base, category } : null
 }
 
-/** Locales allowed to lag behind English (machine-translated drafts). */
-const LAGGING = new Set<string>(['de', 'fr', 'nl'])
+/** Locales allowed to lag behind English (none: all catalogues are complete; new keys need every language). */
+const LAGGING = new Set<string>()
 
 describe.each(CATALOGUE_LANGUAGES.filter((l) => l !== 'en'))('locale %s', (language) => {
   it('has exactly the keys of English (plural forms excepted) with matching placeholders', async () => {

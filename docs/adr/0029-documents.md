@@ -213,11 +213,18 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   bar and line charts (area is drawn as a line) with one category and one or
   more measures are drawn as vector graphics made of the engine's existing box,
   line and text elements (gridlines, axes, bars or polylines, legend),
-  deterministically and without scripts, up to 40 categories. Every other chart
-  (pie, combined, scatter, waterfall), a chart with a series breakout and a
-  chart with more categories print as their data table with a visible note.
-  Follow-ups: a pie primitive (needs a filled sector in the engine), series
-  breakouts and stacked bars, and the remaining chart kinds.
+  deterministically and without scripts, up to 40 categories. A pie or donut
+  chart with one category and one measure (up to 12 slices, no negative value,
+  a total above zero) prints as a share bar: the engine has no filled sector
+  or polygon primitive (its line element is a single straight segment), so the
+  slices are the segments of one proportional stacked bar made of box elements,
+  with a legend of swatch, category and percentage (one decimal). It is a
+  deliberate approximation, not a round pie. Every other chart (combined,
+  scatter, waterfall), a pie with a series breakout, several measures, more
+  than 12 slices, a negative value or a total of zero or less, and a chart with
+  more categories print as their data table with a visible note.
+  Follow-ups: a round pie (needs a filled sector or polygon in the engine),
+  series breakouts and stacked bars, and the remaining chart kinds.
 - **What does not print.** Items that are computed in the browser: variables
   (`v:`), merged dimensions (`m:`) and columns of another query (`q:`) are
   left out of a table with a visible note; report filters and input controls
@@ -435,6 +442,13 @@ semantic query of the document that uses the same model. This closes the gap
   one value, `multiselect` `in` or `not_in`, `daterange` `between` on dates,
   `text` one text value. Without a control the filter is fixed and `value` is
   its value; with one, `value` is the default.
+- **Scope.** An optional, additive `scope` says where the filter applies:
+  absent or `"report"` (the whole tab, as before) or `{sectionId}`, which
+  limits it to the blocks inside that section of the same report. The validator
+  refuses a `sectionId` that does not match the id pattern or that is not a
+  section of that report, an object with any other key, and any other shape.
+  Deleting a section in the editor deletes the filters scoped to it, so a
+  document never stores a dangling scope. The caps above are unchanged.
 - **Decision: new field, `controls` untouched.** The existing untyped
   `reports[].filters` and the top-level `controls` (type, mappings to named
   queries) have no operator, type or value limits and map per query, not per
@@ -445,7 +459,9 @@ semantic query of the document that uses the same model. This closes the gap
   the filter's model (in measures, dimensions, filters or sorts). SQL queries
   and queries of other models are left alone, so one filter drives several
   blocks, and the semantic compiler still refuses a field the model does not
-  have. Scope is the report tab; a section-only scope is not supported.
+  have. A filter applies to the whole report tab unless its `scope` names a
+  section (see "Scope" above): then it applies only to blocks inside that
+  section.
 - **Run endpoint.** `POST /documents/{id}/queries/{queryId}/run` takes
   `reportId` and `pageFilters: [{id, values}]`. The server reads the filters of
   that stored report (no `reportId`: none apply), checks each answer (the filter
@@ -456,16 +472,27 @@ values}` of the stored definition to the stored query, after the prompt
   query under the viewer's own data policies (ADR-0007). A filter without an
   answer uses its stored value; one with neither is not applied. The client
   never names a field or an operator: unknown body fields are ignored as before.
+  The request also takes an optional `sectionId`, the section of the block that
+  asks for the run. It needs `reportId` and must be a section of that stored
+  report (400 otherwise); a filter scoped to a section is applied only when
+  `sectionId` is that section, and is left out of any other run. Answers to a
+  filter of another section are still checked. The client sends `sectionId`
+  only when a filter scoped to it applies to the query.
   `internal/api/document_pagefilters.go`; validation in
   `internal/content/document_pagefilters.go`.
 - **Export.** `POST /documents/{id}/export` takes the same `pageFilters` for the
   printed tab and runs every query through the same code, so the PDF shows what
-  the page showed.
+  the page showed. The server knows which blocks are in the printed section, so
+  the request needs no `sectionId`: the queries of the blocks above the section
+  run with the filters of the tab, those of the section (and the query that
+  lists its values) also with the filters scoped to it.
 - **Client.** In Design mode the formula bar row shows the tab's filters as chips
   and a "Filter" button; the dialog (lazy, `page-filters-dialog.tsx`) lists the
   dimensions of the models that the document's queries use (typed text when the
   caller cannot read the models), and per filter sets name, field, condition,
-  input control and the value or default. In Reading mode the same chips, for
+  input control, the value or default and, with "Applies to", the whole tab or
+  one of its sections; a chip of a section-scoped filter says which ("Section
+  2"). In Reading mode the same chips, for
   the filters that have a control, open a dialog where a viewer answers with the
   prompt controls (search list of distinct values from the model field when
   the caller may use the query builder, typed values otherwise, two date inputs
@@ -475,7 +502,7 @@ values}` of the stored definition to the stored query, after the prompt
   runs through the endpoint above; with edited filters or queries it runs ad hoc
   with the conditions already in its filters, like prompts. The panel's data
   list and blocks share one result.
-- **Not supported.** Page filters on SQL queries, on a section only, on fields of
+- **Not supported.** Page filters on SQL queries, on fields of
   a joined model that the query does not otherwise use, on merged dimensions or
   measures, and OR groups between page filters; a number range control
   (`between` on numbers is fixed or typed in the editor only); cascading
@@ -673,7 +700,12 @@ bundle) and their strings live in the lazy `documents` and `format` sections
     scale, data bars) through the existing rules editor.
   - Horizontal and form tables: number and date formats, conditional rules,
     hidden columns and striping. Cross tables: the format of the measure and of
-    the row and column keys.
+    the row and column keys, and conditional rules (colour by condition with a
+    status icon and text, colour scale, data bars) on the measure cells, stored
+    in `format.conditional` with the same shape, validation and cap of 20 rules
+    as vertical tables, evaluated by the same `createCellStyler`; the Format
+    section offers them with the measure as the only column and without
+    "Colour the whole row". Row totals are not coloured.
   - Charts: the chart type among the kinds that keep the assigned data (the
     same Turn into operation as the select in the panel), series colours, axis
     titles, axis range, log scale, gridlines, legend position and visibility,
@@ -688,7 +720,7 @@ bundle) and their strings live in the lazy `documents` and `format` sections
   cells take alignment and bold only. Formats of merged dimensions of another
   query (the Format section lists the columns of the block's own query and
   its variables are not listed, so a calculated column keeps its default
-  format). Conditional rules on cross tables and charts. CSV export keeps the
+  format). Conditional rules on charts. CSV export keeps the
   raw values and all columns (it is data, not presentation).
 - **PDF.** Tables and number cells print the block's number format as an
   Excel-style pattern (decimals, percent, currency as a code suffix, prefix and

@@ -2,7 +2,7 @@
 //
 // It never caches API responses, credentials or any data: everything under
 // /api/ goes straight to the network. Offline dashboard snapshots are a
-// separate, opt-in, encrypted store in IndexedDB (see docs/adr/0030).
+// separate, opt-in, encrypted store in IndexedDB (see docs/adr/0036).
 //
 // Served from the site root with Cache-Control: no-cache so updates ship
 // with the binary. Same-origin file because the CSP allows only 'self'.
