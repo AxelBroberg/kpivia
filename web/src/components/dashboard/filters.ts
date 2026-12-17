@@ -71,6 +71,37 @@ export function semanticFiltersFor(
   return out
 }
 
+/** The dimension a card breaks its result down by, for click cross-filtering. */
+export interface CrossFilterSource {
+  modelId: string
+  field: string
+}
+
+/**
+ * The values after a mark was clicked on a card broken down by `source`: the
+ * first filter that maps that field of that model (and takes one value) is set
+ * to the mark. Clicking the same mark again clears it. Returns undefined when
+ * no filter applies.
+ */
+export function crossFilterValues(
+  filters: readonly DashboardFilter[],
+  values: FilterValues,
+  source: CrossFilterSource,
+  mark: string,
+): FilterValues | undefined {
+  const f = filters.find(
+    (x) =>
+      x.type === 'text' &&
+      (x.op === 'eq' || x.op === 'in') &&
+      x.mappings.some((m) => m.modelId === source.modelId && m.field === source.field),
+  )
+  if (!f || mark === '') return undefined
+  if (values[f.id] === mark) {
+    return Object.fromEntries(Object.entries(values).filter(([id]) => id !== f.id))
+  }
+  return { ...values, [f.id]: mark }
+}
+
 /** Initial values: the filters' defaults as text. */
 export function defaultValues(filters: readonly DashboardFilter[]): FilterValues {
   const out: FilterValues = {}

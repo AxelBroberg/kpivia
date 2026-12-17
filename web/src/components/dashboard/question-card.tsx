@@ -11,7 +11,11 @@ import {
   questionRunOptions,
   questionViewOptions,
 } from '@/api/dashboards'
-import type { DashboardFilter, FilterValues } from '@/components/dashboard/filters'
+import type {
+  CrossFilterSource,
+  DashboardFilter,
+  FilterValues,
+} from '@/components/dashboard/filters'
 import type { DashboardParameter, ParameterValues } from '@/components/dashboard/parameters'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +32,7 @@ export function QuestionCardBody({
   parameterValues = {},
   stored = false,
   card,
+  onCrossFilter,
 }: {
   questionId: string
   /** The card of a saved dashboard: the server runs its question (no query rights needed). */
@@ -41,6 +46,8 @@ export function QuestionCardBody({
   parameterValues?: ParameterValues
   /** Run the stored question through its own endpoint (no filters apply). */
   stored?: boolean
+  /** Called with the dimension and the clicked mark; set on read-only dashboards. */
+  onCrossFilter?: (source: CrossFilterSource, mark: string) => void
 }) {
   const { t } = useTranslation()
   const run = useQuery<QuestionRun>(
@@ -93,6 +100,13 @@ export function QuestionCardBody({
         tableToggle={run.data.type !== 'kpi'}
         settings={settings}
         height={asOf ? Math.max(height - 28, 40) : height}
+        onMarkClick={
+          onCrossFilter && run.data.breakdown
+            ? (m) => {
+                if (run.data.breakdown) onCrossFilter(run.data.breakdown, m.name)
+              }
+            : undefined
+        }
       />
     </div>
   )

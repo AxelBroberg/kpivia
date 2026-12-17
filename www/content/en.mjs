@@ -4,7 +4,7 @@
 export default {
   lang: 'en', label: 'English', other: 'sv',
   meta: { tagline: 'Self-hosted business intelligence you fully control' },
-  nav: { features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact', menu: 'Menu', language: 'Language' },
+  nav: { product: 'Product', security: 'Security', compare: 'Compare', features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact', menu: 'Menu', language: 'Language' },
   skip: 'Skip to content',
   draftBanner: 'Working draft: product name, domain, company and prices are not final.',
   home: {
@@ -55,6 +55,9 @@ export default {
     matrix: 'What is included', feature: 'Feature', yes: 'Included', no: 'Not included',
     faqTitle: 'FAQ',
     faq: [
+      ['Is it really open source?', 'Yes. The Community edition is licensed under AGPL-3.0-only. You may use, modify and run it. If you offer a modified version to others over a network, the AGPL requires you to make your changes available under the same licence. Using it internally does not.'],
+      ['What happens if a paid licence expires?', 'No paid plans exist yet, so nothing can expire. The design principle is that an expired licence never removes features that were free before and never deletes your data.'],
+      ['What is free?', 'Everything that is built today: dashboards, SQL editor, semantic layer, schedules, spreadsheet analysis, single sign-on, audit log and the GDPR toolkit.'],
       ['Is Kpivia free?', 'Yes. The Community edition is free software under AGPL-3.0-only and everything that is built today stays in it.'],
       ['Will features I use today be locked?', 'No. Shipped features are not removed or gated. Only features that are not built yet may become part of paid plans.'],
       ['Can I buy a plan today?', 'Not yet. Commercial plans are on hold. Contact us if you want to be informed.'],
@@ -119,6 +122,30 @@ export default {
         ['If this changes', 'Analytics or other non-essential storage will only be added after you give consent, and this page will list each one.'],
       ],
     },
+    accessibility: {
+      title: 'Accessibility statement',
+      sections: [
+        ['Our aim', 'We aim for WCAG 2.2 level AA on this website and the product. The site uses semantic HTML, keyboard-operable navigation, visible focus and respects your light or dark setting. The product has automated accessibility tests (axe) for its screens.'],
+        ['Known limits', 'No formal audit has been done. Some screenshots may lack full text alternatives, and data-heavy charts are harder to use with a screen reader than tables.'],
+        ['Report a problem', 'Email hello@kpivia.com and describe the page and the problem. If we cannot help, you may contact the Swedish Post and Telecom Authority (PTS) in Sweden.'],
+      ],
+    },
+    trademark: {
+      title: 'Trademark policy',
+      sections: [
+        ['Status', 'Kpivia is a working name and has not been registered as a trademark. The name and logo may change.'],
+        ['Use of the name', 'You may say that you use or run Kpivia, and link to this site. Do not suggest that your product, service or company is made, endorsed or sponsored by the project, and do not use the name in a way that could be confused with it.'],
+        ['Modified versions', 'The AGPL gives you the right to modify the code. If you distribute a modified version or offer it as a service, call it by a different name.'],
+      ],
+    },
+    imprint: {
+      title: 'Provider information',
+      sections: [
+        ['Provider', 'This website is run by Erik Axel Broberg, a private individual in Sweden. No company is registered yet. Postal address and any organisation or VAT number will be added here before commercial use.'],
+        ['Contact', 'Email: hello@kpivia.com.'],
+        ['Not yet covered', 'Commercial licence terms, EULA, data processing agreement, sub-processor list, support and service levels and a refund policy are not published, because nothing is sold. They will be added, after legal review, when commercial plans start.'],
+      ],
+    },
     terms: {
       title: 'Website terms',
       sections: [
@@ -128,5 +155,44 @@ export default {
       ],
     },
   },
-  footer: { legal: 'Legal', privacy: 'Privacy', cookies: 'Cookies', terms: 'Terms', source: 'Source code', lang: 'Svenska' },
+  articles: {
+    product: {
+      title: 'Product',
+      lead: 'What Kpivia does today. Items marked planned are not built yet.',
+      sections: [
+        ['Semantic layer', 'Describe tables, dimensions and measures once. Every chart, dashboard and export is compiled from the same definitions, so a KPI means the same thing everywhere.'],
+        ['Dashboards and charts', 'Interactive dashboards with filters, KPI tiles, gauges and a chart library that works in light and dark mode, plus print-ready paginated reports.'],
+        ['Scheduling and alerts', 'Send dashboards and reports on a schedule, and get alerted when a number crosses a threshold.'],
+        ['SQL editor and spreadsheet analysis', 'Write SQL when you need it, or work in a spreadsheet-style grid with formulas, groups and pivots.'],
+        ['Embedding and Microsoft 365', 'Show dashboards inside SharePoint pages and Microsoft Teams tabs. Viewers sign in with Microsoft Entra ID and see only what their own Kpivia account allows.'],
+        ['AI assistant (planned)', 'An optional assistant that turns questions into queries is on the roadmap. It is not built, and it will be off unless you configure a model provider.'],
+      ],
+    },
+    security: {
+      title: 'Security and trust',
+      lead: 'How Kpivia protects your data, and what stays your responsibility as the operator. This is not a certification.',
+      sections: [
+        ['Your data stays with you', 'Kpivia is self-hosted. It sends no telemetry unless you configure it, and needs PostgreSQL as its only dependency.'],
+        ['Sign-in and access', 'Local accounts, MFA, passkeys, OIDC and SAML single sign-on, SCIM provisioning, role-based access and permissions on collections.'],
+        ['Encryption', 'Stored secrets such as data source credentials are encrypted at rest with envelope encryption.'],
+        ['Audit log', 'Security-relevant actions go into a tamper-evident, hash-chained audit log that you can verify and export.'],
+        ['Secure development', 'Dependencies are scanned, builds publish an SBOM, and the code is analysed with CodeQL. Vulnerabilities are handled as described in the security policy in the repository.'],
+        ['Compliance support', 'The compliance pack maps product features to GDPR, ISO/IEC 27001, NIS2 and the Cyber Resilience Act, with a hardening guide. It shows what the product supports and what you must do yourself.'],
+      ],
+      link: 'Read the compliance pack',
+    },
+    compare: {
+      title: 'Compare',
+      lead: 'How Kpivia relates to other tools. Statements are limited to facts we could point to a public source for; the sources are linked. Check them before you decide, because vendors change plans.',
+      sections: [
+        ['Metabase', 'Open source core (AGPL) that you can self-host. Single sign-on with SAML, SCIM and some governance features need a paid plan. Compare on the home page.'],
+        ['Apache Superset', 'Open source (Apache-2.0) and self-hostable. It is a SQL and chart exploration tool built on datasets. We have not assessed it feature by feature.'],
+        ['Microsoft Power BI', 'A Microsoft product with per-user licensing and a cloud service. An on-premises report server exists with its own licensing conditions. It is not open source.'],
+        ['Tableau', 'A commercial product from Salesforce with per-user licensing, available as a cloud service or self-managed server. It is not open source.'],
+      ],
+      sources: 'Source',
+    },
+    notice: 'Working draft, not a binding offer.',
+  },
+  footer: { legal: 'Legal', privacy: 'Privacy', cookies: 'Cookies', terms: 'Terms', accessibility: 'Accessibility', trademark: 'Trademark', imprint: 'Provider info', source: 'Source code', lang: 'Svenska' },
 };

@@ -82,6 +82,8 @@ type scimEnv struct {
 func newSCIMEnv(t *testing.T) *scimEnv {
 	t.Helper()
 	e := &scimEnv{ssoEnv: newSSOEnv(t)}
+	// The authorisation test presents many wrong tokens from one address.
+	e.a.SCIM.SetAuthFailureLimit(1 << 20)
 	code, body := e.admin.do("PUT", "/api/v1/settings/scim", map[string]any{"enabled": true, "allowAdminGroups": false, "providerId": e.provider})
 	expect(t, "enable scim", code, 200, body)
 	code, body = e.admin.do("POST", "/api/v1/settings/scim/token", nil)
