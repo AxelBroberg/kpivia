@@ -41,10 +41,13 @@ export function RulesEditor({
   columns,
   rules,
   onChange,
+  wholeRow = true,
 }: {
   columns: readonly ResultColumn[]
   rules: readonly ConditionalRule[]
   onChange: (next: ConditionalRule[]) => void
+  /** Offer "Colour the whole row" on threshold rules; off where there are no rows to colour. */
+  wholeRow?: boolean
 }) {
   const { t } = useTranslation()
   const first = columns[0]?.name
@@ -165,17 +168,19 @@ export function RulesEditor({
                     ))}
                   </NativeSelect>
                 </div>
-                <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    checked={rule.wholeRow ?? false}
-                    onChange={(e) => {
-                      update(i, { ...rule, wholeRow: e.target.checked })
-                    }}
-                  />
-                  {t('format.rules.wholeRow')}
-                </label>
+                {wholeRow && (
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={rule.wholeRow ?? false}
+                      onChange={(e) => {
+                        update(i, { ...rule, wholeRow: e.target.checked })
+                      }}
+                    />
+                    {t('format.rules.wholeRow')}
+                  </label>
+                )}
               </>
             )}
             {rule.kind === 'scale' && (

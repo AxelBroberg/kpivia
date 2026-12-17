@@ -144,6 +144,7 @@ export const documentsEn = {
   },
   format: {
     none: 'Select a block to format it.',
+    crossRules: 'Rules colour the cells of the measure, with a status icon and text.',
     noData: 'Assign data to the block to format its columns.',
     cell: 'This block has nothing to format. Turn it into a number cell to format a measure.',
     column: 'Column to format',
