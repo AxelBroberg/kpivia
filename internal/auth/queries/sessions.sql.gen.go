@@ -128,7 +128,7 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) (int
 }
 
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
-SELECT sessions.id, sessions.token_hash, sessions.user_id, sessions.auth_method, sessions.authenticated_at, sessions.last_seen_at, sessions.expires_at, sessions.ip, sessions.user_agent, sessions.created_at, sessions.mfa_verified, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by, users.format_region
+SELECT sessions.id, sessions.token_hash, sessions.user_id, sessions.auth_method, sessions.authenticated_at, sessions.last_seen_at, sessions.expires_at, sessions.ip, sessions.user_agent, sessions.created_at, sessions.mfa_verified, users.id, users.kind, users.email, users.display_name, users.status, users.password_hash, users.password_changed_at, users.failed_login_count, users.locked_until, users.last_login_at, users.created_at, users.updated_at, users.disabled_by, users.format_region, users.language
 FROM sessions JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = $1
 `
@@ -167,6 +167,7 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 		&i.User.UpdatedAt,
 		&i.User.DisabledBy,
 		&i.User.FormatRegion,
+		&i.User.Language,
 	)
 	return i, err
 }
