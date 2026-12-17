@@ -41,10 +41,16 @@ export function RulesEditor({
   columns,
   rules,
   onChange,
+  thresholdOnly = false,
+  emptyText,
 }: {
   columns: readonly ResultColumn[]
   rules: readonly ConditionalRule[]
   onChange: (next: ConditionalRule[]) => void
+  /** Only colour by condition on the given columns: no scales, data bars or whole-row rules (charts). */
+  thresholdOnly?: boolean
+  /** Replaces the text shown when there are no rules. */
+  emptyText?: string
 }) {
   const { t } = useTranslation()
   const first = columns[0]?.name
@@ -55,29 +61,31 @@ export function RulesEditor({
     <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">{t('format.rules.title')}</legend>
       {rules.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('format.rules.empty')}</p>
+        <p className="text-sm text-muted-foreground">{emptyText ?? t('format.rules.empty')}</p>
       )}
       {rules.map((rule, i) => {
         const id = `rule-${i}`
         return (
           <div key={i} className="grid gap-3 rounded-md border p-3 sm:grid-cols-2">
-            <div className="grid gap-1">
-              <Label htmlFor={`${id}-kind`}>{t('format.rules.kind')}</Label>
-              <NativeSelect
-                id={`${id}-kind`}
-                value={rule.kind}
-                onChange={(e) => {
-                  const kind = KINDS.find((k) => k === e.target.value)
-                  if (kind) update(i, newRule(kind, rule.column))
-                }}
-              >
-                {KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {t(`format.rules.kinds.${k}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
+            {!thresholdOnly && (
+              <div className="grid gap-1">
+                <Label htmlFor={`${id}-kind`}>{t('format.rules.kind')}</Label>
+                <NativeSelect
+                  id={`${id}-kind`}
+                  value={rule.kind}
+                  onChange={(e) => {
+                    const kind = KINDS.find((k) => k === e.target.value)
+                    if (kind) update(i, newRule(kind, rule.column))
+                  }}
+                >
+                  {KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`format.rules.kinds.${k}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            )}
             <div className="grid gap-1">
               <Label htmlFor={`${id}-column`}>{t('format.rules.column')}</Label>
               <NativeSelect
@@ -165,17 +173,19 @@ export function RulesEditor({
                     ))}
                   </NativeSelect>
                 </div>
-                <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    checked={rule.wholeRow ?? false}
-                    onChange={(e) => {
-                      update(i, { ...rule, wholeRow: e.target.checked })
-                    }}
-                  />
-                  {t('format.rules.wholeRow')}
-                </label>
+                {!thresholdOnly && (
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={rule.wholeRow ?? false}
+                      onChange={(e) => {
+                        update(i, { ...rule, wholeRow: e.target.checked })
+                      }}
+                    />
+                    {t('format.rules.wholeRow')}
+                  </label>
+                )}
               </>
             )}
             {rule.kind === 'scale' && (

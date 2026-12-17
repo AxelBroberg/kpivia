@@ -259,6 +259,21 @@ export default function BlockFormatSection({
           <>
             <ColumnPicker columns={measures} value={target1.name} onChange={setPicked} />
             {numberFormat(target1)}
+            <RulesEditor
+              // Threshold rules on the measure being formatted colour the marks of the chart.
+              columns={[target1]}
+              thresholdOnly
+              emptyText={t('documents.format.chartRulesEmpty')}
+              rules={(f.conditional ?? []).filter((r) => r.column === target1.name)}
+              onChange={(rules) => {
+                patch({
+                  conditional: [
+                    ...(f.conditional ?? []).filter((r) => r.column !== target1.name),
+                    ...rules,
+                  ],
+                })
+              }}
+            />
           </>
         )}
       </>

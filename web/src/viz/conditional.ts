@@ -39,7 +39,7 @@ export const STATUS_ICON: Record<StatusRole, string> = {
   critical: '✖',
 }
 
-function matches(rule: ThresholdRule, cell: Cell): boolean {
+export function ruleMatches(rule: ThresholdRule, cell: Cell): boolean {
   if (rule.operator === 'isNull') return cell === null
   if (cell === null) return false
   const n = toNumber(cell)
@@ -109,7 +109,7 @@ export function createCellStyler(
       if (!own && !(rule.kind === 'threshold' && rule.wholeRow)) continue
       const cell = colFor(rule.column)[row] ?? null
       if (rule.kind === 'threshold') {
-        if (!matches(rule, cell)) continue
+        if (!ruleMatches(rule, cell)) continue
         const color = rule.color ?? (rule.status ? palette.status[rule.status] : undefined)
         if (!color) continue
         const background = mix(palette.surface, color, 0.22)
