@@ -32,3 +32,12 @@ type ContentVersion struct {
 	CreatedBy    string
 	CreatedAt    time.Time
 }
+
+// Per-dashboard opt-in for encrypted offline snapshots on devices (internal/content, ADR-0030).
+type DashboardOfflineSetting struct {
+	DashboardID     uuid.UUID
+	Enabled         bool
+	AllowRestricted bool
+	UpdatedBy       string
+	UpdatedAt       time.Time
+}

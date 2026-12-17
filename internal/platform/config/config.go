@@ -46,6 +46,8 @@
 //	KPIVIA_DOCS_URL                   https://kpivia.com/docs/user-guide/  base URL of the user guide that in-app help links point to (pages are <url>/<page>, Swedish under <url>/sv/); "off" hides the help links. Only a link: the server and browser fetch nothing from it
 //	KPIVIA_UPDATE_CHECK               true              once a day, ask GitHub for the latest Kpivia release and show admins a notice when a newer one exists; sends one unauthenticated GET and no instance data; false disables it (air-gapped or privacy setups)
 //	KPIVIA_UPDATE_CHECK_URL           https://api.github.com/repos/AxelBroberg/kpivia/releases/latest  GitHub-compatible "latest release" endpoint, for mirrors
+//	KPIVIA_OFFLINE_SNAPSHOTS         false             allow admins to enable encrypted offline snapshots per dashboard (ADR-0030); false hides the feature and nothing is stored on devices
+//	KPIVIA_OFFLINE_SNAPSHOT_RETENTION 24h              how long a device may keep an offline snapshot, at most 168h (7 days)
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
@@ -170,6 +172,7 @@ type Config struct {
 	Embed          Embed
 	QueryCache     QueryCache
 	Extracts       Extracts
+	Offline        Offline
 }
 
 // Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
@@ -233,6 +236,17 @@ type QueryCache struct {
 	// MaxEntryMB is the largest result kept.
 	MaxEntryMB int
 }
+
+// Offline configures offline dashboard snapshots (ADR-0030).
+type Offline struct {
+	// Snapshots lets admins enable offline snapshots per dashboard.
+	Snapshots bool
+	// SnapshotRetention is how long a device may keep a snapshot.
+	SnapshotRetention time.Duration
+}
+
+// MaxOfflineRetention is the longest a snapshot may stay on a device.
+const MaxOfflineRetention = 7 * 24 * time.Hour
 
 // Extracts configures extract storage (internal/extract/store, ADR-0010).
 type Extracts struct {
@@ -589,6 +603,7 @@ func Default() Config {
 			DiskMB:     2048,
 			MaxEntryMB: 64,
 		},
+		Offline: Offline{SnapshotRetention: 24 * time.Hour},
 		Extracts: Extracts{
 			QuotaMB:        10240,
 			MaxExtractMB:   2048,
@@ -657,6 +672,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("PUBLIC_URL", &cfg.PublicURL)
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
 	p.string("DEFAULT_LANGUAGE", &cfg.DefaultLanguage)
+	p.bool("OFFLINE_SNAPSHOTS", &cfg.Offline.Snapshots)
+	p.duration("OFFLINE_SNAPSHOT_RETENTION", &cfg.Offline.SnapshotRetention)
 	p.bool("UPDATE_CHECK", &cfg.UpdateCheck)
 	p.string("UPDATE_CHECK_URL", &cfg.UpdateCheckURL)
 	p.string("DOCS_URL", &cfg.DocsURL)
@@ -917,6 +934,9 @@ func (c Config) Validate() error {
 		if u, err := url.Parse(d); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 			add("DOCS_URL", "must be an http(s) URL without credentials, query or fragment, or \"off\"")
 		}
+	}
+	if r := c.Offline.SnapshotRetention; r < time.Minute || r > MaxOfflineRetention {
+		add("OFFLINE_SNAPSHOT_RETENTION", "must be between 1m and 168h")
 	}
 	if d := c.UpdateCheckURL; d != "" {
 		if u, err := url.Parse(d); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {

@@ -60,6 +60,10 @@ type Deps struct {
 	Jobs *jobs.Client
 	// Roles describes what this process does, such as "web,worker".
 	Roles string
+	// OfflineSnapshots is the instance switch for encrypted offline dashboard
+	// snapshots (ADR-0030); OfflineRetention is how long a device keeps one.
+	OfflineSnapshots bool
+	OfflineRetention time.Duration
 	// UpdateCheck is true when the daily release check is on.
 	UpdateCheck bool
 	// PublicURLSet is true when KPIVIA_PUBLIC_URL is configured.
