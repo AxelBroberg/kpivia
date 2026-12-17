@@ -22,7 +22,11 @@ test('is installable: manifest and icons are linked and served', async ({ page, 
   }
 })
 
-test('the shell opens offline and the worker never caches the API', async ({ page, context }) => {
+test('the shell opens offline and the worker never caches the API', async ({
+  page,
+  context,
+  browserName,
+}) => {
   // No API mock: page.route cannot see requests of a page a worker controls
   // (WebKit), and the public sign-in page needs no session to render.
   await page.goto('/login')
@@ -43,6 +47,9 @@ test('the shell opens offline and the worker never caches the API', async ({ pag
   expect(cached).toContain('/')
   expect(cached.some((u) => u.startsWith('/api/'))).toBe(false)
 
+  // Playwright's WebKit cannot reload an offline page (internal error); the
+  // cache contents above are checked everywhere, the offline reload in Chromium.
+  test.skip(browserName === 'webkit', 'offline reload is not supported by Playwright WebKit')
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('#root')).not.toBeEmpty()
