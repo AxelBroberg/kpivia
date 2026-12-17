@@ -188,7 +188,7 @@ type Config struct {
 }
 
 // PublicLinks configures links that show one dashboard to anyone who holds
-// them (ADR-0032). Off by default.
+// them (ADR-0037). Off by default.
 type PublicLinks struct {
 	// Enabled lets people with the share permission create public links.
 	// When false no link can be created and every existing one stops working.
