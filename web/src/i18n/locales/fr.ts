@@ -1544,6 +1544,19 @@ export const fr: PartialResources = {
     },
   },
   dashboards: {
+    offline: {
+      menu: 'Copies hors ligne…',
+      title: 'Copies hors ligne',
+      description:
+        'Autoriser les appareils à conserver des copies chiffrées des données de ce tableau de bord hors ligne. Les copies sont supprimées à la déconnexion et après la durée de conservation définie pour cette installation.',
+      enable: 'Autoriser les copies hors ligne',
+      enableHint: 'Désactivé par défaut. Nécessite KPIVIA_OFFLINE_SNAPSHOTS sur le serveur.',
+      restricted: 'Autoriser aussi lorsque des politiques de données restreignent l’utilisateur',
+      restrictedHint:
+        'Désactivé par défaut. Une copie contient alors des données que des politiques de lignes ou de colonnes limitent pour cet utilisateur.',
+      save: 'Enregistrer',
+      saved: 'Paramètres hors ligne enregistrés.',
+    },
     title: 'Tableaux de bord',
     description: 'Organisez graphiques et textes en vues partageables.',
     create: 'Nouveau tableau de bord',

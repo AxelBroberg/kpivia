@@ -1492,6 +1492,19 @@ export const sv: Resources = {
     },
   },
   dashboards: {
+    offline: {
+      menu: 'Offlinekopior…',
+      title: 'Offlinekopior',
+      description:
+        'Låt enheter spara krypterade kopior av den här dashboardens data när de är offline. Kopiorna tas bort vid utloggning och efter den lagringstid som gäller för installationen.',
+      enable: 'Tillåt offlinekopior',
+      enableHint: 'Av som standard. Kräver KPIVIA_OFFLINE_SNAPSHOTS på servern.',
+      restricted: 'Tillåt även där dataprinciper begränsar tittaren',
+      restrictedHint:
+        'Av som standard. En kopia innehåller då data som rad- eller kolumnprinciper begränsar för den tittaren.',
+      save: 'Spara',
+      saved: 'Offlineinställningarna sparades.',
+    },
     title: 'Instrumentpaneler',
     description: 'Ordna diagram och text i vyer som går att dela.',
     create: 'Ny instrumentpanel',
