@@ -471,6 +471,12 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	}
 	rows = shapeRows(rows, b)
 	bands, notes := pd.blockBands(b, res, rows)
+	if b.Type == "table" && b.Kind == "cross" {
+		width, left := pd.blockBox(b)
+		if cp, ok := crossPrintOf(b, res, rows, left, width); ok {
+			rows, bands, notes = cp.rows, cp.bands, nil
+		}
+	}
 	// The engine allows one reportFooter: the notes and the space below the block share it.
 	footer := []any{}
 	y := 0.0
@@ -577,15 +583,20 @@ const (
 	pxToMM     = 25.4 / 96
 )
 
-// blockBands makes the bands of the subreport of a block and the notes to
-// print below it.
-func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
-	width := pd.width
-	left := 0.0
+// blockBox is the width and left edge in mm of a block on the page.
+func (pd *PrintDocument) blockBox(b printBlock) (width, left float64) {
+	width = pd.width
 	if b.W > 0 {
 		width = min(pd.width, max(b.W*pxToMM, 20))
 		left = min(max(b.X*pxToMM, 0), pd.width-width)
 	}
+	return width, left
+}
+
+// blockBands makes the bands of the subreport of a block and the notes to
+// print below it.
+func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
+	width, left := pd.blockBox(b)
 	switch b.Type {
 	case "cell":
 		return pd.cellBands(b, res, left, width, b.blockFormat())
