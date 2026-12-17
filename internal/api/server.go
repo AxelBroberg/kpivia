@@ -45,6 +45,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/sso"
+	"github.com/AxelBroberg/kpivia/internal/workspace"
 )
 
 // Deps are the collaborators the API handlers need.
@@ -131,6 +132,8 @@ type Deps struct {
 	SSO *sso.Service
 	// SCIM administers SCIM provisioning; nil without a database.
 	SCIM *scim.Service
+	// Workspaces manages workspaces; nil without a database.
+	Workspaces *workspace.Service
 	// Semantic stores semantic models and data policies; nil disables
 	// those operations.
 	Semantic *store.Store

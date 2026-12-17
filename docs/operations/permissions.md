@@ -15,6 +15,7 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 | `query.sql` run native SQL | | | ✓ | ✓ | |
 | `models.manage` edit semantic models and metrics | | | ✓ | ✓ | |
 | `datasources.manage`, `users.manage`, `groups.manage`, `roles.manage`, `tokens.manage`, `settings.manage` | | | | ✓ | |
+| `workspaces.manage` manage workspaces and see across all of them | | | | ✓ | |
 | `users.read` list users, groups and roles | | | | ✓ | ✓ |
 | `audit.read` read and export the audit log | | | | ✓ | ✓ |
 | `privacy.manage` personal data inventory, data export and erasure (GDPR) | | | | ✓ | |

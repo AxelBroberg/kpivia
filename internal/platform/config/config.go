@@ -111,6 +111,7 @@
 //	KPIVIA_AUDIT_EXPORT_OTLP          false             send audit events as OTLP logs to OTEL_EXPORTER_OTLP_{LOGS_}*
 //	KPIVIA_AUDIT_EXPORT_PERSONAL      true              include actor names, client IPs and user agents in exports
 //	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
+//	KPIVIA_WORKSPACES_ENABLED         false             divide the instance into workspaces whose users and content are isolated by row-level security
 //	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
 //	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
 //	KPIVIA_ROLES                      web,worker        what this process does: web (HTTP API and UI), worker (background jobs), or both
@@ -168,6 +169,7 @@ type Config struct {
 	Auth           Auth
 	SMTP           SMTP
 	Audit          Audit
+	Workspaces     Workspaces
 	Roles          Roles
 	Jobs           Jobs
 	DataSource     DataSource
@@ -368,6 +370,13 @@ type DataSource struct {
 	UploadMaxMB int
 	// UploadTimeout bounds how long one upload request may take to send.
 	UploadTimeout time.Duration
+}
+
+// Workspaces configures optional multi-tenancy (internal/workspace).
+type Workspaces struct {
+	// Enabled confines each signed-in user to their workspace with row-level
+	// security and allows workspaces to be managed.
+	Enabled bool
 }
 
 // Audit configures retention of the audit log.
@@ -774,6 +783,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("AUDIT_EXPORT_OTLP", &cfg.AuditExport.OTLP)
 	p.bool("AUDIT_EXPORT_PERSONAL", &cfg.AuditExport.Personal)
 	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
+	p.bool("WORKSPACES_ENABLED", &cfg.Workspaces.Enabled)
 	p.int("AUDIT_RETENTION_DAYS", &cfg.Audit.RetentionDays)
 	p.int("AUDIT_PSEUDONYMISE_AFTER_DAYS", &cfg.Audit.PseudonymiseAfterDays)
 	if v, ok := p.get("ROLES"); ok {

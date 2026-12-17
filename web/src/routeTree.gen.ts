@@ -46,6 +46,7 @@ import { Route as AdminServiceAccountsRouteImport } from './routes/admin_.servic
 import { Route as AdminSsoRouteImport } from './routes/admin_.sso'
 import { Route as AdminStatusRouteImport } from './routes/admin_.status'
 import { Route as AdminUsersRouteImport } from './routes/admin_.users'
+import { Route as AdminWorkspacesRouteImport } from './routes/admin_.workspaces'
 import { Route as AppsAppIdRouteImport } from './routes/apps_.$appId'
 import { Route as DashboardsDashboardIdRouteImport } from './routes/dashboards_.$dashboardId'
 import { Route as DataSourcesDataSourceIdRouteImport } from './routes/data-sources_.$dataSourceId'
@@ -247,6 +248,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminWorkspacesRoute = AdminWorkspacesRouteImport.update({
+  id: '/admin_/workspaces',
+  path: '/admin/workspaces',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppsAppIdRoute = AppsAppIdRouteImport.update({
   id: '/apps_/$appId',
   path: '/apps/$appId',
@@ -363,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/admin/sso': typeof AdminSsoRoute
   '/admin/status': typeof AdminStatusRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/workspaces': typeof AdminWorkspacesRoute
   '/apps/$appId': typeof AppsAppIdRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -417,6 +424,7 @@ export interface FileRoutesByTo {
   '/admin/sso': typeof AdminSsoRoute
   '/admin/status': typeof AdminStatusRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/workspaces': typeof AdminWorkspacesRoute
   '/apps/$appId': typeof AppsAppIdRoute
   '/dashboards/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -472,6 +480,7 @@ export interface FileRoutesById {
   '/admin_/sso': typeof AdminSsoRoute
   '/admin_/status': typeof AdminStatusRoute
   '/admin_/users': typeof AdminUsersRoute
+  '/admin_/workspaces': typeof AdminWorkspacesRoute
   '/apps_/$appId': typeof AppsAppIdRoute
   '/dashboards_/$dashboardId': typeof DashboardsDashboardIdRoute
   '/data-sources_/$dataSourceId': typeof DataSourcesDataSourceIdRoute
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/admin/sso'
     | '/admin/status'
     | '/admin/users'
+    | '/admin/workspaces'
     | '/apps/$appId'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
@@ -582,6 +592,7 @@ export interface FileRouteTypes {
     | '/admin/sso'
     | '/admin/status'
     | '/admin/users'
+    | '/admin/workspaces'
     | '/apps/$appId'
     | '/dashboards/$dashboardId'
     | '/data-sources/$dataSourceId'
@@ -636,6 +647,7 @@ export interface FileRouteTypes {
     | '/admin_/sso'
     | '/admin_/status'
     | '/admin_/users'
+    | '/admin_/workspaces'
     | '/apps_/$appId'
     | '/dashboards_/$dashboardId'
     | '/data-sources_/$dataSourceId'
@@ -691,6 +703,7 @@ export interface RootRouteChildren {
   AdminSsoRoute: typeof AdminSsoRoute
   AdminStatusRoute: typeof AdminStatusRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminWorkspacesRoute: typeof AdminWorkspacesRoute
   AppsAppIdRoute: typeof AppsAppIdRoute
   DashboardsDashboardIdRoute: typeof DashboardsDashboardIdRoute
   DataSourcesDataSourceIdRoute: typeof DataSourcesDataSourceIdRoute
@@ -965,6 +978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/workspaces': {
+      id: '/admin_/workspaces'
+      path: '/admin/workspaces'
+      fullPath: '/admin/workspaces'
+      preLoaderRoute: typeof AdminWorkspacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apps_/$appId': {
       id: '/apps_/$appId'
       path: '/apps/$appId'
@@ -1127,6 +1147,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminSsoRoute: AdminSsoRoute,
   AdminStatusRoute: AdminStatusRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminWorkspacesRoute: AdminWorkspacesRoute,
   AppsAppIdRoute: AppsAppIdRoute,
   DashboardsDashboardIdRoute: DashboardsDashboardIdRoute,
   DataSourcesDataSourceIdRoute: DataSourcesDataSourceIdRoute,

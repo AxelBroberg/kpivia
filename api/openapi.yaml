@@ -3229,6 +3229,136 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: List workspaces
+      description: |
+        Workspaces divide an instance into tenants whose users and content are
+        isolated by row-level security. `enabled` is false until
+        `KPIVIA_WORKSPACES_ENABLED` is set; until then everything lives in the
+        default workspace.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      responses:
+        "200":
+          description: The workspaces and whether isolation is on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: The workspace was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/workspaces/{workspaceId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    patch:
+      operationId: renameWorkspace
+      summary: Rename a workspace
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceRename"
+      responses:
+        "204":
+          description: The workspace was renamed.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteWorkspace
+      summary: Delete an empty workspace
+      description: Refused with 409 while the workspace still holds users or content, and for the default workspace.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      responses:
+        "204":
+          description: The workspace was deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/workspace:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    put:
+      operationId: setUserWorkspace
+      summary: Move a user to a workspace
+      description: The person's groups and content stay where they are; they only see the target workspace from now on.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceAssignment"
+      responses:
+        "204":
+          description: The user was moved.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/users/{userId}/attributes:
     parameters:
       - $ref: "#/components/parameters/UserId"
@@ -9802,6 +9932,13 @@ components:
       schema:
         type: string
         pattern: "^[a-z][a-z0-9_]{1,62}$"
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     GroupId:
       name: groupId
       in: path
@@ -14357,6 +14494,59 @@ components:
           type: integer
           format: int64
       required: [id, name, description, memberCount]
+    Workspace:
+      type: object
+      required: [id, name, slug, users, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        users:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    WorkspaceList:
+      type: object
+      required: [enabled, workspaces]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether requests are confined to the caller's workspace.
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workspace"
+    WorkspaceInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+    WorkspaceRename:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    WorkspaceAssignment:
+      type: object
+      required: [workspaceId]
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
     GroupInput:
       type: object
       properties:

@@ -1992,6 +1992,75 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/workspaces': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List workspaces
+     * @description Workspaces divide an instance into tenants whose users and content are
+     *     isolated by row-level security. `enabled` is false until
+     *     `KPIVIA_WORKSPACES_ENABLED` is set; until then everything lives in the
+     *     default workspace.
+     */
+    get: operations['listWorkspaces']
+    put?: never
+    /** Create a workspace */
+    post: operations['createWorkspace']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/workspaces/{workspaceId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete an empty workspace
+     * @description Refused with 409 while the workspace still holds users or content, and for the default workspace.
+     */
+    delete: operations['deleteWorkspace']
+    options?: never
+    head?: never
+    /** Rename a workspace */
+    patch: operations['renameWorkspace']
+    trace?: never
+  }
+  '/api/v1/users/{userId}/workspace': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Move a user to a workspace
+     * @description The person's groups and content stay where they are; they only see the target workspace from now on.
+     */
+    put: operations['setUserWorkspace']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/users/{userId}/attributes': {
     parameters: {
       query?: never
@@ -7994,6 +8063,31 @@ export interface components {
       /** Format: int64 */
       memberCount: number
     }
+    Workspace: {
+      /** Format: uuid */
+      id: string
+      name: string
+      slug: string
+      users: number
+      /** Format: date-time */
+      createdAt: string
+    }
+    WorkspaceList: {
+      /** @description Whether requests are confined to the caller's workspace. */
+      enabled: boolean
+      workspaces: components['schemas']['Workspace'][]
+    }
+    WorkspaceInput: {
+      name: string
+      slug: string
+    }
+    WorkspaceRename: {
+      name: string
+    }
+    WorkspaceAssignment: {
+      /** Format: uuid */
+      workspaceId: string
+    }
     GroupInput: {
       name: string
       description?: string
@@ -9630,6 +9724,7 @@ export interface components {
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
+    WorkspaceId: string
     GroupId: string
     UserId: string
     PasskeyId: string
@@ -12803,6 +12898,143 @@ export interface operations {
         }
         content?: never
       }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listWorkspaces: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The workspaces and whether isolation is on. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkspaceList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceInput']
+      }
+    }
+    responses: {
+      /** @description The workspace was created. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Workspace']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The workspace was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renameWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceRename']
+      }
+    }
+    responses: {
+      /** @description The workspace was renamed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setUserWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceAssignment']
+      }
+    }
+    responses: {
+      /** @description The user was moved. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']

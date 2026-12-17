@@ -51,9 +51,11 @@ const (
 	InputRead         Permission = "input.read"
 	InputWrite        Permission = "input.write"
 	InputManage       Permission = "input.manage"
+	WorkspacesManage  Permission = "workspaces.manage"
 )
 
 var descriptions = map[Permission]string{
+	WorkspacesManage:  "Manage workspaces and see across all of them. Holders are not confined to one workspace.",
 	UsersRead:         "List users and their groups and roles.",
 	UsersManage:       "Invite, edit, disable and delete users.",
 	GroupsManage:      "Create groups and manage their members.",
