@@ -23,13 +23,14 @@ test('is installable: manifest and icons are linked and served', async ({ page, 
 })
 
 test('the shell opens offline and the worker never caches the API', async ({ page, context }) => {
-  await mockApi(page)
-  await page.goto('/')
-  await page.getByRole('main').waitFor()
+  // No API mock: page.route cannot see requests of a page a worker controls
+  // (WebKit), and the public sign-in page needs no session to render.
+  await page.goto('/login')
+  await expect(page.locator('#root')).not.toBeEmpty()
   await page.evaluate(() => navigator.serviceWorker.ready)
   // Reload once so the worker controls the page and has cached the shell.
   await page.reload()
-  await page.getByRole('main').waitFor()
+  await expect(page.locator('#root')).not.toBeEmpty()
   await page.evaluate(() => navigator.serviceWorker.ready)
 
   const cached = await page.evaluate(async () => {
@@ -43,7 +44,6 @@ test('the shell opens offline and the worker never caches the API', async ({ pag
   expect(cached.some((u) => u.startsWith('/api/'))).toBe(false)
 
   await context.setOffline(true)
-  await page.unroute('**/api/**')
   await page.reload()
   await expect(page.locator('#root')).not.toBeEmpty()
   await context.setOffline(false)
