@@ -56,6 +56,7 @@ type Entry struct {
 	ClientSecretFile string `json:"client_secret_file,omitempty"` // empty: managed identity
 
 	// GCP Cloud KMS.
+	Project         string `json:"project,omitempty"`          // GCP Secret Manager project (secret stores only)
 	KeyName         string `json:"key_name,omitempty"`         // projects/P/locations/L/keyRings/R/cryptoKeys/K
 	CredentialsFile string `json:"credentials_file,omitempty"` // service account key; empty: metadata server
 }

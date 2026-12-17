@@ -302,6 +302,30 @@ limited to 1 GB of memory and 4 threads by default (`memory_limit` and
 `threads` options). DuckDB needs a binary built with cgo, which is the
 default for the release images.
 
+## Credentials from a secret store
+
+Instead of typing a password into Kpivia, a data source can point at a secret in an external store. Kpivia then reads the value each time it connects (and caches it for one minute), so the credential is not kept in Kpivia and a rotation at the store takes effect without editing the data source.
+
+Configure the stores with `KPIVIA_SECRET_STORES`, a JSON array. Each entry has an `id` and a `type`; the fields are the same as for [external key providers](encryption.md#external-key-services), with these differences:
+
+| `type` | Fields | Secret name |
+|---|---|---|
+| `vault` | `address` (https), `token_file`; optional `mount` (KV version 2 mount, default `secret`), `namespace` | Path below the mount, for example `db/prod` |
+| `awskms` | `region`; optional `endpoint` | AWS Secrets Manager secret name or ARN |
+| `azurekv` | `vault_url`; optional `tenant_id`, `client_id`, `client_secret_file` (managed identity when empty) | Key Vault secret name |
+| `gcpkms` | `project`; optional `credentials_file` (metadata server when empty) | Secret Manager secret ID (latest version) |
+
+(The `awskms` and `gcpkms` type names are shared with the key providers; here they mean AWS Secrets Manager and GCP Secret Manager.)
+
+Then type a reference where the password goes, in the form `secretref:<store id>:<name>`, optionally followed by `#field` to take one member of a JSON secret:
+
+```
+secretref:vault-prod:db/warehouse#password
+secretref:aws:prod/warehouse#password
+```
+
+The same references work for the SSH password and passphrase, the TLS client key and secret connector options. A Vault secret with a single key needs no `#field`. Use **Test connection** to check a reference: errors name the problem (unknown store, missing field, store refused access) and never show the secret. Grant Kpivia's identity read access to the named secrets only. Without `KPIVIA_SECRET_STORES`, references are refused.
+
 ## Network
 
 - TLS defaults to `verify-full`. You can pin a CA certificate per source and
@@ -327,6 +351,7 @@ queries wait up to 30 seconds, then fail as busy).
 | `KPIVIA_DATA_DIR` | unset | Directory for file-based sources (SQLite, uploads). Unset disables them. |
 | `KPIVIA_DATASOURCE_EGRESS_ALLOW` | unset | Comma-separated CIDRs or IPs data sources may reach. Unset allows everything not denied. |
 | `KPIVIA_DATASOURCE_EGRESS_DENY` | unset | Further CIDRs or IPs data sources may not reach. |
+| `KPIVIA_SECRET_STORES` | unset | JSON array of external secret stores that credentials may reference (see above). |
 | `KPIVIA_UPLOAD_MAX_MB` | 1024 | Largest file accepted by an upload (1 to 102400). |
 | `KPIVIA_UPLOAD_TIMEOUT` | 10m | How long a client may take to send one upload. |
 
