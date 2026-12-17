@@ -46,6 +46,29 @@ describe('queryFilterRefs', () => {
   })
 })
 
+describe('comparison with the result of a query', () => {
+  const cmp = (query: string) => ({ field: 's.total', op: 'cmp_query', cmp: 'gt', query })
+  it('counts as a filter on another query everywhere the list filters do', () => {
+    const q = sem([{ field: 's.x', op: 'eq', values: [1] }, cmp('a')])
+    expect(queryFilterRefs(q)).toEqual([{ query: 'a' }])
+    expect(withoutQueryFilters(q)).toEqual(sem([{ field: 's.x', op: 'eq', values: [1] }]))
+    expect(withoutFiltersOn(q, 'a')).toEqual(sem([{ field: 's.x', op: 'eq', values: [1] }]))
+    expect(
+      filterQueriesValid([
+        { id: 'a', query: sem([cmp('b')]) },
+        { id: 'b', query: sem([on('c')]) },
+        { id: 'c', query: sem([]) },
+      ]),
+    ).toBe(true)
+    expect(
+      filterQueriesValid([
+        { id: 'a', query: sem([cmp('b')]) },
+        { id: 'b', query: sem([cmp('a')]) },
+      ]),
+    ).toBe(false)
+  })
+})
+
 describe('withoutQueryFilters', () => {
   it('drops them for an ad hoc run and keeps the others', () => {
     const q = sem([{ field: 's.x', op: 'eq', values: [1] }, on('a')], { limit: 5 })

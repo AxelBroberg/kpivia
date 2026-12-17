@@ -583,6 +583,8 @@ export const documentsSv: SectionResources<'documents'> = {
   filterQuery: {
     sourceIn: 'Värdet finns i resultatet av en fråga…',
     sourceNotIn: 'Värdet finns inte i resultatet av en fråga…',
+    sourceCompare: 'Jämför med resultatet av en fråga…',
+    compareHint: 'Frågan måste ge exakt en rad. Körs med din egen dataåtkomst när dokumentet körs.',
     query: 'Frågan som ger värdena för {{name}}',
     column: 'Kolumn i den frågan för {{name}}',
     firstColumn: 'Första kolumnen',

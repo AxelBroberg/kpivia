@@ -593,6 +593,9 @@ export const documentsNl: PartialSectionResources<'documents'> = {
   filterQuery: {
     sourceIn: 'Waarde komt voor in het resultaat van een query…',
     sourceNotIn: 'Waarde komt niet voor in het resultaat van een query…',
+    sourceCompare: 'Vergelijken met het resultaat van een query…',
+    compareHint:
+      'De query moet precies één rij opleveren. Draait met uw eigen gegevenstoegang wanneer het document wordt uitgevoerd.',
     query: 'Query die de waarden voor {{name}} levert',
     column: 'Kolom van die query voor {{name}}',
     firstColumn: 'Eerste kolom',

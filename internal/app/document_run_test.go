@@ -524,11 +524,16 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	inQ := func(op string) string {
 		return fmt.Sprintf(`{"kind":"semantic","dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":%q,"query":"qu","column":"u.x"}]}`, op)
 	}
+	cmpQ := func(cmp string) string {
+		return fmt.Sprintf(`{"kind":"semantic","dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":%q,"query":"qu","column":"u.x"}]}`, cmp)
+	}
 	fqDoc := func(extra string) string {
 		return `{"name":"Filtered","definition":{"schemaVersion":1,"queries":[
  {"id":"qu","name":"Inner","query":{"kind":"semantic","dimensions":[{"field":"u.x"}]}},
  {"id":"qin","name":"In","query":` + inQ("in_query") + `},
  {"id":"qnot","name":"Not in","query":` + inQ("not_in_query") + `},
+ {"id":"qeq","name":"Equals","query":` + cmpQ("eq") + `},
+ {"id":"qgt","name":"Greater","query":` + cmpQ("gt") + `},
  {"id":"qs","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}` + extra + `],"reports":[]}}`
 	}
 	code, m = do(editor, http.MethodPost, "/api/v1/documents", fqDoc(""))
@@ -548,6 +553,12 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 		"too deep":      `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qin"}]}},{"id":"d","name":"D","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"c"}]}}`,
 		"bad column":    `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qu","column":"nope"}]}}`,
 		"with values":   `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qu","values":[1]}]}}`,
+		"cmp unknown":   `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"eq","query":"zz"}]}}`,
+		"cmp sql":       `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"eq","query":"qs"}]}}`,
+		"cmp itself":    `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"eq","query":"c"}]}}`,
+		"cmp bad op":    `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"like","query":"qu"}]}}`,
+		"cmp values":    `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"eq","query":"qu","values":[1]}]}}`,
+		"cmp too deep":  `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"cmp_query","cmp":"eq","query":"qeq"}]}},{"id":"d","name":"D","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"c"}]}}`,
 	} {
 		if code, _ := do(editor, http.MethodPost, "/api/v1/documents", fqDoc(extra)); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
 			t.Errorf("filtered document %s saved = %d", name, code)
@@ -577,6 +588,16 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, got := frunq(viewer, "qnot", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
 		t.Errorf("not_in_query = %d %s, want no rows", code, got)
 	}
+	// A comparison with the single value of the inner query.
+	if code, got := frunq(viewer, "qeq", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("cmp_query eq = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := frunq(viewer, "qgt", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("cmp_query gt = %d %s, want no rows", code, got)
+	}
+	if code, _ := frunq(stranger, "qeq", `{"cache":"bypass"}`); code != http.StatusForbidden {
+		t.Errorf("cmp_query without data source access = %d, want 403", code)
+	}
 	// A body cannot supply a query, a column or values.
 	if code, got := frunq(viewer, "qnot", `{"cache":"bypass","query":"qs","column":"y","values":[1],"filters":[{"field":"t.x","op":"in","values":[7]}]}`); code != http.StatusOK || got != "[[]]" {
 		t.Errorf("body naming a query = %d %s, want the stored result", code, got)
@@ -600,5 +621,9 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	}
 	if code, got := frunq(viewer, "qnot", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[7]]" {
 		t.Errorf("not_in_query under a row policy on the inner query = %d %s, want 200 [[7]]", code, got)
+	}
+	// The inner query returns no row for the viewer: the comparison matches nothing.
+	if code, got := frunq(viewer, "qeq", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("cmp_query under a row policy on the inner query = %d %s, want no rows", code, got)
 	}
 }

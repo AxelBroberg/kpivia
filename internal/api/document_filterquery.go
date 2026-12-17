@@ -18,7 +18,8 @@ import (
 )
 
 // Filters on the result of another query (ADR-0029). A stored semantic query
-// may hold a filter {field, op: in_query | not_in_query, query, column}. The
+// may hold a filter {field, op: in_query | not_in_query, query, column}, or
+// {field, op: cmp_query, cmp, query, column} that compares the field with the one value of another query. The
 // semantic compiler does not know it: before compiling, the server runs the
 // named stored query of the same document through the ordinary stored-query
 // path as the caller (data source access, row and column policies, prompts and
@@ -35,7 +36,7 @@ const maxFilterQueryRuns = 20
 type filterQueryFetch func(inner storedDocQuery, path []string) (*storedPart, error)
 
 // resolveQueryFilters returns the stored semantic query with each of its
-// in_query and not_in_query filters replaced by a typed filter. path is the
+// in_query, not_in_query and cmp_query filters replaced by a typed filter. path is the
 // chain of queries that led here (ending with the query itself). Nothing but
 // the stored definition decides which query runs.
 func resolveQueryFilters(raw json.RawMessage, definition json.RawMessage, path []string, fetch filterQueryFetch) (json.RawMessage, error) {
@@ -108,6 +109,9 @@ func resolveQueryFilter(ref content.QueryFilterRef, definition json.RawMessage, 
 	if col >= len(part.columns) || col >= len(part.data) {
 		return nil, clientError(http.StatusUnprocessableEntity, "The query a filter uses returns no column.")
 	}
+	if ref.Op == content.OpCmpQuery {
+		return resolveScalarFilter(ref, part.columns[col], part.data[col])
+	}
 	vals, err := filterValuesFromColumn(part.columns[col], part.data[col], ref.Field)
 	if err != nil {
 		return nil, err
@@ -119,10 +123,7 @@ func resolveQueryFilter(ref content.QueryFilterRef, definition json.RawMessage, 
 		}
 		// Nothing can match. The compiler takes no empty list, so this is a
 		// condition that is never true, whatever the type of the field.
-		return conditions(
-			map[string]any{"field": ref.Field, "op": "is_null"},
-			map[string]any{"field": ref.Field, "op": "not_null"},
-		)
+		return neverTrue(ref.Field)
 	}
 	op := "in"
 	if ref.Op == content.OpNotInQuery {
@@ -133,6 +134,56 @@ func resolveQueryFilter(ref content.QueryFilterRef, definition json.RawMessage, 
 		Op     string            `json:"op"`
 		Values []json.RawMessage `json:"values"`
 	}{ref.Field, op, vals})
+}
+
+// neverTrue is a pair of conditions on the field that no row satisfies.
+func neverTrue(field string) ([]json.RawMessage, error) {
+	return conditions(
+		map[string]any{"field": field, "op": "is_null"},
+		map[string]any{"field": field, "op": "not_null"},
+	)
+}
+
+// cmpOps maps the stored comparison of a scalar subquery to the operator of
+// the semantic compiler.
+var cmpOps = map[string]string{"eq": "eq", "ne": "neq", "gt": "gt", "gte": "gte", "lt": "lt", "lte": "lte"}
+
+// resolveScalarFilter turns a cmp_query filter and the inner result column
+// into an ordinary typed comparison with the single value of that column. No
+// row, or a NULL, matches nothing; more than one row is an error, never a
+// silent pick. Ordering comparisons need a number or date value.
+func resolveScalarFilter(ref content.QueryFilterRef, col query.Column, cells []any) ([]json.RawMessage, error) {
+	op, ok := cmpOps[ref.Cmp]
+	if !ok {
+		return nil, clientError(http.StatusUnprocessableEntity, "A comparison with the result of a query has no valid operator.")
+	}
+	switch len(cells) {
+	case 0:
+		return neverTrue(ref.Field)
+	case 1:
+	default:
+		return nil, clientError(http.StatusUnprocessableEntity, "The query for a comparison returned more than one row.")
+	}
+	if op != "eq" && op != "neq" {
+		switch col.Type {
+		case "integer", "decimal", "float", "date", "timestamp", "time":
+		default:
+			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q of type %s cannot be compared with %s; use a number or a date.", col.Name, col.Type, ref.Cmp))
+		}
+	}
+	v, skip, err := filterCell(col, cells[0], ref.Field)
+	if err != nil {
+		return nil, err
+	}
+	if skip {
+		// A NULL is equal to nothing and ordered against nothing.
+		return neverTrue(ref.Field)
+	}
+	return conditions(struct {
+		Field  string            `json:"field"`
+		Op     string            `json:"op"`
+		Values []json.RawMessage `json:"values"`
+	}{ref.Field, op, []json.RawMessage{v}})
 }
 
 func conditions(cs ...any) ([]json.RawMessage, error) {
@@ -153,44 +204,14 @@ func conditions(cs ...any) ([]json.RawMessage, error) {
 // content.MaxFilterQueryValues distinct values refused. Values stay plain
 // typed JSON values; they are bound as parameters when the query compiles.
 func filterValuesFromColumn(col query.Column, cells []any, field string) ([]json.RawMessage, error) {
-	switch col.Type {
-	case "string", "integer", "decimal", "float", "boolean", "date", "timestamp", "time":
-	default:
-		return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q of type %s cannot be used to filter %q.", col.Name, col.Type, field))
-	}
-	numeric := col.Type == "integer" || col.Type == "decimal" || col.Type == "float"
 	seen := map[string]bool{}
 	var out []json.RawMessage
 	for _, cell := range cells {
-		var b json.RawMessage
-		switch v := cell.(type) {
-		case nil:
-			continue
-		case string:
-			if numeric {
-				// Large integers and decimals travel as text; "NaN" and the like are no value.
-				if !json.Valid([]byte(v)) || len(v) == 0 || (v[0] != '-' && (v[0] < '0' || v[0] > '9')) {
-					return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has a value that is not a number.", col.Name))
-				}
-				b = json.RawMessage(v)
-			} else {
-				b, _ = json.Marshal(v)
-			}
-		case bool:
-			b, _ = json.Marshal(v)
-		case int64:
-			b, _ = json.Marshal(v)
-		case float64:
-			if math.IsNaN(v) || math.IsInf(v, 0) {
-				return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has a value that is not a number.", col.Name))
-			}
-			b, _ = json.Marshal(v)
-		case time.Time:
-			b, _ = json.Marshal(v.UTC().Format(time.RFC3339Nano))
-		default:
-			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has values that cannot be used to filter %q.", col.Name, field))
+		b, skip, err := filterCell(col, cell, field)
+		if err != nil {
+			return nil, err
 		}
-		if seen[string(b)] {
+		if skip || seen[string(b)] {
 			continue
 		}
 		if len(out) >= content.MaxFilterQueryValues {
@@ -200,6 +221,45 @@ func filterValuesFromColumn(col query.Column, cells []any, field string) ([]json
 		out = append(out, b)
 	}
 	return out, nil
+}
+
+// filterCell turns one cell of a result column into a typed JSON filter
+// value. skip is true for NULL. Json, binary and unknown column types and
+// values that are not numbers where a number is expected are refused (422).
+func filterCell(col query.Column, cell any, field string) (b json.RawMessage, skip bool, err error) {
+	switch col.Type {
+	case "string", "integer", "decimal", "float", "boolean", "date", "timestamp", "time":
+	default:
+		return nil, false, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q of type %s cannot be used to filter %q.", col.Name, col.Type, field))
+	}
+	numeric := col.Type == "integer" || col.Type == "decimal" || col.Type == "float"
+	switch v := cell.(type) {
+	case nil:
+		return nil, true, nil
+	case string:
+		if numeric {
+			// Large integers and decimals travel as text; "NaN" and the like are no value.
+			if !json.Valid([]byte(v)) || len(v) == 0 || (v[0] != '-' && (v[0] < '0' || v[0] > '9')) {
+				return nil, false, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has a value that is not a number.", col.Name))
+			}
+			return json.RawMessage(v), false, nil
+		}
+		b, _ = json.Marshal(v)
+	case bool:
+		b, _ = json.Marshal(v)
+	case int64:
+		b, _ = json.Marshal(v)
+	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return nil, false, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has a value that is not a number.", col.Name))
+		}
+		b, _ = json.Marshal(v)
+	case time.Time:
+		b, _ = json.Marshal(v.UTC().Format(time.RFC3339Nano))
+	default:
+		return nil, false, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("The column %q has values that cannot be used to filter %q.", col.Name, field))
+	}
+	return b, false, nil
 }
 
 // filterQueryState is what a run of one outer stored query shares with the

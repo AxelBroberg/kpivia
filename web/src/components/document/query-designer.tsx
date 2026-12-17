@@ -79,6 +79,7 @@ import {
   runnable,
   setGrain,
   splitEntries,
+  takesQueryScalar,
   takesQuerySource,
   toStoredQuery,
   withOp,
@@ -928,11 +929,14 @@ function FilterQuerySource({
   name,
   source,
   choices,
+  scalar,
   onChange,
 }: {
   name: string
   source: QueryFilterSource
   choices: readonly FilterQueryChoice[]
+  /** The filter compares with one value instead of taking a list. */
+  scalar: boolean
   onChange: (next: QueryFilterSource) => void
 }) {
   const { t } = useTranslation()
@@ -975,7 +979,9 @@ function FilterQuerySource({
         ))}
       </NativeSelect>
       <span className="flex min-h-11 items-center text-sm text-muted-foreground">
-        {t('documents.filterQuery.hint', { max: 1000 })}
+        {scalar
+          ? t('documents.filterQuery.compareHint')
+          : t('documents.filterQuery.hint', { max: 1000 })}
       </span>
     </>
   )
@@ -1029,7 +1035,13 @@ function FilterRow({
     queryChoices.length > 0 &&
     parent === undefined &&
     takesQuerySource(filter.op)
-  const source = ofQuery ? 'query' : asks ? 'prompt' : 'fixed'
+  const canCompare =
+    queryChoices !== undefined &&
+    queryChoices.length > 0 &&
+    parent === undefined &&
+    takesQueryScalar(filter.op)
+  const compares = ofQuery !== undefined && takesQueryScalar(filter.op)
+  const source = ofQuery ? (compares ? 'compare' : 'query') : asks ? 'prompt' : 'fixed'
   const typed = !asks && !ofQuery
   const multi = promptOpTakesList(filter.op)
   const ptype = promptTypeOf(field.type)
@@ -1075,14 +1087,16 @@ function FilterRow({
           onChange(stays ? { ...filter, op: next } : unbind(filter, next))
         }}
       >
-        {panelOpsFor(field.type).map((o) => (
-          <option key={o} value={o}>
-            {opLabel(tr, o)}
-          </option>
-        ))}
+        {panelOpsFor(field.type)
+          .filter((o) => !compares || takesQueryScalar(o))
+          .map((o) => (
+            <option key={o} value={o}>
+              {opLabel(tr, o)}
+            </option>
+          ))}
       </NativeSelect>
       <div className="flex min-w-0 flex-wrap items-start gap-2">
-        {(canAsk || canQuery || ofQuery) && (
+        {(canAsk || canQuery || canCompare || ofQuery) && (
           <NativeSelect
             aria-label={t('documents.prompts.filter.source', { name: field.label })}
             className="w-64"
@@ -1091,6 +1105,8 @@ function FilterRow({
               const first = queryChoices?.[0]
               if (e.target.value === 'query' && first) {
                 onChange(withQuerySource(filter, { query: first.query.id }))
+              } else if (e.target.value === 'compare' && first) {
+                onChange(withQuerySource(filter, { query: first.query.id }, 'compare'))
               } else if (e.target.value === 'prompt') {
                 onChange(bind(withQuerySource(filter, undefined)))
               } else {
@@ -1100,7 +1116,10 @@ function FilterRow({
           >
             <option value="fixed">{t('documents.prompts.filter.fixed')}</option>
             {canAsk && <option value="prompt">{t('documents.prompts.filter.ask')}</option>}
-            {(canQuery || ofQuery) && (
+            {(canCompare || source === 'compare') && (
+              <option value="compare">{t('documents.filterQuery.sourceCompare')}</option>
+            )}
+            {(canQuery || source === 'query') && (
               <option value="query">
                 {t(
                   filter.op === 'not_in'
@@ -1116,6 +1135,7 @@ function FilterRow({
             name={field.label}
             source={ofQuery}
             choices={queryChoices ?? []}
+            scalar={compares}
             onChange={(next) => {
               onChange({ ...filter, ofQuery: next })
             }}

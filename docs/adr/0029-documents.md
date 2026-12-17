@@ -670,8 +670,8 @@ field}]}`: a unique name and at most one column per query, from at least two
   (statements take no prompt values) and prompts on report-level filters.
 - **Combined queries** (union, intersection, minus): done, see "Combined queries"
   below. **Filters on the result of another query** (list membership): done, see
-  "Filter on the result of another query" below. **Subqueries** inside a query are not
-  supported.
+  "Filter on the result of another query" below. **Subqueries** (a comparison with the
+  single value of another query, such as an average): done, see the same section.
 - **Scope of analysis** (extra detail kept for drill down without a new query):
   none; a drill runs the stored query again with one more filter, see "Drill" below.
 - **Merged dimensions**: done, see "Merged dimensions" below. Not covered: merging on
@@ -770,12 +770,32 @@ membership). This is an additive part of schemaVersion 1.
   would not show them alone. The result size cap (1,000 values) bounds the
   parameters bound into one statement. `query.sql` rules are unchanged because
   SQL queries are never used.
+- **Scalar subquery (comparison).** The same section covers a comparison with the one
+  value another query produces, such as an average, a maximum or a date:
+  `{field, op: "cmp_query", cmp: "eq" | "ne" | "gt" | "gte" | "lt" | "lte", query, column?}`.
+  It follows every rule above (same document, ordinary semantic query only, no cycle,
+  depth 2 shared with `in_query`, the same cap of 5 per query and 20 inner runs, top-level
+  `filters` only, no `values` or `prompt`) and is resolved in `storedQueryRequest` before
+  the compile, as the caller, by the same resolver. It becomes an ordinary typed filter
+  `{field, op: cmp, values: [v]}` (`ne` is the compiler's `neq`); the semantic compiler is
+  unchanged. The inner result must have exactly one row: no row makes the comparison match
+  nothing (the same never-true pair as an empty `in_query`), a NULL matches nothing, and
+  more than one row is a 422 "The query for a comparison returned more than one row",
+  never a silent pick of one. The value is typed as for `in_query` (numbers, text, dates,
+  booleans; `json` and unknown column types are a 422). The compiler refuses ordering
+  comparisons only on boolean and `json` fields, so the resolver additionally allows
+  `gt`, `gte`, `lt` and `lte` only for a number, date or time value (a text or boolean
+  value is a 422); a value the field cannot take is refused by the compiler as for any
+  filter. The client cannot supply a query id, a column or a value when running.
 - **Authoring.** The query panel's filter editor offers "Value is in the result of
   query..." and "Value is not in the result of query...": pick one of the document's
   other semantic queries and, optionally, a column (default the first). The editor's
   ad hoc runs cannot resolve this server-side, so they run without the filter and say
   that it applies after saving (as for combined queries). All controls are at least
-  44 px.
+  44 px. For a comparison the same "Value of ..." select offers "Compare with the result
+  of a query..." on `=`, `<>`, `>`, `>=`, `<` and `<=`; the operator select then lists only
+  those operators, and the query and column selects follow. Ad hoc runs strip it with the
+  same note.
 
 ## Drill
 

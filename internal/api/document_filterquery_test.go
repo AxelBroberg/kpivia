@@ -32,6 +32,11 @@ const filterQueryDoc = `{"schemaVersion":1,"queries":[
  {"id":"oncmb","name":"OnCmb","query":{"filters":[{"field":"x.k","op":"in_query","query":"cmb"}]}},
  {"id":"gone","name":"Gone","query":{"filters":[{"field":"x.k","op":"in_query","query":"zz"}]}},
  {"id":"selfq","name":"Self","query":{"filters":[{"field":"x.k","op":"in_query","query":"selfq"}]}},
+ {"id":"sgt","name":"Scalar gt","query":{"measures":["s.total"],"filters":[{"field":"s.amount","op":"cmp_query","cmp":"gt","query":"inner"}]}},
+ {"id":"sne","name":"Scalar ne","query":{"measures":["s.total"],"filters":[{"field":"s.name","op":"cmp_query","cmp":"ne","query":"inner"}]}},
+ {"id":"smix","name":"Scalar mixed","query":{"measures":["s.total"],"filters":[{"field":"s.year","op":"eq","values":[2025]},{"field":"s.amount","op":"cmp_query","cmp":"lte","query":"inner","column":"c.tier"},{"field":"s.region","op":"in_query","query":"inner"}]}},
+ {"id":"sbad","name":"Scalar bad","query":{"measures":["s.total"],"filters":[{"field":"s.amount","op":"cmp_query","cmp":"like","query":"inner"}]}},
+ {"id":"scomb","name":"Scalar on combined","query":{"filters":[{"field":"x.k","op":"cmp_query","cmp":"eq","query":"cmb"}]}},
  {"id":"badcol","name":"BadCol","query":{"filters":[{"field":"x.k","op":"in_query","query":"inner","column":"nope"}]}}
 ],"reports":[]}`
 
@@ -304,5 +309,140 @@ func TestResolveQueryFiltersNone(t *testing.T) {
 	})
 	if err != nil || string(got) != string(raw) {
 		t.Errorf("got %s %v", got, err)
+	}
+}
+
+func TestResolveScalarFilter(t *testing.T) {
+	one := func(typ string, v any) *storedPart { return cells(typ, v) }
+	fetchOf := func(p *storedPart) filterQueryFetch {
+		return func(storedDocQuery, []string) (*storedPart, error) { cp := *p; return &cp, nil }
+	}
+	neverTrue := []map[string]any{{"field": "s.amount", "op": "is_null"}, {"field": "s.amount", "op": "not_null"}}
+	cases := []struct {
+		name  string
+		id    string
+		part  *storedPart
+		field string
+		op    string
+		want  any
+	}{
+		{"integer", "sgt", one("integer", int64(42)), "s.amount", "gt", json.Number("42")},
+		{"large integer as text", "sgt", one("integer", "9007199254740993"), "s.amount", "gt", json.Number("9007199254740993")},
+		{"decimal as text", "sgt", one("decimal", "12.50"), "s.amount", "gt", json.Number("12.50")},
+		{"float", "sgt", one("float", 1.5), "s.amount", "gt", json.Number("1.5")},
+		{"date", "sgt", one("date", "2025-01-02"), "s.amount", "gt", "2025-01-02"},
+		{"timestamp", "sgt", one("timestamp", "2025-01-02T03:04:05Z"), "s.amount", "gt", "2025-01-02T03:04:05Z"},
+		{"text equality (ne becomes neq)", "sne", one("string", "A"), "s.name", "neq", "A"},
+		{"boolean equality", "sne", one("boolean", true), "s.name", "neq", true},
+		{"injection stays a typed value", "sne", one("string", `'; DROP TABLE users; --`), "s.name", "neq", `'; DROP TABLE users; --`},
+	}
+	for _, c := range cases {
+		got, err := resolveOf(t, c.id, fetchOf(c.part))
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		var dq struct {
+			Filters []map[string]any `json:"filters"`
+		}
+		dec := json.NewDecoder(strings.NewReader(string(got)))
+		dec.UseNumber()
+		if err := dec.Decode(&dq); err != nil {
+			t.Fatal(err)
+		}
+		fs := dq.Filters
+		if len(fs) != 1 || fs[0]["field"] != c.field || fs[0]["op"] != c.op || fs[0]["query"] != nil || fs[0]["cmp"] != nil {
+			t.Errorf("%s: filters = %v", c.name, fs)
+			continue
+		}
+		vals, _ := fs[0]["values"].([]any)
+		if len(vals) != 1 {
+			t.Errorf("%s: values = %v", c.name, vals)
+			continue
+		}
+		if fmt.Sprint(vals[0]) != fmt.Sprint(c.want) {
+			t.Errorf("%s: value = %v, want %v", c.name, vals[0], c.want)
+		}
+	}
+	// Every comparison maps to the compiler's operator.
+	for cmp, op := range cmpOps {
+		ref := content.QueryFilterRef{Field: "s.amount", Op: content.OpCmpQuery, Cmp: cmp}
+		got, err := resolveScalarFilter(ref, query.Column{Name: "c", Type: "integer"}, []any{int64(1)})
+		if err != nil || !strings.Contains(string(got[0]), `"op":"`+op+`"`) {
+			t.Errorf("cmp %s: %s %v", cmp, got, err)
+		}
+	}
+	// No row and NULL match nothing.
+	for name, p := range map[string]*storedPart{
+		"no row": cells("integer"),
+		"null":   one("integer", nil),
+	} {
+		got, err := resolveOf(t, "sgt", fetchOf(p))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if fs := filtersOf(t, got); !reflect.DeepEqual(fs, neverTrue) {
+			t.Errorf("%s: filters = %v, want a never-true pair", name, fs)
+		}
+	}
+	// Other filters of the query stay, in place, next to the resolved ones.
+	got, err := resolveOf(t, "smix", fetchOf(cells("integer", int64(5), int64(6))))
+	if err == nil {
+		t.Errorf("two rows next to other filters: %s", got)
+	}
+	got, err = resolveOf(t, "smix", fetchOf(cells("integer", int64(5))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs := filtersOf(t, got)
+	if len(fs) != 3 || fs[0]["op"] != "eq" || fs[1]["op"] != "lte" || fs[2]["op"] != "in" {
+		t.Errorf("filters = %v", fs)
+	}
+}
+
+func TestResolveScalarFilterRefused(t *testing.T) {
+	fetchOf := func(p *storedPart) filterQueryFetch {
+		return func(storedDocQuery, []string) (*storedPart, error) { cp := *p; return &cp, nil }
+	}
+	// More than one row is never silently cut to one.
+	_, err := resolveOf(t, "sgt", fetchOf(cells("integer", int64(1), int64(2))))
+	if err == nil || problemStatus(t, err) != http.StatusUnprocessableEntity || !strings.Contains(err.Error(), "more than one row") {
+		t.Errorf("two rows: %v", err)
+	}
+	// An ordering comparison needs a number or a date.
+	for name, p := range map[string]*storedPart{
+		"text":    cells("string", "A"),
+		"boolean": cells("boolean", true),
+	} {
+		if _, err := resolveOf(t, "sgt", fetchOf(p)); err == nil || problemStatus(t, err) != http.StatusUnprocessableEntity {
+			t.Errorf("gt on %s: %v", name, err)
+		}
+	}
+	// Unsupported value types, an unknown comparison and a combined inner query are refused.
+	for name, p := range map[string]*storedPart{
+		"json":    cells("json", "{}"),
+		"unknown": cells("unknown", "AAAA"),
+		"nan":     cells("float", math.NaN()),
+		"text":    cells("integer", "12abc"),
+	} {
+		if _, err := resolveOf(t, "sgt", fetchOf(p)); err == nil || problemStatus(t, err) != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	ran := 0
+	count := func(storedDocQuery, []string) (*storedPart, error) { ran++; return cells("integer", int64(1)), nil }
+	for _, id := range []string{"sbad", "scomb"} {
+		if _, err := resolveOf(t, id, count); err == nil || problemStatus(t, err) != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	if ran != 1 { // sbad runs the inner query, then refuses its operator; scomb never runs
+		t.Errorf("%d inner runs", ran)
+	}
+	// The inner query's own refusal is the answer.
+	denied := clientError(http.StatusForbidden, "denied")
+	if _, err := resolveOf(t, "sgt", func(storedDocQuery, []string) (*storedPart, error) { return nil, denied }); !errors.Is(err, denied) {
+		t.Errorf("err = %v", err)
 	}
 }

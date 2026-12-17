@@ -400,4 +400,39 @@ describe('filters on the result of another query', () => {
     expect(moved).toBeDefined()
     expect(moved).not.toHaveProperty('ofQuery')
   })
+
+  it('round-trips a comparison with the single value of another query', () => {
+    const cmp = {
+      measures: ['orders.revenue'],
+      filters: [
+        { field: 'orders.qty', op: 'cmp_query', cmp: 'gt', query: 'q1', column: 'orders.revenue' },
+        { field: 'orders.qty', op: 'cmp_query', cmp: 'ne', query: 'q2' },
+      ],
+    } as unknown as SemanticQuery
+    const state = fromPanelQuery(cmp)
+    const [a, b] = leafFilters(state.filters)
+    expect(a).toMatchObject({
+      op: 'gt',
+      values: [],
+      ofQuery: { query: 'q1', column: 'orders.revenue' },
+    })
+    expect(b).toMatchObject({ op: 'neq', ofQuery: { query: 'q2' } })
+    expect(toStoredQuery(state, byRef).filters).toEqual(cmp.filters)
+  })
+
+  it('compares only with the comparison operators and keeps the source between them', () => {
+    const base = { ...newFilter(field('orders.qty')), op: 'in' as const, values: ['1'] }
+    const set = withQuerySource(base, { query: 'q1' }, 'compare')
+    expect(set).toMatchObject({ op: 'eq', values: [], ofQuery: { query: 'q1' } })
+    expect(withQuerySource({ ...base, op: 'lte' }, { query: 'q1' }, 'compare').op).toBe('lte')
+    expect(panelFilterComplete(set, 'integer')).toBe(true)
+    expect(panelFilterComplete({ ...set, ofQuery: { query: '' } }, 'integer')).toBe(false)
+    expect(withOp(set, 'gte', 'integer')).toMatchObject({ op: 'gte', ofQuery: { query: 'q1' } })
+    // A list or a typed value is another use of the query: the source goes.
+    expect(withOp(set, 'in', 'integer')).not.toHaveProperty('ofQuery')
+    expect(withOp(set, 'between', 'integer')).not.toHaveProperty('ofQuery')
+    expect(withOp(withQuerySource(base, { query: 'q1' }), 'eq', 'integer')).not.toHaveProperty(
+      'ofQuery',
+    )
+  })
 })
