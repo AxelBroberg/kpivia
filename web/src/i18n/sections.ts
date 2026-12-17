@@ -80,6 +80,9 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   privacy: {
     en: async () => (await import('./locales/privacy.en')).privacyEn,
     sv: async () => (await import('./locales/privacy.sv')).privacySv,
+    de: async () => (await import('./locales/privacy.de')).privacyDe,
+    fr: async () => (await import('./locales/privacy.fr')).privacyFr,
+    nl: async () => (await import('./locales/privacy.nl')).privacyNl,
   },
   reports: {
     en: async () => (await import('./locales/reports.en')).reportsEn,
