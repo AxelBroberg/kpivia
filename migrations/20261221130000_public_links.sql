@@ -1,4 +1,4 @@
--- Public links show one dashboard to anyone who holds the link (ADR-0032).
+-- Public links show one dashboard to anyone who holds the link (ADR-0037).
 -- Every link expires, can carry a password and can be revoked. Only a hash of
 -- the link's secret is stored.
 

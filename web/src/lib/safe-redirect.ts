@@ -29,7 +29,7 @@ export const PUBLIC_PATHS = [
   '/offline',
   // Embedded pages get their identity from the host (ADR-0022).
   '/embed',
-  // A public dashboard link: the secret in the path is the credential (ADR-0032).
+  // A public dashboard link: the secret in the path is the credential (ADR-0037).
   '/p',
 ] as const
 
