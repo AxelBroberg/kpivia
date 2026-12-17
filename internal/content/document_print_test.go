@@ -381,6 +381,8 @@ func TestModelPattern(t *testing.T) {
 			t.Errorf("modelPattern(%q) = %q, want %q", in, got, want)
 		}
 	}
+}
+
 func TestPrintQueryRefsBySection(t *testing.T) {
 	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
 	if err != nil {
