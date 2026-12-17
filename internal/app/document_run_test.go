@@ -163,7 +163,7 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[5]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
 		t.Errorf("viewer runs with answer = %d %v, want [[7]]", code, m)
 	}
-	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[8]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[]" {
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[8]}]}`); code != http.StatusOK || fmt.Sprint(m["rowCount"]) != "0" {
 		t.Errorf("viewer runs with a higher minimum = %d %v, want no rows", code, m)
 	}
 	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass"}`); code != http.StatusBadRequest {
