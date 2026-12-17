@@ -18,7 +18,8 @@ const flags = {
 };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = config.basePath.replace(/\/?$/, '/');
-const pages = ['index', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms'];
+const articlePages = ['product', 'security', 'compare'];
+const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms'];
 const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
 
 // Strict CSP: no inline script/style, no third-party origins, no framing.
@@ -29,7 +30,7 @@ const csp = `default-src 'none'; img-src 'self'; style-src 'self'; script-src 's
 function layout(t, page, title, body) {
   const url = (l) => href(l, page);
   const link = (p, label) => `<a href="${href(t.lang, p)}"${p === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
-  const links = ['features', 'pricing', 'demo', 'contact'].map((p) => link(p, t.nav[p])).join('');
+  const links = ['product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact'].map((p) => link(p, t.nav[p])).join('');
   return `<!doctype html>
 <html lang="${t.lang}">
 <head>
@@ -177,6 +178,21 @@ ${ctaField(t)}`;
 </form></div>`;
   },
 };
+const sources = {
+  Metabase: 'https://www.metabase.com/pricing/',
+  'Apache Superset': 'https://superset.apache.org/',
+  'Microsoft Power BI': 'https://powerbi.microsoft.com/pricing/',
+  Tableau: 'https://www.tableau.com/pricing',
+};
+const articleIdx = { product: '05', security: '06', compare: '07' };
+for (const k of articlePages) {
+  render[k] = (t) => {
+    const a = t.articles[k];
+    const extra = k === 'security' ? `<p><a class="btn" href="${config.repoUrl}/tree/main/docs/compliance" rel="noopener noreferrer">${esc(a.link)}</a></p>` : '';
+    const src = (h) => (k === 'compare' && sources[h] ? ` <a href="${sources[h]}" rel="noopener noreferrer nofollow">${esc(a.sources)}</a>` : '');
+    return `<article class="legal">${pageHead(articleIdx[k], a.title, a.lead)}<p class="notice">${esc(t.articles.notice)}</p>${a.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}${src(h)}</p></section>`).join('')}${extra}${ctaField(t)}</article>`;
+  };
+}
 for (const k of ['privacy', 'cookies', 'terms']) {
   render[k] = (t) => {
     const l = t.legal[k];
@@ -190,7 +206,7 @@ const write = (rel, data) => { mkdirSync(dirname(join(out, rel)), { recursive: t
 cpSync('static', out, { recursive: true });
 for (const [lang, t] of Object.entries(langs)) {
   for (const p of pages) {
-    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.legal[p].title);
+    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.articles[p]?.title ?? t.legal[p].title);
     write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
   }
 }
@@ -218,7 +234,7 @@ if (process.argv.includes('--check')) {
   for (const f of files) {
     const html = readFileSync(join(out, f), 'utf8');
     if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
-    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|demo\.kpivia\.com|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
+    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|demo\.kpivia\.com|www\.metabase\.com\/pricing\/|superset\.apache\.org\/|powerbi\.microsoft\.com\/pricing\/|www\.tableau\.com\/pricing|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
     for (const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
       if (/^(https?:|mailto:)/.test(m[1])) continue;
       let p = m[1].startsWith(base) ? m[1].slice(base.length) : m[1];

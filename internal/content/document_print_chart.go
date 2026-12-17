@@ -15,7 +15,8 @@ import (
 // chart code: column, bar and line charts (area is drawn as a line) with a
 // category and one or more measures. The drawing depends only on the rows,
 // so it is deterministic. Every other chart, one with a series breakout, and
-// one with more than MaxPrintChartPoints categories print as a table.
+// one with more than MaxPrintChartPoints categories print as a table. A pie
+// or donut chart prints as a share bar (see pieBands).
 
 var chartPalette = []string{"#2563eb", "#f97316", "#16a34a", "#9333ea", "#dc2626", "#0891b2"}
 
@@ -30,6 +31,8 @@ const (
 func chartBands(b printBlock, res PrintResult, rows []map[string]any, left, width float64) ([]map[string]any, bool) {
 	switch b.Kind {
 	case "column", "bar", "line", "area":
+	case "pie", "donut":
+		return pieBands(b, res, rows, left, width)
 	default:
 		return nil, false
 	}
@@ -206,4 +209,95 @@ func trimNumber(v float64) string {
 		return "0"
 	}
 	return s
+}
+
+// MaxPrintPieSlices is the most slices a printed pie chart has.
+const MaxPrintPieSlices = 12
+
+// piePalette has one colour per slice of a printed pie.
+var piePalette = []string{
+	"#2563eb", "#f97316", "#16a34a", "#9333ea", "#dc2626", "#0891b2",
+	"#ca8a04", "#db2777", "#4f46e5", "#65a30d", "#0d9488", "#78716c",
+}
+
+const (
+	pieBarY    = 3.0
+	pieBarH    = 9.0
+	pieLegendY = 16.0
+	pieRowH    = 5.0
+)
+
+// pieBands draws a pie or donut chart with one category and one measure as a
+// share bar: the engine has no filled sector or polygon, so the slices are
+// the segments of one proportional bar (boxes) with a legend (swatch,
+// category and percentage). It reports false, so the caller prints a table,
+// when the chart has a series breakout, more than one measure, no or more than
+// MaxPrintPieSlices rows, a value that is not a number or is negative, or a
+// total that is not above zero. A missing value counts as zero.
+func pieBands(b printBlock, res PrintResult, rows []map[string]any, left, width float64) ([]map[string]any, bool) {
+	if len(b.slot("series")) > 0 || len(rows) == 0 || len(rows) > MaxPrintPieSlices {
+		return nil, false
+	}
+	cats, skipped := plainItems(b.slot("category"))
+	vals, skipped2 := plainItems(b.slot("values"))
+	if len(cats) != 1 || len(vals) != 1 || skipped+skipped2 > 0 {
+		return nil, false
+	}
+	if _, ok := res.column(cats[0]); !ok {
+		return nil, false
+	}
+	if _, ok := res.column(vals[0]); !ok {
+		return nil, false
+	}
+	values := make([]float64, len(rows))
+	total := 0.0
+	for i, r := range rows {
+		f, ok := cellFloat(r[vals[0]])
+		if !ok {
+			if r[vals[0]] != nil {
+				return nil, false
+			}
+			f = 0
+		}
+		if f < 0 || math.IsNaN(f) || math.IsInf(f, 0) {
+			return nil, false
+		}
+		values[i] = f
+		total += f
+	}
+	if !(total > 0) || math.IsInf(total, 0) {
+		return nil, false
+	}
+	var els []any
+	// The bar: each segment starts where the previous one ended, so rounding
+	// leaves no gaps. Slices of zero size have no segment.
+	x0, bw := left+2, width-4
+	acc := 0.0
+	for i, v := range values {
+		if v == 0 {
+			continue
+		}
+		a := x0 + acc/total*bw
+		acc += v
+		end := x0 + acc/total*bw
+		c := piePalette[i]
+		els = append(els, map[string]any{"type": "box", "x": a, "y": pieBarY, "w": end - a, "h": pieBarH, "fill": c, "borderColour": "#ffffff"})
+	}
+	// Legend in two columns, filled column by column.
+	perCol := (len(rows) + 1) / 2
+	colW := (width - 4) / 2
+	for i, r := range rows {
+		x := x0 + float64(i/perCol)*colW
+		y := pieLegendY + float64(i%perCol)*pieRowH
+		els = append(els, map[string]any{"type": "box", "x": x, "y": y + 1.2, "w": 2.6, "h": 2.6, "fill": piePalette[i], "borderColour": piePalette[i]})
+		els = append(els, printText(x+3.8, y, colW-3.8-14, pieRowH, fmt.Sprint(r[cats[0]]), 7, "left", false, "", ""))
+		els = append(els, printText(x+colW-14, y, 12, pieRowH, piePercent(values[i], total), 7, "right", false, axisColour, ""))
+	}
+	h := pieLegendY + float64(perCol)*pieRowH + 2
+	return []map[string]any{{"id": "chart", "type": "reportHeader", "height": h, "elements": els}}, true
+}
+
+// piePercent formats a share with one decimal, such as "12.5%".
+func piePercent(v, total float64) string {
+	return strconv.FormatFloat(v/total*100, 'f', 1, 64) + "%"
 }
