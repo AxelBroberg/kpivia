@@ -4262,6 +4262,72 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/offline:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: getDashboardOffline
+      summary: Whether this device may keep offline snapshots of a dashboard
+      description: |
+        The decision about encrypted offline snapshots (ADR-0036), worked out
+        for the caller. `allowed` is true only when the instance switch
+        (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
+        dashboard and, if the caller's row or column policies (ADR-0007)
+        restrict data the dashboard shows, the administrator also allowed
+        restricted dashboards. Clients store nothing unless `allowed`.
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The decision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOffline"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDashboardOffline
+      summary: Turn offline snapshots of a dashboard on or off
+      description: |
+        Administrators only. Off by default. The change is audited
+        (`dashboard.offline.update`). Turning it off does not reach devices
+        that are offline; their copies expire after the retention period.
+      tags: [dashboards]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardOfflineUpdate"
+      responses:
+        "200":
+          description: The decision after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOffline"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/dashboards/{dashboardId}/move:
     parameters:
       - $ref: "#/components/parameters/DashboardId"
@@ -14468,6 +14534,33 @@ components:
         draft:
           $ref: "#/components/schemas/SemanticModelDefinition"
       required: [query, dialect]
+    DashboardOffline:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: An administrator turned offline snapshots on for this dashboard.
+        allowRestricted:
+          type: boolean
+          description: Snapshots are also allowed where policies restrict the viewer's data.
+        restricted:
+          type: boolean
+          description: A row or column policy restricts what the caller sees on this dashboard.
+        allowed:
+          type: boolean
+          description: This device may keep an encrypted snapshot for the caller.
+        retentionSeconds:
+          type: integer
+          description: How long a device may keep a snapshot.
+      required: [enabled, allowRestricted, restricted, allowed, retentionSeconds]
+    DashboardOfflineUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowRestricted:
+          type: boolean
+      required: [enabled, allowRestricted]
     RunDashboardCardRequest:
       type: object
       description: Only what the viewer chose and how to run; it never carries a query.

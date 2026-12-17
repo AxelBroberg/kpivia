@@ -55,7 +55,8 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build image
-        run: docker build --build-arg VERSION=dast -t kpivia:dast .
+        # Base images pull through mirror.gcr.io (Docker Hub quota).
+        run: docker build $(scripts/ci-build-args.sh) --build-arg VERSION=dast -t kpivia:dast .
       - name: Start the stack
         working-directory: deploy/compose
         run: |
@@ -63,7 +64,8 @@ jobs:
           mkdir -m 700 -p secrets
           docker run --rm kpivia:dast keys generate > secrets/encryption-keys
           chmod 644 secrets/encryption-keys
-          docker compose up -d --wait
+          POSTGRES_IMAGE=$(../../scripts/ci-image.sh "$(sed -n 's/.*postgres-image \${POSTGRES_IMAGE:-\(.*\)}$/\1/p' docker-compose.yml)") \
+            docker compose up -d --wait
           curl -fsS http://127.0.0.1:8080/readyz
       - name: ZAP baseline scan
         run: |

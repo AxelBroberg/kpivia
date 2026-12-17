@@ -4748,6 +4748,30 @@ type DashboardFilterMapping struct {
 	ModelId openapi_types.UUID `json:"modelId"`
 }
 
+// DashboardOffline defines model for DashboardOffline.
+type DashboardOffline struct {
+	// AllowRestricted Snapshots are also allowed where policies restrict the viewer's data.
+	AllowRestricted bool `json:"allowRestricted"`
+
+	// Allowed This device may keep an encrypted snapshot for the caller.
+	Allowed bool `json:"allowed"`
+
+	// Enabled An administrator turned offline snapshots on for this dashboard.
+	Enabled bool `json:"enabled"`
+
+	// Restricted A row or column policy restricts what the caller sees on this dashboard.
+	Restricted bool `json:"restricted"`
+
+	// RetentionSeconds How long a device may keep a snapshot.
+	RetentionSeconds int `json:"retentionSeconds"`
+}
+
+// DashboardOfflineUpdate defines model for DashboardOfflineUpdate.
+type DashboardOfflineUpdate struct {
+	AllowRestricted bool `json:"allowRestricted"`
+	Enabled         bool `json:"enabled"`
+}
+
 // DashboardParameter A what-if control. The viewer's value is not stored. `key` is
 // `model.name` of a parameter a semantic model declares; the value is sent
 // with every question whose model declares it.
@@ -9338,6 +9362,9 @@ type RunDashboardCardJSONRequestBody = RunDashboardCardRequest
 // MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
 type MoveDashboardJSONRequestBody = ContentMove
 
+// SetDashboardOfflineJSONRequestBody defines body for SetDashboardOffline for application/json ContentType.
+type SetDashboardOfflineJSONRequestBody = DashboardOfflineUpdate
+
 // RestoreDashboardVersionJSONRequestBody defines body for RestoreDashboardVersion for application/json ContentType.
 type RestoreDashboardVersionJSONRequestBody = VersionRestore
 
@@ -10274,6 +10301,12 @@ type ServerInterface interface {
 	// MoveDashboard Move a dashboard to another collection
 	// (POST /api/v1/dashboards/{dashboardId}/move)
 	MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// GetDashboardOffline Whether this device may keep offline snapshots of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/offline)
+	GetDashboardOffline(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// SetDashboardOffline Turn offline snapshots of a dashboard on or off
+	// (PUT /api/v1/dashboards/{dashboardId}/offline)
+	SetDashboardOffline(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
@@ -12957,6 +12990,58 @@ func (siw *ServerInterfaceWrapper) MoveDashboard(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboardOffline operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboardOffline(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboardOffline(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDashboardOffline operation middleware
+func (siw *ServerInterfaceWrapper) SetDashboardOffline(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDashboardOffline(w, r, dashboardId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18907,6 +18992,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.GetDashboard)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.UpdateDashboard)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/cards/{cardId}/run", wrapper.RunDashboardCard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/offline", wrapper.GetDashboardOffline)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/offline", wrapper.SetDashboardOffline)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/move", wrapper.MoveDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions", wrapper.ListDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}", wrapper.GetDashboardVersion)
@@ -26632,6 +26719,215 @@ type MoveDashboarddefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveDashboarddefaultApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOfflineRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type GetDashboardOfflineResponseObject interface {
+	VisitGetDashboardOfflineResponse(w http.ResponseWriter) error
+}
+
+type GetDashboardOffline200JSONResponse DashboardOffline
+
+func (response GetDashboardOffline200JSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOffline400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDashboardOffline400ApplicationProblemPlusJSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOffline401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardOffline401ApplicationProblemPlusJSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOffline403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardOffline403ApplicationProblemPlusJSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOffline404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDashboardOffline404ApplicationProblemPlusJSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDashboardOfflinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDashboardOfflinedefaultApplicationProblemPlusJSONResponse) VisitGetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOfflineRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *SetDashboardOfflineJSONRequestBody
+}
+
+type SetDashboardOfflineResponseObject interface {
+	VisitSetDashboardOfflineResponse(w http.ResponseWriter) error
+}
+
+type SetDashboardOffline200JSONResponse DashboardOffline
+
+func (response SetDashboardOffline200JSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOffline400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetDashboardOffline400ApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOffline401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardOffline401ApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOffline403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardOffline403ApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOffline404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardOffline404ApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOffline422ApplicationProblemPlusJSONResponse Problem
+
+func (response SetDashboardOffline422ApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetDashboardOfflinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetDashboardOfflinedefaultApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -48555,6 +48851,12 @@ type StrictServerInterface interface {
 	// MoveDashboard Move a dashboard to another collection
 	// (POST /api/v1/dashboards/{dashboardId}/move)
 	MoveDashboard(ctx context.Context, request MoveDashboardRequestObject) (MoveDashboardResponseObject, error)
+	// GetDashboardOffline Whether this device may keep offline snapshots of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/offline)
+	GetDashboardOffline(ctx context.Context, request GetDashboardOfflineRequestObject) (GetDashboardOfflineResponseObject, error)
+	// SetDashboardOffline Turn offline snapshots of a dashboard on or off
+	// (PUT /api/v1/dashboards/{dashboardId}/offline)
+	SetDashboardOffline(ctx context.Context, request SetDashboardOfflineRequestObject) (SetDashboardOfflineResponseObject, error)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(ctx context.Context, request ListDashboardVersionsRequestObject) (ListDashboardVersionsResponseObject, error)
@@ -51699,6 +52001,65 @@ func (sh *strictHandler) MoveDashboard(w http.ResponseWriter, r *http.Request, d
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveDashboardResponseObject); ok {
 		if err := validResponse.VisitMoveDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDashboardOffline operation middleware
+func (sh *strictHandler) GetDashboardOffline(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request GetDashboardOfflineRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDashboardOffline(ctx, request.(GetDashboardOfflineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDashboardOffline")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDashboardOfflineResponseObject); ok {
+		if err := validResponse.VisitGetDashboardOfflineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetDashboardOffline operation middleware
+func (sh *strictHandler) SetDashboardOffline(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request SetDashboardOfflineRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body SetDashboardOfflineJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetDashboardOffline(ctx, request.(SetDashboardOfflineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetDashboardOffline")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetDashboardOfflineResponseObject); ok {
+		if err := validResponse.VisitSetDashboardOfflineResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
