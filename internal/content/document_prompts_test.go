@@ -71,12 +71,20 @@ func TestValidateDocumentPrompts(t *testing.T) {
 		"between single":    rep(`"op":"gte","prompt":"p2"`, `"op":"between","prompt":"p2"`),
 		"is_null on prompt": rep(`"op":"gte","prompt":"p2"`, `"op":"is_null","prompt":"p2"`),
 		"unknown op":        rep(`"op":"gte","prompt":"p2"`, `"op":"like","prompt":"p2"`),
+		// Prompts inside a filter group are checked like the flat ones.
+		"group unknown prompt": rep(`"query":{"kind":"semantic","measures":["sales.total"],"filters":[`, `"query":{"kind":"semantic","measures":["sales.total"],"where":{"op":"or","filters":[{"field":"sales.a","op":"eq","prompt":"p9"}]},"filters":[`),
+		"group op mismatch":    rep(`"query":{"kind":"semantic","measures":["sales.total"],"filters":[`, `"query":{"kind":"semantic","measures":["sales.total"],"where":{"op":"or","filters":[{"op":"and","filters":[{"field":"sales.a","op":"in","prompt":"p2"}]}]},"filters":[`),
 	}
 	for name, doc := range cases {
 		err := ValidateDocument([]byte(doc))
 		if !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
 		}
+	}
+	// A prompt may feed a filter in a group, with the new operators.
+	grp := rep(`"query":{"kind":"semantic","measures":["sales.total"],"filters":[`, `"query":{"kind":"semantic","measures":["sales.total"],"where":{"op":"or","filters":[{"field":"sales.a","op":"ends_with","prompt":"p3"},{"op":"and","filters":[{"field":"sales.b","op":"not_between","prompt":"p1"}]}]},"filters":[`)
+	if err := ValidateDocument([]byte(grp)); err != nil {
+		t.Errorf("prompts in a group: %v", err)
 	}
 	// A multi prompt may feed between.
 	if err := ValidateDocument([]byte(rep(`"op":"in","prompt":"p1"`, `"op":"between","prompt":"p1"`))); err != nil {

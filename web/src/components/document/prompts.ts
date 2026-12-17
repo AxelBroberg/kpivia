@@ -158,27 +158,47 @@ interface FilterLike {
   op?: unknown
   prompt?: unknown
   values?: unknown
+  /** Members of a group (op "and" or "or"). */
+  filters?: unknown
 }
 
 /** A copy of `o` without one key. */
 const without = <T extends object>(o: T, key: string): T =>
   Object.fromEntries(Object.entries(o).filter(([k]) => k !== key)) as T
 
+const isGroupLike = (f: FilterLike) => f.op === 'and' || f.op === 'or'
+const membersOf = (f: FilterLike): FilterLike[] =>
+  Array.isArray(f.filters) ? (f.filters as FilterLike[]) : []
+
 const filtersOf = (query: Record<string, unknown>): FilterLike[] =>
   Array.isArray(query.filters) ? (query.filters as FilterLike[]) : []
 
-/** The prompts that the filters of a stored query name. */
+/** The stored filter tree: the flat list, then the `where` group. */
+const rootsOf = (query: Record<string, unknown>): FilterLike[] => [
+  ...filtersOf(query),
+  ...(query.where && typeof query.where === 'object' ? [query.where as FilterLike] : []),
+]
+
+function promptsInTree(list: readonly FilterLike[], into: Set<string>, depth = 0) {
+  if (depth > 8) return
+  for (const f of list) {
+    if (isGroupLike(f)) promptsInTree(membersOf(f), into, depth + 1)
+    else if (typeof f.prompt === 'string' && f.prompt) into.add(f.prompt)
+  }
+}
+
+/** The prompts that the filters of a stored query name, in groups too. */
 export function queryPromptIds(query: Record<string, unknown>): Set<string> {
-  if (query.kind === 'sql') return new Set()
-  return new Set(
-    filtersOf(query).flatMap((f) => (typeof f.prompt === 'string' && f.prompt ? [f.prompt] : [])),
-  )
+  const ids = new Set<string>()
+  if (query.kind !== 'sql') promptsInTree(rootsOf(query), ids)
+  return ids
 }
 
 /**
  * The query with its prompt filters turned into ordinary ones on the answers.
- * A filter whose prompt has no usable answer is dropped. The server does the
- * same for stored queries; this is for edited queries that run ad hoc.
+ * A filter whose prompt has no usable answer is dropped, and a group left
+ * without filters goes with them. The server does the same for stored
+ * queries; this is for edited queries that run ad hoc.
  */
 export function applyPrompts<Q extends Record<string, unknown>>(
   query: Q,
@@ -187,15 +207,27 @@ export function applyPrompts<Q extends Record<string, unknown>>(
 ): Q {
   if (query.kind === 'sql' || queryPromptIds(query).size === 0) return query
   const byId = new Map(prompts.map((p) => [p.id, p]))
-  const filters = filtersOf(query).flatMap((f) => {
-    if (typeof f.prompt !== 'string' || !f.prompt) return [f]
-    const p = byId.get(f.prompt)
-    const values = answers[f.prompt]
-    if (!p || !answerFits(p, values)) return []
-    return [{ field: f.field, op: f.op, values }]
-  })
-  const rest = without(query, 'filters')
-  return filters.length > 0 ? { ...rest, filters } : rest
+  const apply = (list: readonly FilterLike[], depth: number): FilterLike[] =>
+    list.flatMap((f): FilterLike[] => {
+      if (isGroupLike(f)) {
+        const members = depth > 8 ? [] : apply(membersOf(f), depth + 1)
+        return members.length > 0 ? [{ op: f.op, filters: members }] : []
+      }
+      if (typeof f.prompt !== 'string' || !f.prompt) return [f]
+      const p = byId.get(f.prompt)
+      const values = answers[f.prompt]
+      if (!p || !answerFits(p, values)) return []
+      return [{ field: f.field, op: f.op, values }]
+    })
+  const filters = apply(filtersOf(query), 1)
+  const where =
+    query.where && typeof query.where === 'object' ? apply([query.where], 1)[0] : undefined
+  const rest = without(without(query, 'filters'), 'where')
+  return {
+    ...rest,
+    ...(filters.length > 0 ? { filters } : {}),
+    ...(where ? { where } : {}),
+  }
 }
 
 /** What to send to the run endpoint for a stored query: its prompts that have an answer. */

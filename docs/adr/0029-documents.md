@@ -109,9 +109,6 @@ except the ones marked as a gap, which the product owner accepted. Status:
 Gaps that remain after Explore was retired, kept here so they are not
 forgotten (see also "Gaps against the classic tool"):
 
-- "Ends with" and "is not between" filters need compiler support.
-- No toggle for retrieving duplicate rows (the semantic query has no `distinct`).
-- No AND/OR filter groups; "is one of" covers OR on one field.
 - `{{variables}}` in SQL blocks.
 - Per-block number formats and chart switching beyond the block kinds.
 - Refreshing an extract from the editor (the badge shows freshness only).
@@ -310,10 +307,24 @@ fills the screen (full screen on a tablet) and has, for the selected query:
   and typed value editors (text, number, date, date and time, true or false;
   from and to for "between"; chips for lists). Conditions: is, is not, is one
   of, is none of, greater than, at least, less than, at most, between,
-  contains, does not contain, starts with, is empty, is not empty. Filters are
-  stored in the query (`filters`), apply together (AND) and an incomplete one
-  is ignored. Filters may be on measures (applied after aggregation).
-- **Query properties**: maximum rows (1 to 10,000, the engine's cap) and sort.
+  contains, does not contain, starts with, ends with, is empty, is not empty
+  (and "is not between" for numbers and dates). Top-level filters are stored in
+  the query (`filters`), apply together (AND) and an incomplete one is
+  ignored. Filters may be on measures (applied after aggregation).
+- **Filter groups**: "Add an Any of group" and "Add an All of group" below the
+  filters make a group (OR or AND, switchable with two 44 px buttons, nested
+  up to three levels). A field is dragged into a group, or a filter is moved
+  with its "Move to" list, which is the tap alternative. Top-level groups are
+  stored in `where` and top-level filters stay in `filters`, so queries
+  without groups are stored as before; the compiler applies both together
+  and ANDs row policies outside the tree (ADR-0007), so a group cannot widen
+  access. An Any of group is all on dimensions or all on measures. Prompts
+  work inside groups; an unanswered optional prompt is dropped, and a group
+  left empty goes with it.
+- **Query properties**: maximum rows (1 to 10,000, the engine's cap), sort and
+  "Distinct rows only" (`distinct`, `SELECT DISTINCT`). It applies to queries
+  with dimensions only; the panel does not store it while the query has
+  measures, and the compiler rejects the combination.
 - **Data preview** (default 20 rows, 10 to 100) re-runs as the query changes;
   **Run query** runs the whole query and shows rows, time and cached or fresh.
   The result fills the same cache the blocks read. The top bar's Refresh
@@ -548,13 +559,6 @@ field}]}`: a unique name and at most one column per query, from at least two
 
 ### Gaps against the classic tool
 
-- **Not run by the engine**: "ends with" and "is not between" are shown but
-  disabled ("not available yet"); adding them needs the compiler, OpenAPI and
-  a security review of the pattern handling.
-- **Retrieve duplicate rows**: no toggle, because the semantic query has no
-  `distinct` option (it always aggregates).
-- **Filter groups**: no AND/OR groups; the query model has only a list of
-  filters combined with AND. Filter on "is one of" for OR on one field.
 - **Prompts**: done, see "Prompts" below. Not covered: a prompt whose list of
   values depends on another prompt (cascading), prompts on SQL queries
   (statements take no prompt values) and prompts on report-level filters.

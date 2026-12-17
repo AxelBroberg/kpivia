@@ -190,9 +190,7 @@ describe('document query panel designer', () => {
 
     // Operator and typed values.
     const op = within(filters).getByRole('combobox', { name: 'Condition for Quantity' })
-    expect(
-      within(op).getByRole('option', { name: 'is not between (not available yet)' }),
-    ).toBeDisabled()
+    expect(within(op).getByRole('option', { name: 'is not between' })).toBeEnabled()
     await user.selectOptions(op, 'between')
     await user.type(within(filters).getByRole('spinbutton', { name: 'From, Quantity' }), '5')
     await user.type(within(filters).getByRole('spinbutton', { name: 'To, Quantity' }), '9')
@@ -274,8 +272,121 @@ describe('document query panel designer', () => {
     const limits = bodies.map((b: { query: { limit: number } }) => b.query.limit)
     expect(limits).toContain(20)
     expect(limits.at(-1)).toBe(250)
-    // No toggle for duplicate rows: the query engine has no such option.
-    expect(within(dialog).queryByText(/duplicate/i)).not.toBeInTheDocument()
+    // Distinct is offered, but not used while the query has measures.
+    expect(within(dialog).getByRole('checkbox', { name: 'Distinct rows only' })).toBeEnabled()
+    expect(within(dialog).getByText(/already group the rows/)).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('groups filters as Any of / All of, with drag and tap, and stores them as where', async () => {
+    const { user, dialog, fetchMock } = await openPanel()
+    await user.click(within(dialog).getByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status as filter' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add Quantity as filter' }))
+
+    // No group yet, so no "Move to" control either.
+    expect(within(dialog).queryByRole('combobox', { name: /Move the filter on/ })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Add an “Any of” group' }))
+    expect(await within(dialog).findByRole('group', { name: 'Any of 1' })).toBeVisible()
+
+    // Tap: move the Quantity filter into the group.
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Move the filter on Quantity to' }),
+      'Any of 1',
+    )
+    const group = within(dialog).getByRole('group', { name: 'Any of 1' })
+    const groupBox = group.closest('li') as HTMLElement
+    expect(within(groupBox).getByText('Quantity')).toBeVisible()
+
+    // Drag: drop Created from the object tree into the group.
+    at(within(dialog).getByTestId(/^group-zone-/), 400, 300, 400, 120)
+    drag(within(dialog).getByTestId('object-orders.created'), { x: 500, y: 340 })
+    expect(within(groupBox).getByText('Created')).toBeVisible()
+
+    // Values: Status eq paid (top level); in the group, Quantity > 5 or Created is empty.
+    await user.type(within(dialog).getByRole('textbox', { name: 'Value for Status' }), 'paid')
+    await user.type(within(groupBox).getByRole('spinbutton', { name: 'Value for Quantity' }), '5')
+    await user.selectOptions(
+      within(groupBox).getByRole('combobox', { name: 'Condition for Quantity' }),
+      'gt',
+    )
+    await user.selectOptions(
+      within(groupBox).getByRole('combobox', { name: 'Condition for Created' }),
+      'is_null',
+    )
+    // The group is a toggle, tap-sized, and can become All of.
+    const any = within(groupBox).getByRole('button', { name: 'Any of' })
+    expect(any).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(async () => {
+      const last = queryBodies(fetchMock).at(-1)
+      const body = (await last?.clone().json()) as { query: Record<string, unknown> }
+      expect(body.query).toMatchObject({
+        filters: [{ field: 'orders.status', op: 'eq', values: ['paid'] }],
+        where: {
+          op: 'or',
+          filters: [
+            { field: 'orders.qty', op: 'gt', values: [5] },
+            { field: 'orders.created', op: 'is_null' },
+          ],
+        },
+      })
+    })
+    await user.click(within(groupBox).getByRole('button', { name: 'All of' }))
+    await waitFor(async () => {
+      const last = queryBodies(fetchMock).at(-1)
+      const body = (await last?.clone().json()) as { query: { where?: { op: string } } }
+      expect(body.query.where?.op).toBe('and')
+    })
+    expect(await axeViolations()).toEqual([])
+
+    // Removing the group removes its filters.
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Remove All of 1 and its filters' }),
+    )
+    expect(within(dialog).queryByRole('group', { name: 'All of 1' })).toBeNull()
+    const left = within(dialog).getByRole('list', { name: 'Query filters' })
+    expect(within(left).queryByText('Quantity')).not.toBeInTheDocument()
+    expect(within(left).getByText('Status')).toBeVisible()
+  })
+
+  it('limits nesting to three levels', async () => {
+    const { user, dialog } = await openPanel()
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add an “All of” group' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add a group inside All of 1' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add a group inside Any of 1' }))
+    expect(within(dialog).getByRole('group', { name: 'Any of 2' })).toBeVisible()
+    expect(
+      within(dialog).queryByRole('button', { name: 'Add a group inside Any of 2' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers ends with, and stores the distinct toggle for a dimension-only query', async () => {
+    const { user, dialog, fetchMock } = await openPanel()
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
+    const distinct = within(dialog).getByRole('checkbox', { name: 'Distinct rows only' })
+    expect(distinct).not.toBeChecked()
+    await user.click(distinct)
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status as filter' }))
+    const op = within(dialog).getByRole('combobox', { name: 'Condition for Status' })
+    await user.selectOptions(op, 'ends_with')
+    await user.type(within(dialog).getByRole('textbox', { name: 'Value for Status' }), 'ed')
+    await waitFor(async () => {
+      const last = queryBodies(fetchMock).at(-1)
+      const body = (await last?.clone().json()) as { query: Record<string, unknown> }
+      expect(body.query).toMatchObject({
+        distinct: true,
+        filters: [{ field: 'orders.status', op: 'ends_with', values: ['ed'] }],
+      })
+    })
+    // With a measure, distinct is not sent: the server would refuse it.
+    await user.click(within(dialog).getByRole('button', { name: 'Add Revenue to results' }))
+    await waitFor(async () => {
+      const last = queryBodies(fetchMock).at(-1)
+      const body = (await last?.clone().json()) as { query: Record<string, unknown> }
+      expect(body.query.measures).toEqual(['orders.revenue'])
+      expect(body.query.distinct).toBeUndefined()
+    })
     expect(await axeViolations()).toEqual([])
   })
 })

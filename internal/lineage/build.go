@@ -404,14 +404,20 @@ type questionDef struct {
 		Dimensions []struct {
 			Field string `json:"field"`
 		} `json:"dimensions"`
-		Filters []struct {
-			Field string `json:"field"`
-		} `json:"filters"`
-		Segments []string `json:"segments"`
+		Filters  []lineageFilter `json:"filters"`
+		Where    *lineageFilter  `json:"where"`
+		Segments []string        `json:"segments"`
 		Sort     []struct {
 			Field string `json:"field"`
 		} `json:"sort"`
 	} `json:"query"`
+}
+
+// lineageFilter is a filter of a stored query: a condition on a field, or a
+// group with members.
+type lineageFilter struct {
+	Field   string          `json:"field"`
+	Filters []lineageFilter `json:"filters"`
 }
 
 func (b *builder) addQuestion(q Content) {
@@ -448,8 +454,23 @@ func (b *builder) addQuestion(q Content) {
 		for _, x := range d.Query.Dimensions {
 			use(x.Field)
 		}
+		var walk func(f lineageFilter, depth int)
+		walk = func(f lineageFilter, depth int) {
+			if depth > 16 {
+				return
+			}
+			for _, k := range f.Filters {
+				walk(k, depth+1)
+			}
+			if f.Field != "" {
+				use(f.Field)
+			}
+		}
 		for _, x := range d.Query.Filters {
-			use(x.Field)
+			walk(x, 1)
+		}
+		if d.Query.Where != nil {
+			walk(*d.Query.Where, 1)
 		}
 		for _, x := range d.Query.Sort {
 			use(x.Field)

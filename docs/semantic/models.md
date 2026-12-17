@@ -97,7 +97,7 @@ models:
 
 Cumulative and period-over-period metrics need their time dimension in the query, with a grain (for period-over-period, the same as or finer than the metric's grain). Running totals restart for each combination of the other dimensions and include only rows that pass the query's filters. Period-over-period values are computed from the earlier period's own rows, so a query filtered to 2025 still compares with 2024; periods without data compare as NULL.
 
-Filter operators: `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `between` (two values), `contains`, `not_contains`, `starts_with` (strings only), `is_null`, `not_null` (no values). Values are plain strings, numbers or booleans; they are always sent to the database as bound parameters.
+Filter operators: `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `between` and `not_between` (two values), `contains`, `not_contains`, `starts_with`, `ends_with` (strings only), `is_null`, `not_null` (no values). Values are plain strings, numbers or booleans; they are always sent to the database as bound parameters.
 
 A filter can name a dimension of a joined model as `model.dimension`.
 

@@ -231,6 +231,14 @@ func queryFromAPI(in gen.SemanticQuery) (*semantic.Query, error) {
 		Limit:    val(in.Limit),
 		Offset:   val(in.Offset),
 		TimeZone: val(in.TimeZone),
+		Distinct: val(in.Distinct),
+	}
+	if in.Where != nil {
+		w, err := filterNodeFromAPI(*in.Where, 1)
+		if err != nil {
+			return nil, err
+		}
+		q.Where = w
 	}
 	if in.Parameters != nil {
 		q.Parameters = make(map[string]any, len(*in.Parameters))
@@ -252,6 +260,32 @@ func queryFromAPI(in gen.SemanticQuery) (*semantic.Query, error) {
 		q.Sort = append(q.Sort, semantic.QuerySort{Field: s.Field, Grain: semantic.TimeGrain(val(s.Grain)), Desc: val(s.Desc)})
 	}
 	return q, nil
+}
+
+// filterNodeFromAPI converts a filter tree. Group depth is bounded here too,
+// so a hostile document cannot make the conversion recurse deeply; the
+// compiler checks the limits again.
+func filterNodeFromAPI(in gen.SemanticFilterNode, depth int) (*semantic.QueryFilter, error) {
+	out := &semantic.QueryFilter{Field: val(in.Field), Op: semantic.FilterOp(in.Op)}
+	vs, err := values(in.Values)
+	if err != nil {
+		return nil, err
+	}
+	out.Values = vs
+	if !out.IsGroup() {
+		return out, nil
+	}
+	if depth > semantic.MaxFilterDepth {
+		return nil, &badRequestError{msg: fmt.Sprintf("filter groups nest at most %d levels", semantic.MaxFilterDepth)}
+	}
+	for _, k := range list(in.Filters) {
+		n, err := filterNodeFromAPI(k, depth+1)
+		if err != nil {
+			return nil, err
+		}
+		out.Filters = append(out.Filters, n)
+	}
+	return out, nil
 }
 
 func policiesFromAPI(in gen.DataPolicyDefinition) (*semantic.PolicySet, error) {

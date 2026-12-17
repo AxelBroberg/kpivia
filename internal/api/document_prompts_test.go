@@ -122,3 +122,64 @@ func TestSubstitutePrompts(t *testing.T) {
 		t.Error("unknown prompt answer accepted for a plain query")
 	}
 }
+
+func TestSubstitutePromptsInGroups(t *testing.T) {
+	prompts := []content.DocumentPrompt{
+		{ID: "pn", Label: "Minimum", Type: "number"},
+		{ID: "po", Label: "Upper", Type: "number", Optional: true},
+		{ID: "pr", Label: "Range", Type: "number", Multi: true, Optional: true},
+	}
+	stored := json.RawMessage(`{"kind":"semantic","measures":["t.total"],"filters":[{"field":"t.k","op":"eq","values":["keep"]}],
+		"where":{"op":"or","filters":[
+			{"field":"t.x","op":"gte","prompt":"pn"},
+			{"op":"and","filters":[{"field":"t.y","op":"lte","prompt":"po"},{"field":"t.z","op":"not_between","prompt":"pr"}]},
+			{"field":"t.s","op":"ends_with","values":["x"]}]}}`)
+	type node struct {
+		Field   string `json:"field"`
+		Op      string `json:"op"`
+		Values  []any  `json:"values"`
+		Prompt  string `json:"prompt"`
+		Filters []node `json:"filters"`
+	}
+	where := func(raw json.RawMessage) *node {
+		t.Helper()
+		var q struct {
+			Where *node `json:"where"`
+		}
+		if err := json.Unmarshal(raw, &q); err != nil {
+			t.Fatal(err)
+		}
+		return q.Where
+	}
+	// Optional prompts without an answer drop out; a group left empty goes too.
+	got, err := substitutePrompts(stored, prompts, []promptAnswer{{ID: "pn", Values: raws(`5`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := where(got)
+	if w == nil || w.Op != "or" || len(w.Filters) != 2 || w.Filters[0].Prompt != "" || w.Filters[0].Values[0] != float64(5) || w.Filters[1].Field != "t.s" {
+		t.Fatalf("where = %+v", w)
+	}
+	// Answers fill a nested group.
+	got, err = substitutePrompts(stored, prompts, []promptAnswer{{ID: "pn", Values: raws(`5`)}, {ID: "pr", Values: raws(`1`, `9`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w = where(got)
+	if len(w.Filters) != 3 || w.Filters[1].Op != "and" || len(w.Filters[1].Filters) != 1 || w.Filters[1].Filters[0].Op != "not_between" || len(w.Filters[1].Filters[0].Values) != 2 {
+		t.Fatalf("where = %+v", w)
+	}
+	// A required prompt inside a group needs an answer; a wrong count is refused.
+	if _, err = substitutePrompts(stored, prompts, nil); err == nil || problemStatus(t, err) != http.StatusBadRequest {
+		t.Errorf("missing answer: %v", err)
+	}
+	if _, err = substitutePrompts(stored, prompts, []promptAnswer{{ID: "pn", Values: raws(`5`)}, {ID: "pr", Values: raws(`1`)}}); err == nil || problemStatus(t, err) != http.StatusBadRequest {
+		t.Errorf("not_between with one value: %v", err)
+	}
+	// With every prompt optional and unanswered the whole tree drops out.
+	only := json.RawMessage(`{"kind":"semantic","measures":["t.total"],"where":{"op":"and","filters":[{"field":"t.y","op":"lte","prompt":"po"}]}}`)
+	got, err = substitutePrompts(only, prompts, nil)
+	if err != nil || where(got) != nil {
+		t.Errorf("empty group kept: %s, %v", got, err)
+	}
+}

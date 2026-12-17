@@ -13643,7 +13643,7 @@ components:
       enum: [count, count_distinct, sum, avg, min, max, median]
     SemanticFilterOp:
       type: string
-      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with, is_null, not_null]
+      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, not_between, contains, not_contains, starts_with, ends_with, is_null, not_null]
     SemanticPIIKind:
       type: string
       enum: [name, email, phone, address, national_id, ip_address, other]
@@ -13667,6 +13667,32 @@ components:
           items:
             $ref: "#/components/schemas/SemanticValue"
       required: [dimension, op]
+    SemanticFilterNode:
+      type: object
+      description: |
+        A node of a filter tree. A condition has `field`, `op` (a filter
+        operator) and `values`. A group has `op` set to `and` or `or` and
+        `filters`, its members (conditions or groups). At most 3 levels of
+        groups and 200 nodes. `where` of a query must be a group; it applies
+        together with the query's `filters`, which are an implicit AND.
+        Row policies are applied outside the tree and cannot be widened by it.
+        An `or` group is all on dimensions or all on measures.
+      properties:
+        field:
+          type: string
+        op:
+          type: string
+          enum: [and, or, eq, neq, in, not_in, gt, gte, lt, lte, between, not_between, contains, not_contains, starts_with, ends_with, is_null, not_null]
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+        filters:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SemanticFilterNode"
+      required: [op]
     SemanticDimension:
       type: object
       properties:
@@ -14015,6 +14041,14 @@ components:
                 items:
                   $ref: "#/components/schemas/SemanticValue"
             required: [field, op]
+        where:
+          $ref: "#/components/schemas/SemanticFilterNode"
+        distinct:
+          type: boolean
+          description: |
+            Return each distinct row once (SELECT DISTINCT). Applies to queries
+            with dimensions only; a query with measures and `distinct` is
+            rejected, because measures already group their rows.
         segments:
           type: array
           items:

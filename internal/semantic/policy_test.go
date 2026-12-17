@@ -68,6 +68,29 @@ var policyCases = map[string]struct {
 		Measures:   []string{"orders.revenue", "orders.revenue_mom"},
 		Dimensions: []semantic.QueryDim{{Field: "orders.ordered_at", Grain: semantic.GrainMonth}},
 	}, []string{"2024-01-01 00:00:00|150|NULL"}},
+	// An OR group that is true for every row cannot widen what the policies
+	// allow: they are ANDed outside the user's tree.
+	"policy_or_always_true": {salesNordic, &semantic.Query{
+		Measures:   []string{"orders.revenue", "orders.order_count"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.status"}},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "orders.status", Op: semantic.OpEq, Values: []any{"cancelled"}},
+			{Field: "orders.status", Op: semantic.OpNeq, Values: []any{"cancelled"}},
+			{Field: "orders.amount", Op: semantic.OpGte, Values: []any{0}},
+		}},
+		Sort: []semantic.QuerySort{{Field: "orders.status"}},
+	}, []string{"completed|150|2"}},
+	// Asking for a country the policy hides returns nothing for it.
+	"policy_or_on_policy_column": {salesNordic, &semantic.Query{
+		Measures:   []string{"orders.revenue"},
+		Dimensions: []semantic.QueryDim{{Field: "customers.country"}},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "customers.country", Op: semantic.OpEq, Values: []any{"IT"}},
+			{Field: "customers.country", Op: semantic.OpEq, Values: []any{"SE"}},
+			{Field: "customers.country", Op: semantic.OpIsNull},
+		}},
+		Sort: []semantic.QuerySort{{Field: "customers.country"}},
+	}, []string{"SE|150"}},
 	// Exempt from no_cancelled and not in sales: every order.
 	"policy_exempt": {&semantic.Principal{UserID: "u3", Groups: []string{"finance"}}, &semantic.Query{
 		Measures: []string{"orders.revenue"},
@@ -122,12 +145,14 @@ func TestPolicyDenied(t *testing.T) {
 		return []*semantic.QueryFilter{{Field: field, Op: op, Values: vals}}
 	}
 	cases := map[string]semantic.Query{
-		"select denied":          {Dimensions: []semantic.QueryDim{{Field: "customers.name"}}},
-		"filter on masked":       {Measures: []string{"customers.customer_count"}, Filters: f("customers.email", semantic.OpContains, "@example")},
-		"filter on derived mask": {Measures: []string{"customers.customer_count"}, Filters: f("customers.contact", semantic.OpIsNull)},
-		"filter on denied":       {Measures: []string{"customers.customer_count"}, Filters: f("customers.name", semantic.OpStartsWith, "A")},
-		"aggregate protected":    {Measures: []string{"customers.emails"}},
-		"sort by denied":         {Measures: []string{"orders.revenue"}, Dimensions: []semantic.QueryDim{{Field: "customers.name"}}, Sort: []semantic.QuerySort{{Field: "customers.name"}}},
+		"select denied":           {Dimensions: []semantic.QueryDim{{Field: "customers.name"}}},
+		"filter on masked":        {Measures: []string{"customers.customer_count"}, Filters: f("customers.email", semantic.OpContains, "@example")},
+		"filter on derived mask":  {Measures: []string{"customers.customer_count"}, Filters: f("customers.contact", semantic.OpIsNull)},
+		"filter on denied":        {Measures: []string{"customers.customer_count"}, Filters: f("customers.name", semantic.OpStartsWith, "A")},
+		"filter on masked in or":  {Measures: []string{"customers.customer_count"}, Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{{Field: "customers.country", Op: semantic.OpEq, Values: []any{"SE"}}, {Field: "customers.email", Op: semantic.OpContains, Values: []any{"@"}}}}},
+		"filter on denied nested": {Measures: []string{"customers.customer_count"}, Where: &semantic.QueryFilter{Op: semantic.OpAnd, Filters: []*semantic.QueryFilter{{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{{Field: "customers.name", Op: semantic.OpEndsWith, Values: []any{"x"}}}}}}},
+		"aggregate protected":     {Measures: []string{"customers.emails"}},
+		"sort by denied":          {Measures: []string{"orders.revenue"}, Dimensions: []semantic.QueryDim{{Field: "customers.name"}}, Sort: []semantic.QuerySort{{Field: "customers.name"}}},
 	}
 	for name, q := range cases {
 		t.Run(name, func(t *testing.T) {

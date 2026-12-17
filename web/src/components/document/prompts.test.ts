@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { fromPanelQuery, toStoredQuery, type PanelState } from '@/lib/query-panel'
+import { fromPanelQuery, leafFilters, toStoredQuery, type PanelState } from '@/lib/query-panel'
 import type { BuilderField } from '@/lib/query-builder'
 
 import { emptyDocument, removeQuery, type DocumentDefinition } from './model'
@@ -155,6 +155,37 @@ describe('prompt filters of a query', () => {
     expect(applyPrompts(plain, [text()], {})).toBe(plain)
   })
 
+  it('finds and substitutes prompts inside filter groups, dropping empty groups', () => {
+    const grouped = {
+      kind: 'semantic',
+      measures: ['sales.total'],
+      where: {
+        op: 'or',
+        filters: [
+          { field: 'sales.region', op: 'eq', prompt: 'p1' },
+          { op: 'and', filters: [{ field: 'sales.year', op: 'gte', prompt: 'p2' }] },
+          { field: 'sales.kept', op: 'ends_with', values: ['x'] },
+        ],
+      },
+    }
+    expect([...queryPromptIds(grouped)].sort()).toEqual(['p1', 'p2'])
+    expect(applyPrompts(grouped, doc().prompts ?? [], { p1: ['North'] }).where).toEqual({
+      op: 'or',
+      filters: [
+        { field: 'sales.region', op: 'eq', values: ['North'] },
+        { field: 'sales.kept', op: 'ends_with', values: ['x'] },
+      ],
+    })
+    const onlyOptional = {
+      kind: 'semantic',
+      where: { op: 'and', filters: [{ field: 'sales.year', op: 'gte', prompt: 'p2' }] },
+    }
+    expect(applyPrompts(onlyOptional, [number()], {})).not.toHaveProperty('where')
+    expect(promptPayload(grouped, doc().prompts ?? [], { p1: ['North'], p2: [2026] })).toHaveLength(
+      2,
+    )
+  })
+
   it('sends the run endpoint only the answers of prompts the query uses', () => {
     const answers = { p1: ['North'], p2: [2026], zz: ['x'] }
     expect(promptPayload({ filters: [{ prompt: 'p1' }] }, doc().prompts ?? [], answers)).toEqual([
@@ -249,7 +280,7 @@ describe('filter rows bound to a prompt', () => {
       filters: [{ field: 'sales.region', op: 'eq', prompt: 'p1' }],
     } as never
     const state = fromPanelQuery(q)
-    expect(state.filters[0]?.prompt).toBe('p1')
+    expect(leafFilters(state.filters)[0]?.prompt).toBe('p1')
     expect(toStoredQuery(state, fields).filters).toEqual([
       { field: 'sales.region', op: 'eq', prompt: 'p1' },
     ])

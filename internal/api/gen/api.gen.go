@@ -3095,10 +3095,77 @@ func (e SemanticDialect) Valid() bool {
 	}
 }
 
+// Defines values for SemanticFilterNodeOp.
+const (
+	SemanticFilterNodeOpAnd         SemanticFilterNodeOp = "and"
+	SemanticFilterNodeOpBetween     SemanticFilterNodeOp = "between"
+	SemanticFilterNodeOpContains    SemanticFilterNodeOp = "contains"
+	SemanticFilterNodeOpEndsWith    SemanticFilterNodeOp = "ends_with"
+	SemanticFilterNodeOpEq          SemanticFilterNodeOp = "eq"
+	SemanticFilterNodeOpGt          SemanticFilterNodeOp = "gt"
+	SemanticFilterNodeOpGte         SemanticFilterNodeOp = "gte"
+	SemanticFilterNodeOpIn          SemanticFilterNodeOp = "in"
+	SemanticFilterNodeOpIsNull      SemanticFilterNodeOp = "is_null"
+	SemanticFilterNodeOpLt          SemanticFilterNodeOp = "lt"
+	SemanticFilterNodeOpLte         SemanticFilterNodeOp = "lte"
+	SemanticFilterNodeOpNeq         SemanticFilterNodeOp = "neq"
+	SemanticFilterNodeOpNotBetween  SemanticFilterNodeOp = "not_between"
+	SemanticFilterNodeOpNotContains SemanticFilterNodeOp = "not_contains"
+	SemanticFilterNodeOpNotIn       SemanticFilterNodeOp = "not_in"
+	SemanticFilterNodeOpNotNull     SemanticFilterNodeOp = "not_null"
+	SemanticFilterNodeOpOr          SemanticFilterNodeOp = "or"
+	SemanticFilterNodeOpStartsWith  SemanticFilterNodeOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the SemanticFilterNodeOp enum.
+func (e SemanticFilterNodeOp) Valid() bool {
+	switch e {
+	case SemanticFilterNodeOpAnd:
+		return true
+	case SemanticFilterNodeOpBetween:
+		return true
+	case SemanticFilterNodeOpContains:
+		return true
+	case SemanticFilterNodeOpEndsWith:
+		return true
+	case SemanticFilterNodeOpEq:
+		return true
+	case SemanticFilterNodeOpGt:
+		return true
+	case SemanticFilterNodeOpGte:
+		return true
+	case SemanticFilterNodeOpIn:
+		return true
+	case SemanticFilterNodeOpIsNull:
+		return true
+	case SemanticFilterNodeOpLt:
+		return true
+	case SemanticFilterNodeOpLte:
+		return true
+	case SemanticFilterNodeOpNeq:
+		return true
+	case SemanticFilterNodeOpNotBetween:
+		return true
+	case SemanticFilterNodeOpNotContains:
+		return true
+	case SemanticFilterNodeOpNotIn:
+		return true
+	case SemanticFilterNodeOpNotNull:
+		return true
+	case SemanticFilterNodeOpOr:
+		return true
+	case SemanticFilterNodeOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SemanticFilterOp.
 const (
 	SemanticFilterOpBetween     SemanticFilterOp = "between"
 	SemanticFilterOpContains    SemanticFilterOp = "contains"
+	SemanticFilterOpEndsWith    SemanticFilterOp = "ends_with"
 	SemanticFilterOpEq          SemanticFilterOp = "eq"
 	SemanticFilterOpGt          SemanticFilterOp = "gt"
 	SemanticFilterOpGte         SemanticFilterOp = "gte"
@@ -3107,6 +3174,7 @@ const (
 	SemanticFilterOpLt          SemanticFilterOp = "lt"
 	SemanticFilterOpLte         SemanticFilterOp = "lte"
 	SemanticFilterOpNeq         SemanticFilterOp = "neq"
+	SemanticFilterOpNotBetween  SemanticFilterOp = "not_between"
 	SemanticFilterOpNotContains SemanticFilterOp = "not_contains"
 	SemanticFilterOpNotIn       SemanticFilterOp = "not_in"
 	SemanticFilterOpNotNull     SemanticFilterOp = "not_null"
@@ -3119,6 +3187,8 @@ func (e SemanticFilterOp) Valid() bool {
 	case SemanticFilterOpBetween:
 		return true
 	case SemanticFilterOpContains:
+		return true
+	case SemanticFilterOpEndsWith:
 		return true
 	case SemanticFilterOpEq:
 		return true
@@ -3135,6 +3205,8 @@ func (e SemanticFilterOp) Valid() bool {
 	case SemanticFilterOpLte:
 		return true
 	case SemanticFilterOpNeq:
+		return true
+	case SemanticFilterOpNotBetween:
 		return true
 	case SemanticFilterOpNotContains:
 		return true
@@ -7768,6 +7840,23 @@ type SemanticFilter struct {
 	Values    *[]SemanticValue `json:"values,omitempty"`
 }
 
+// SemanticFilterNode A node of a filter tree. A condition has `field`, `op` (a filter
+// operator) and `values`. A group has `op` set to `and` or `or` and
+// `filters`, its members (conditions or groups). At most 3 levels of
+// groups and 200 nodes. `where` of a query must be a group; it applies
+// together with the query's `filters`, which are an implicit AND.
+// Row policies are applied outside the tree and cannot be widened by it.
+// An `or` group is all on dimensions or all on measures.
+type SemanticFilterNode struct {
+	Field   *string               `json:"field,omitempty"`
+	Filters *[]SemanticFilterNode `json:"filters,omitempty"`
+	Op      SemanticFilterNodeOp  `json:"op"`
+	Values  *[]SemanticValue      `json:"values,omitempty"`
+}
+
+// SemanticFilterNodeOp defines model for SemanticFilterNode.Op.
+type SemanticFilterNodeOp string
+
 // SemanticFilterOp defines model for SemanticFilterOp.
 type SemanticFilterOp string
 
@@ -7941,7 +8030,12 @@ type SemanticQuery struct {
 		Field string             `json:"field"`
 		Grain *SemanticTimeGrain `json:"grain,omitempty"`
 	} `json:"dimensions,omitempty"`
-	Filters *[]struct {
+
+	// Distinct Return each distinct row once (SELECT DISTINCT). Applies to queries
+	// with dimensions only; a query with measures and `distinct` is
+	// rejected, because measures already group their rows.
+	Distinct *bool `json:"distinct,omitempty"`
+	Filters  *[]struct {
 		Field  string           `json:"field"`
 		Op     SemanticFilterOp `json:"op"`
 		Values *[]SemanticValue `json:"values,omitempty"`
@@ -7961,6 +8055,15 @@ type SemanticQuery struct {
 
 	// TimeZone IANA time zone for time grains; default UTC.
 	TimeZone *string `json:"time_zone,omitempty"`
+
+	// Where A node of a filter tree. A condition has `field`, `op` (a filter
+	// operator) and `values`. A group has `op` set to `and` or `or` and
+	// `filters`, its members (conditions or groups). At most 3 levels of
+	// groups and 200 nodes. `where` of a query must be a group; it applies
+	// together with the query's `filters`, which are an implicit AND.
+	// Row policies are applied outside the tree and cannot be widened by it.
+	// An `or` group is all on dimensions or all on measures.
+	Where *SemanticFilterNode `json:"where,omitempty"`
 }
 
 // SemanticSegment defines model for SemanticSegment.

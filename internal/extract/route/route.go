@@ -186,7 +186,7 @@ func singleModel(q *semantic.Query) (string, bool) {
 	for _, d := range q.Dimensions {
 		refs = append(refs, d.Field)
 	}
-	for _, f := range q.Filters {
+	for _, f := range q.AllFilters() {
 		refs = append(refs, f.Field)
 	}
 	for _, s := range q.Sort {
