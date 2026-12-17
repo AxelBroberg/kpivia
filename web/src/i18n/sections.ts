@@ -3,6 +3,7 @@
 
 import i18n from 'i18next'
 
+import type { brandingEn } from './locales/branding.en'
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
 import type { formatEn } from './locales/format.en'
@@ -23,6 +24,7 @@ import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from '.
  * against English like the main catalogue.
  */
 export interface SectionSources {
+  branding: typeof brandingEn
   documents: typeof documentsEn
   grid: typeof gridEn
   saml: typeof samlEn
@@ -40,6 +42,10 @@ export type PartialSectionResources<K extends SectionName> = DeepPartial<Section
 type Loader = () => Promise<object>
 
 const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> = {
+  branding: {
+    en: async () => (await import('./locales/branding.en')).brandingEn,
+    sv: async () => (await import('./locales/branding.sv')).brandingSv,
+  },
   documents: {
     en: async () => (await import('./locales/documents.en')).documentsEn,
     sv: async () => (await import('./locales/documents.sv')).documentsSv,

@@ -21,6 +21,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
+	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
@@ -107,6 +108,8 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Branding holds the white-label settings; nil without a database.
+	Branding *branding.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 	// SSO manages OIDC identity providers and signs people in with them; nil
