@@ -149,6 +149,7 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     format: 'Format',
   },
   format: {
+    crossRules: 'Regeln färben die Zellen der Kennzahl und zeigen ein Statussymbol mit Text.',
     none: 'Wählen Sie einen Block, um ihn zu formatieren.',
     noData: 'Weisen Sie dem Block Daten zu, um seine Spalten zu formatieren.',
     cell: 'Dieser Block hat nichts zu formatieren. Wandeln Sie ihn in eine Zahlenzelle um, um eine Kennzahl zu formatieren.',
