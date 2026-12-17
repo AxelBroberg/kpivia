@@ -28,7 +28,7 @@ import { ShareDashboardDialog } from '@/components/share/share-dialog'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
 import { FilterBar } from '@/components/dashboard/filter-bar'
 import { FilterEditorDialog } from '@/components/dashboard/filter-editor'
-import { defaultValues, type FilterValues } from '@/components/dashboard/filters'
+import { crossFilterValues, defaultValues, type FilterValues } from '@/components/dashboard/filters'
 import {
   type DashboardDefinition,
   addCard,
@@ -517,6 +517,9 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                 parameters={parameters}
                 parameterValues={effectiveParamValues}
                 editable={editing}
+                onCrossFilter={(source, mark) => {
+                  setValues((cur) => crossFilterValues(filters, cur, source, mark) ?? cur)
+                }}
                 onLayout={(layout) => {
                   if (editing) change((d) => applyLayout(d, activeTab, layout))
                 }}
