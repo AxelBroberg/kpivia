@@ -412,6 +412,8 @@ func (a *App) routes() (http.Handler, error) {
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
 		UpdateCheck:           a.Config.UpdateCheck,
+		OfflineSnapshots:      a.Config.Offline.Snapshots,
+		OfflineRetention:      a.Config.Offline.SnapshotRetention,
 		PublicURLSet:          a.Config.PublicURL != "",
 		Settings:              diagnosticSettings(a.Config),
 		Logger:                a.Logger,

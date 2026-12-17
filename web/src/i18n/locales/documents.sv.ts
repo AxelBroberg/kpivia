@@ -152,6 +152,8 @@ export const documentsSv: SectionResources<'documents'> = {
     cell: 'Det här blocket har inget att formatera. Gör om det till en sifferruta för att formatera ett mått.',
     column: 'Kolumn att formatera',
     chartType: 'Diagramtyp',
+    chartRulesEmpty:
+      'Inga regler än. En regel färgar staplar, markörer eller sektorer vars värde uppfyller ett villkor och anger statusen i verktygstipset.',
     stack: 'Staplning',
     stackNone: 'Inte staplat',
     stackNormal: 'Staplat',
@@ -333,6 +335,15 @@ export const documentsSv: SectionResources<'documents'> = {
     previewHint: 'Dataförhandsgranskningen använder standardvärdena.',
   },
   queryPanel: {
+    ask: {
+      title: 'Ställ en fråga',
+      placeholder: 't.ex. Intäkter per månad 2025',
+      button: 'Fråga',
+      asking: 'Frågar …',
+      privacy:
+        'Din fråga och namnen på de fält du får fråga om skickas till {{provider}}. Inga datarader skickas.',
+      applied: 'Frågan är ifylld utifrån din fråga. Kontrollera den innan du kör.',
+    },
     refreshExtract: 'Uppdatera extrakt',
     objects: 'Objekt',
     model: 'Modell',

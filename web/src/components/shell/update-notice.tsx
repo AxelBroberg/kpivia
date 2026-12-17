@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, unwrap } from '@/api/client'
+import { myPermissionsQueryOptions } from '@/api/access'
 import { Button } from '@/components/ui/button'
 
 const updateStatusQueryOptions = {
@@ -34,7 +35,8 @@ function dismissedVersion() {
  */
 export function UpdateNotice() {
   const { t } = useTranslation()
-  const status = useQuery(updateStatusQueryOptions)
+  const canManage = useQuery(myPermissionsQueryOptions).data?.includes('settings.manage') === true
+  const status = useQuery({ ...updateStatusQueryOptions, enabled: canManage })
   const [dismissed, setDismissed] = useState(dismissedVersion)
   const data = status.data
   if (!data?.updateAvailable) return null

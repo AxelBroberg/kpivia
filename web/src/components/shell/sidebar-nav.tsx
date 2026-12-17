@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { myPermissionsQueryOptions } from '@/api/access'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-import { navItems, type NavItem } from './nav-items'
+import { visibleNavItems, type NavItem } from './nav-items'
 
 interface SidebarNavProps {
   /** Icon-only rail: labels move into tooltips (and stay the accessible name). */
@@ -19,10 +21,12 @@ interface SidebarNavProps {
 /** The section links, shared by the desktop sidebar and the mobile sheet. */
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const { t } = useTranslation()
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const items = visibleNavItems(permissions.data)
   const groups = [
-    navItems.filter((item) => item.group === 'main'),
-    navItems.filter((item) => item.group === 'manage'),
-  ]
+    items.filter((item) => item.group === 'main'),
+    items.filter((item) => item.group === 'manage'),
+  ].filter((group) => group.length > 0)
 
   return (
     <nav aria-label={t('shell.mainNavigation')} className="flex flex-col gap-4 px-2">

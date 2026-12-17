@@ -37,14 +37,16 @@ const (
 // Query is a spreadsheet-style analysis: a semantic base query followed by
 // named steps, each running on the columns the previous one left.
 type Query struct {
-	Base     semantic.Query `json:"base"`
-	Steps    []Step         `json:"steps,omitempty"`
-	Sort     []Sort         `json:"sort,omitempty"`
-	Offset   int64          `json:"offset,omitempty"`
-	Limit    int64          `json:"limit,omitempty"`
-	Totals   bool           `json:"totals,omitempty"`
-	Explain  bool           `json:"explain,omitempty"`
-	TimeZone string         `json:"timeZone,omitempty"`
+	Base    semantic.Query `json:"base"`
+	Steps   []Step         `json:"steps,omitempty"`
+	Sort    []Sort         `json:"sort,omitempty"`
+	Offset  int64          `json:"offset,omitempty"`
+	Limit   int64          `json:"limit,omitempty"`
+	Totals  bool           `json:"totals,omitempty"`
+	Explain bool           `json:"explain,omitempty"`
+	// Preview asks for an approximate answer from a sample of the base rows.
+	Preview  bool   `json:"preview,omitempty"`
+	TimeZone string `json:"timeZone,omitempty"`
 }
 
 // Sort orders the final result by an output column.
