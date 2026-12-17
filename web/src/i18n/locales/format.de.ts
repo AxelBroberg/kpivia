@@ -111,6 +111,9 @@ export const formatDe: PartialSectionResources<'format'> = {
   currency: 'Währung',
   prefix: 'Präfix',
   suffix: 'Suffix',
+  thousands: 'Tausendertrennzeichen',
+  thousandsPatternHint:
+    'Ein benutzerdefiniertes Format ist gesetzt und bestimmt die Gruppierung. Leeren Sie es, um den Schalter zu verwenden.',
   pattern: 'Benutzerdefiniertes Format',
   patternHint:
     'Im Excel-Stil, zum Beispiel #,##0.00 oder 0.0,,"M". Leer lassen, um die Vorlage zu verwenden.',

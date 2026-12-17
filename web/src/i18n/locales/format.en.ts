@@ -108,6 +108,9 @@ export const formatEn = {
   currency: 'Currency',
   prefix: 'Prefix',
   suffix: 'Suffix',
+  thousands: 'Thousands separator',
+  thousandsPatternHint:
+    'A custom format is set, so it decides the grouping. Clear the custom format to use this switch.',
   pattern: 'Custom format',
   patternHint: 'Excel-style, for example #,##0.00 or 0.0,,"M". Leave empty to use the preset.',
   patternInvalid: 'This format is not valid. The preset is used instead.',

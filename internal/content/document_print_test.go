@@ -468,3 +468,47 @@ func TestPrintQueryRefsBySection(t *testing.T) {
 		t.Error("fallback to the plain result")
 	}
 }
+
+func TestPrintThousandsSwitch(t *testing.T) {
+	results := printResults()
+	q1 := results["q1"]
+	q1.Rows = []map[string]any{
+		{"region": "North", "product": "Apples", "revenue": 1234567.891},
+		{"region": "North", "product": "Pears", "revenue": -9876.5},
+	}
+	results["q1"] = q1
+	cases := []struct {
+		name, format string
+		want, absent []string
+	}{
+		{"absent groups", `{"format":{"revenue":{"decimals":2}}}`, []string{"North|Apples|1,234,567.89|North|Pears|-9,876.50"}, nil},
+		{"on groups", `{"format":{"revenue":{"decimals":2,"thousands":true}}}`, []string{"North|Apples|1,234,567.89|North|Pears|-9,876.50"}, nil},
+		{"off", `{"format":{"revenue":{"decimals":2,"thousands":false}}}`, []string{"North|Apples|1234567.89|North|Pears|-9876.50"}, []string{"North|Apples|1,"}},
+		{"off default", `{"format":{"revenue":{"thousands":false}}}`, []string{"North|Apples|1234567.89|North|Pears|-9876.5"}, []string{"North|Apples|1,"}},
+		{"off currency", `{"format":{"revenue":{"style":"currency","currency":"SEK","decimals":0,"thousands":false}}}`, []string{"1234568 SEK"}, []string{"North|Apples|1,"}},
+		{"off percent", `{"format":{"revenue":{"style":"percent","decimals":1,"thousands":false}}}`, []string{"123456789.1%"}, []string{"North|Apples|1,"}},
+		{"pattern wins", `{"format":{"revenue":{"pattern":"#,##0","thousands":false}}}`, []string{"1,234,568"}, nil},
+	}
+	for _, c := range cases {
+		def := strings.Replace(printDocument, `"assignment":{"fields":["region","product","revenue","v:x"]},`,
+			`"assignment":{"fields":["region","product","revenue","v:x"]},"format":`+c.format+`,`, 1)
+		if def == printDocument {
+			t.Fatal("fixture was not changed")
+		}
+		_, pages := layoutPrint(t, def, results)
+		var text string
+		for _, p := range pages {
+			text += pageText(p)
+		}
+		for _, w := range c.want {
+			if !strings.Contains(text, w) {
+				t.Errorf("%s: missing %q in %s", c.name, w, text)
+			}
+		}
+		for _, a := range c.absent {
+			if strings.Contains(text, a) {
+				t.Errorf("%s: unexpected %q in %s", c.name, a, text)
+			}
+		}
+	}
+}

@@ -24,7 +24,9 @@ export const NUMBER_PRESETS: readonly FormatPreset[] = [
 
 /** The preset whose options equal `value`, or `custom`. */
 export function presetIdOf(value: FormatOptions | undefined): string {
-  const v = value ?? {}
+  // The thousands switch is a modifier of a preset, not part of it.
+  const v: FormatOptions = { ...value }
+  delete v.thousands
   if (v.pattern) return 'custom'
   const keys = (o: FormatOptions) => JSON.stringify(Object.entries(o).sort())
   return NUMBER_PRESETS.find((p) => keys(p.options) === keys(v))?.id ?? 'custom'

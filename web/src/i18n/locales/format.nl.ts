@@ -111,6 +111,9 @@ export const formatNl: PartialSectionResources<'format'> = {
   currency: 'Valuta',
   prefix: 'Voorvoegsel',
   suffix: 'Achtervoegsel',
+  thousands: 'Duizendtalscheiding',
+  thousandsPatternHint:
+    'Een eigen notatie is ingesteld en bepaalt de groepering. Wis de eigen notatie om deze schakelaar te gebruiken.',
   pattern: 'Eigen notatie',
   patternHint:
     'Excel-stijl, bijvoorbeeld #,##0.00 of 0.0,,"M". Laat leeg om de voorinstelling te gebruiken.',

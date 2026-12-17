@@ -43,6 +43,9 @@ export function FormatPanel({
   const current = value ?? {}
   const preset = presetIdOf(value)
   const patternInvalid = !!current.pattern && compilePattern(current.pattern) === null
+  // A valid custom pattern decides the grouping; compact and duration do not group.
+  const patternWins = !!current.pattern && !patternInvalid
+  const groupsDigits = current.style !== 'compact' && current.style !== 'duration'
   const fmt = createFormatter(
     column,
     locale,
@@ -65,7 +68,13 @@ export function FormatPanel({
           value={preset}
           onChange={(e) => {
             const p = NUMBER_PRESETS.find((x) => x.id === e.target.value)
-            if (p) onChange(Object.keys(p.options).length ? { ...p.options } : undefined)
+            if (!p) return
+            // The thousands switch is kept across presets.
+            const next: FormatOptions = {
+              ...p.options,
+              ...(current.thousands === undefined ? {} : { thousands: current.thousands }),
+            }
+            onChange(Object.keys(next).length ? next : undefined)
           }}
         >
           {NUMBER_PRESETS.map((p) => (
@@ -133,6 +142,33 @@ export function FormatPanel({
           />
         </div>
       </div>
+      {groupsDigits && (
+        <div className="grid gap-1">
+          <label
+            htmlFor={`${id}-thousands`}
+            className="flex min-h-11 items-center gap-3 text-sm font-medium"
+          >
+            <input
+              id={`${id}-thousands`}
+              type="checkbox"
+              role="switch"
+              className="size-6"
+              checked={patternWins ? false : (current.thousands ?? true)}
+              disabled={patternWins}
+              aria-describedby={patternWins ? `${id}-thousands-hint` : undefined}
+              onChange={(e) => {
+                set({ thousands: e.target.checked })
+              }}
+            />
+            {t('format.thousands')}
+          </label>
+          {patternWins && (
+            <p id={`${id}-thousands-hint`} className="text-xs text-muted-foreground">
+              {t('format.thousandsPatternHint')}
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid gap-1">
         <Label htmlFor={`${id}-pattern`}>{t('format.pattern')}</Label>
         <Input

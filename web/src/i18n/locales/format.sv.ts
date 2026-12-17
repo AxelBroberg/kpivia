@@ -111,6 +111,9 @@ export const formatSv: SectionResources<'format'> = {
   currency: 'Valuta',
   prefix: 'Prefix',
   suffix: 'Suffix',
+  thousands: 'Tusentalsavgränsare',
+  thousandsPatternHint:
+    'Ett eget format är angivet och styr grupperingen. Töm det egna formatet för att använda reglaget.',
   pattern: 'Eget format',
   patternHint:
     'I Excel-stil, till exempel #,##0.00 eller 0.0,,"M". Lämna tomt för att använda förinställningen.',

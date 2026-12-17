@@ -684,7 +684,7 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 		if p := modelPattern(col.Format); p != "" {
 			el["format"] = p
 		} else {
-			el["format"] = "#,##0.##"
+			el["format"] = bf.Format[col.Name].defaultPattern("#,##0.##")
 		}
 		// The block's own number format wins over the model's.
 		if p := bf.Format[col.Name].printPattern(); p != "" {
@@ -747,6 +747,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 				if c.Type == "integer" {
 					pattern = "#,##0"
 				}
+				pattern = bf.Format[c.Name].defaultPattern(pattern)
 			}
 			if p := bf.Format[c.Name].printPattern(); p != "" {
 				pattern = p

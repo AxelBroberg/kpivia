@@ -27,7 +27,7 @@ func TestValidateBlockFormat(t *testing.T) {
 	if err := ValidateDocument([]byte(doc(goodBlockFormat))); err != nil {
 		t.Fatalf("valid format rejected: %v", err)
 	}
-	for _, ok := range []string{`null`, `{}`,
+	for _, ok := range []string{`null`, `{}`, `{"format":{"a":{"thousands":true}}}`, `{"format":{"a":{"thousands":false,"decimals":2}}}`,
 		`{"crossStyle":{"borders":"grid","totals":"both","separators":false,"zones":{"header":{"bold":true,"italic":true,"align":"center","fill":"#112233","color":"#ffffff"},"rowLabel":{},"body":{},"total":{"bold":true}}}}`} {
 		if err := ValidateDocument([]byte(doc(ok))); err != nil {
 			t.Errorf("%s rejected: %v", ok, err)
@@ -53,6 +53,8 @@ func TestValidateBlockFormat(t *testing.T) {
 		"decimals":         `{"format":{"a":{"decimals":11}}}`,
 		"negative decimal": `{"format":{"a":{"decimals":-1}}}`,
 		"decimals type":    `{"format":{"a":{"decimals":"2"}}}`,
+		"thousands text":   `{"format":{"a":{"thousands":"yes"}}}`,
+		"thousands number": `{"format":{"a":{"thousands":1}}}`,
 		"affix":            `{"format":{"a":{"prefix":"` + strings.Repeat("x", 17) + `"}}}`,
 		"granularity":      `{"format":{"a":{"dateGranularity":"decade"}}}`,
 		"pattern":          `{"format":{"a":{"pattern":"` + strings.Repeat("0", 101) + `"}}}`,
@@ -116,7 +118,8 @@ func TestValidateCrossTableRules(t *testing.T) {
 }
 
 func TestBlockFormatPrintPattern(t *testing.T) {
-	two, zero := 2, 0
+	two, zero, one := 2, 0, 1
+	yes, no := true, false
 	cases := []struct {
 		name string
 		in   blockFormatOptions
@@ -131,6 +134,18 @@ func TestBlockFormatPrintPattern(t *testing.T) {
 		{"currency default decimals", blockFormatOptions{Style: "currency"}, `#,##0.00" USD"`},
 		{"affixes", blockFormatOptions{Prefix: "~", Suffix: " st"}, `"~"#,##0.##" st"`},
 		{"pattern wins", blockFormatOptions{Pattern: "0.0", Style: "percent"}, "0.0"},
+		{"thousands on", blockFormatOptions{Thousands: &yes, Decimals: &two}, "#,##0.00"},
+		{"thousands off", blockFormatOptions{Thousands: &no, Decimals: &two}, "0.00"},
+		{"thousands off integer", blockFormatOptions{Thousands: &no, Decimals: &zero}, "0"},
+		{"thousands off with prefix", blockFormatOptions{Thousands: &no, Style: "number", Prefix: "-"}, `"-"0.##`},
+		{"thousands off percent", blockFormatOptions{Style: "percent", Thousands: &no, Decimals: &one}, "0.0%"},
+		{"thousands off percent whole", blockFormatOptions{Style: "percent", PercentIsWhole: true, Thousands: &no}, `0"%"`},
+		{"thousands off currency", blockFormatOptions{Style: "currency", Currency: "SEK", Thousands: &no, Decimals: &zero}, `0" SEK"`},
+		{"thousands off currency default decimals", blockFormatOptions{Style: "currency", Thousands: &no}, `0.00" USD"`},
+		{"thousands on currency", blockFormatOptions{Style: "currency", Currency: "EUR", Thousands: &yes, Decimals: &zero}, `#,##0" EUR"`},
+		{"thousands alone keeps default", blockFormatOptions{Thousands: &no}, ""},
+		{"pattern beats thousands", blockFormatOptions{Pattern: "#,##0", Thousands: &no}, "#,##0"},
+		{"compact ignores thousands", blockFormatOptions{Style: "compact", Thousands: &no}, ""},
 		{"compact has none", blockFormatOptions{Style: "compact"}, ""},
 	}
 	for _, c := range cases {
@@ -155,5 +170,26 @@ func TestPrintAppliesBlockFormats(t *testing.T) {
 	// The table's header row lists region then revenue; "product" is only a title of the chart tables.
 	if !strings.Contains(first, "region|Revenue|") {
 		t.Errorf("a hidden column is printed in the table: %s", first)
+	}
+}
+
+func TestBlockFormatDefaultPattern(t *testing.T) {
+	no, yes := false, true
+	cases := []struct {
+		name string
+		in   blockFormatOptions
+		def  string
+		want string
+	}{
+		{"absent", blockFormatOptions{}, "#,##0.##", "#,##0.##"},
+		{"on", blockFormatOptions{Thousands: &yes}, "#,##0.##", "#,##0.##"},
+		{"off", blockFormatOptions{Thousands: &no}, "#,##0.##", "0.##"},
+		{"off integer column", blockFormatOptions{Thousands: &no, Style: "number"}, "#,##0", "0"},
+		{"off compact", blockFormatOptions{Thousands: &no, Style: "compact"}, "#,##0.##", "#,##0.##"},
+	}
+	for _, c := range cases {
+		if got := c.in.defaultPattern(c.def); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }

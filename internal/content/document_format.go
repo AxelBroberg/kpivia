@@ -46,6 +46,7 @@ type blockFormatOptions struct {
 	Prefix         string `json:"prefix"`
 	Suffix         string `json:"suffix"`
 	PercentIsWhole bool   `json:"percentIsWhole"`
+	Thousands      *bool  `json:"thousands"`
 	DateGranular   string `json:"dateGranularity"`
 	TimeZone       string `json:"timeZone"`
 	Pattern        string `json:"pattern"`
@@ -300,6 +301,12 @@ func (o blockFormatOptions) printPattern() string {
 	if o.Pattern != "" {
 		return affix(o.Pattern)
 	}
+	// Thousands: true or absent groups digits (the print default), false does not.
+	// Only number, currency and percent styles group, as on screen.
+	grouped := "#,##0"
+	if o.Thousands != nil && !*o.Thousands {
+		grouped = "0"
+	}
 	digits := ""
 	if o.Decimals != nil && *o.Decimals > 0 {
 		digits = "." + strings.Repeat("0", *o.Decimals)
@@ -307,9 +314,9 @@ func (o blockFormatOptions) printPattern() string {
 	switch o.Style {
 	case "percent":
 		if o.PercentIsWhole {
-			return affix("#,##0" + digits + `"%"`)
+			return affix(grouped + digits + `"%"`)
 		}
-		return affix("#,##0" + digits + "%")
+		return affix(grouped + digits + "%")
 	case "currency":
 		code := o.Currency
 		if code == "" {
@@ -318,17 +325,28 @@ func (o blockFormatOptions) printPattern() string {
 		if o.Decimals == nil {
 			digits = ".00"
 		}
-		return affix("#,##0" + digits + quoteLiteral(" "+code))
+		return affix(grouped + digits + quoteLiteral(" "+code))
 	case "", "number":
 		if o.Decimals == nil {
 			if o.Prefix == "" && o.Suffix == "" {
 				return ""
 			}
-			return affix("#,##0.##")
+			return affix(grouped + ".##")
 		}
-		return affix("#,##0" + digits)
+		return affix(grouped + digits)
 	}
 	return ""
+}
+
+// defaultPattern applies the thousands switch to the print default pattern of
+// a numeric column (a pattern that groups digits), used when printPattern has
+// none and the model gives no pattern of its own. A model pattern wins, as it
+// does on screen.
+func (o blockFormatOptions) defaultPattern(def string) string {
+	if o.Thousands != nil && !*o.Thousands && (o.Style == "" || o.Style == "number") && o.Pattern == "" {
+		return strings.Replace(def, "#,##0", "0", 1)
+	}
+	return def
 }
 
 func quoteLiteral(s string) string {

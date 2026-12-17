@@ -742,8 +742,20 @@ bundle) and their strings live in the lazy `documents` and `format` sections
     plotted value, which is the sum for a category or slice.
   - Number cells: number format with prefix and suffix, threshold rules (the
     status is shown as text as well as colour), alignment and bold.
-- **Not supported.** A separate thousands separator switch: use a pattern such
-  as `#,##0` (presets group digits by the locale). A header style of a table
+- **Thousands separator.** `format.format.<column>.thousands` is an optional
+  boolean (additive, no schema change; the validator accepts a boolean only).
+  Absent keeps the default of the style (number, currency and percent group
+  digits by the locale); `false` turns grouping off and `true` forces it. The
+  shared formatter (`formatNumber` in `web/src/viz/format.ts`) passes it as
+  `useGrouping`, so tables, cross tables, number cells and chart value formats
+  follow it with the locale's separator. A valid custom pattern wins, as it does
+  for decimals and style, and compact and duration styles do not group. The PDF
+  export maps it to the print pattern (`#,##0` grouped, `0` ungrouped) so
+  printed output matches the screen. The format panel shows a "Thousands
+  separator" switch (44 px) for numeric formats other than compact and duration,
+  with the live preview; with a custom pattern the switch is disabled and a
+  hint says the pattern decides. Choosing a preset keeps the switch.
+- **Not supported.** A header style of a table
   beyond the bold headers it has (the shared table style has none). Text style
   of cells (size and colour): the shared model has no such setting; number
   cells take alignment and bold only. Formats of merged dimensions of another
