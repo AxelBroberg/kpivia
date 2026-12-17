@@ -6330,6 +6330,15 @@ export interface components {
       multi?: boolean
       optional?: boolean
       default?: unknown
+      /**
+       * @description Cascading: the ID of the one prompt whose answer narrows this
+       *     prompt's list of values. Both prompts must list a semantic field
+       *     (`values.kind` `field`) of the same model, the parent must exist
+       *     and the chain of parents must have no cycle. The list is the
+       *     distinct values of this prompt's field filtered by the parent's
+       *     answer, through the semantic query endpoint as the viewer.
+       */
+      dependsOn?: string
       /** @description Where the choices of a list-of-values prompt come from. */
       values?: {
         /**
