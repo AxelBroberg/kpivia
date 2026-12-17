@@ -24,7 +24,7 @@ import (
 )
 
 // TestIntegrationPublicLinks follows a public dashboard link through its life
-// (ADR-0031): creating it, the password, opening it without signing in,
+// (ADR-0032): creating it, the password, opening it without signing in,
 // running a card with the creator's access, revoking it, and the instance
 // switch that turns every link off.
 func TestIntegrationPublicLinks(t *testing.T) {

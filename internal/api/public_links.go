@@ -21,7 +21,7 @@ import (
 )
 
 // publicLinkScopes are the permissions a public link's viewer acts with: the
-// creator's access, narrowed to reading content (ADR-0031).
+// creator's access, narrowed to reading content (ADR-0032).
 var publicLinkScopes = []string{string(authz.ContentRead)}
 
 func (s *Server) sharing() (*sharing.Service, error) {

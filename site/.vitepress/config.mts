@@ -25,11 +25,14 @@ function section(dir: string, text: string, first: string[] = [], overview = fal
 }
 
 // The user guide has its own sidebar (English at /user-guide/, Swedish at
-// /user-guide/sv/) so end users never see the admin and developer pages.
+// /user-guide/sv/, German, French and Dutch likewise) so end users never see the admin and developer pages.
 const guideOrder = ["index", "signing-in", "getting-started", "concepts", "connecting-data", "uploading-files", "asking-questions", "sql-editor", "spreadsheet-analysis", "writing-formulas", "function-reference", "dashboards", "sharing", "reports-and-alerts", "extracts", "lineage", "data-apps"];
 const userGuide = {
   en: [section("user-guide", "User guide", guideOrder)],
   sv: [section("user-guide/sv", "Användarguide", guideOrder, false, "/user-guide/sv")],
+  de: [section("user-guide/de", "Benutzerhandbuch", guideOrder, false, "/user-guide/de")],
+  fr: [section("user-guide/fr", "Guide de l’utilisateur", guideOrder, false, "/user-guide/fr")],
+  nl: [section("user-guide/nl", "Gebruikersgids", guideOrder, false, "/user-guide/nl")],
 };
 
 const base = process.env.DOCS_BASE ?? "/";
@@ -73,6 +76,9 @@ export default defineConfig({
     ],
     sidebar: {
       "/user-guide/sv/": userGuide.sv,
+      "/user-guide/de/": userGuide.de,
+      "/user-guide/fr/": userGuide.fr,
+      "/user-guide/nl/": userGuide.nl,
       "/user-guide/": userGuide.en,
       "/": [
       { text: "Overview", items: [

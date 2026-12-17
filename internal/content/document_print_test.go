@@ -368,6 +368,21 @@ func TestPrintPieFallsBackToTable(t *testing.T) {
 	}
 }
 
+func TestModelPattern(t *testing.T) {
+	for in, want := range map[string]string{
+		"":         "",
+		"currency": "#,##0.00",
+		"Percent":  "0.0%",
+		"#,##0.0":  "#,##0.0",
+		"nonsense": "",
+		" number ": "#,##0.##",
+	} {
+		if got := modelPattern(in); got != want {
+			t.Errorf("modelPattern(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestPrintQueryRefsBySection(t *testing.T) {
 	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
 	if err != nil {

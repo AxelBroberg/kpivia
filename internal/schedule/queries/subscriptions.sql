@@ -98,7 +98,7 @@ DO UPDATE SET status = excluded.status, reason = excluded.reason, attempts = rep
 SELECT * FROM report_deliveries WHERE run_id = $1 ORDER BY created_at, id;
 
 -- name: GetUserRef :one
-SELECT id, email, display_name, status, format_region FROM users WHERE id = $1 AND kind = 'user';
+SELECT id, email, display_name, status, format_region, language FROM users WHERE id = $1 AND kind = 'user';
 
 -- name: GetUserRefByEmail :one
-SELECT id, email, display_name, status, format_region FROM users WHERE email = lower($1) AND kind = 'user';
+SELECT id, email, display_name, status, format_region, language FROM users WHERE email = lower($1) AND kind = 'user';

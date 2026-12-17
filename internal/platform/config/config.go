@@ -182,7 +182,7 @@ type Config struct {
 }
 
 // PublicLinks configures links that show one dashboard to anyone who holds
-// them (ADR-0031). Off by default.
+// them (ADR-0032). Off by default.
 type PublicLinks struct {
 	// Enabled lets people with the share permission create public links.
 	// When false no link can be created and every existing one stops working.
@@ -202,7 +202,7 @@ type Embed struct {
 	MicrosoftScope string
 }
 
-// AI configures the optional AI query assistant (internal/ai, ADR-0031). It
+// AI configures the optional AI query assistant (internal/ai, ADR-0032). It
 // is off by default; nothing is sent anywhere until Enabled is set.
 type AI struct {
 	Enabled bool

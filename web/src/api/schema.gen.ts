@@ -698,6 +698,61 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/branding': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The instance branding
+     * @description Public. The product name, colours, font preset and email texts, and
+     *     whether a logo exists. The sign-in page and embedded pages apply it
+     *     before anyone is signed in.
+     */
+    get: operations['getBranding']
+    /**
+     * Change the branding
+     * @description Replaces the settings (not the logo). Audited.
+     */
+    put: operations['updateBranding']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/branding/logo': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The logo image
+     * @description Public. Served with a sandboxing content security policy. 404 when no
+     *     logo is set. Add the `v` query parameter (`logoVersion`) to cache it
+     *     for long.
+     */
+    get: operations['getBrandingLogo']
+    /**
+     * Upload the logo
+     * @description The body is the image itself: PNG, JPEG, WebP or SVG, at most 256 KiB.
+     *     The type is detected from the bytes. SVGs with scripts, styles or
+     *     external content are refused. Audited.
+     */
+    put: operations['setBrandingLogo']
+    post?: never
+    /** Remove the logo */
+    delete: operations['deleteBrandingLogo']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/embed/config': {
     parameters: {
       query?: never
@@ -5241,6 +5296,14 @@ export interface components {
       explain: boolean
       /** @description IANA zone for date parts and time grains in formulas. Defaults to the base query's. */
       timeZone?: string
+      /**
+       * @description Run on a sample of the base rows for a quick, approximate answer
+       *     while the user is still editing; the exact query follows. The
+       *     result says `approximate` and has no `totalRows`. Policies apply
+       *     before the sample is taken. Sources that cannot sample cheaply
+       *     answer exactly.
+       */
+      preview?: boolean
     }
     /**
      * @description One named step. `op` selects which of the spec properties applies; the
@@ -5508,6 +5571,19 @@ export interface components {
       totalRows?: number
       pivot?: components['schemas']['GridPivotInfo']
       plan?: components['schemas']['GridPlan']
+      /** @description True when the steps ran on a sample (`preview`), so the numbers are estimates. */
+      approximate?: boolean
+      /**
+       * @description Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+       * @enum {string}
+       */
+      servedFrom?: 'live' | 'extract'
+      /** @description Advice about steps that are likely to be slow on this much data. Never errors. */
+      warnings?: {
+        stepId: string
+        code: string
+        message: string
+      }[]
     }
     GridColumn: {
       name: string
@@ -6946,6 +7022,29 @@ export interface components {
        * @enum {string}
        */
       kind: 'oidc' | 'saml'
+    }
+    BrandingInput: {
+      /** @description Replaces "Kpivia" in the header, page title and emails. Empty keeps the default. */
+      productName: string
+      /** @description `#rrggbb`, or empty for the default. */
+      primaryColor: string
+      /** @description Colour for the dark theme; empty derives one from `primaryColor`. */
+      primaryColorDark: string
+      /**
+       * @description A preset of system fonts. Empty is the default (Inter).
+       * @enum {string}
+       */
+      font: '' | 'system' | 'humanist' | 'serif' | 'mono'
+      /** @description Plain text before the body of every email. */
+      emailHeader: string
+      /** @description Plain text after the body of every email. */
+      emailFooter: string
+    }
+    Branding: components['schemas']['BrandingInput'] & {
+      /** @description 0 without a logo; changes whenever the logo does. */
+      logoVersion: number
+      /** Format: date-time */
+      updatedAt: string | null
     }
     EmbedConfig: {
       /** @description The Microsoft 365 token exchange is set up (an audience is configured). */
@@ -10151,6 +10250,136 @@ export interface operations {
           'application/json': components['schemas']['SsoLoginProviders']
         }
       }
+      default: components['responses']['Problem']
+    }
+  }
+  getBranding: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The branding; empty values mean the defaults. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Branding']
+        }
+      }
+      default: components['responses']['Problem']
+    }
+  }
+  updateBranding: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BrandingInput']
+      }
+    }
+    responses: {
+      /** @description The saved branding. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Branding']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getBrandingLogo: {
+    parameters: {
+      query?: {
+        v?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The image. */
+      200: {
+        headers: {
+          'Content-Security-Policy'?: string
+          'X-Content-Type-Options'?: string
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'image/png': string
+          'image/jpeg': string
+          'image/webp': string
+          'image/svg+xml': string
+        }
+      }
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setBrandingLogo: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/octet-stream': string
+      }
+    }
+    responses: {
+      /** @description The branding with the new `logoVersion`. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Branding']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteBrandingLogo: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The branding without a logo. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Branding']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
