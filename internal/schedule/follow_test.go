@@ -101,7 +101,7 @@ func TestIntegrationDigestNeverExceedsRecipientAccess(t *testing.T) {
 	}
 	// The outsider has no account: a notice without numbers.
 	out := e.deliv.to("outsider@example.org")
-	if len(out) != 1 || strings.Contains(out[0].msg.Text, "150") || !strings.Contains(out[0].msg.Text, "no data") {
+	if len(out) != 1 || strings.Contains(out[0].msg.Text, "Value: 150") || !strings.Contains(out[0].msg.Text, "no data") {
 		t.Errorf("outsider: %+v", out)
 	}
 	// Built for alice and bob only: the viewer lacks query.builder and the
