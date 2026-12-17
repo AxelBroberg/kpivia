@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { emptyDocument } from './model'
+import { emptyDocument, removeSection } from './model'
 import {
   addPageFilter,
   applicableFilters,
@@ -11,6 +11,9 @@ import {
   controlsFor,
   effectiveValues,
   exportPageFilters,
+  filterSection,
+  filterSectionNumber,
+  filtersForSection,
   pageAnswersFromSearch,
   pageFilterPayload,
   pageFiltersOf,
@@ -180,5 +183,75 @@ describe('page filter edits', () => {
     const list = pageFiltersOf(d.reports[0])
     expect(list[0]?.value).toBeUndefined()
     expect(list[1]?.value).toEqual(['a'])
+  })
+})
+
+describe('page filters scoped to a section', () => {
+  const inS1: PageFilter = { ...year, id: 'f5', scope: { sectionId: 's1' } }
+  const inS2: PageFilter = { ...year, id: 'f6', scope: { sectionId: 's2' } }
+  const whole: PageFilter = { ...region, id: 'f7', scope: 'report' }
+  const scoped = [inS1, inS2, whole]
+
+  it('applies a section filter only to blocks of that section', () => {
+    expect(filterSection(inS1)).toBe('s1')
+    expect(filterSection(whole)).toBeUndefined()
+    expect(filterSection(region)).toBeUndefined()
+    expect(filtersForSection(scoped, undefined).map((f) => f.id)).toEqual(['f7'])
+    expect(filtersForSection(scoped, 's1').map((f) => f.id)).toEqual(['f5', 'f7'])
+    expect(applicableFilters(sales, scoped).map((f) => f.id)).toEqual(['f7'])
+    expect(applicableFilters(sales, scoped, 's2').map((f) => f.id)).toEqual(['f6', 'f7'])
+    expect(applyPageFilters(sales, scoped, {}, 's1').filters).toEqual([
+      { field: 'sales.x', op: 'eq', values: [1] },
+      { field: 'sales.year', op: 'gte', values: [2025] },
+      { field: 'sales.region', op: 'in', values: ['North'] },
+    ])
+    expect(applyPageFilters(sales, [inS1], {})).toBe(sales)
+  })
+
+  it('sends only the answers of filters that apply to the block section', () => {
+    const answered: PageFilter = { ...inS1, control: 'dropdown' }
+    expect(pageFilterPayload(sales, [answered], { f5: [2030] }, 's1')).toEqual([
+      { id: 'f5', values: [2030] },
+    ])
+    expect(pageFilterPayload(sales, [answered], { f5: [2030] }, 's2')).toEqual([])
+    expect(pageFilterPayload(sales, [answered], { f5: [2030] })).toEqual([])
+  })
+
+  it('numbers the section a filter is limited to and drops the scope when it is set to the whole tab', () => {
+    const sections = [{ id: 's0' }, { id: 's1' }]
+    expect(filterSectionNumber(inS1, sections)).toBe(2)
+    expect(filterSectionNumber(inS2, sections)).toBeUndefined()
+    expect(filterSectionNumber(whole, sections)).toBeUndefined()
+    let d = emptyDocument()
+    const r = d.reports[0]?.id ?? ''
+    d = setPageFilters(d, r, [inS1])
+    d = updatePageFilter(d, r, 'f5', { scope: undefined })
+    expect(pageFiltersOf(d.reports[0])[0]).not.toHaveProperty('scope')
+    d = updatePageFilter(d, r, 'f5', { scope: { sectionId: 's1' } })
+    expect(pageFiltersOf(d.reports[0])[0]?.scope).toEqual({ sectionId: 's1' })
+    d = updatePageFilter(d, r, 'f5', { scope: 'report' })
+    expect(pageFiltersOf(d.reports[0])[0]).not.toHaveProperty('scope')
+  })
+
+  it('removes the filters of a section when the section is removed', () => {
+    let d = emptyDocument()
+    const r = d.reports[0]?.id ?? ''
+    d = {
+      ...d,
+      reports: d.reports.map((x) => ({
+        ...x,
+        sections: [{ id: 's1', dimension: 'sales.region' }],
+        pageFilters: [inS1, region],
+      })),
+    }
+    const next = removeSection(d, r, 's1')
+    expect(next.reports[0]?.sections).toEqual([])
+    expect(pageFiltersOf(next.reports[0]).map((f) => f.id)).toEqual(['f1'])
+    const only = removeSection(
+      { ...d, reports: [{ ...(d.reports[0] as object), pageFilters: [inS1] } as never] },
+      r,
+      's1',
+    )
+    expect(only.reports[0]).not.toHaveProperty('pageFilters')
   })
 })

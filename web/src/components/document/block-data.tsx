@@ -122,7 +122,7 @@ export function BlockData({
   )
   const storedList = ids.map((id) => findQuery(definition, id))
   const present = storedList.filter((s): s is StoredQuery => s !== undefined)
-  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill)
+  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill, block.sectionId)
   const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const shaped = useMemo(() => {
@@ -250,6 +250,7 @@ export function BlockData({
     const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
     return (
       <Visualization
+        theme="light"
         result={project(data, cols)}
         type={map.type}
         settings={settings}
@@ -394,7 +395,7 @@ function NumberValue({
   const style = createCellStyler(
     { columns: [col], data: [[total]], rowCount: 1, truncated: false },
     format.conditional ?? [],
-    getVizPalette(),
+    getVizPalette('light'),
   )(0, col.name)
   const own = format.columnStyle?.[col.name]
   return (
@@ -705,7 +706,7 @@ function FieldTable({
   const styles = format.columnStyle ?? {}
   const striped = format.striped !== false
   const styler = useMemo(
-    () => createCellStyler(result, format.conditional ?? [], getVizPalette()),
+    () => createCellStyler(result, format.conditional ?? [], getVizPalette('light')),
     [result, format.conditional],
   )
   const hidden = (c: ResultColumn) => styles[c.name]?.hidden === true
