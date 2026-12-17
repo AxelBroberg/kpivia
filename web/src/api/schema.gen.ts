@@ -5157,6 +5157,14 @@ export interface components {
       explain: boolean
       /** @description IANA zone for date parts and time grains in formulas. Defaults to the base query's. */
       timeZone?: string
+      /**
+       * @description Run on a sample of the base rows for a quick, approximate answer
+       *     while the user is still editing; the exact query follows. The
+       *     result says `approximate` and has no `totalRows`. Policies apply
+       *     before the sample is taken. Sources that cannot sample cheaply
+       *     answer exactly.
+       */
+      preview?: boolean
     }
     /**
      * @description One named step. `op` selects which of the spec properties applies; the
@@ -5424,6 +5432,19 @@ export interface components {
       totalRows?: number
       pivot?: components['schemas']['GridPivotInfo']
       plan?: components['schemas']['GridPlan']
+      /** @description True when the steps ran on a sample (`preview`), so the numbers are estimates. */
+      approximate?: boolean
+      /**
+       * @description Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+       * @enum {string}
+       */
+      servedFrom?: 'live' | 'extract'
+      /** @description Advice about steps that are likely to be slow on this much data. Never errors. */
+      warnings?: {
+        stepId: string
+        code: string
+        message: string
+      }[]
     }
     GridColumn: {
       name: string

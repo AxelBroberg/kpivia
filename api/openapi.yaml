@@ -9507,6 +9507,14 @@ components:
         timeZone:
           type: string
           description: IANA zone for date parts and time grains in formulas. Defaults to the base query's.
+        preview:
+          type: boolean
+          description: |
+            Run on a sample of the base rows for a quick, approximate answer
+            while the user is still editing; the exact query follows. The
+            result says `approximate` and has no `totalRows`. Policies apply
+            before the sample is taken. Sources that cannot sample cheaply
+            answer exactly.
       required: [base]
     GridStep:
       type: object
@@ -9962,6 +9970,26 @@ components:
           $ref: "#/components/schemas/GridPivotInfo"
         plan:
           $ref: "#/components/schemas/GridPlan"
+        approximate:
+          type: boolean
+          description: True when the steps ran on a sample (`preview`), so the numbers are estimates.
+        servedFrom:
+          type: string
+          enum: [live, extract]
+          description: Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+        warnings:
+          type: array
+          description: Advice about steps that are likely to be slow on this much data. Never errors.
+          items:
+            type: object
+            properties:
+              stepId:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+            required: [stepId, code, message]
       required: [result, columns, steps]
     GridColumn:
       type: object

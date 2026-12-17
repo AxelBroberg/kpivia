@@ -55,6 +55,9 @@ export const gridSv: SectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
+  preview: 'Visar en snabb uppskattning från ett urval medan det exakta resultatet beräknas.',
+  servedFromExtract: 'Besvarat från en extraktion av datan, inte från källan.',
+  costWarnings: 'Långsamma steg',
   saveDimension: {
     title: 'Spara gruppen som dimension',
     hint: 'Alla som frågar modellen {{model}} kan då gruppera på den. Den sparas som en ny modellversion och loggas i granskningsloggen.',
