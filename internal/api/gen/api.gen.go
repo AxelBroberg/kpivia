@@ -3876,6 +3876,29 @@ type AcceptInviteRequest struct {
 	Token Token `json:"token"`
 }
 
+// AiQuestionRequest defines model for AiQuestionRequest.
+type AiQuestionRequest struct {
+	Question string `json:"question"`
+}
+
+// AiQuestionResponse defines model for AiQuestionResponse.
+type AiQuestionResponse struct {
+	// Explanation One sentence from the model on what the query shows. Not verified.
+	Explanation string `json:"explanation"`
+	Provider    string `json:"provider"`
+
+	// Query A semantic query (docs/semantic/queries.md); fields are model.field.
+	Query SemanticQuery `json:"query"`
+}
+
+// AiStatus defines model for AiStatus.
+type AiStatus struct {
+	Enabled bool `json:"enabled"`
+
+	// Provider Host and model that questions are sent to; empty when disabled.
+	Provider *string `json:"provider,omitempty"`
+}
+
 // Alert defines model for Alert.
 type Alert struct {
 	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
@@ -8997,6 +9020,9 @@ type ListSubscriptionsParams struct {
 // SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
 type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 
+// AskAiQuestionJSONRequestBody defines body for AskAiQuestion for application/json ContentType.
+type AskAiQuestionJSONRequestBody = AiQuestionRequest
+
 // CreateAlertJSONRequestBody defines body for CreateAlert for application/json ContentType.
 type CreateAlertJSONRequestBody = AlertInput
 
@@ -9727,6 +9753,12 @@ type ServerInterface interface {
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
+	// AskAiQuestion Turn a question into a semantic query
+	// (POST /api/v1/ai/question)
+	AskAiQuestion(w http.ResponseWriter, r *http.Request)
+	// GetAiStatus Whether the AI assistant is enabled
+	// (GET /api/v1/ai/status)
+	GetAiStatus(w http.ResponseWriter, r *http.Request)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(w http.ResponseWriter, r *http.Request, params ListAlertsParams)
@@ -10720,6 +10752,34 @@ func (siw *ServerInterfaceWrapper) GetUpdateStatus(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetUpdateStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskAiQuestion operation middleware
+func (siw *ServerInterfaceWrapper) AskAiQuestion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskAiQuestion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAiStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetAiStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiStatus(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18522,6 +18582,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/compile", wrapper.CompileSemanticQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/query", wrapper.RunSemanticQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/drivers", wrapper.AnalyseMetricDrivers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ai/status", wrapper.GetAiStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ai/question", wrapper.AskAiQuestion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/alerts", wrapper.ListAlerts)
@@ -18898,6 +18960,199 @@ type GetUpdateStatusdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetUpdateStatusdefaultApplicationProblemPlusJSONResponse) VisitGetUpdateStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestionRequestObject struct {
+	Body *AskAiQuestionJSONRequestBody
+}
+
+type AskAiQuestionResponseObject interface {
+	VisitAskAiQuestionResponse(w http.ResponseWriter) error
+}
+
+type AskAiQuestion200JSONResponse AiQuestionResponse
+
+func (response AskAiQuestion200JSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AskAiQuestion400ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion401ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion401ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion403ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion403ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion404ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion404ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion422ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion422ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion429ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion429ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestion502ApplicationProblemPlusJSONResponse Problem
+
+func (response AskAiQuestion502ApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskAiQuestiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AskAiQuestiondefaultApplicationProblemPlusJSONResponse) VisitAskAiQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiStatusRequestObject struct {
+}
+
+type GetAiStatusResponseObject interface {
+	VisitGetAiStatusResponse(w http.ResponseWriter) error
+}
+
+type GetAiStatus200JSONResponse AiStatus
+
+func (response GetAiStatus200JSONResponse) VisitGetAiStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiStatus401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAiStatus401ApplicationProblemPlusJSONResponse) VisitGetAiStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiStatusdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAiStatusdefaultApplicationProblemPlusJSONResponse) VisitGetAiStatusResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -46987,6 +47242,12 @@ type StrictServerInterface interface {
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
+	// AskAiQuestion Turn a question into a semantic query
+	// (POST /api/v1/ai/question)
+	AskAiQuestion(ctx context.Context, request AskAiQuestionRequestObject) (AskAiQuestionResponseObject, error)
+	// GetAiStatus Whether the AI assistant is enabled
+	// (GET /api/v1/ai/status)
+	GetAiStatus(ctx context.Context, request GetAiStatusRequestObject) (GetAiStatusResponseObject, error)
 	// ListAlerts List alerts
 	// (GET /api/v1/alerts)
 	ListAlerts(ctx context.Context, request ListAlertsRequestObject) (ListAlertsResponseObject, error)
@@ -48065,6 +48326,61 @@ func (sh *strictHandler) GetUpdateStatus(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetUpdateStatusResponseObject); ok {
 		if err := validResponse.VisitGetUpdateStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskAiQuestion operation middleware
+func (sh *strictHandler) AskAiQuestion(w http.ResponseWriter, r *http.Request) {
+	var request AskAiQuestionRequestObject
+
+	var body AskAiQuestionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AskAiQuestion(ctx, request.(AskAiQuestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskAiQuestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskAiQuestionResponseObject); ok {
+		if err := validResponse.VisitAskAiQuestionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAiStatus operation middleware
+func (sh *strictHandler) GetAiStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetAiStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAiStatus(ctx, request.(GetAiStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAiStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAiStatusResponseObject); ok {
+		if err := validResponse.VisitGetAiStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
