@@ -16,6 +16,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/query"
+	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
 
 func toAPIDocument(i content.Item) (gen.Document, error) {
@@ -514,21 +515,30 @@ func (s *Server) ListDocumentFieldValues(ctx context.Context, req gen.ListDocume
 	if !slices.Contains(content.DocumentFilterFields(item.Definition), field) {
 		return nil, clientError(http.StatusNotFound, "The document does not offer values for that field.")
 	}
-	limit := int64(maxFieldValues)
-	distinct := true
-	r, err := s.semanticRequest(ctx, gen.SemanticQuery{
-		Dimensions: &[]struct {
-			Field string                 `json:"field"`
-			Grain *gen.SemanticTimeGrain `json:"grain,omitempty"`
-		}{{Field: field}},
-		Distinct: &distinct,
-		Limit:    &limit,
-		Sort: &[]struct {
-			Desc  *bool                  `json:"desc,omitempty"`
-			Field string                 `json:"field"`
-			Grain *gen.SemanticTimeGrain `json:"grain,omitempty"`
-		}{{Field: field}},
-	})
+	// A cascading prompt's list is narrowed by the parent's answer, built here
+	// from the saved document: the request names no field, operator or query.
+	var parent []string
+	if req.Params.Parent != nil {
+		parent = *req.Params.Parent
+	}
+	var promptID string
+	if req.Params.PromptId != nil {
+		promptID = *req.Params.PromptId
+	}
+	narrow, err := cascadeFilter(item.Definition, field, promptID, parent)
+	if err != nil {
+		return nil, err
+	}
+	q := &semantic.Query{
+		Dimensions: []semantic.QueryDim{{Field: field}},
+		Distinct:   true,
+		Limit:      maxFieldValues,
+		Sort:       []semantic.QuerySort{{Field: field}},
+	}
+	if narrow != nil {
+		q.Filters = []*semantic.QueryFilter{narrow}
+	}
+	r, err := s.semanticRequestFor(ctx, q)
 	if err != nil {
 		return nil, err
 	}

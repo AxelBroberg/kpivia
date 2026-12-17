@@ -52,7 +52,9 @@ function coerce(type: PromptType, v: unknown): PromptValue | undefined {
  * cascading field list read with the query builder is narrowed by the parent's
  * answer (`parentAnswer`) as an ordinary typed filter of the semantic query, so
  * the server binds the values and applies the viewer's own permissions and row
- * policies; the list a viewer gets from the saved document is not narrowed.
+ * policies. A viewer gets the same narrowing from the saved document: the
+ * request names the prompt and the parent's answer, and the server builds the
+ * filter on the parent's stored field itself.
  */
 export function useChoices(
   prompt: DocumentPrompt,
@@ -67,12 +69,18 @@ export function useChoices(
   const field = source?.kind === 'field' ? `${source.model}.${source.field}` : undefined
   const narrow = cascadeFilter(prompt, promptsOf(definition), parentAnswer)
   const savedId = useContext(SavedDocumentContext)?.id
+  // The parent's answer, as the saved document's endpoint takes it: text.
+  const parent = narrow ? narrow.values.map(String) : undefined
+  const promptId = parent ? prompt.id : undefined
   const fromDocument = useQuery({
-    queryKey: ['documents', savedId, 'field-values', field],
+    queryKey: ['documents', savedId, 'field-values', field, promptId ?? null, parent ?? null],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/api/v1/documents/{documentId}/field-values', {
-          params: { path: { documentId: savedId ?? '' }, query: { field: field ?? '' } },
+          params: {
+            path: { documentId: savedId ?? '' },
+            query: { field: field ?? '', ...(parent ? { promptId, parent } : {}) },
+          },
           signal,
         }),
       ),
