@@ -35,7 +35,7 @@ func (a *App) newSchedule() error {
 		if err != nil {
 			return fmt.Errorf("schedule: %w", err)
 		}
-		mailer = m
+		mailer = a.brandedMail(m)
 	}
 	egress, err := delivery.NewEgress(c.Delivery.EgressAllow)
 	if err != nil {

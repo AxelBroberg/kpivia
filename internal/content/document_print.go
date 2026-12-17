@@ -670,8 +670,8 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 			return nil, []string{"This number is not printed: the query has no such column."}
 		}
 		el := map[string]any{"type": "summary", "fn": "sum", "field": col.Name, "scope": "report", "x": left, "y": 0, "w": width, "h": printRowH + 2, "size": 14, "bold": true}
-		if col.Format != "" {
-			el["format"] = col.Format
+		if p := modelPattern(col.Format); p != "" {
+			el["format"] = p
 		} else {
 			el["format"] = "#,##0.##"
 		}
@@ -730,7 +730,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": printRowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
 		if numericType(c.Type) {
 			align = "right"
-			pattern := c.Format
+			pattern := modelPattern(c.Format)
 			if pattern == "" {
 				pattern = "#,##0.##"
 				if c.Type == "integer" {
@@ -763,6 +763,28 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": printRowH, "elements": detail})
 	}
 	return bands, notes
+}
+
+// modelPattern turns the format a semantic model gives a field into a number
+// pattern of the print engine. Models name formats by keyword (currency,
+// percent, ...) as well as by pattern; a keyword the engine cannot read as a
+// pattern would print the raw number, so it is mapped, and anything without a
+// digit placeholder is ignored.
+func modelPattern(f string) string {
+	switch strings.ToLower(strings.TrimSpace(f)) {
+	case "":
+		return ""
+	case "currency", "money":
+		return "#,##0.00"
+	case "percent", "percentage", "pct":
+		return "0.0%"
+	case "integer", "int", "number", "decimal", "float", "compact":
+		return "#,##0.##"
+	}
+	if strings.ContainsAny(f, "0#") {
+		return f
+	}
+	return ""
 }
 
 func numericType(t string) bool { return t == "integer" || t == "decimal" || t == "float" }

@@ -66,6 +66,10 @@ export const gridNl: PartialSectionResources<'grid'> = {
     saved: 'Dimensie {{name}} opgeslagen.',
     failed: 'De dimensie kon niet worden opgeslagen.',
   },
+  preview:
+    'Toont een snelle schatting op basis van een steekproef terwijl het exacte resultaat wordt berekend.',
+  servedFromExtract: 'Beantwoord vanuit een extract van de gegevens, niet vanuit de bron.',
+  costWarnings: 'Trage stappen',
   formatDialog: {
     title: '{{name}} opmaken',
     hint: 'Wijzigt hoe de getallen in dit raster eruitzien. De notatie wordt met de analyse opgeslagen.',

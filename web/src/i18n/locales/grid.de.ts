@@ -67,6 +67,10 @@ export const gridDe: PartialSectionResources<'grid'> = {
     saved: 'Dimension {{name}} gespeichert.',
     failed: 'Die Dimension konnte nicht gespeichert werden.',
   },
+  preview:
+    'Zeigt eine schnelle Schätzung aus einer Stichprobe, während das genaue Ergebnis berechnet wird.',
+  servedFromExtract: 'Aus einem Extrakt der Daten beantwortet, nicht aus der Quelle.',
+  costWarnings: 'Langsame Schritte',
   formatDialog: {
     title: '{{name}} formatieren',
     hint: 'Ändert, wie die Zahlen in diesem Grid aussehen. Das Format wird mit der Analyse gespeichert.',

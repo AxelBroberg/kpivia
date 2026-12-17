@@ -4,6 +4,7 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { BrandingProvider } from '@/lib/branding-provider'
 import { type Theme, ThemeProvider } from '@/lib/theme'
 
 import './i18n'
@@ -19,7 +20,9 @@ export function AppProviders({ queryClient, defaultTheme, children }: AppProvide
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme={defaultTheme}>
-        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        <BrandingProvider>
+          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        </BrandingProvider>
       </ThemeProvider>
     </QueryClientProvider>
   )

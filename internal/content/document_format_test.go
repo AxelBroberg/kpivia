@@ -33,6 +33,16 @@ func TestValidateBlockFormat(t *testing.T) {
 			t.Errorf("%s rejected: %v", ok, err)
 		}
 	}
+	// Chart blocks keep the same threshold rule shape as tables.
+	chart := strings.Replace(goodDocument, `"type":"table","kind":"vertical"`, `"type":"chart","kind":"column"`, 1)
+	chartRules := `{"conditional":[{"kind":"threshold","column":"revenue","operator":"<","value":100,"status":"critical"},{"kind":"threshold","column":"revenue","operator":"between","value":100,"value2":200,"color":"#aabbcc"}]}`
+	if err := ValidateDocument([]byte(strings.Replace(chart, `"format":{"format":{"revenue":{"decimals":2}}}`, `"format":`+chartRules, 1))); err != nil {
+		t.Errorf("chart rules rejected: %v", err)
+	}
+	badChart := strings.Replace(chart, `"format":{"format":{"revenue":{"decimals":2}}}`, `"format":{"conditional":[{"kind":"threshold","column":"revenue","operator":">","value":1,"status":"fine"}]}`, 1)
+	if err := ValidateDocument([]byte(badChart)); !errors.Is(err, ErrInvalid) {
+		t.Errorf("chart rule with a bad status: want ErrInvalid, got %v", err)
+	}
 	long := strings.Repeat("a", 201)
 	cases := map[string]string{
 		"unknown key":      `{"colour":"red"}`,
