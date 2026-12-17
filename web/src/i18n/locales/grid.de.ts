@@ -6,6 +6,27 @@
 import type { PartialSectionResources } from '../sections'
 
 export const gridDe: PartialSectionResources<'grid'> = {
+  save: {
+    save: 'Speichern',
+    open: 'Öffnen',
+    title: 'Diese Analyse speichern',
+    body: 'Speichert die Schritte, nie die Ergebnisse. Jedes Speichern fügt eine Version hinzu, und wer sie öffnet, sieht nur Daten, die er sehen darf.',
+    name: 'Name',
+    asNew: 'Als neue Analyse speichern',
+    saved: 'Analyse gespeichert.',
+    openTitle: 'Analyse öffnen',
+    openBody: 'Ihre gespeicherten Analysen und die mit Ihnen geteilten.',
+    none: 'Noch keine gespeicherten Analysen.',
+  },
+  data: {
+    hint: 'Wählen Sie die Metriken und Dimensionen, mit denen Sie beginnen möchten. Gruppieren, filtern und berechnen Sie dann im Grid.',
+    measures: 'Metriken',
+    dimensions: 'Dimensionen',
+    open: 'Im Grid öffnen',
+    none: 'Noch keine Modelle. Erstellen Sie zuerst ein semantisches Modell oder probieren Sie die Beispieldaten.',
+    sample: 'Beispielbestellungen ausprobieren',
+    change: 'Daten ändern',
+  },
   title: 'Analyse-Grid',
   description:
     'Erkunden Sie Daten wie in einer Tabellenkalkulation: Formeln, Gruppen, Schwellenwerte und Pivots, Schritt für Schritt.',
@@ -35,6 +56,11 @@ export const gridDe: PartialSectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
+  formatDialog: {
+    title: '{{name}} formatieren',
+    hint: 'Ändert, wie die Zahlen in diesem Grid aussehen. Das Format wird mit der Analyse gespeichert.',
+    done: 'Fertig',
+  },
   menu: {
     sortAsc: 'Aufsteigend sortieren',
     sortDesc: 'Absteigend sortieren',
@@ -46,6 +72,7 @@ export const gridDe: PartialSectionResources<'grid'> = {
     topn: 'Top oder Bottom N…',
     quick: 'Schnellberechnung',
     hide: 'Spalte ausblenden',
+    format: 'Zahlenformat…',
     formula: 'Formelspalte hinzufügen',
   },
   quick: {
@@ -205,6 +232,12 @@ export const gridDe: PartialSectionResources<'grid'> = {
     lumpBy: 'Gruppieren nach',
     within: 'Innerhalb jeder',
     withinNone: 'Gesamte Tabelle',
+    quickTitle: 'Schnellberechnung',
+    quickDesc:
+      'Fügt eine berechnete Spalte hinzu. Laufende Berechnungen und Berechnungen mit der Vorzeile müssen wissen, wonach die Zeilen geordnet sind.',
+    orderBy: 'Zeilen ordnen nach',
+    orderByHint: 'Zum Beispiel ein Datum, damit die laufende Summe der Zeit folgt.',
+    perGroup: 'Neu beginnen bei jeder',
     pivotTitle: 'Pivot',
     pivotDesc: 'Zeilen an der Seite, Spalten oben, in der Mitte eine Zusammenfassung.',
     pivotRows: 'Zeilen',
