@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, DatabaseZap, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { GridStep } from '@/grid/contract'
@@ -19,6 +19,8 @@ interface Props {
   onEdit: (step: GridStep) => void
   onRemove: (id: string) => void
   onToggle: (id: string) => void
+  /** Offered for groups that can be saved as a model dimension (server engine). */
+  onSaveDimension?: (step: GridStep) => void
   onMove: (id: string, by: -1 | 1) => void
 }
 
@@ -31,6 +33,7 @@ export function StepHistory({
   onEdit,
   onRemove,
   onToggle,
+  onSaveDimension,
   onMove,
 }: Props) {
   const { t } = useTranslation()
@@ -107,6 +110,21 @@ export function StepHistory({
                     <Pencil aria-hidden="true" />
                   </Button>
                 )}
+                {onSaveDimension &&
+                  s.op === 'bucket' &&
+                  s.bucket?.method !== 'quantile' &&
+                  s.bucket?.method !== 'topN' && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`${t('grid.steps.saveDimension')}: ${describeStep(s, t)}`}
+                      onClick={() => {
+                        onSaveDimension(s)
+                      }}
+                    >
+                      <DatabaseZap aria-hidden="true" />
+                    </Button>
+                  )}
                 <Button
                   variant="ghost"
                   size="icon-sm"
