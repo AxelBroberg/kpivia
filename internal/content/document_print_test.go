@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -283,7 +284,7 @@ func filledBoxes(p layout.Page) []layout.Item {
 	return out
 }
 
-func TestPrintPieDrawsShareBar(t *testing.T) {
+func TestPrintPieDrawsWedges(t *testing.T) {
 	for _, kind := range []string{"pie", "donut"} {
 		_, pages := layoutPrint(t, pieDoc(kind, pieAssign), pieResult(50.0, 25.0, 0.0, nil, 25.0))
 		txt := pageText(pages[0])
@@ -295,25 +296,28 @@ func TestPrintPieDrawsShareBar(t *testing.T) {
 				t.Errorf("%s: page lacks %q: %s", kind, want, txt)
 			}
 		}
-		// Three non-zero segments plus a swatch per slice (5).
-		if n := len(filledBoxes(pages[0])); n != 3+5 {
-			t.Errorf("%s: filled boxes = %d, want 8", kind, n)
+		// A swatch per slice (5).
+		if n := len(filledBoxes(pages[0])); n != 5 {
+			t.Errorf("%s: filled boxes = %d, want 5 swatches", kind, n)
 		}
-		// The segments tile the bar: widths are proportional to 50:25:25.
-		var seg []layout.Item
-		for _, it := range filledBoxes(pages[0]) {
-			if it.H > 5 {
-				seg = append(seg, it)
+		// Three non-zero wedges tile the circle: 180, 90 and 90 degrees.
+		var w []layout.Item
+		for _, it := range pages[0].Items {
+			if it.Kind == layout.KindWedge {
+				w = append(w, it)
 			}
 		}
-		if len(seg) != 3 {
-			t.Fatalf("%s: segments = %d, want 3", kind, len(seg))
+		if len(w) != 3 {
+			t.Fatalf("%s: wedges = %d, want 3", kind, len(w))
 		}
-		if d := seg[0].W - 2*seg[1].W; d > 0.01 || d < -0.01 {
-			t.Errorf("%s: first segment %.2f is not twice the second %.2f", kind, seg[0].W, seg[1].W)
-		}
-		if d := seg[0].X + seg[0].W - seg[1].X; d > 0.01 || d < -0.01 {
-			t.Errorf("%s: segments leave a gap of %.3f", kind, d)
+		want := [][2]float64{{0, 180}, {180, 270}, {270, 360}}
+		for i, it := range w {
+			if math.Abs(it.Start-want[i][0]) > 1e-6 || math.Abs(it.End-want[i][1]) > 1e-6 {
+				t.Errorf("%s: wedge %d spans %v-%v, want %v", kind, i, it.Start, it.End, want[i])
+			}
+			if (kind == "donut") != (it.Inner > 0) {
+				t.Errorf("%s: wedge inner = %v", kind, it.Inner)
+			}
 		}
 	}
 }
@@ -361,5 +365,32 @@ func TestPrintPieFallsBackToTable(t *testing.T) {
 	_, pages := layoutPrint(t, pieDoc("pie", pieAssign), pieResult(exactly...))
 	if txt := pageText(pages[0]); strings.Contains(txt, "printed as a table") {
 		t.Errorf("12 slices fell back: %s", txt)
+	}
+}
+
+func TestPrintQueryRefsBySection(t *testing.T) {
+	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []PrintQueryRef{{"q2", "s1"}, {"q2", ""}, {"q1", "s1"}}
+	if len(refs) != len(want) {
+		t.Fatalf("refs = %+v, want %+v", refs, want)
+	}
+	for i := range want {
+		if refs[i] != want[i] {
+			t.Errorf("refs[%d] = %+v, want %+v", i, refs[i], want[i])
+		}
+	}
+	// A result run for a section is used by the blocks of that section, else the plain one.
+	results := map[string]PrintResult{"q1": {Rows: []map[string]any{{"a": 1}}}, "q1@s1": {Rows: []map[string]any{{"a": 2}}}}
+	if r, _ := printResult(results, "q1", "s1"); r.Rows[0]["a"] != 2 {
+		t.Error("section result not used")
+	}
+	if r, _ := printResult(results, "q1", ""); r.Rows[0]["a"] != 1 {
+		t.Error("plain result not used")
+	}
+	if r, ok := printResult(map[string]PrintResult{"q1": results["q1"]}, "q1", "s1"); !ok || r.Rows[0]["a"] != 1 {
+		t.Error("fallback to the plain result")
 	}
 }

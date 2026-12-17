@@ -162,3 +162,42 @@ func TestCacheKeepsOnlyCompleteResults(t *testing.T) {
 		}
 	}
 }
+
+func TestIdenticalRequestsShareTheRunningQuery(t *testing.T) {
+	e, src, _ := newCachedEngine(t)
+	req := query.Request{DataSourceID: dsID, SQL: "SELECT x FROM t ORDER BY x"}
+
+	// The first request is running (not yet read to the end) ...
+	leader, err := e.Run(t.Context(), ada, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type outcome struct {
+		rows   []int64
+		cached bool
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		rows, x := read(t, e, ada, req)
+		done <- outcome{rows, x.Cached}
+	}()
+	select {
+	case <-done:
+		t.Fatal("the identical request did not wait for the running one")
+	case <-time.After(100 * time.Millisecond):
+	}
+	for leader.Stream.Next() {
+	}
+	if err := leader.Close(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	// ... and the second one is answered from its result.
+	select {
+	case o := <-done:
+		if !o.cached || len(o.rows) != 3 || src.opens.Load() != 1 {
+			t.Fatalf("waiter: cached=%v rows=%v opens=%d", o.cached, o.rows, src.opens.Load())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the waiting request was never released")
+	}
+}

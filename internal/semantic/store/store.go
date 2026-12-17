@@ -188,6 +188,17 @@ func (s *Store) Create(ctx context.Context, m *semantic.Model, actor *uuid.UUID)
 // Update replaces the definition of model id, which must still be at
 // expectedVersion (optimistic concurrency).
 func (s *Store) Update(ctx context.Context, id uuid.UUID, expectedVersion int, m *semantic.Model, actor *uuid.UUID) (Model, semantic.Issues, error) {
+	return s.update(ctx, id, expectedVersion, m, actor, "", nil)
+}
+
+// UpdateWithEvent is Update, and also records the audit event action with
+// details in the same transaction, for changes that deserve their own entry in
+// the audit log (such as a dimension made from a group in the analysis grid).
+func (s *Store) UpdateWithEvent(ctx context.Context, id uuid.UUID, expectedVersion int, m *semantic.Model, actor *uuid.UUID, action string, details map[string]any) (Model, semantic.Issues, error) {
+	return s.update(ctx, id, expectedVersion, m, actor, action, details)
+}
+
+func (s *Store) update(ctx context.Context, id uuid.UUID, expectedVersion int, m *semantic.Model, actor *uuid.UUID, action string, details map[string]any) (Model, semantic.Issues, error) {
 	var out Model
 	issues, err := s.write(ctx, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, all []Model) (*semantic.Project, func() error) {
 		others := make([]Model, 0, len(all))
@@ -219,6 +230,15 @@ func (s *Store) Update(ctx context.Context, id uuid.UUID, expectedVersion int, m
 			}
 			if err := s.record(ctx, tx, "semantic.model.update", modelTarget(id), map[string]any{"name": m.Name, "version": row.Version}); err != nil {
 				return err
+			}
+			if action != "" {
+				d := map[string]any{"model": m.Name, "version": row.Version}
+				for k, v := range details {
+					d[k] = v
+				}
+				if err := s.record(ctx, tx, action, modelTarget(id), d); err != nil {
+					return err
+				}
 			}
 			out, err = fromRow(row)
 			return err

@@ -57,20 +57,32 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	for _, a := range deref(req.Body.PageFilters) {
 		pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
 	}
-	// The printed tab's page filters, with the viewer's answers, as the blocks showed them.
-	page, err := resolvePageFilters(item.Definition, req.Body.ReportId, pageGiven)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := content.PrintQueryIDs(item.Definition, req.Body.ReportId)
+	refs, err := content.PrintQueryRefs(item.Definition, req.Body.ReportId)
 	if err != nil {
 		return nil, contentError(err)
 	}
-	if len(ids) > 0 && s.deps.Queries == nil {
+	if len(refs) > 0 && s.deps.Queries == nil {
 		return nil, errNoQueries
 	}
 	results := map[string]content.PrintResult{}
-	for _, id := range ids {
+	// The printed tab's page filters, with the viewer's answers, as the blocks
+	// showed them: those of the whole tab, and for blocks of the section also
+	// the filters scoped to it. Resolved once per section.
+	// The answers are checked even when no query runs.
+	whole, err := resolvePageFilters(item.Definition, req.Body.ReportId, "", pageGiven)
+	if err != nil {
+		return nil, err
+	}
+	pageBySection := map[string][]pageCondition{"": whole}
+	for _, ref := range refs {
+		id := ref.QueryID
+		page, ok := pageBySection[ref.SectionID]
+		if !ok {
+			if page, err = resolvePageFilters(item.Definition, req.Body.ReportId, ref.SectionID, pageGiven); err != nil {
+				return nil, err
+			}
+			pageBySection[ref.SectionID] = page
+		}
 		stored := findStoredQuery(item.Definition, id)
 		if stored == nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "A block refers to a query the document does not have.")
@@ -92,7 +104,7 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("A query of the document has more than %d rows; narrow it before printing.", content.MaxPrintRows))
 		}
 		s.annotateColumns(ctx, tbl)
-		results[id] = printResult(tbl)
+		results[ref.Key()] = printResult(tbl)
 	}
 	pd, err := content.BuildPrint(item.Definition, req.Body.ReportId, results)
 	if err != nil {

@@ -25,6 +25,7 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
   tabs: {
     reports: 'Berichte',
     alerts: 'Warnungen',
+    follows: 'Verfolgte Metriken',
     channels: 'Kanäle',
     refresh: 'Aktualisierungsjobs',
   },
@@ -39,6 +40,7 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
     none: 'Kein Anhang (nur Link)',
     csv: 'CSV',
     xlsx: 'Excel (xlsx)',
+    pdf: 'PDF',
   },
   recipientKind: {
     user: 'Benutzer',
@@ -49,6 +51,11 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
     name: 'Name',
     question: 'Gespeicherte Frage',
     questionSearch: 'Frage suchen',
+    targetKind: 'Ziel',
+    kindQuestion: 'Gespeicherte Frage',
+    kindReport: 'Paginierter Bericht',
+    report: 'Paginierter Bericht',
+    reportPlaceholder: 'Bericht auswählen',
     questionPlaceholder: 'Frage wählen',
     questionFixed: 'Die Frage kann nach dem Erstellen nicht geändert werden.',
     schedule: 'Zeitplan',
@@ -105,6 +112,31 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
     skipped: 'Übersprungen',
     failed: 'Fehlgeschlagen',
   },
+  follows: {
+    add: 'Metrik verfolgen',
+    addTitle: 'Metrik verfolgen',
+    editTitle: 'Verfolgte Metrik bearbeiten',
+    formDescription:
+      'Erhalten Sie einen Digest mit dem Wert, der Veränderung gegenüber der Vorperiode, einem Trend und den wichtigsten Treibern. Jeder Empfänger erhält Zahlen, die nur auf seinem eigenen Zugriff beruhen.',
+    emptyTitle: 'Keine verfolgten Metriken',
+    emptyBody:
+      'Verfolgen Sie eine Metrik, um regelmäßig einen Digest zu erhalten, wie sie sich entwickelt hat und warum.',
+    saved: '{{name}} gespeichert.',
+    deleted: 'Das Verfolgen von {{name}} wurde beendet.',
+    sendNow: '{{name}} jetzt senden',
+    sendQueued: 'Ein Digest von {{name}} wurde in die Warteschlange gestellt.',
+    metric: 'Metrik',
+    timeDimension: 'Zeitdimension',
+    choose: 'Auswählen…',
+    frequency: 'Häufigkeit',
+    frequencies: { daily: 'Täglich', weekly: 'Wöchentlich', monthly: 'Monatlich' },
+    hour: 'Uhrzeit (Stunde)',
+    recipients: 'Empfänger',
+    recipientCount_one: '{{count}} Empfänger',
+    recipientCount_other: '{{count}} Empfänger',
+    recipientsHint:
+      'Lassen Sie die Empfänger leer für einen persönlichen Digest. Jede Nachricht enthält Links, um die Häufigkeit zu ändern oder sich abzumelden.',
+  },
   alerts: {
     add: 'Neue Warnung',
     addTitle: 'Neue Warnung',
@@ -124,8 +156,11 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
       threshold: 'Schwellenwert',
       change: 'Änderung',
       missing: 'Fehlende Daten',
+      anomaly: 'Anomalie',
     },
     kindHints: {
+      anomaly:
+        'Wird ausgelöst, wenn der letzte Punkt einer Zeitreihe für seinen Wochentag oder seine Uhrzeit ungewöhnlich ist. Die Frage muss eine Zeitspalte und eine Wertspalte liefern.',
       threshold: 'Wird ausgelöst, wenn der Wert im gewählten Vergleich zu einer festen Zahl steht.',
       change:
         'Wird ausgelöst, wenn sich der Wert seit der vorherigen Prüfung ändert. Die erste Prüfung ist die Basis.',
@@ -157,6 +192,15 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
     describeThreshold: '{{target}} {{op}} {{value}}',
     describeChange: '{{target}}: {{direction}} von {{percent}} % oder mehr',
     describeMissing: 'Keine Daten',
+    describeAnomaly:
+      '{{column}} über {{timeColumn}}: ungewöhnliche Werte (Empfindlichkeit {{sensitivity}})',
+    timeColumn: 'Zeitspalte',
+    sensitivity: 'Empfindlichkeit',
+    sensitivities: {
+      low: 'Niedrig (nur große Ausreißer)',
+      medium: 'Mittel',
+      high: 'Hoch (auch kleinere Ausreißer)',
+    },
     repeatMinutes: 'Wiederholen alle (Minuten)',
     repeatHint: '0 benachrichtigt einmal pro Änderung.',
     notifyOnRecovery: 'Benachrichtigen, wenn wieder normal',

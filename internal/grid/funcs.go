@@ -48,7 +48,7 @@ type FuncDef struct {
 }
 
 // LibraryVersion changes whenever the function set does.
-const LibraryVersion = "2"
+const LibraryVersion = "3"
 
 var (
 	library  []*FuncDef

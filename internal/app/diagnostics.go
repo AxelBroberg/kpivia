@@ -28,6 +28,7 @@ func diagnosticSettings(c config.Config) map[string]string {
 		"traces_exporter":       string(c.Telemetry.TracesExporter),
 		"metrics_exporter":      string(c.Telemetry.MetricsExporter),
 		"metrics_endpoint":      b(c.Telemetry.MetricsAddr != ""),
+		"ai_enabled":            b(c.AI.Enabled),
 		"audit_export_personal": b(c.AuditExport.Personal),
 	}
 }

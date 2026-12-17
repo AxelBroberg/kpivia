@@ -147,6 +147,7 @@ export const documentsSv: SectionResources<'documents'> = {
   },
   format: {
     none: 'Välj ett block för att formatera det.',
+    crossRules: 'Regler färgar måttets celler, med statusikon och text.',
     noData: 'Tilldela data till blocket för att formatera dess kolumner.',
     cell: 'Det här blocket har inget att formatera. Gör om det till en sifferruta för att formatera ett mått.',
     column: 'Kolumn att formatera',
@@ -644,6 +645,10 @@ export const documentsSv: SectionResources<'documents'> = {
     control_dropdown: 'Rullista',
     control_multiselect: 'Flerval',
     control_daterange: 'Datumintervall',
+    scope: 'Gäller',
+    scope_report: 'Hela fliken',
+    scope_section: 'Avsnitt {{n}}: {{dimension}}',
+    scopeChip: 'Avsnitt {{n}}',
     control_text: 'Text',
     value: 'Värde',
     default: 'Standardvärde',

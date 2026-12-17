@@ -108,9 +108,18 @@ func (h *Handler) authenticated(fn func(http.ResponseWriter, *http.Request, *ses
 			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "A SCIM bearer token is required."})
 			return
 		}
+		ip := audit.ClientFromContext(ctx).IP
+		if blocked, wait := h.svc.throttle.blocked(ip); blocked {
+			w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+			writeError(w, r, &Error{Status: http.StatusTooManyRequests, Detail: "Too many failed authentication attempts. Try again later."})
+			return
+		}
 		sess, err := h.svc.authenticate(ctx, secret)
 		switch {
 		case errors.Is(err, ErrUnauthenticated):
+			if h.svc.throttle.fail(ip) {
+				h.svc.auditThrottled(ctx)
+			}
 			w.Header().Set("WWW-Authenticate", `Bearer realm="scim", error="invalid_token"`)
 			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "The SCIM token is invalid or has been revoked."})
 			return
@@ -125,6 +134,7 @@ func (h *Handler) authenticated(fn func(http.ResponseWriter, *http.Request, *ses
 			writeError(w, r, err)
 			return
 		}
+		h.svc.throttle.succeed(ip)
 		ctx = audit.WithActor(ctx, sess.actor)
 		ctx = logging.NewContext(ctx, logging.FromContext(ctx).With("scim_token_id", sess.actor.ID))
 		fn(w, r.WithContext(ctx), sess)

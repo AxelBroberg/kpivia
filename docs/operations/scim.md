@@ -103,3 +103,7 @@ curl -sS -H "Authorization: Bearer $SCIM_TOKEN" \
 - Treat the SCIM token like a password: whoever holds it can create people and add them to non-privileged groups. Rotate it when people with access to the identity provider's configuration leave.
 - Everything SCIM does appears in the [audit log](audit.md): `scim.user.create`, `scim.user.adopt`, `user.update`, `user.disable`, `user.enable`, `group.create`, `group.update`, `group.member.add`, `group.member.remove`, `group.delete` (actor type `api_token`), and `scim.settings.update`, `scim.token.create`, `scim.token.revoke`, `scim.token.use`, `scim.token.expired` (at most hourly) and `scim.user.enable_refused`.
 - Disabling SCIM stops provisioning immediately but changes nothing already provisioned.
+
+## Failed authentication is throttled
+
+After 10 rejected bearer tokens from one client address within 5 minutes, further SCIM requests from that address get `429 Too Many Requests` with a `Retry-After` header until the window ends, and one `scim.auth.throttled` audit event is recorded. Behind a reverse proxy set `KPIVIA_HTTP_TRUSTED_PROXIES` so that the limit applies per client, not per proxy. Requests without a token do not count.

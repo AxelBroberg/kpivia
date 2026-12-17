@@ -203,6 +203,40 @@ describe('the Format section of the right panel', () => {
     expect(await axeViolations()).toEqual([])
   })
 
+  it('colours the measure cells of a cross table by rules, with the status as text', async () => {
+    const user = userEvent.setup()
+    setup(
+      definition(
+        block({
+          kind: 'cross',
+          assignment: { rows: ['region'], values: ['revenue'] },
+          format: {
+            conditional: [
+              { kind: 'threshold', column: 'revenue', operator: '>', value: 100, status: 'good' },
+            ],
+          },
+        }),
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const el = await screen.findByTestId('block-b1')
+    await waitFor(() => {
+      expect(el.querySelectorAll('tbody td[style*="background"]')).toHaveLength(1)
+    })
+    const cell = el.querySelector('tbody td[style*="background"]')
+    expect(cell?.textContent).toContain('good')
+    expect(cell?.textContent).toContain('1,500')
+    await user.click(el)
+    // The panel edits the same rules; no whole-row option on a cross table.
+    expect(await screen.findByText('Conditional formatting')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Colour the whole row' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    await waitFor(() => {
+      expect(screen.getAllByLabelText('Type').length).toBe(2)
+    })
+    expect(await axeViolations()).toEqual([])
+  })
+
   it('shows the format to a reader without edit rights', async () => {
     setup(
       definition(
@@ -222,6 +256,41 @@ describe('the Format section of the right panel', () => {
     expect(within(el).queryByRole('columnheader', { name: 'Region' })).toBeNull()
     expect(column(el, 0)).toEqual(['1,500.0', '60.0', '30.0'])
     expect(el.querySelector('tbody tr.odd\\:bg-muted\\/30')).toBeNull()
+  })
+
+  it('applies cross table rules: totals, lines and zone formatting', async () => {
+    const user = userEvent.setup()
+    setup(
+      definition(
+        block({
+          kind: 'cross',
+          assignment: { rows: ['region'], columns: [], values: ['revenue'] },
+        }),
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const el = await screen.findByTestId('block-b1')
+    await within(el).findByTestId('cross-table')
+    expect(el.querySelector('tfoot')).toBeNull()
+    await user.click(el)
+    fireEvent.change(await screen.findByLabelText('Totals'), { target: { value: 'column' } })
+    await waitFor(() => {
+      expect(el.querySelector('tfoot')).not.toBeNull()
+    })
+    fireEvent.change(screen.getByLabelText('Lines between cells'), { target: { value: 'grid' } })
+    await waitFor(() => {
+      expect(el.querySelector('tbody td.border-b')).not.toBeNull()
+    })
+    fireEvent.change(screen.getByLabelText('Format'), { target: { value: 'header' } })
+    await user.click(screen.getByRole('checkbox', { name: 'Italic' }))
+    await waitFor(() => {
+      expect(el.querySelector('thead th.italic')).not.toBeNull()
+    })
+    expect(await axeViolations()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Reset cross table rules' }))
+    await waitFor(() => {
+      expect(el.querySelector('tfoot')).toBeNull()
+    })
   })
 
   it('is in Swedish', async () => {

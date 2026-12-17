@@ -292,7 +292,7 @@ export interface paths {
     get?: never
     /**
      * Change my preferences
-     * @description Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+     * @description Saves the signed-in user's interface language, which also selects the language of emails to them, and the region whose conventions format their numbers, currencies and dates. Send either or both.
      */
     put: operations['updatePreferences']
     post?: never
@@ -4364,6 +4364,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/ai/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Whether the AI assistant is enabled
+     * @description Tells the web app whether to offer the assistant. The assistant is off
+     *     unless an administrator configures a provider; `provider` then names
+     *     the host and model that questions are sent to, so people can see where
+     *     their words go. It holds no secret.
+     */
+    get: operations['getAiStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/ai/question': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn a question into a semantic query
+     * @description Sends the question and the names, labels and descriptions of the
+     *     fields the caller may query to the configured language model, which
+     *     replies with a semantic query. The server checks the reply against
+     *     those fields and returns a rebuilt query, never SQL; run it with the
+     *     semantic query endpoints, where data source grants and row and column
+     *     policies apply as for any query. No data rows are sent to the model.
+     *     Fields tagged as personal data, hidden and deprecated fields and
+     *     models on data sources the caller cannot view are not described to
+     *     it. The prompt and the reply are recorded in the audit log, and the
+     *     request fails if they cannot be recorded. `404` when the assistant is
+     *     disabled; `422` when the question cannot be answered or the model's
+     *     reply was not a valid query; `502` when the provider fails.
+     */
+    post: operations['askAiQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/semantic/policies': {
     parameters: {
       query?: never
@@ -5914,6 +5968,18 @@ export interface components {
        * @enum {string}
        */
       control?: 'dropdown' | 'multiselect' | 'daterange' | 'text'
+      /**
+       * @description Where the filter applies. Absent or `report` (the default): every
+       *     block of the tab. An object with `sectionId`: only the blocks
+       *     inside that section, which must be a section of the same report.
+       *     A run applies a section-scoped filter only when it names that
+       *     section in `sectionId`.
+       */
+      scope?:
+        | 'report'
+        | {
+            sectionId: string
+          }
     }
     /**
      * @description A prompt of a document. `default` is one value, or a list of 1 to 1000
@@ -6051,7 +6117,7 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }
@@ -6622,6 +6688,11 @@ export interface components {
        * @example sv-SE
        */
       formatRegion?: string
+      /**
+       * @description The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+       * @example sv
+       */
+      language?: string
       /** @description Whether the user has a second factor. Only set in user lists and when reading one user. */
       mfaEnabled?: boolean
       /** Format: date-time */
@@ -6631,7 +6702,9 @@ export interface components {
     }
     PreferencesRequest: {
       /** @description One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language. */
-      formatRegion: string
+      formatRegion?: string
+      /** @description The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user. */
+      language?: string
     }
     /** @description The password was correct but a second factor is needed. No session exists yet. */
     MfaRequired: {
@@ -7916,6 +7989,8 @@ export interface components {
     /**
      * @description Which report tab to print and the viewer's answers to the document's
      *     prompts and the tab's page filters; it never carries a query or a layout.
+     *     A page filter scoped to a section is applied by the server to the
+     *     blocks of that section only.
      */
     ExportDocumentRequest: {
       /** @description ID of a report (tab) of the stored document. */
@@ -7964,6 +8039,13 @@ export interface components {
        *     filter applies.
        */
       reportId?: string
+      /**
+       * @description The section of `reportId` that the block asking for this run is
+       *     in. The page filters scoped to that section are applied as well
+       *     as those of the whole tab; without it only the latter. It needs
+       *     `reportId` and must be a section of that report (400 otherwise).
+       */
+      sectionId?: string
       /**
        * @description Answers to the page filters of the report named by `reportId`,
        *     by filter ID. Only a filter that has a `control` can be
@@ -8021,6 +8103,20 @@ export interface components {
       from: string
       /** Format: date-time */
       to: string
+    }
+    AiStatus: {
+      enabled: boolean
+      /** @description Host and model that questions are sent to; empty when disabled. */
+      provider?: string
+    }
+    AiQuestionRequest: {
+      question: string
+    }
+    AiQuestionResponse: {
+      query: components['schemas']['SemanticQuery']
+      /** @description One sentence from the model on what the query shows. Not verified. */
+      explanation: string
+      provider: string
     }
     DriverAnalysisRequest: {
       /** @description `model.name` of a sum or count measure, or of a ratio metric over such measures. */
@@ -16263,6 +16359,60 @@ export interface operations {
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAiStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The assistant's state. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AiStatus']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  askAiQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AiQuestionRequest']
+      }
+    }
+    responses: {
+      /** @description The generated query. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AiQuestionResponse']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      502: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

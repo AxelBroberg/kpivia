@@ -63,6 +63,8 @@ tags:
     description: The tamper-evident audit log.
   - name: semantic
     description: Semantic models, query compilation and data policies.
+  - name: ai
+    description: The optional AI query assistant (off unless an administrator enables it).
   - name: apps
     description: Data apps - pages of cards with actions, approval flows and webhooks.
   - name: grid
@@ -389,7 +391,7 @@ paths:
     put:
       operationId: updatePreferences
       summary: Change my preferences
-      description: Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+      description: Saves the signed-in user's interface language, which also selects the language of emails to them, and the region whose conventions format their numbers, currencies and dates. Send either or both.
       tags: [auth]
       x-kpivia-permission: authenticated
       requestBody:
@@ -7702,6 +7704,76 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/ai/status:
+    get:
+      operationId: getAiStatus
+      summary: Whether the AI assistant is enabled
+      description: |
+        Tells the web app whether to offer the assistant. The assistant is off
+        unless an administrator configures a provider; `provider` then names
+        the host and model that questions are sent to, so people can see where
+        their words go. It holds no secret.
+      tags: [ai]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The assistant's state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiStatus"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/ai/question:
+    post:
+      operationId: askAiQuestion
+      summary: Turn a question into a semantic query
+      description: |
+        Sends the question and the names, labels and descriptions of the
+        fields the caller may query to the configured language model, which
+        replies with a semantic query. The server checks the reply against
+        those fields and returns a rebuilt query, never SQL; run it with the
+        semantic query endpoints, where data source grants and row and column
+        policies apply as for any query. No data rows are sent to the model.
+        Fields tagged as personal data, hidden and deprecated fields and
+        models on data sources the caller cannot view are not described to
+        it. The prompt and the reply are recorded in the audit log, and the
+        request fails if they cannot be recorded. `404` when the assistant is
+        disabled; `422` when the question cannot be answered or the model's
+        reply was not a valid query; `502` when the provider fails.
+      tags: [ai]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiQuestionRequest"
+      responses:
+        "200":
+          description: The generated query.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiQuestionResponse"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/semantic/policies:
     get:
       operationId: getDataPolicies
@@ -10778,6 +10850,23 @@ components:
             the filter is fixed. `dropdown` needs an operator that takes one
             value, `multiselect` `in` or `not_in`, `daterange` `between` on a
             date, and `text` a text and an operator that takes one value.
+        scope:
+          description: |
+            Where the filter applies. Absent or `report` (the default): every
+            block of the tab. An object with `sectionId`: only the blocks
+            inside that section, which must be a section of the same report.
+            A run applies a section-scoped filter only when it names that
+            section in `sectionId`.
+          oneOf:
+            - type: string
+              enum: [report]
+            - type: object
+              additionalProperties: false
+              properties:
+                sectionId:
+                  type: string
+                  pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              required: [sectionId]
       required: [id, field, op, type]
     DocumentPrompt:
       type: object
@@ -11054,7 +11143,7 @@ components:
                       description: >-
                         The block's format, a subset of the shared viz settings (ADR-0029): format (viz
                         FormatOptions by column name), columnStyle, striped, density, totalsRow,
-                        conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition,
+                        crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition,
                         showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB,
                         64 columns, 20 rules and 32 series colours.
                     formula:
@@ -12002,6 +12091,10 @@ components:
           type: string
           description: Region (for example sv-SE) that formats the user's numbers and dates; empty follows the interface language.
           example: sv-SE
+        language:
+          type: string
+          description: The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+          example: sv
         mfaEnabled:
           type: boolean
           description: Whether the user has a second factor. Only set in user lists and when reading one user.
@@ -12019,7 +12112,11 @@ components:
           type: string
           description: One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
           maxLength: 8
-      required: [formatRegion]
+        language:
+          type: string
+          description: The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user.
+          maxLength: 8
+      minProperties: 1
     MfaRequired:
       type: object
       description: The password was correct but a second factor is needed. No session exists yet.
@@ -14286,6 +14383,8 @@ components:
       description: |
         Which report tab to print and the viewer's answers to the document's
         prompts and the tab's page filters; it never carries a query or a layout.
+        A page filter scoped to a section is applied by the server to the
+        blocks of that section only.
       required: [reportId, format]
       properties:
         reportId:
@@ -14366,6 +14465,14 @@ components:
             The report tab the query runs for: its page filters (with the
             answers in `pageFilters`) are applied. Without it no page
             filter applies.
+        sectionId:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: |
+            The section of `reportId` that the block asking for this run is
+            in. The page filters scoped to that section are applied as well
+            as those of the whole tab; without it only the latter. It needs
+            `reportId` and must be a section of that report (400 otherwise).
         pageFilters:
           type: array
           maxItems: 20
@@ -14435,6 +14542,34 @@ components:
           type: string
           format: date-time
       required: [from, to]
+    AiStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        provider:
+          type: string
+          description: Host and model that questions are sent to; empty when disabled.
+      required: [enabled]
+    AiQuestionRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [question]
+    AiQuestionResponse:
+      type: object
+      properties:
+        query:
+          $ref: "#/components/schemas/SemanticQuery"
+        explanation:
+          type: string
+          description: One sentence from the model on what the query shows. Not verified.
+        provider:
+          type: string
+      required: [query, explanation, provider]
     DriverAnalysisRequest:
       type: object
       properties:
