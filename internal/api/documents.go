@@ -453,5 +453,11 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 	if err != nil {
 		return nil, queryError(err)
 	}
-	return documentResult{jsonResult{x: x, ctx: ctx}}, nil
+	// Semantic results carry the model's labels and number formats, so viewers
+	// (who cannot read the models) see "Revenue" and not "orders.revenue".
+	var meta map[string][2]string
+	if _, isSQL := storedSQL(*stored); !isSQL {
+		meta = s.columnMeta(ctx)
+	}
+	return documentResult{jsonResult{x: x, ctx: ctx, meta: meta}}, nil
 }
