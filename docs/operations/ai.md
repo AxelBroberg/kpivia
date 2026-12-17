@@ -34,6 +34,10 @@ Every question writes an `ai.prompt` event before it is sent and an `ai.response
 
 The model's reply is checked against the field catalogue and rebuilt as a plain semantic query; anything else is rejected. The assistant never writes SQL and cannot read more than the person already could: the query runs through the normal endpoints with data source grants and row and column policies.
 
+## In the app
+
+When the assistant is on, the document query designer shows an **Ask a question** box above the query. The answer fills in the designer's query and nothing runs until the person runs it, so they can check and edit it first. The box tells people which host and model receive their question and that no data rows are sent. When the assistant is off the box is not shown.
+
 ## API
 
 `GET /api/v1/ai/status` and `POST /api/v1/ai/question` (needs `query.builder`). Responses to a question: `404` assistant disabled, `422` the question cannot be answered or the reply was invalid, `502` the provider failed.

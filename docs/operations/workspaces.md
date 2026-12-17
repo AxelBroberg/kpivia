@@ -1,6 +1,6 @@
 # Workspaces
 
-Workspaces divide one Kpivia installation into tenants, for example one per customer or business unit. People only see the users, groups, content, data sources, semantic models, history and alerts of their own workspace. PostgreSQL enforces this with row-level security, so a forgotten filter in application code cannot leak data across tenants. The design is in [ADR-0031](../adr/0031-workspaces.md).
+Workspaces divide one Kpivia installation into tenants, for example one per customer or business unit. People only see the users, groups, content, data sources, semantic models, history and alerts of their own workspace. PostgreSQL enforces this with row-level security, so a forgotten filter in application code cannot leak data across tenants. The design is in [ADR-0032](../adr/0032-workspaces.md).
 
 ## Turn it on
 

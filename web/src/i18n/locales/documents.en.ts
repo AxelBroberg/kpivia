@@ -149,6 +149,8 @@ export const documentsEn = {
     cell: 'This block has nothing to format. Turn it into a number cell to format a measure.',
     column: 'Column to format',
     chartType: 'Chart type',
+    chartRulesEmpty:
+      'No rules yet. A rule colours the bars, markers or slices whose value meets a condition, and names its status in the tooltip.',
     stack: 'Stacking',
     stackNone: 'Not stacked',
     stackNormal: 'Stacked',
@@ -330,6 +332,15 @@ export const documentsEn = {
     previewHint: 'The data preview uses the defaults.',
   },
   queryPanel: {
+    ask: {
+      title: 'Ask a question',
+      placeholder: 'e.g. Revenue by month in 2025',
+      button: 'Ask',
+      asking: 'Asking…',
+      privacy:
+        'Your question and the names of the fields you may query are sent to {{provider}}. No data rows are sent.',
+      applied: 'Query filled in from your question. Check it before you run it.',
+    },
     refreshExtract: 'Refresh extract',
     objects: 'Objects',
     model: 'Model',

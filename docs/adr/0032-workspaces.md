@@ -1,4 +1,4 @@
-# ADR-0031: Workspaces: tenant isolation with row-level security
+# ADR-0032: Workspaces: tenant isolation with row-level security
 
 - Status: Accepted
 - Date: 2026-12-17
