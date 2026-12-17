@@ -55,6 +55,17 @@ export const gridSv: SectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
+  saveDimension: {
+    title: 'Spara gruppen som dimension',
+    hint: 'Alla som frågar modellen {{model}} kan då gruppera på den. Den sparas som en ny modellversion och loggas i granskningsloggen.',
+    label: 'Etikett',
+    name: 'Namn',
+    nameHint: 'Små bokstäver, siffror och understreck.',
+    save: 'Spara',
+    cancel: 'Avbryt',
+    saved: 'Dimensionen {{name}} sparades.',
+    failed: 'Dimensionen kunde inte sparas.',
+  },
   formatDialog: {
     title: 'Formatera {{name}}',
     hint: 'Ändrar hur talen ser ut i rutnätet. Formatet sparas med analysen.',
@@ -111,6 +122,7 @@ export const gridSv: SectionResources<'grid'> = {
     window: 'Löpande och föregående',
   },
   steps: {
+    saveDimension: 'Spara som dimension i modellen',
     title: 'Analyssteg',
     empty: 'Allt du gör sparas här. Du kan ändra, flytta, stänga av eller ångra varje steg.',
     source: 'Start: exempelordrar',
