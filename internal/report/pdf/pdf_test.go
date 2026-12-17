@@ -70,3 +70,18 @@ func TestRenderFromLayout(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 }
+
+func TestRenderWedges(t *testing.T) {
+	page := layout.Page{Number: 1, Width: 210, Height: 297, Items: []layout.Item{
+		{Kind: layout.KindWedge, X: 10, Y: 10, W: 50, H: 50, Start: 0, End: 120, Fill: "#2563eb", BorderColour: "#ffffff"},
+		{Kind: layout.KindWedge, X: 10, Y: 10, W: 50, H: 50, Start: 120, End: 360, Fill: "#f97316", Inner: 0.5},
+	}}
+	doc, err := Render([]layout.Page{page}, Meta{Title: "Pie"})
+	if err != nil || !bytes.HasPrefix(doc, []byte("%PDF-")) {
+		t.Fatalf("render: %v", err)
+	}
+	empty, _ := Render([]layout.Page{{Number: 1, Width: 210, Height: 297}}, Meta{Title: "Pie"})
+	if len(doc) <= len(empty) {
+		t.Errorf("wedges added no content: %d <= %d bytes", len(doc), len(empty))
+	}
+}

@@ -36,6 +36,8 @@ import {
   controlsFor,
   filterModel,
   filterName,
+  filterSection,
+  filterSectionNumber,
   omit,
   pageFiltersOf,
   queryModels,
@@ -117,6 +119,9 @@ export function PageFiltersDialog({
   const filters = pageFiltersOf(findReport(draft, reportId))
   const shown = design ? filters : filters.filter((f) => f.control)
   const hint = useId()
+  const sections = findReport(draft, reportId)?.sections ?? []
+  const scopeText = (f: PageFilter) =>
+    t('documents.pageFilters.scopeChip', { n: filterSectionNumber(f, sections) ?? 0 })
   const edit = (id: string, patch: Partial<Omit<PageFilter, 'id'>>) => {
     setDraft((d) => updatePageFilter(d, reportId, id, patch))
   }
@@ -157,6 +162,7 @@ export function PageFiltersDialog({
                 key={f.id}
                 filter={f}
                 fields={fields}
+                sections={sections}
                 definition={definition}
                 onChange={(patch) => {
                   edit(f.id, patch)
@@ -175,6 +181,7 @@ export function PageFiltersDialog({
                   {filterName(f)}{' '}
                   <span className="font-normal text-muted-foreground">
                     {t(`builder.op.${f.op}`)}
+                    {filterSection(f) !== undefined && ` · ${scopeText(f)}`}
                   </span>
                 </legend>
                 <FilterInput
@@ -244,12 +251,14 @@ export function PageFiltersDialog({
 function DesignRow({
   filter,
   fields,
+  sections,
   definition,
   onChange,
   onRemove,
 }: {
   filter: PageFilter
   fields: Field[]
+  sections: readonly { id: string; dimension: string }[]
   definition: DocumentDefinition
   onChange: (patch: Partial<Omit<PageFilter, 'id'>>) => void
   onRemove: () => void
@@ -304,6 +313,24 @@ function DesignRow({
             {PAGE_FILTER_OPS[filter.type].map((op) => (
               <option key={op} value={op}>
                 {t(`builder.op.${op}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="grid gap-1 text-sm">
+          {t('documents.pageFilters.scope')}
+          <NativeSelect
+            className="w-full"
+            value={filterSection(filter) ?? ''}
+            onChange={(e) => {
+              const section = sections.find((x) => x.id === e.target.value)
+              onChange({ scope: section ? { sectionId: section.id } : undefined })
+            }}
+          >
+            <option value="">{t('documents.pageFilters.scope_report')}</option>
+            {sections.map((sec, i) => (
+              <option key={sec.id} value={sec.id}>
+                {t('documents.pageFilters.scope_section', { n: i + 1, dimension: sec.dimension })}
               </option>
             ))}
           </NativeSelect>
