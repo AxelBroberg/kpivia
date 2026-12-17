@@ -34,6 +34,7 @@ import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
+import { Route as AdminGovernanceRouteImport } from './routes/admin_.governance'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminSamlRouteImport } from './routes/admin_.saml'
@@ -182,6 +183,11 @@ const AccountSecurityRoute = AccountSecurityRouteImport.update({
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/admin_/audit',
   path: '/admin/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGovernanceRoute = AdminGovernanceRouteImport.update({
+  id: '/admin_/governance',
+  path: '/admin/governance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminGroupsRoute = AdminGroupsRouteImport.update({
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/governance': typeof AdminGovernanceRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
@@ -384,6 +391,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/governance': typeof AdminGovernanceRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
@@ -436,6 +444,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/account_/security': typeof AccountSecurityRoute
   '/admin_/audit': typeof AdminAuditRoute
+  '/admin_/governance': typeof AdminGovernanceRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/saml': typeof AdminSamlRoute
@@ -489,6 +498,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/account/security'
     | '/admin/audit'
+    | '/admin/governance'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
@@ -540,6 +550,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/account/security'
     | '/admin/audit'
+    | '/admin/governance'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
@@ -591,6 +602,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/account_/security'
     | '/admin_/audit'
+    | '/admin_/governance'
     | '/admin_/groups'
     | '/admin_/roles'
     | '/admin_/saml'
@@ -643,6 +655,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
   AdminAuditRoute: typeof AdminAuditRoute
+  AdminGovernanceRoute: typeof AdminGovernanceRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSamlRoute: typeof AdminSamlRoute
@@ -840,6 +853,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/governance': {
+      id: '/admin_/governance'
+      path: '/admin/governance'
+      fullPath: '/admin/governance'
+      preLoaderRoute: typeof AdminGovernanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin_/groups': {
@@ -1055,6 +1075,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   AccountSecurityRoute: AccountSecurityRoute,
   AdminAuditRoute: AdminAuditRoute,
+  AdminGovernanceRoute: AdminGovernanceRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminSamlRoute: AdminSamlRoute,

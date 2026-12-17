@@ -2031,6 +2031,72 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/governance/usage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Usage analytics
+     * @description Sign-ins, queries per day, the most active people and content nobody
+     *     has changed for a long time, over the last `days` days. Computed on
+     *     demand from existing records.
+     */
+    get: operations['getUsageReport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/governance/access-review': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Access review report
+     * @description Every account with its status, last sign-in, second factor, roles,
+     *     groups and resource grants, and flags for a reviewer to look at
+     *     (never signed in, inactive, no role, disabled but still privileged,
+     *     administrator without a second factor). Supports periodic review of
+     *     access rights (ISO 27001 A.5.18).
+     */
+    get: operations['getAccessReview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/governance/access-review.csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download the access review as CSV
+     * @description The same report as a CSV file. Every download is audited (`governance.access_review.export`).
+     */
+    get: operations['exportAccessReview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/audit/verification': {
     parameters: {
       query?: never
@@ -7507,6 +7573,113 @@ export interface components {
        */
       nextAfter?: number
     }
+    UsageReport: {
+      /** Format: date-time */
+      since: string
+      /** Format: date-time */
+      until: string
+      days: number
+      staleDays: number
+      users: components['schemas']['UsageUsers']
+      /** @description Queries per UTC day, oldest first; days without queries are included. */
+      daily: components['schemas']['UsageDay'][]
+      /** Format: int64 */
+      totalQueries: number
+      /** Format: int64 */
+      totalFailures: number
+      /** Format: int64 */
+      distinctQueriers: number
+      topQueriers: components['schemas']['UsageQuerier'][]
+      content: components['schemas']['UsageContentKind'][]
+      /** @description The oldest stale items, at most 50. */
+      staleItems: components['schemas']['UsageStaleItem'][]
+      /** Format: int64 */
+      staleItemsTotal: number
+    }
+    UsageUsers: {
+      /** Format: int64 */
+      total: number
+      /** Format: int64 */
+      active: number
+      /** Format: int64 */
+      disabled: number
+      /** Format: int64 */
+      invited: number
+      /** Format: int64 */
+      serviceAccounts: number
+      /**
+       * Format: int64
+       * @description People who signed in during the period.
+       */
+      activeInPeriod: number
+      /** Format: int64 */
+      neverSignedIn: number
+    }
+    UsageDay: {
+      /** Format: date */
+      day: string
+      /** Format: int64 */
+      queries: number
+      /** Format: int64 */
+      failures: number
+    }
+    UsageQuerier: {
+      /** @description User or service account ID, or `anonymous`. */
+      principal: string
+      displayName: string
+      /** Format: int64 */
+      queries: number
+    }
+    UsageContentKind: {
+      kind: string
+      /** Format: int64 */
+      count: number
+      /** Format: int64 */
+      stale: number
+    }
+    UsageStaleItem: {
+      /** Format: uuid */
+      id: string
+      kind: string
+      name: string
+      /** Format: date-time */
+      updatedAt: string
+      updatedBy: string
+    }
+    AccessReview: {
+      /** Format: date-time */
+      generatedAt: string
+      inactiveDays: number
+      /** @description Accounts with at least one flag. */
+      flagged: number
+      entries: components['schemas']['AccessReviewEntry'][]
+    }
+    AccessReviewEntry: {
+      /** Format: uuid */
+      userId: string
+      email: string
+      displayName: string
+      /** @enum {string} */
+      kind: 'user' | 'service_account'
+      /** @enum {string} */
+      status: 'invited' | 'active' | 'disabled'
+      /** Format: date-time */
+      lastLoginAt: string | null
+      mfa: boolean
+      /** @description Roles assigned directly. */
+      roles: string[]
+      groups: string[]
+      /** @description Roles granted through groups. */
+      groupRoles: string[]
+      /**
+       * Format: int64
+       * @description Grants on single resources
+       */
+      resourceGrants: number
+      flags: (
+        'never_signed_in' | 'inactive' | 'no_roles' | 'disabled_with_access' | 'admin_without_mfa'
+      )[]
+    }
     AuditVerification: {
       ok: boolean
       /** Format: int64 */
@@ -8920,6 +9093,8 @@ export interface components {
     }
   }
   parameters: {
+    /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+    InactiveDays: number
     SsoProviderId: string
     AlertId: string
     FollowId: string
@@ -12154,6 +12329,89 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AuditEventPage']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getUsageReport: {
+    parameters: {
+      query?: {
+        /** @description Length of the period in days, ending today (UTC). */
+        days?: number
+        /** @description Content not changed for this many days counts as stale. */
+        staleDays?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsageReport']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccessReview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/csv': string
         }
       }
       400: components['responses']['Problem']

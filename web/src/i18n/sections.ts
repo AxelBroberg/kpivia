@@ -6,6 +6,7 @@ import i18n from 'i18next'
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
 import type { formatEn } from './locales/format.en'
+import type { governanceEn } from './locales/governance.en'
 import type { gridEn } from './locales/grid.en'
 import type { reportsEn } from './locales/reports.en'
 import type { samlEn } from './locales/saml.en'
@@ -24,6 +25,7 @@ import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from '.
  */
 export interface SectionSources {
   documents: typeof documentsEn
+  governance: typeof governanceEn
   grid: typeof gridEn
   saml: typeof samlEn
   scim: typeof scimEn
@@ -43,6 +45,10 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   documents: {
     en: async () => (await import('./locales/documents.en')).documentsEn,
     sv: async () => (await import('./locales/documents.sv')).documentsSv,
+  },
+  governance: {
+    en: async () => (await import('./locales/governance.en')).governanceEn,
+    sv: async () => (await import('./locales/governance.sv')).governanceSv,
   },
   grid: {
     en: async () => (await import('./locales/grid.en')).gridEn,
