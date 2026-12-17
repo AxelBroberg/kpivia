@@ -12,6 +12,7 @@ ORIGIN="https://demo.kpivia.com"
 ADMIN_EMAIL="admin@kpivia.com"
 VIEWER_EMAIL="viewer@demo.kpivia.com"
 ANALYST_EMAIL="analyst@demo.kpivia.com"
+ANALYST2_EMAIL="analyst2@demo.kpivia.com"
 DEMO_PASSWORD="${DEMO_PASSWORD:-meridian-demo-2026}"   # public on the login page
 CSRF=""
 
@@ -69,6 +70,7 @@ create_user() { # email name role
 }
 create_user "$VIEWER_EMAIL" "Demo viewer" viewer
 create_user "$ANALYST_EMAIL" "Demo analyst" analyst
+create_user "$ANALYST2_EMAIL" "Demo analyst 2" analyst
 
 echo "Sharing the data source and the Sales collection with the demo group..."
 grant=$(jq -n --arg id "$group_id" '{principal:{type:"group",id:$id},level:"view"}')
