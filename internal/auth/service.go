@@ -43,6 +43,9 @@ type Config struct {
 	PublicURL string
 	// ProductName appears in emails.
 	ProductName string
+	// DefaultLanguage is the language of emails to people who have not chosen
+	// one and sent no Accept-Language; empty means English.
+	DefaultLanguage string
 	// TokenDefaultLifetime applies to API tokens created without an expiry;
 	// TokenMaxLifetime caps every token's lifetime.
 	TokenDefaultLifetime time.Duration
@@ -241,6 +244,7 @@ func toUser(u queries.User) User {
 		Status:       Status(u.Status),
 		HasPassword:  u.PasswordHash != nil,
 		FormatRegion: u.FormatRegion,
+		Language:     u.Language,
 		LastLoginAt:  u.LastLoginAt,
 		CreatedAt:    u.CreatedAt,
 	}
