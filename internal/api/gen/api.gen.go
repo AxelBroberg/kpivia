@@ -371,6 +371,60 @@ func (e AuditOutcome) Valid() bool {
 	}
 }
 
+// Defines values for BrandingFont.
+const (
+	BrandingFontEmpty    BrandingFont = ""
+	BrandingFontHumanist BrandingFont = "humanist"
+	BrandingFontMono     BrandingFont = "mono"
+	BrandingFontSerif    BrandingFont = "serif"
+	BrandingFontSystem   BrandingFont = "system"
+)
+
+// Valid indicates whether the value is a known member of the BrandingFont enum.
+func (e BrandingFont) Valid() bool {
+	switch e {
+	case BrandingFontEmpty:
+		return true
+	case BrandingFontHumanist:
+		return true
+	case BrandingFontMono:
+		return true
+	case BrandingFontSerif:
+		return true
+	case BrandingFontSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingInputFont.
+const (
+	BrandingInputFontEmpty    BrandingInputFont = ""
+	BrandingInputFontHumanist BrandingInputFont = "humanist"
+	BrandingInputFontMono     BrandingInputFont = "mono"
+	BrandingInputFontSerif    BrandingInputFont = "serif"
+	BrandingInputFontSystem   BrandingInputFont = "system"
+)
+
+// Valid indicates whether the value is a known member of the BrandingInputFont enum.
+func (e BrandingInputFont) Valid() bool {
+	switch e {
+	case BrandingInputFontEmpty:
+		return true
+	case BrandingInputFontHumanist:
+		return true
+	case BrandingInputFontMono:
+		return true
+	case BrandingInputFontSerif:
+		return true
+	case BrandingInputFontSystem:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CatalogSyncStatus.
 const (
 	CatalogSyncStatusFailed    CatalogSyncStatus = "failed"
@@ -1850,6 +1904,24 @@ func (e GridResultRowKindsKind) Valid() bool {
 	case GrandTotal:
 		return true
 	case Subtotal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GridResultServedFrom.
+const (
+	GridResultServedFromExtract GridResultServedFrom = "extract"
+	GridResultServedFromLive    GridResultServedFrom = "live"
+)
+
+// Valid indicates whether the value is a known member of the GridResultServedFrom enum.
+func (e GridResultServedFrom) Valid() bool {
+	switch e {
+	case GridResultServedFromExtract:
+		return true
+	case GridResultServedFromLive:
 		return true
 	default:
 		return false
@@ -4245,6 +4317,58 @@ type AuditVerification struct {
 	Pseudonymised int64 `json:"pseudonymised"`
 }
 
+// Branding defines model for Branding.
+type Branding struct {
+	// EmailFooter Plain text after the body of every email.
+	EmailFooter string `json:"emailFooter"`
+
+	// EmailHeader Plain text before the body of every email.
+	EmailHeader string `json:"emailHeader"`
+
+	// Font A preset of system fonts. Empty is the default (Inter).
+	Font BrandingFont `json:"font"`
+
+	// LogoVersion 0 without a logo; changes whenever the logo does.
+	LogoVersion int `json:"logoVersion"`
+
+	// PrimaryColor `#rrggbb`, or empty for the default.
+	PrimaryColor string `json:"primaryColor"`
+
+	// PrimaryColorDark Colour for the dark theme; empty derives one from `primaryColor`.
+	PrimaryColorDark string `json:"primaryColorDark"`
+
+	// ProductName Replaces "Kpivia" in the header, page title and emails. Empty keeps the default.
+	ProductName string     `json:"productName"`
+	UpdatedAt   *time.Time `json:"updatedAt"`
+}
+
+// BrandingFont A preset of system fonts. Empty is the default (Inter).
+type BrandingFont string
+
+// BrandingInput defines model for BrandingInput.
+type BrandingInput struct {
+	// EmailFooter Plain text after the body of every email.
+	EmailFooter string `json:"emailFooter"`
+
+	// EmailHeader Plain text before the body of every email.
+	EmailHeader string `json:"emailHeader"`
+
+	// Font A preset of system fonts. Empty is the default (Inter).
+	Font BrandingInputFont `json:"font"`
+
+	// PrimaryColor `#rrggbb`, or empty for the default.
+	PrimaryColor string `json:"primaryColor"`
+
+	// PrimaryColorDark Colour for the dark theme; empty derives one from `primaryColor`.
+	PrimaryColorDark string `json:"primaryColorDark"`
+
+	// ProductName Replaces "Kpivia" in the header, page title and emails. Empty keeps the default.
+	ProductName string `json:"productName"`
+}
+
+// BrandingInputFont A preset of system fonts. Empty is the default (Inter).
+type BrandingInputFont string
+
 // CatalogColumn defines model for CatalogColumn.
 type CatalogColumn struct {
 	Comment string `json:"comment"`
@@ -6299,6 +6423,13 @@ type GridQuery struct {
 	Limit  *int64 `json:"limit,omitempty"`
 	Offset *int64 `json:"offset,omitempty"`
 
+	// Preview Run on a sample of the base rows for a quick, approximate answer
+	// while the user is still editing; the exact query follows. The
+	// result says `approximate` and has no `totalRows`. Policies apply
+	// before the sample is taken. Sources that cannot sample cheaply
+	// answer exactly.
+	Preview *bool `json:"preview,omitempty"`
+
 	// Sort Final ordering by output column. Defaults to the order the steps produce.
 	Sort *[]struct {
 		Column string `json:"column"`
@@ -6315,6 +6446,9 @@ type GridQuery struct {
 
 // GridResult defines model for GridResult.
 type GridResult struct {
+	// Approximate True when the steps ran on a sample (`preview`), so the numbers are estimates.
+	Approximate *bool `json:"approximate,omitempty"`
+
 	// Columns One per column of `result`, in the same order.
 	Columns []GridColumn `json:"columns"`
 
@@ -6338,15 +6472,28 @@ type GridResult struct {
 		Level *int                   `json:"level,omitempty"`
 	} `json:"rowKinds,omitempty"`
 
+	// ServedFrom Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+	ServedFrom *GridResultServedFrom `json:"servedFrom,omitempty"`
+
 	// Steps Outcome per step of the request, in order. A failing step stops the pipeline; later steps are `skipped`.
 	Steps []GridStepStatus `json:"steps"`
 
 	// TotalRows Rows before paging, when the server could count them without a second full scan.
 	TotalRows *int64 `json:"totalRows,omitempty"`
+
+	// Warnings Advice about steps that are likely to be slow on this much data. Never errors.
+	Warnings *[]struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		StepId  string `json:"stepId"`
+	} `json:"warnings,omitempty"`
 }
 
 // GridResultRowKindsKind defines model for GridResult.RowKinds.Kind.
 type GridResultRowKindsKind string
+
+// GridResultServedFrom Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+type GridResultServedFrom string
 
 // GridSaveDimensionRequest defines model for GridSaveDimensionRequest.
 type GridSaveDimensionRequest struct {
@@ -6961,7 +7108,10 @@ type PermissionList struct {
 // PreferencesRequest defines model for PreferencesRequest.
 type PreferencesRequest struct {
 	// FormatRegion One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
-	FormatRegion string `json:"formatRegion"`
+	FormatRegion *string `json:"formatRegion,omitempty"`
+
+	// Language The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user.
+	Language *string `json:"language,omitempty"`
 }
 
 // Principal defines model for Principal.
@@ -8629,7 +8779,12 @@ type User struct {
 	HasPassword bool               `json:"hasPassword"`
 	Id          openapi_types.UUID `json:"id"`
 	Kind        UserKind           `json:"kind"`
-	LastLoginAt *time.Time         `json:"lastLoginAt,omitempty"`
+
+	// Language The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+	//
+	// Example: sv
+	Language    *string    `json:"language,omitempty"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 
 	// MfaEnabled Whether the user has a second factor. Only set in user lists and when reading one user.
 	MfaEnabled *bool      `json:"mfaEnabled,omitempty"`
@@ -8859,6 +9014,11 @@ type CompleteSsoLoginParams struct {
 // StartSsoLoginParams defines parameters for StartSsoLogin.
 type StartSsoLoginParams struct {
 	Redirect *string `form:"redirect,omitempty" json:"redirect,omitempty"`
+}
+
+// GetBrandingLogoParams defines parameters for GetBrandingLogo.
+type GetBrandingLogoParams struct {
+	V *int `form:"v,omitempty" json:"v,omitempty"`
 }
 
 // ListContentParams defines parameters for ListContent.
@@ -9141,6 +9301,9 @@ type CompleteSamlLoginFormdataRequestBody CompleteSamlLoginFormdataBody
 
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
+
+// UpdateBrandingJSONRequestBody defines body for UpdateBranding for application/json ContentType.
+type UpdateBrandingJSONRequestBody = BrandingInput
 
 // UpdateCatalogColumnJSONRequestBody defines body for UpdateCatalogColumn for application/json ContentType.
 type UpdateCatalogColumnJSONRequestBody = CatalogColumnOverride
@@ -10036,6 +10199,21 @@ type ServerInterface interface {
 	// StartSsoLogin Start a single sign-on
 	// (GET /api/v1/auth/sso/{providerId}/start)
 	StartSsoLogin(w http.ResponseWriter, r *http.Request, providerId SsoProviderId, params StartSsoLoginParams)
+	// GetBranding The instance branding
+	// (GET /api/v1/branding)
+	GetBranding(w http.ResponseWriter, r *http.Request)
+	// UpdateBranding Change the branding
+	// (PUT /api/v1/branding)
+	UpdateBranding(w http.ResponseWriter, r *http.Request)
+	// DeleteBrandingLogo Remove the logo
+	// (DELETE /api/v1/branding/logo)
+	DeleteBrandingLogo(w http.ResponseWriter, r *http.Request)
+	// GetBrandingLogo The logo image
+	// (GET /api/v1/branding/logo)
+	GetBrandingLogo(w http.ResponseWriter, r *http.Request, params GetBrandingLogoParams)
+	// SetBrandingLogo Upload the logo
+	// (PUT /api/v1/branding/logo)
+	SetBrandingLogo(w http.ResponseWriter, r *http.Request)
 	// UpdateCatalogColumn Override a column's semantic type and personal-data flag
 	// (PUT /api/v1/catalog/columns/{columnId})
 	UpdateCatalogColumn(w http.ResponseWriter, r *http.Request, columnId openapi_types.UUID)
@@ -12191,6 +12369,95 @@ func (siw *ServerInterfaceWrapper) StartSsoLogin(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartSsoLogin(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBranding operation middleware
+func (siw *ServerInterfaceWrapper) GetBranding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBranding(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateBranding operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBranding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateBranding(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteBrandingLogo operation middleware
+func (siw *ServerInterfaceWrapper) DeleteBrandingLogo(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteBrandingLogo(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBrandingLogo operation middleware
+func (siw *ServerInterfaceWrapper) GetBrandingLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBrandingLogoParams
+
+	// ------------- Optional query parameter "v" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "v", r.URL.Query(), &params.V, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "v"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "v", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBrandingLogo(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBrandingLogo operation middleware
+func (siw *ServerInterfaceWrapper) SetBrandingLogo(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBrandingLogo(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18470,6 +18737,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.GetMfaSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/settings/mfa", wrapper.UpdateMfaSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/providers", wrapper.ListSsoLoginProviders)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/branding", wrapper.GetBranding)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/branding", wrapper.UpdateBranding)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/branding/logo", wrapper.DeleteBrandingLogo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/branding/logo", wrapper.GetBrandingLogo)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/branding/logo", wrapper.SetBrandingLogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/embed/config", wrapper.GetEmbedConfig)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/embed/microsoft/session", wrapper.CreateMicrosoftEmbedSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/sso/{providerId}/start", wrapper.StartSsoLogin)
@@ -23963,6 +24235,517 @@ type StartSsoLogindefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response StartSsoLogindefaultApplicationProblemPlusJSONResponse) VisitStartSsoLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBrandingRequestObject struct {
+}
+
+type GetBrandingResponseObject interface {
+	VisitGetBrandingResponse(w http.ResponseWriter) error
+}
+
+type GetBranding200JSONResponse Branding
+
+func (response GetBranding200JSONResponse) VisitGetBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBrandingdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBrandingdefaultApplicationProblemPlusJSONResponse) VisitGetBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBrandingRequestObject struct {
+	Body *UpdateBrandingJSONRequestBody
+}
+
+type UpdateBrandingResponseObject interface {
+	VisitUpdateBrandingResponse(w http.ResponseWriter) error
+}
+
+type UpdateBranding200JSONResponse Branding
+
+func (response UpdateBranding200JSONResponse) VisitUpdateBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBranding400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateBranding400ApplicationProblemPlusJSONResponse) VisitUpdateBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBranding401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateBranding401ApplicationProblemPlusJSONResponse) VisitUpdateBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBranding403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateBranding403ApplicationProblemPlusJSONResponse) VisitUpdateBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBrandingdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateBrandingdefaultApplicationProblemPlusJSONResponse) VisitUpdateBrandingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteBrandingLogoRequestObject struct {
+}
+
+type DeleteBrandingLogoResponseObject interface {
+	VisitDeleteBrandingLogoResponse(w http.ResponseWriter) error
+}
+
+type DeleteBrandingLogo200JSONResponse Branding
+
+func (response DeleteBrandingLogo200JSONResponse) VisitDeleteBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteBrandingLogo401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteBrandingLogo401ApplicationProblemPlusJSONResponse) VisitDeleteBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteBrandingLogo403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteBrandingLogo403ApplicationProblemPlusJSONResponse) VisitDeleteBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteBrandingLogodefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteBrandingLogodefaultApplicationProblemPlusJSONResponse) VisitDeleteBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBrandingLogoRequestObject struct {
+	Params GetBrandingLogoParams
+}
+
+type GetBrandingLogoResponseObject interface {
+	VisitGetBrandingLogoResponse(w http.ResponseWriter) error
+}
+
+type GetBrandingLogo200ResponseHeaders struct {
+	CacheControl          *string
+	ContentSecurityPolicy *string
+	XContentTypeOptions   *string
+}
+
+type GetBrandingLogo200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetBrandingLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBrandingLogo200ImagejpegResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentSecurityPolicy != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Security-Policy", *response.Headers.ContentSecurityPolicy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Security-Policy: %w", err)
+			}
+			w.Header().Set("Content-Security-Policy", v)
+		}
+	}
+	if response.Headers.XContentTypeOptions != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Content-Type-Options", *response.Headers.XContentTypeOptions, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Content-Type-Options: %w", err)
+			}
+			w.Header().Set("X-Content-Type-Options", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBrandingLogo200ImagepngResponse struct {
+	Body          io.Reader
+	Headers       GetBrandingLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBrandingLogo200ImagepngResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentSecurityPolicy != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Security-Policy", *response.Headers.ContentSecurityPolicy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Security-Policy: %w", err)
+			}
+			w.Header().Set("Content-Security-Policy", v)
+		}
+	}
+	if response.Headers.XContentTypeOptions != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Content-Type-Options", *response.Headers.XContentTypeOptions, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Content-Type-Options: %w", err)
+			}
+			w.Header().Set("X-Content-Type-Options", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBrandingLogo200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetBrandingLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBrandingLogo200ImagesvgXmlResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentSecurityPolicy != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Security-Policy", *response.Headers.ContentSecurityPolicy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Security-Policy: %w", err)
+			}
+			w.Header().Set("Content-Security-Policy", v)
+		}
+	}
+	if response.Headers.XContentTypeOptions != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Content-Type-Options", *response.Headers.XContentTypeOptions, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Content-Type-Options: %w", err)
+			}
+			w.Header().Set("X-Content-Type-Options", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBrandingLogo200ImagewebpResponse struct {
+	Body          io.Reader
+	Headers       GetBrandingLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBrandingLogo200ImagewebpResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/webp")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentSecurityPolicy != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Security-Policy", *response.Headers.ContentSecurityPolicy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Security-Policy: %w", err)
+			}
+			w.Header().Set("Content-Security-Policy", v)
+		}
+	}
+	if response.Headers.XContentTypeOptions != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Content-Type-Options", *response.Headers.XContentTypeOptions, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Content-Type-Options: %w", err)
+			}
+			w.Header().Set("X-Content-Type-Options", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBrandingLogo404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetBrandingLogo404ApplicationProblemPlusJSONResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBrandingLogodefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBrandingLogodefaultApplicationProblemPlusJSONResponse) VisitGetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBrandingLogoRequestObject struct {
+	Body io.Reader
+}
+
+type SetBrandingLogoResponseObject interface {
+	VisitSetBrandingLogoResponse(w http.ResponseWriter) error
+}
+
+type SetBrandingLogo200JSONResponse Branding
+
+func (response SetBrandingLogo200JSONResponse) VisitSetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBrandingLogo400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetBrandingLogo400ApplicationProblemPlusJSONResponse) VisitSetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBrandingLogo401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBrandingLogo401ApplicationProblemPlusJSONResponse) VisitSetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBrandingLogo403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBrandingLogo403ApplicationProblemPlusJSONResponse) VisitSetBrandingLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBrandingLogodefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetBrandingLogodefaultApplicationProblemPlusJSONResponse) VisitSetBrandingLogoResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -47525,6 +48308,21 @@ type StrictServerInterface interface {
 	// StartSsoLogin Start a single sign-on
 	// (GET /api/v1/auth/sso/{providerId}/start)
 	StartSsoLogin(ctx context.Context, request StartSsoLoginRequestObject) (StartSsoLoginResponseObject, error)
+	// GetBranding The instance branding
+	// (GET /api/v1/branding)
+	GetBranding(ctx context.Context, request GetBrandingRequestObject) (GetBrandingResponseObject, error)
+	// UpdateBranding Change the branding
+	// (PUT /api/v1/branding)
+	UpdateBranding(ctx context.Context, request UpdateBrandingRequestObject) (UpdateBrandingResponseObject, error)
+	// DeleteBrandingLogo Remove the logo
+	// (DELETE /api/v1/branding/logo)
+	DeleteBrandingLogo(ctx context.Context, request DeleteBrandingLogoRequestObject) (DeleteBrandingLogoResponseObject, error)
+	// GetBrandingLogo The logo image
+	// (GET /api/v1/branding/logo)
+	GetBrandingLogo(ctx context.Context, request GetBrandingLogoRequestObject) (GetBrandingLogoResponseObject, error)
+	// SetBrandingLogo Upload the logo
+	// (PUT /api/v1/branding/logo)
+	SetBrandingLogo(ctx context.Context, request SetBrandingLogoRequestObject) (SetBrandingLogoResponseObject, error)
 	// UpdateCatalogColumn Override a column's semantic type and personal-data flag
 	// (PUT /api/v1/catalog/columns/{columnId})
 	UpdateCatalogColumn(ctx context.Context, request UpdateCatalogColumnRequestObject) (UpdateCatalogColumnResponseObject, error)
@@ -50059,6 +50857,137 @@ func (sh *strictHandler) StartSsoLogin(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StartSsoLoginResponseObject); ok {
 		if err := validResponse.VisitStartSsoLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBranding operation middleware
+func (sh *strictHandler) GetBranding(w http.ResponseWriter, r *http.Request) {
+	var request GetBrandingRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBranding(ctx, request.(GetBrandingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBranding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBrandingResponseObject); ok {
+		if err := validResponse.VisitGetBrandingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateBranding operation middleware
+func (sh *strictHandler) UpdateBranding(w http.ResponseWriter, r *http.Request) {
+	var request UpdateBrandingRequestObject
+
+	var body UpdateBrandingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateBranding(ctx, request.(UpdateBrandingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateBranding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateBrandingResponseObject); ok {
+		if err := validResponse.VisitUpdateBrandingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteBrandingLogo operation middleware
+func (sh *strictHandler) DeleteBrandingLogo(w http.ResponseWriter, r *http.Request) {
+	var request DeleteBrandingLogoRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteBrandingLogo(ctx, request.(DeleteBrandingLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteBrandingLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteBrandingLogoResponseObject); ok {
+		if err := validResponse.VisitDeleteBrandingLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBrandingLogo operation middleware
+func (sh *strictHandler) GetBrandingLogo(w http.ResponseWriter, r *http.Request, params GetBrandingLogoParams) {
+	var request GetBrandingLogoRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBrandingLogo(ctx, request.(GetBrandingLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBrandingLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBrandingLogoResponseObject); ok {
+		if err := validResponse.VisitGetBrandingLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetBrandingLogo operation middleware
+func (sh *strictHandler) SetBrandingLogo(w http.ResponseWriter, r *http.Request) {
+	var request SetBrandingLogoRequestObject
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetBrandingLogo(ctx, request.(SetBrandingLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetBrandingLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetBrandingLogoResponseObject); ok {
+		if err := validResponse.VisitSetBrandingLogoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1037,7 +1037,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   {readOnly || !canQuery ? null : (
                     <Button variant="outline" className={toolbarButton} onClick={openQueries}>
                       <Pencil aria-hidden="true" />
-                      {t('documents.editor.editQueries')}
+                      <span className="max-xl:sr-only">{t('documents.editor.editQueries')}</span>
                     </Button>
                   )}
                   <Button
@@ -1051,7 +1051,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       aria-hidden="true"
                       className={refreshing > 0 ? 'animate-spin' : undefined}
                     />
-                    {t('documents.editor.refresh')}
+                    <span className="max-xl:sr-only">{t('documents.editor.refresh')}</span>
                   </Button>
                   {report && (
                     <ExportPdfButton
@@ -1099,7 +1099,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       }}
                     >
                       <Share2 aria-hidden="true" />
-                      {t('documents.share')}
+                      <span className="max-xl:sr-only">{t('documents.share')}</span>
                     </Button>
                   )}
                 </div>

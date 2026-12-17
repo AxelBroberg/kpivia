@@ -149,11 +149,14 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     format: 'Format',
   },
   format: {
+    crossRules: 'Les règles colorent les cellules de la mesure, avec une icône d’état et du texte.',
     none: 'Sélectionnez un bloc pour le mettre en forme.',
     noData: 'Affectez des données au bloc pour mettre en forme ses colonnes.',
     cell: 'Ce bloc n’a rien à mettre en forme. Convertissez-le en cellule numérique pour mettre en forme une mesure.',
     column: 'Colonne à mettre en forme',
     chartType: 'Type de graphique',
+    chartRulesEmpty:
+      "Aucune règle pour l'instant. Une règle colore les barres, marqueurs ou secteurs dont la valeur remplit une condition et indique son statut dans l'infobulle.",
     stack: 'Empilement',
     stackNone: 'Non empilé',
     stackNormal: 'Empilé',
@@ -343,6 +346,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     previewHint: 'L’aperçu des données utilise les valeurs par défaut.',
   },
   queryPanel: {
+    ask: {
+      title: 'Poser une question',
+      placeholder: "p. ex. Chiffre d'affaires par mois en 2025",
+      button: 'Demander',
+      asking: 'Question en cours…',
+      privacy:
+        "Votre question et les noms des champs que vous pouvez interroger sont envoyés à {{provider}}. Aucune ligne de données n'est envoyée.",
+      applied: "Requête remplie à partir de votre question. Vérifiez-la avant de l'exécuter.",
+    },
     refreshExtract: 'Actualiser l’extrait',
     objects: 'Objets',
     model: 'Modèle',
@@ -639,6 +651,10 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     error: 'Impossible de créer le PDF.',
   },
   pageFilters: {
+    scope: 'S’applique à',
+    scope_report: 'Onglet entier',
+    scope_section: 'Section {{n}} : {{dimension}}',
+    scopeChip: 'Section {{n}}',
     bar: 'Filtres de page',
     title: 'Filtres de page',
     designBody:

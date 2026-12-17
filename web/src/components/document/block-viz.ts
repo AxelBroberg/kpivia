@@ -71,5 +71,8 @@ export function chartFormat(f: BlockFormat): VizSettings {
   if (f.showLegend !== undefined) out.showLegend = f.showLegend
   if (f.showValues !== undefined) out.showValues = f.showValues
   if (f.stack) out.stack = f.stack
+  // Charts colour marks by threshold rules on a measure; scales and data bars stay table-only.
+  const thresholds = f.conditional?.filter((r) => r.kind === 'threshold' && !r.wholeRow)
+  if (thresholds?.length) out.conditional = thresholds
   return out
 }

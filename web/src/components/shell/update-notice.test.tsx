@@ -25,6 +25,11 @@ function mock(update: unknown, status = 200) {
     if (url.endsWith('/api/v1/admin/update')) {
       return Promise.resolve(jsonResponse(update, status))
     }
+    if (url.endsWith('/api/v1/permissions/mine')) {
+      return Promise.resolve(
+        jsonResponse({ permissions: [{ key: 'settings.manage', description: 'settings' }] }),
+      )
+    }
     return Promise.resolve(jsonResponse({ version: '1.0.0', commit: 'abc', buildTime: 'unknown' }))
   })
 }

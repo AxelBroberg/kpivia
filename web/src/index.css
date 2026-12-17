@@ -136,6 +136,45 @@
   --chart-8: #eb6263;
 }
 
+/*
+ * White-labelling (internal/branding). The branding provider sets the
+ * --brand-custom* properties on <html> through the CSSOM (the CSP forbids
+ * inline styles, not that) and adds the `branded` class.
+ */
+:root.branded {
+  --brand: var(--brand-custom);
+  --brand-foreground: var(--brand-custom-foreground);
+  --brand-subtle: color-mix(in oklab, var(--brand-custom) 12%, var(--background));
+  --ring: var(--brand-custom);
+}
+:root.branded.dark {
+  --brand: var(--brand-custom-dark);
+  --brand-foreground: var(--brand-custom-dark-foreground);
+  --brand-subtle: color-mix(in oklab, var(--brand-custom-dark) 22%, var(--background));
+  --ring: var(--brand-custom-dark);
+}
+
+/* Font presets of the branding settings: system fonts only, no downloads. */
+html[data-font='system'] {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+}
+html[data-font='humanist'] {
+  --font-sans:
+    Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+}
+html[data-font='serif'] {
+  --font-sans:
+    Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+}
+html[data-font='mono'] {
+  --font-sans:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
 @theme {
   /* Typography */
   --font-sans:

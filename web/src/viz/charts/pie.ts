@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { chartRules, describeStatuses, pointRule, statusSuffix } from '../chart-rules'
 import { categoryKey, column, columnLabel, getColumn, toNumber } from '../result'
 import type { EChartsVisualization, VizContext } from '../visualization'
 import { asOption, baseOption, legendOption, MAX_SERIES, measureFormatter } from './common'
@@ -50,6 +51,8 @@ const pie: EChartsVisualization = {
     const measure = settings.measures?.[0] ?? ''
     const data = slices(ctx, dimension, measure)
     const fmt = measureFormatter(ctx, measure)
+    const rules = chartRules(ctx, measure)
+    const points = data.map((d) => pointRule(ctx, rules, d.value))
     const total = data.reduce((s, d) => s + d.value, 0)
     const pct = new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
     const top = data[0]
@@ -61,7 +64,10 @@ const pie: EChartsVisualization = {
       }),
       t('viz.desc.categories', { count: data.length }),
       top ? `${top.name}: ${fmt(top.value)} (${pct.format(top.value / total)}).` : '',
-    ].join(' ')
+      describeStatuses(ctx, points),
+    ]
+      .filter(Boolean)
+      .join(' ')
     const legend = legendOption(
       ctx,
       data.map((d) => d.name),
@@ -72,7 +78,7 @@ const pie: EChartsVisualization = {
       tooltip: {
         ...(baseOption(ctx, '').tooltip as object),
         trigger: 'item',
-        valueFormatter: fmt,
+        valueFormatter: (v: unknown, i: number) => fmt(v) + statusSuffix(ctx, points[i]),
       },
       series: [
         {
@@ -96,7 +102,11 @@ const pie: EChartsVisualization = {
           },
           labelLine: { lineStyle: { color: p.axis } },
           emphasis: { scaleSize: 4 },
-          data: data.map((d) => ({ name: d.name, value: d.value, itemStyle: { color: d.color } })),
+          data: data.map((d, i) => ({
+            name: d.name,
+            value: d.value,
+            itemStyle: { color: points[i]?.color ?? d.color },
+          })),
         },
       ],
       ...(settings.donut
