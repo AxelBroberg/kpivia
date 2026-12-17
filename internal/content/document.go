@@ -167,6 +167,9 @@ func ValidateDocument(definition json.RawMessage) error {
 		if err := validateQueryPromptRefs(q.Query, prompts); err != nil {
 			return err
 		}
+		if err := validateSQLQuery(q.Query, prompts); err != nil {
+			return err
+		}
 	}
 	if err := validateHierarchies(&d); err != nil {
 		return err

@@ -773,7 +773,21 @@ export function documentTree(d: DocumentDefinition, reportId: string): TreeNode 
  * definition keeps it as an opaque object (ADR-0029); this is its typed shape.
  */
 export type DocQuery =
-  ({ kind: 'semantic' } & SemanticQuery) | { kind: 'sql'; dataSourceId: string; sql: string }
+  | ({ kind: 'semantic' } & SemanticQuery)
+  | { kind: 'sql'; dataSourceId: string; sql: string; variables?: SqlVariable[] }
+
+/**
+ * A `{{name}}` variable of a stored statement. The viewer only answers the
+ * prompt it is bound to; the server binds the value as a parameter and uses
+ * the default when there is no answer.
+ */
+export interface SqlVariable {
+  name: string
+  type: 'text' | 'number' | 'date' | 'boolean'
+  default?: string | number | boolean
+  /** The id of the document prompt whose answer is the value. */
+  prompt?: string
+}
 
 export type StoredQuery = DocumentDefinition['queries'][number]
 
@@ -793,6 +807,9 @@ export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
       kind: 'sql',
       dataSourceId: typeof raw.dataSourceId === 'string' ? raw.dataSourceId : '',
       sql: typeof raw.sql === 'string' ? raw.sql : '',
+      ...(Array.isArray(raw.variables) && raw.variables.length > 0
+        ? { variables: raw.variables as SqlVariable[] }
+        : {}),
     }
   }
   // Documents written before the discriminator existed hold a bare semantic query.

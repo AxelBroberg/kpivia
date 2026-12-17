@@ -5882,7 +5882,13 @@ export interface components {
       queries: {
         id: string
         name: string
-        /** @description A semantic query or SQL object, compiled when the document runs. */
+        /**
+         * @description A semantic query or SQL object, compiled when the document runs.
+         *     A SQL object may use `{{name}}` placeholders and declares each in
+         *     `variables` (`name`, `type` of text, number, date or boolean,
+         *     `default` and optionally a `prompt` id); the server binds the
+         *     value as a parameter.
+         */
         query: {
           [key: string]: unknown
         }

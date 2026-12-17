@@ -11,7 +11,7 @@
 
 import type { DataType } from '@/api/semantic'
 
-import type { DocumentDefinition, Result } from './model'
+import type { DocumentDefinition, Result, SqlVariable } from './model'
 import { nextId } from './model'
 
 export const MAX_PROMPTS = 20
@@ -190,8 +190,16 @@ function promptsInTree(list: readonly FilterLike[], into: Set<string>, depth = 0
 /** The prompts that the filters of a stored query name, in groups too. */
 export function queryPromptIds(query: Record<string, unknown>): Set<string> {
   const ids = new Set<string>()
-  if (query.kind !== 'sql') promptsInTree(rootsOf(query), ids)
+  if (query.kind === 'sql') {
+    // A statement asks a prompt through its variables.
+    for (const v of sqlVariablesOf(query)) if (v.prompt) ids.add(v.prompt)
+  } else promptsInTree(rootsOf(query), ids)
   return ids
+}
+
+/** The variables a stored SQL query declares. */
+export function sqlVariablesOf(query: Record<string, unknown>): SqlVariable[] {
+  return Array.isArray(query.variables) ? (query.variables as SqlVariable[]) : []
 }
 
 /**
@@ -317,6 +325,13 @@ export function removePrompt(d: DocumentDefinition, id: string): DocumentDefinit
   const prompts = promptsOf(d).filter((p) => p.id !== id)
   const queries = d.queries.map((q) => {
     if (!queryPromptIds(q.query).has(id)) return q
+    if (q.query.kind === 'sql') {
+      // The variable keeps its default and stops asking.
+      const variables = sqlVariablesOf(q.query).map((v) =>
+        v.prompt === id ? without(v, 'prompt') : v,
+      )
+      return { ...q, query: { ...q.query, variables } }
+    }
     const filters = filtersOf(q.query).filter((f) => f.prompt !== id)
     const rest = without(q.query, 'filters')
     return { ...q, query: filters.length > 0 ? { ...rest, filters } : rest }
@@ -333,7 +348,13 @@ export const compatiblePrompts = (
 
 /** Number of filters that use a prompt, across the queries of the document. */
 export function promptUses(d: DocumentDefinition, id: string): number {
-  return d.queries.reduce((n, q) => n + filtersOf(q.query).filter((f) => f.prompt === id).length, 0)
+  return d.queries.reduce(
+    (n, q) =>
+      n +
+      filtersOf(q.query).filter((f) => f.prompt === id).length +
+      sqlVariablesOf(q.query).filter((v) => v.prompt === id).length,
+    0,
+  )
 }
 
 /** The text a value is shown as. */

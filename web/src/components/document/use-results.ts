@@ -12,6 +12,7 @@ import { withModelFormats } from '@/viz/model-format'
 import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 
 import type { Drill } from './hierarchies'
+import { adHocSql } from './sql-variables'
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
 import {
   applyPrompts,
@@ -134,7 +135,17 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
   const run = stored ? promptRun(stored.query, ps) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
-  const resolved = query?.kind === 'semantic' ? applyPrompts(query, ps.prompts, ps.answers) : query
+  // An edited statement with `{{variables}}` is written out with the answers (or the defaults).
+  const adHoc =
+    query?.kind === 'sql' ? adHocSql(query.sql, query.variables, ps.prompts, ps.answers) : undefined
+  const resolved =
+    query?.kind === 'semantic'
+      ? applyPrompts(query, ps.prompts, ps.answers)
+      : query?.kind === 'sql'
+        ? adHoc === undefined
+          ? undefined
+          : { ...query, sql: adHoc }
+        : query
   const runnable = resolved !== undefined && isRunnable(resolved)
   // Unchanged since the last save, or the caller cannot run anything else. A query that
   // asks prompts runs by the saved prompts, so they must be unchanged too.
