@@ -74,6 +74,8 @@ type User struct {
 	DisabledBy *string
 	// BCP 47 language-region tag (for example sv-SE) that formats numbers and dates; empty follows the interface language.
 	FormatRegion string
+	// Interface language (a supported BCP 47 tag such as sv or nl-BE); empty means not chosen.
+	Language string
 }
 
 // Registered passkeys (WebAuthn credentials).

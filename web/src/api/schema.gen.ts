@@ -292,7 +292,7 @@ export interface paths {
     get?: never
     /**
      * Change my preferences
-     * @description Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+     * @description Saves the signed-in user's interface language, which also selects the language of emails to them, and the region whose conventions format their numbers, currencies and dates. Send either or both.
      */
     put: operations['updatePreferences']
     post?: never
@@ -6772,6 +6772,11 @@ export interface components {
        * @example sv-SE
        */
       formatRegion?: string
+      /**
+       * @description The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+       * @example sv
+       */
+      language?: string
       /** @description Whether the user has a second factor. Only set in user lists and when reading one user. */
       mfaEnabled?: boolean
       /** Format: date-time */
@@ -6781,7 +6786,9 @@ export interface components {
     }
     PreferencesRequest: {
       /** @description One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language. */
-      formatRegion: string
+      formatRegion?: string
+      /** @description The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user. */
+      language?: string
     }
     /** @description The password was correct but a second factor is needed. No session exists yet. */
     MfaRequired: {
