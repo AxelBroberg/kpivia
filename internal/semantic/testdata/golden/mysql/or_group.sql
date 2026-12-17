@@ -1,0 +1,1 @@
+SELECT `q`.`orders.order_count` FROM (SELECT COUNT(*) AS `orders.order_count` FROM (SELECT 1 AS `one` FROM `shop`.`orders` `orders` WHERE (((`orders`.`status` = ?)) OR ((`orders`.`amount` >= ?)))) `d`) `q` ORDER BY CASE WHEN `q`.`orders.order_count` IS NULL THEN 1 ELSE 0 END ASC, `q`.`orders.order_count` DESC LIMIT 10000

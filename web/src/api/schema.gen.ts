@@ -7502,9 +7502,11 @@ export interface components {
       | 'lt'
       | 'lte'
       | 'between'
+      | 'not_between'
       | 'contains'
       | 'not_contains'
       | 'starts_with'
+      | 'ends_with'
       | 'is_null'
       | 'not_null'
     /** @enum {string} */
@@ -7516,6 +7518,40 @@ export interface components {
       dimension: string
       op: components['schemas']['SemanticFilterOp']
       values?: components['schemas']['SemanticValue'][]
+    }
+    /**
+     * @description A node of a filter tree. A condition has `field`, `op` (a filter
+     *     operator) and `values`. A group has `op` set to `and` or `or` and
+     *     `filters`, its members (conditions or groups). At most 3 levels of
+     *     groups and 200 nodes. `where` of a query must be a group; it applies
+     *     together with the query's `filters`, which are an implicit AND.
+     *     Row policies are applied outside the tree and cannot be widened by it.
+     *     An `or` group is all on dimensions or all on measures.
+     */
+    SemanticFilterNode: {
+      field?: string
+      /** @enum {string} */
+      op:
+        | 'and'
+        | 'or'
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'not_between'
+        | 'contains'
+        | 'not_contains'
+        | 'starts_with'
+        | 'ends_with'
+        | 'is_null'
+        | 'not_null'
+      values?: components['schemas']['SemanticValue'][]
+      filters?: components['schemas']['SemanticFilterNode'][]
     }
     SemanticDimension: {
       name: components['schemas']['SemanticName']
@@ -7696,6 +7732,13 @@ export interface components {
         op: components['schemas']['SemanticFilterOp']
         values?: components['schemas']['SemanticValue'][]
       }[]
+      where?: components['schemas']['SemanticFilterNode']
+      /**
+       * @description Return each distinct row once (SELECT DISTINCT). Applies to queries
+       *     with dimensions only; a query with measures and `distinct` is
+       *     rejected, because measures already group their rows.
+       */
+      distinct?: boolean
       segments?: string[]
       /** @description Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated. */
       parameters?: {

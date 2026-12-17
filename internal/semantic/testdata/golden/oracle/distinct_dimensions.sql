@@ -1,0 +1,1 @@
+SELECT DISTINCT "q"."customers.country" FROM (SELECT "d"."customers.country" AS "customers.country" FROM (SELECT "customers"."country" AS "customers.country" FROM "shop"."customers" "customers") "d" GROUP BY "d"."customers.country") "q" ORDER BY "q"."customers.country" ASC NULLS LAST FETCH NEXT 10000 ROWS ONLY

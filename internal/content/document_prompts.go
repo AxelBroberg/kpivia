@@ -69,12 +69,14 @@ var promptTypes = map[string]bool{"text": true, "number": true, "date": true, "b
 // use; the "is empty" operators take no value.
 var promptFilterOps = map[string]bool{
 	"eq": true, "neq": true, "in": true, "not_in": true, "gt": true, "gte": true, "lt": true, "lte": true,
-	"between": true, "contains": true, "not_contains": true, "starts_with": true,
+	"between": true, "not_between": true, "contains": true, "not_contains": true, "starts_with": true, "ends_with": true,
 }
 
 // PromptOpTakesList reports whether a filter operator takes a list of values
 // (and so needs a multi prompt) rather than exactly one.
-func PromptOpTakesList(op string) bool { return op == "in" || op == "not_in" || op == "between" }
+func PromptOpTakesList(op string) bool {
+	return op == "in" || op == "not_in" || op == "between" || op == "not_between"
+}
 
 // CheckPromptValue checks one value against a prompt type and returns it in
 // the form the semantic query takes: a string, json.Number or bool.
@@ -154,7 +156,13 @@ type queryFilter struct {
 	Field  string `json:"field"`
 	Op     string `json:"op"`
 	Prompt string `json:"prompt"`
+	// Filters are the members of a group (op "and" or "or").
+	Filters []queryFilter `json:"filters"`
 }
+
+// maxPromptTreeDepth bounds the walk over a stored filter tree; the compiler
+// enforces the real limit when the query runs.
+const maxPromptTreeDepth = 8
 
 // validatePrompts checks the prompts of a definition and returns them by id.
 func validatePrompts(d *documentDefinition, queries map[string]bool) (map[string]DocumentPrompt, error) {
@@ -248,21 +256,41 @@ func validateQueryPromptRefs(queryJSON json.RawMessage, prompts map[string]Docum
 	var q struct {
 		Kind    string        `json:"kind"`
 		Filters []queryFilter `json:"filters"`
+		Where   *queryFilter  `json:"where"`
 	}
 	if json.Unmarshal(queryJSON, &q) != nil || q.Kind == "sql" {
 		return nil
 	}
-	for _, f := range q.Filters {
-		if f.Prompt == "" {
-			continue
+	var check func(fs []queryFilter, depth int) error
+	check = func(fs []queryFilter, depth int) error {
+		if depth > maxPromptTreeDepth {
+			return fmt.Errorf("%w: document filter groups nest too deeply", ErrInvalid)
 		}
-		p, ok := prompts[f.Prompt]
-		if !ok {
-			return fmt.Errorf("%w: document filter on %q refers to an unknown prompt", ErrInvalid, f.Field)
+		for _, f := range fs {
+			if f.Op == "and" || f.Op == "or" {
+				if err := check(f.Filters, depth+1); err != nil {
+					return err
+				}
+				continue
+			}
+			if f.Prompt == "" {
+				continue
+			}
+			p, ok := prompts[f.Prompt]
+			if !ok {
+				return fmt.Errorf("%w: document filter on %q refers to an unknown prompt", ErrInvalid, f.Field)
+			}
+			if !promptFilterOps[f.Op] || p.Multi != PromptOpTakesList(f.Op) {
+				return fmt.Errorf("%w: document filter on %q: operator %q does not fit prompt %s", ErrInvalid, f.Field, f.Op, p.ID)
+			}
 		}
-		if !promptFilterOps[f.Op] || p.Multi != PromptOpTakesList(f.Op) {
-			return fmt.Errorf("%w: document filter on %q: operator %q does not fit prompt %s", ErrInvalid, f.Field, f.Op, p.ID)
-		}
+		return nil
+	}
+	if err := check(q.Filters, 1); err != nil {
+		return err
+	}
+	if q.Where != nil {
+		return check([]queryFilter{*q.Where}, 1)
 	}
 	return nil
 }

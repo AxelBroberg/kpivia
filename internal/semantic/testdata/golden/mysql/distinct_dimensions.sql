@@ -1,0 +1,1 @@
+SELECT DISTINCT `q`.`customers.country` FROM (SELECT `d`.`customers.country` AS `customers.country` FROM (SELECT `customers`.`country` AS `customers.country` FROM `shop`.`customers` `customers`) `d` GROUP BY `d`.`customers.country`) `q` ORDER BY CASE WHEN `q`.`customers.country` IS NULL THEN 1 ELSE 0 END ASC, `q`.`customers.country` ASC LIMIT 10000

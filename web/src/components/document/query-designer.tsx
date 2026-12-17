@@ -55,16 +55,24 @@ import {
   type SemanticQuery,
 } from '@/lib/query-builder'
 import {
+  MAX_GROUP_DEPTH,
+  addNode,
   addResult,
   clampLimit,
   fromPanelQuery,
+  groupEntries,
   inputKind,
+  isGroup,
+  mapNode,
   modelOf,
+  moveFilter,
   moveResult,
   newFilter,
+  newGroup,
   objectTree,
   panelArity,
   panelOpsFor,
+  parentIds,
   removeResult,
   resultRefs,
   runnable,
@@ -72,9 +80,13 @@ import {
   splitEntries,
   toStoredQuery,
   withOp,
+  type GroupEntry,
   type GroupId,
+  type GroupMode,
   type InputKind,
   type PanelFilter,
+  type PanelGroup,
+  type PanelNode,
   type PanelOp,
   type PanelState,
 } from '@/lib/query-panel'
@@ -156,9 +168,9 @@ export function QueryDesigner({
     if (resultRefs(state).includes(f.ref)) return
     commit(addResult(state, f, index), t('documents.queryPanel.addedResult', { name: f.label }))
   }
-  const addAsFilter = (f: BuilderField) => {
+  const addAsFilter = (f: BuilderField, groupId?: string) => {
     commit(
-      { ...state, filters: [...state.filters, newFilter(f)] },
+      { ...state, filters: addNode(state.filters, newFilter(f), groupId) },
       t('documents.queryPanel.addedFilter', { name: f.label }),
     )
   }
@@ -202,8 +214,8 @@ export function QueryDesigner({
           prompts={onAddPrompt ? (prompts ?? []) : undefined}
           onAddPrompt={onAddPrompt}
           onAdd={addAsFilter}
-          onChange={(filters) => {
-            commit({ ...state, filters })
+          onChange={(filters, said) => {
+            commit({ ...state, filters }, said)
           }}
         />
         <PreviewAndRun
@@ -657,8 +669,8 @@ function QueryFilters({
   byRef: ReadonlyMap<string, BuilderField>
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
-  onAdd: (f: BuilderField) => void
-  onChange: (filters: PanelFilter[]) => void
+  onAdd: (f: BuilderField, groupId?: string) => void
+  onChange: (filters: PanelNode[], said?: string) => void
 }) {
   const { t } = useTranslation()
   const [zone, drop] = useDropTarget<HTMLDivElement>({
@@ -668,6 +680,41 @@ function QueryFilters({
       if (f) onAdd(f)
     },
   })
+  const groups = groupEntries(state.filters)
+  const nameOf = (id: string) => {
+    const g = groups.find((x) => x.id === id)
+    return g ? t(`documents.queryPanel.groupName_${g.mode}`, { n: g.n }) : ''
+  }
+  const addGroup = (mode: GroupMode, into?: string) => {
+    const g = newGroup(mode)
+    const next = addNode(state.filters, g, into)
+    const n = groupEntries(next).find((x) => x.id === g.id)
+    onChange(
+      next,
+      t('documents.queryPanel.addedGroup', {
+        name: t(`documents.queryPanel.groupName_${mode}`, { n: n?.n ?? 1 }),
+      }),
+    )
+  }
+  const ctx: NodeContext = {
+    byRef,
+    prompts,
+    onAddPrompt,
+    groups,
+    nameOf,
+    parents: parentIds(state.filters),
+    onAdd,
+    onChange: (id, next) => {
+      onChange(mapNode(state.filters, id, () => next))
+    },
+    onRemove: (id) => {
+      onChange(mapNode(state.filters, id, () => undefined))
+    },
+    onMove: (id, into) => {
+      onChange(moveFilter(state.filters, id, into))
+    },
+    onAddGroup: addGroup,
+  }
   return (
     <Section
       title={t('documents.queryPanel.filters')}
@@ -684,34 +731,174 @@ function QueryFilters({
             {t('documents.queryPanel.filtersEmpty')}
           </p>
         )}
-        <ul
-          hidden={state.filters.length === 0}
-          aria-label={t('documents.queryPanel.filters')}
-          className="grid gap-2"
-        >
-          {state.filters.map((f, i) => {
-            const field = byRef.get(f.field)
-            if (!field) return null
-            return (
-              <FilterRow
-                key={f.id}
-                filter={f}
-                field={field}
-                prompts={prompts}
-                onAddPrompt={onAddPrompt}
-                onChange={(next) => {
-                  onChange(state.filters.map((x, j) => (j === i ? next : x)))
-                }}
-                onRemove={() => {
-                  onChange(state.filters.filter((_, j) => j !== i))
-                }}
-              />
-            )
-          })}
-        </ul>
+        <NodeList
+          nodes={state.filters}
+          depth={0}
+          ctx={ctx}
+          label={t('documents.queryPanel.filters')}
+        />
       </div>
-      <p className="text-xs text-muted-foreground">{t('documents.queryPanel.unsupportedNote')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => {
+            addGroup('or')
+          }}
+        >
+          <Plus aria-hidden="true" />
+          {t('documents.queryPanel.addGroupOr')}
+        </Button>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => {
+            addGroup('and')
+          }}
+        >
+          <Plus aria-hidden="true" />
+          {t('documents.queryPanel.addGroupAnd')}
+        </Button>
+      </div>
     </Section>
+  )
+}
+
+interface NodeContext {
+  byRef: ReadonlyMap<string, BuilderField>
+  prompts?: readonly DocumentPrompt[]
+  onAddPrompt?: (prompt: DocumentPrompt) => void
+  groups: GroupEntry[]
+  nameOf: (groupId: string) => string
+  /** Parent group of every node; absent for top-level nodes. */
+  parents: ReadonlyMap<string, string>
+  onAdd: (f: BuilderField, groupId?: string) => void
+  onChange: (id: string, next: PanelNode) => void
+  onRemove: (id: string) => void
+  onMove: (id: string, into: string | undefined) => void
+  onAddGroup: (mode: GroupMode, into?: string) => void
+}
+
+function NodeList({
+  nodes,
+  depth,
+  ctx,
+  label,
+}: {
+  nodes: readonly PanelNode[]
+  depth: number
+  ctx: NodeContext
+  label: string
+}) {
+  return (
+    <ul hidden={nodes.length === 0} aria-label={label} className="grid gap-2">
+      {nodes.map((n) => {
+        if (isGroup(n)) return <GroupBox key={n.id} group={n} depth={depth + 1} ctx={ctx} />
+        const field = ctx.byRef.get(n.field)
+        if (!field) return null
+        return (
+          <FilterRow
+            key={n.id}
+            filter={n}
+            field={field}
+            prompts={ctx.prompts}
+            onAddPrompt={ctx.onAddPrompt}
+            groups={ctx.groups}
+            nameOf={ctx.nameOf}
+            parent={ctx.parents.get(n.id)}
+            onMove={(into) => {
+              ctx.onMove(n.id, into)
+            }}
+            onChange={(next) => {
+              ctx.onChange(n.id, next)
+            }}
+            onRemove={() => {
+              ctx.onRemove(n.id)
+            }}
+          />
+        )
+      })}
+    </ul>
+  )
+}
+
+/** An "Any of" or "All of" group: a box of filters with its own drop zone and 44 px controls. */
+function GroupBox({ group, depth, ctx }: { group: PanelGroup; depth: number; ctx: NodeContext }) {
+  const { t } = useTranslation()
+  const name = ctx.nameOf(group.id)
+  const [zone, drop] = useDropTarget<HTMLDivElement>({
+    accepts: (p) => p.type === 'field',
+    onDrop: (p) => {
+      const f = p.type === 'field' ? ctx.byRef.get(p.field) : undefined
+      if (f) ctx.onAdd(f, group.id)
+    },
+  })
+  return (
+    <li
+      data-testid={`group-${group.id}`}
+      data-mode={group.group}
+      className="grid gap-2 rounded-md border-2 border-primary/40 bg-primary/5 p-2"
+    >
+      <div role="group" aria-label={name} className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label={t('documents.queryPanel.groupMatch', { name })}
+          className="flex rounded-md border bg-background p-0.5"
+        >
+          {(['or', 'and'] as const).map((mode) => (
+            <Button
+              key={mode}
+              variant={group.group === mode ? 'default' : 'ghost'}
+              className="min-h-11"
+              aria-pressed={group.group === mode}
+              onClick={() => {
+                ctx.onChange(group.id, { ...group, group: mode })
+              }}
+            >
+              {t(mode === 'or' ? 'documents.queryPanel.groupAny' : 'documents.queryPanel.groupAll')}
+            </Button>
+          ))}
+        </div>
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {t(`documents.queryPanel.groupHint_${group.group}`)}
+        </span>
+        {depth < MAX_GROUP_DEPTH && (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              ctx.onAddGroup('or', group.id)
+            }}
+          >
+            <Plus aria-hidden="true" />
+            {t('documents.queryPanel.addGroupInside', { name })}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0"
+          aria-label={t('documents.queryPanel.groupRemove', { name })}
+          onClick={() => {
+            ctx.onRemove(group.id)
+          }}
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </div>
+      <div
+        ref={zone}
+        data-testid={`group-zone-${group.id}`}
+        className={cn('grid min-h-14 content-start gap-2 rounded-md', dropRing(drop))}
+      >
+        {group.children.length === 0 && (
+          <p className="p-2 text-sm text-muted-foreground">
+            {t('documents.queryPanel.groupEmpty')}
+          </p>
+        )}
+        <NodeList nodes={group.children} depth={depth} ctx={ctx} label={name} />
+      </div>
+    </li>
   )
 }
 
@@ -726,6 +913,10 @@ function FilterRow({
   field,
   prompts,
   onAddPrompt,
+  groups,
+  nameOf,
+  parent,
+  onMove,
   onChange,
   onRemove,
 }: {
@@ -734,6 +925,11 @@ function FilterRow({
   /** Present when the filter may take its value from a prompt. */
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
+  /** The groups of the query: the tap alternative to dragging a filter into one. */
+  groups: readonly GroupEntry[]
+  nameOf: (groupId: string) => string
+  parent: string | undefined
+  onMove: (into: string | undefined) => void
   onChange: (f: PanelFilter) => void
   onRemove: () => void
 }) {
@@ -742,8 +938,8 @@ function FilterRow({
   const kind = inputKind(field.type)
   const ar = panelArity(filter.op)
   const asks = filter.prompt !== undefined
-  // Operators without a value, and "not between" which the engine cannot run, take no prompt.
-  const canAsk = prompts !== undefined && ar !== 'none' && filter.op !== ('not_between' as never)
+  // Operators without a value take no prompt.
+  const canAsk = prompts !== undefined && ar !== 'none'
   const multi = promptOpTakesList(filter.op)
   const ptype = promptTypeOf(field.type)
   const fitting = prompts ? compatiblePrompts(prompts, ptype, multi) : []
@@ -778,9 +974,8 @@ function FilterRow({
         className="w-full"
         value={filter.op}
         onChange={(e) => {
-          const op = panelOpsFor(field.type).find((o) => o.op === e.target.value && o.supported)
-          if (!op) return
-          const next = op.op as FilterOp
+          const next = panelOpsFor(field.type).find((o) => o === e.target.value)
+          if (!next) return
           // A prompt keeps the filter only when it fits the new operator; otherwise it asks again.
           const stays =
             asks &&
@@ -790,10 +985,8 @@ function FilterRow({
         }}
       >
         {panelOpsFor(field.type).map((o) => (
-          <option key={o.op} value={o.op} disabled={!o.supported}>
-            {o.supported
-              ? opLabel(tr, o.op)
-              : t('documents.queryPanel.unsupportedOp', { op: opLabel(tr, o.op) })}
+          <option key={o} value={o}>
+            {opLabel(tr, o)}
           </option>
         ))}
       </NativeSelect>
@@ -903,6 +1096,28 @@ function FilterRow({
       >
         <X aria-hidden="true" />
       </Button>
+      {groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 min-[700px]:col-span-4">
+          <Label htmlFor={`move-${filter.id}`} className="text-xs text-muted-foreground">
+            {t('documents.queryPanel.moveTo', { name: field.label })}
+          </Label>
+          <NativeSelect
+            id={`move-${filter.id}`}
+            className="w-56"
+            value={parent ?? ''}
+            onChange={(e) => {
+              onMove(e.target.value === '' ? undefined : e.target.value)
+            }}
+          >
+            <option value="">{t('documents.queryPanel.topLevel')}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {`${'– '.repeat(g.depth - 1)}${nameOf(g.id)}`}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
     </li>
   )
 }
@@ -1134,6 +1349,25 @@ function Properties({
             <option value="asc">{t('builder.ascending')}</option>
           </NativeSelect>
         </div>
+      </div>
+      <div className="grid gap-1">
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={Boolean(state.distinct)}
+            aria-describedby="qp-distinct-hint"
+            onChange={(e) => {
+              onChange({ ...state, distinct: e.target.checked })
+            }}
+          />
+          {t('documents.queryPanel.distinct')}
+        </label>
+        <p id="qp-distinct-hint" className="text-xs text-muted-foreground">
+          {state.measures.length > 0
+            ? t('documents.queryPanel.distinctNeedsNoMeasures')
+            : t('documents.queryPanel.distinctHint')}
+        </p>
       </div>
     </Section>
   )

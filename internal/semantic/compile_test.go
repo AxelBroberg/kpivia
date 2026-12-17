@@ -112,6 +112,53 @@ var compileCases = map[string]*semantic.Query{
 		Dimensions: []semantic.QueryDim{{Field: "orders.ordered_at", Grain: semantic.GrainYear}},
 		Filters:    []*semantic.QueryFilter{{Field: "orders.ordered_at", Op: semantic.OpGte, Values: []any{"2025-01-01"}}},
 	},
+	"distinct_dimensions": {
+		Dimensions: []semantic.QueryDim{{Field: "customers.country"}},
+		Distinct:   true,
+	},
+	"or_group": {
+		Measures: []string{"orders.order_count"},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "orders.status", Op: semantic.OpEq, Values: []any{"cancelled"}},
+			{Field: "orders.amount", Op: semantic.OpGte, Values: []any{70}},
+		}},
+	},
+	"nested_groups_with_flat_filters": {
+		Measures: []string{"orders.revenue"},
+		Filters:  []*semantic.QueryFilter{{Field: "orders.amount", Op: semantic.OpGt, Values: []any{0}}},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "orders.status", Op: semantic.OpEq, Values: []any{"cancelled"}},
+			{Op: semantic.OpAnd, Filters: []*semantic.QueryFilter{
+				{Field: "orders.status", Op: semantic.OpEq, Values: []any{"completed"}},
+				{Field: "orders.amount", Op: semantic.OpBetween, Values: []any{40, 110}},
+			}},
+		}},
+	},
+	"or_group_on_measures": {
+		Measures:   []string{"orders.revenue"},
+		Dimensions: []semantic.QueryDim{{Field: "customers.country"}},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "orders.revenue", Op: semantic.OpGt, Values: []any{100}},
+			{Field: "orders.revenue", Op: semantic.OpLt, Values: []any{40}},
+		}},
+		Sort: []semantic.QuerySort{{Field: "customers.country"}},
+	},
+	"and_group_rows_and_measures": {
+		Measures:   []string{"orders.revenue"},
+		Dimensions: []semantic.QueryDim{{Field: "customers.country"}},
+		Where: &semantic.QueryFilter{Op: semantic.OpAnd, Filters: []*semantic.QueryFilter{
+			{Field: "customers.country", Op: semantic.OpNotNull},
+			{Field: "orders.revenue", Op: semantic.OpGt, Values: []any{100}},
+		}},
+		Sort: []semantic.QuerySort{{Field: "customers.country"}},
+	},
+	"ends_with_not_between": {
+		Measures: []string{"orders.order_count"},
+		Where: &semantic.QueryFilter{Op: semantic.OpOr, Filters: []*semantic.QueryFilter{
+			{Field: "customers.name", Op: semantic.OpEndsWith, Values: []any{"100% Pure"}},
+			{Field: "orders.amount", Op: semantic.OpNotBetween, Values: []any{40, 150}},
+		}},
+	},
 	"expression_dimension": {
 		Measures:   []string{"orders.order_count"},
 		Dimensions: []semantic.QueryDim{{Field: "orders.big"}},

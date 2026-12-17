@@ -33,20 +33,32 @@ export interface PanelFilter {
   prompt?: string
 }
 
-type StoredFilter = NonNullable<SemanticQuery['filters']>[number]
-
-export type PanelState = Omit<BuilderState, 'filters'> & { filters: PanelFilter[] }
-
-/** Operators a person may ask for; the compiler does not take every one of them yet. */
-export type PanelOp = FilterOp | 'not_between' | 'ends_with'
-
-export interface OpChoice {
-  op: PanelOp
-  /** False for an operator the semantic compiler cannot run; shown disabled with a note. */
-  supported: boolean
+/** A group of filters: all of them (`and`) or any of them (`or`) must match. */
+export interface PanelGroup {
+  id: string
+  group: GroupMode
+  children: PanelNode[]
 }
 
-const UNSUPPORTED: ReadonlySet<PanelOp> = new Set(['not_between', 'ends_with'])
+export type GroupMode = 'and' | 'or'
+export type PanelNode = PanelFilter | PanelGroup
+
+export const isGroup = (n: PanelNode): n is PanelGroup => 'group' in n
+
+/** The most levels of groups the compiler takes. */
+export const MAX_GROUP_DEPTH = 3
+
+type StoredFilter = NonNullable<SemanticQuery['filters']>[number]
+type StoredNode = NonNullable<SemanticQuery['where']>
+
+export type PanelState = Omit<BuilderState, 'filters'> & {
+  /** The filters; the top level is an implicit "all of" group. */
+  filters: PanelNode[]
+  /** Return each distinct row once; applies to queries of dimensions only. */
+  distinct?: boolean
+}
+
+export type PanelOp = FilterOp
 
 const TEXT_OPS: PanelOp[] = [
   'eq',
@@ -83,9 +95,8 @@ const ORDERED_OPS: PanelOp[] = [
 const BOOLEAN_OPS: PanelOp[] = ['eq', 'neq', 'is_null', 'not_null']
 
 /** The operators of a value type, in the order a person expects them. */
-export function panelOpsFor(type: DataType): OpChoice[] {
-  const ops = type === 'string' ? TEXT_OPS : type === 'boolean' ? BOOLEAN_OPS : ORDERED_OPS
-  return ops.map((op) => ({ op, supported: !UNSUPPORTED.has(op) }))
+export function panelOpsFor(type: DataType): PanelOp[] {
+  return type === 'string' ? TEXT_OPS : type === 'boolean' ? BOOLEAN_OPS : ORDERED_OPS
 }
 
 /** The kind of input a value of this type is typed into. */
@@ -109,7 +120,7 @@ export function inputKind(type: DataType): InputKind {
   }
 }
 
-export const panelArity = (op: PanelOp) => (op === 'not_between' ? 'two' : arity(op as FilterOp))
+export const panelArity = (op: PanelOp) => arity(op)
 
 export const EMPTY_PANEL: PanelState = {
   measures: [],
@@ -119,22 +130,47 @@ export const EMPTY_PANEL: PanelState = {
   limit: 1000,
 }
 
+function leafFromStored(f: {
+  field?: string
+  op: string
+  values?: readonly unknown[]
+}): PanelFilter {
+  const prompt = (f as { prompt?: unknown }).prompt
+  return {
+    id: crypto.randomUUID(),
+    field: f.field ?? '',
+    op: f.op as FilterOp,
+    values: (f.values ?? []).map(String),
+    ...(typeof prompt === 'string' && prompt ? { prompt } : {}),
+  }
+}
+
+function nodeFromStored(n: StoredNode, depth: number): PanelNode {
+  if ((n.op === 'and' || n.op === 'or') && depth <= MAX_GROUP_DEPTH) {
+    return {
+      id: crypto.randomUUID(),
+      group: n.op,
+      children: (n.filters ?? []).map((k) => nodeFromStored(k, depth + 1)),
+    }
+  }
+  return leafFromStored(n)
+}
+
 /** The panel state of a stored query; values of a filter keep their own text. */
 export function fromPanelQuery(query: SemanticQuery | undefined): PanelState {
   const base = fromQuery(query)
-  return {
-    ...base,
-    filters: (query?.filters ?? []).map((f) => {
-      const prompt = (f as { prompt?: unknown }).prompt
-      return {
-        id: crypto.randomUUID(),
-        field: f.field,
-        op: f.op,
-        values: (f.values ?? []).map(String),
-        ...(typeof prompt === 'string' && prompt ? { prompt } : {}),
-      }
-    }),
+  const filters: PanelNode[] = (query?.filters ?? []).map((f) => leafFromStored(f))
+  const where = query?.where
+  if (where && (where.op === 'and' || where.op === 'or')) {
+    // An "all of" wrapper of groups is how several top-level groups are stored.
+    const wrapper =
+      where.op === 'and' && (where.filters ?? []).every((k) => k.op === 'and' || k.op === 'or')
+    const nodes = wrapper
+      ? (where.filters ?? []).map((k) => nodeFromStored(k, 1))
+      : [nodeFromStored(where, 1)]
+    filters.push(...nodes)
   }
+  return { ...base, filters, ...(query?.distinct ? { distinct: true } : {}) }
 }
 
 function typedValues(f: PanelFilter, type: DataType): (string | number | boolean)[] {
@@ -161,9 +197,35 @@ export function panelFilterComplete(f: PanelFilter, type: DataType): boolean {
   }
 }
 
+/** The stored form of a complete filter, or undefined while it lacks what its operator needs. */
+function storedLeaf(
+  f: PanelFilter,
+  fields: ReadonlyMap<string, BuilderField>,
+): StoredFilter | undefined {
+  const field = fields.get(f.field)
+  if (!field || !panelFilterComplete(f, field.type)) return undefined
+  if (f.prompt) return { field: f.field, op: f.op, prompt: f.prompt } as StoredFilter
+  const values = typedValues(f, field.type)
+  return { field: f.field, op: f.op, ...(values.length > 0 ? { values } : {}) }
+}
+
+/** The stored form of a group; empty groups and incomplete filters are left out. */
+function storedGroup(
+  g: PanelGroup,
+  fields: ReadonlyMap<string, BuilderField>,
+): StoredNode | undefined {
+  const filters = g.children.flatMap((c) => {
+    const n = isGroup(c) ? storedGroup(c, fields) : storedLeaf(c, fields)
+    return n ? [n] : []
+  })
+  return filters.length > 0 ? { op: g.group, filters } : undefined
+}
+
 /**
  * The query to store: every complete filter, also while nothing is selected
  * yet. Half-typed filters are left out so they do not cause an error.
+ * Top-level filters stay a flat `filters` list (so queries without groups are
+ * stored as before); top-level groups go to `where`.
  */
 export function toStoredQuery(
   state: PanelState,
@@ -174,14 +236,21 @@ export function toStoredQuery(
     dimensions: [],
     limit: clampLimit(state.limit),
   }
-  const filters = state.filters.flatMap((f) => {
-    const field = fields.get(f.field)
-    if (!field || !panelFilterComplete(f, field.type)) return []
-    if (f.prompt) return [{ field: f.field, op: f.op, prompt: f.prompt } as StoredFilter]
-    const values = typedValues(f, field.type)
-    return [{ field: f.field, op: f.op, ...(values.length > 0 ? { values } : {}) }]
+  const filters = state.filters.flatMap((n) => {
+    const f = isGroup(n) ? undefined : storedLeaf(n, fields)
+    return f ? [f] : []
   })
-  return filters.length > 0 ? { ...base, filters } : base
+  const groups = state.filters.flatMap((n) => {
+    const g = isGroup(n) ? storedGroup(n, fields) : undefined
+    return g ? [g] : []
+  })
+  const out: SemanticQuery = { ...base }
+  if (filters.length > 0) out.filters = filters
+  if (groups.length === 1 && groups[0]) out.where = groups[0]
+  else if (groups.length > 1) out.where = { op: 'and', filters: groups }
+  // Measures group their rows already; the server refuses distinct with them.
+  if (state.distinct && state.measures.length === 0) out.distinct = true
+  return out
 }
 
 /** The query that can run: it needs at least one result object. */
@@ -263,6 +332,101 @@ export function newFilter(field: BuilderField): PanelFilter {
     op,
     values: [field.type === 'boolean' ? 'true' : ''],
   }
+}
+
+/** A new, empty group: "any of" (`or`) or "all of" (`and`). */
+export function newGroup(mode: GroupMode): PanelGroup {
+  return { id: crypto.randomUUID(), group: mode, children: [] }
+}
+
+/** Applies `fn` to the node with `id`; `fn` returns the replacement, or undefined to remove it. */
+export function mapNode(
+  nodes: readonly PanelNode[],
+  id: string,
+  fn: (n: PanelNode) => PanelNode | undefined,
+): PanelNode[] {
+  return nodes.flatMap((n): PanelNode[] => {
+    if (n.id === id) {
+      const r = fn(n)
+      return r ? [r] : []
+    }
+    return isGroup(n) ? [{ ...n, children: mapNode(n.children, id, fn) }] : [n]
+  })
+}
+
+/** Finds a node anywhere in the tree. */
+export function findNode(nodes: readonly PanelNode[], id: string): PanelNode | undefined {
+  for (const n of nodes) {
+    if (n.id === id) return n
+    if (isGroup(n)) {
+      const f = findNode(n.children, id)
+      if (f) return f
+    }
+  }
+  return undefined
+}
+
+/** Adds a node at the top level, or at the end of the group `into`. */
+export function addNode(nodes: readonly PanelNode[], node: PanelNode, into?: string): PanelNode[] {
+  if (!into) return [...nodes, node]
+  return mapNode(nodes, into, (g) => (isGroup(g) ? { ...g, children: [...g.children, node] } : g))
+}
+
+/** Moves a filter into the group `into`, or to the top level. Groups stay where they are. */
+export function moveFilter(
+  nodes: readonly PanelNode[],
+  id: string,
+  into: string | undefined,
+): PanelNode[] {
+  const moving = findNode(nodes, id)
+  if (!moving || isGroup(moving)) return [...nodes]
+  return addNode(
+    mapNode(nodes, id, () => undefined),
+    moving,
+    into,
+  )
+}
+
+/** The groups of the tree in reading order, with their depth (the first level is 1) and a number per mode. */
+export interface GroupEntry {
+  id: string
+  mode: GroupMode
+  depth: number
+  /** 1-based position among the groups of the same mode, for labels such as "Any of 2". */
+  n: number
+}
+
+export function groupEntries(nodes: readonly PanelNode[]): GroupEntry[] {
+  const counts: Record<GroupMode, number> = { and: 0, or: 0 }
+  const out: GroupEntry[] = []
+  const walk = (list: readonly PanelNode[], depth: number) => {
+    for (const n of list) {
+      if (!isGroup(n)) continue
+      counts[n.group] += 1
+      out.push({ id: n.id, mode: n.group, depth, n: counts[n.group] })
+      walk(n.children, depth + 1)
+    }
+  }
+  walk(nodes, 1)
+  return out
+}
+
+/** The id of the group each node sits in; top-level nodes are absent. */
+export function parentIds(nodes: readonly PanelNode[]): Map<string, string> {
+  const out = new Map<string, string>()
+  const walk = (list: readonly PanelNode[], parent: string | undefined) => {
+    for (const n of list) {
+      if (parent) out.set(n.id, parent)
+      if (isGroup(n)) walk(n.children, n.id)
+    }
+  }
+  walk(nodes, undefined)
+  return out
+}
+
+/** Every filter of the tree, groups unwrapped. */
+export function leafFilters(nodes: readonly PanelNode[]): PanelFilter[] {
+  return nodes.flatMap((n) => (isGroup(n) ? leafFilters(n.children) : [n]))
 }
 
 /** Changes the operator and fits the typed values to what it takes. */

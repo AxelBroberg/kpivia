@@ -245,7 +245,7 @@ func queryModels(q *semantic.Query) map[string]bool {
 	for _, d := range q.Dimensions {
 		add(d.Field)
 	}
-	for _, f := range q.Filters {
+	for _, f := range q.AllFilters() {
 		add(f.Field)
 	}
 	for _, sg := range q.Segments {

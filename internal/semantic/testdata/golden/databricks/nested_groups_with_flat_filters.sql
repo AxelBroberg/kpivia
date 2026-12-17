@@ -1,0 +1,1 @@
+SELECT `q`.`orders.revenue` FROM (SELECT SUM(`d`.`v0`) AS `orders.revenue` FROM (SELECT `orders`.`amount` AS `v0` FROM `shop`.`orders` `orders` WHERE (`orders`.`amount` > :p1) AND (((`orders`.`status` = :p2)) OR ((((`orders`.`status` = :p3)) AND ((`orders`.`amount` >= :p4 AND `orders`.`amount` <= :p5)))))) `d`) `q` ORDER BY `q`.`orders.revenue` DESC NULLS LAST LIMIT 10000

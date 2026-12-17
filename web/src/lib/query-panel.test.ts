@@ -8,10 +8,18 @@ import type { SemanticModel } from '@/api/semantic'
 import { buildFields, type BuilderField, type SemanticQuery } from './query-builder'
 import {
   EMPTY_PANEL,
+  addNode,
   addResult,
   fromPanelQuery,
+  groupEntries,
+  isGroup,
+  mapNode,
+  moveFilter,
+  newGroup,
+  parentIds,
   groupOf,
   inputKind,
+  leafFilters,
   moveResult,
   newFilter,
   objectTree,
@@ -50,7 +58,7 @@ const f = (ref: string): BuilderField => {
 }
 
 describe('operator and type matrix', () => {
-  const ops = (type: Parameters<typeof panelOpsFor>[0]) => panelOpsFor(type).map((o) => o.op)
+  const ops = (type: Parameters<typeof panelOpsFor>[0]) => panelOpsFor(type)
 
   it('offers the text operators only for strings', () => {
     expect(ops('string')).toEqual(
@@ -68,14 +76,12 @@ describe('operator and type matrix', () => {
     expect(ops('boolean')).toEqual(['eq', 'neq', 'is_null', 'not_null'])
   })
 
-  it('marks what the compiler cannot run as unsupported', () => {
-    const unsupported = panelOpsFor('string')
-      .filter((o) => !o.supported)
-      .map((o) => o.op)
-    expect(unsupported).toEqual(['not_between', 'ends_with'])
-    expect(panelOpsFor('integer').filter((o) => !o.supported)).toEqual([
-      { op: 'not_between', supported: false },
-    ])
+  it('offers ends with and is not between, now that the compiler runs them', () => {
+    expect(ops('string')).toEqual(expect.arrayContaining(['not_between', 'ends_with']))
+    expect(ops('integer')).toContain('not_between')
+    expect(ops('date')).toContain('not_between')
+    expect(ops('integer')).not.toContain('ends_with')
+    expect(ops('boolean')).not.toContain('not_between')
   })
 
   it('picks the input of a type', () => {
@@ -103,7 +109,7 @@ describe('filters and the semantic query', () => {
 
   it('round-trips a stored query, keeping commas inside a value', () => {
     const state = fromPanelQuery(query)
-    expect(state.filters[0]?.values).toEqual(['paid', 'a, b'])
+    expect(leafFilters(state.filters)[0]?.values).toEqual(['paid', 'a, b'])
     expect(toStoredQuery(state, byRef)).toEqual(query)
   })
 
@@ -203,5 +209,129 @@ describe('object tree', () => {
     ])
     expect(objectTree(fields, { search: 'zzz' })).toEqual([])
     expect(objectTree(fields, { model: 'other' })).toEqual([])
+  })
+})
+
+describe('filter groups', () => {
+  const eq = (id: string, field: string, v: string) => ({
+    id,
+    field,
+    op: 'eq' as const,
+    values: [v],
+  })
+  const base = { ...EMPTY_PANEL, measures: ['orders.revenue'] }
+
+  it('stores top-level filters flat and a group as where', () => {
+    const g = {
+      ...newGroup('or'),
+      id: 'g1',
+      children: [eq('b', 'orders.status', 'x'), eq('c', 'orders.note', 'y')],
+    }
+    const q = toStoredQuery({ ...base, filters: [eq('a', 'orders.status', 'paid'), g] }, byRef)
+    expect(q.filters).toEqual([{ field: 'orders.status', op: 'eq', values: ['paid'] }])
+    expect(q.where).toEqual({
+      op: 'or',
+      filters: [
+        { field: 'orders.status', op: 'eq', values: ['x'] },
+        { field: 'orders.note', op: 'eq', values: ['y'] },
+      ],
+    })
+  })
+
+  it('stores nothing new for a query without groups', () => {
+    const q = toStoredQuery({ ...base, filters: [eq('a', 'orders.status', 'paid')] }, byRef)
+    expect(q.where).toBeUndefined()
+    expect(q.distinct).toBeUndefined()
+  })
+
+  it('leaves out empty groups and incomplete filters inside groups', () => {
+    const empty = { ...newGroup('or'), id: 'e' }
+    const half = {
+      ...newGroup('and'),
+      id: 'h',
+      children: [{ id: 'x', field: 'orders.qty', op: 'gt' as const, values: [''] }],
+    }
+    expect(toStoredQuery({ ...base, filters: [empty, half] }, byRef).where).toBeUndefined()
+  })
+
+  it('wraps several top-level groups in an all-of group and unwraps them again', () => {
+    const g1 = { ...newGroup('or'), id: 'g1', children: [eq('a', 'orders.status', 'x')] }
+    const g2 = { ...newGroup('or'), id: 'g2', children: [eq('b', 'orders.note', 'y')] }
+    const q = toStoredQuery({ ...base, filters: [g1, g2] }, byRef)
+    expect(q.where?.op).toBe('and')
+    expect(q.where?.filters?.map((x) => x.op)).toEqual(['or', 'or'])
+    const back = fromPanelQuery(q)
+    expect(back.filters.map((n) => isGroup(n) && n.group)).toEqual(['or', 'or'])
+    expect(toStoredQuery(back, byRef)).toEqual(q)
+  })
+
+  it('round-trips nested groups and keeps prompts inside them', () => {
+    const query = {
+      measures: ['orders.revenue'],
+      dimensions: [],
+      where: {
+        op: 'or',
+        filters: [
+          { field: 'orders.status', op: 'ends_with', values: ['x'] },
+          {
+            op: 'and',
+            filters: [
+              { field: 'orders.qty', op: 'not_between', values: [1, 5] },
+              { field: 'orders.created', op: 'gte', prompt: 'p1' },
+            ],
+          },
+        ],
+      },
+      limit: 1000,
+    } as unknown as SemanticQuery
+    const state = fromPanelQuery(query)
+    expect(groupEntries(state.filters).map((g) => `${g.mode}${String(g.depth)}`)).toEqual([
+      'or1',
+      'and2',
+    ])
+    expect(leafFilters(state.filters).map((l) => l.prompt)).toEqual([undefined, undefined, 'p1'])
+    expect(toStoredQuery(state, byRef)).toEqual(query)
+  })
+
+  it('adds, moves and removes nodes in the tree', () => {
+    const g = { ...newGroup('or'), id: 'g' }
+    const a = eq('a', 'orders.status', 'x')
+    let nodes = addNode(addNode([], g), a, 'g')
+    expect(parentIds(nodes).get('a')).toBe('g')
+    nodes = moveFilter(nodes, 'a', undefined)
+    expect(parentIds(nodes).has('a')).toBe(false)
+    nodes = moveFilter(nodes, 'a', 'g')
+    expect(parentIds(nodes).get('a')).toBe('g')
+    // A group is never moved by moveFilter.
+    expect(moveFilter(nodes, 'g', 'g')).toEqual(nodes)
+    nodes = mapNode(nodes, 'a', () => undefined)
+    expect(leafFilters(nodes)).toEqual([])
+  })
+
+  it('stores ends with and is not between with their values', () => {
+    const q = toStoredQuery(
+      {
+        ...base,
+        filters: [
+          { id: '1', field: 'orders.status', op: 'ends_with', values: ['ed'] },
+          { id: '2', field: 'orders.qty', op: 'not_between', values: ['1', '9'] },
+          { id: '3', field: 'orders.qty', op: 'not_between', values: ['1'] },
+        ],
+      },
+      byRef,
+    )
+    expect(q.filters).toEqual([
+      { field: 'orders.status', op: 'ends_with', values: ['ed'] },
+      { field: 'orders.qty', op: 'not_between', values: [1, 9] },
+    ])
+  })
+})
+
+describe('distinct', () => {
+  it('is stored for a query without measures and left out when there are measures', () => {
+    const dims = { ...EMPTY_PANEL, dimensions: [{ field: 'orders.status' }], distinct: true }
+    expect(toStoredQuery(dims, byRef).distinct).toBe(true)
+    expect(toStoredQuery({ ...dims, measures: ['orders.revenue'] }, byRef).distinct).toBeUndefined()
+    expect(fromPanelQuery(toStoredQuery(dims, byRef)).distinct).toBe(true)
   })
 })

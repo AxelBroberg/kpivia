@@ -756,11 +756,11 @@ func (v *validator) filter(path string, m *Model, f *Filter) {
 		return
 	}
 	switch f.Op {
-	case OpContains, OpNotContains, OpStartsWith:
+	case OpContains, OpNotContains, OpStartsWith, OpEndsWith:
 		if dim.Type != TypeString {
 			v.errorf(path+".op", "%s applies to string dimensions; %q is %s", f.Op, dim.Name, dim.Type)
 		}
-	case OpGt, OpGte, OpLt, OpLte, OpBetween:
+	case OpGt, OpGte, OpLt, OpLte, OpBetween, OpNotBetween:
 		if dim.Type == TypeBoolean || dim.Type == TypeJSON {
 			v.errorf(path+".op", "%s does not apply to %s dimension %q", f.Op, dim.Type, dim.Name)
 		}
