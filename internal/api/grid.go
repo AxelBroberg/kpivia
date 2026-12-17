@@ -15,10 +15,12 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	"github.com/AxelBroberg/kpivia/internal/grid"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
+	"github.com/AxelBroberg/kpivia/internal/semantic/dialect"
 	"github.com/AxelBroberg/kpivia/internal/semantic/dialect/postgres"
 )
 
@@ -27,6 +29,10 @@ import (
 // ordinary semantic query; the data source's own statement and row limits
 // still apply.
 const gridBaseRows = 1_000_000
+
+// gridPreviewRows is the sample a preview runs on: big enough for the shape of
+// the answer, small enough to come back in well under a second (#151).
+const gridPreviewRows = 100_000
 
 // RunGridQuery runs a spreadsheet-style analysis: the semantic base is
 // compiled with the caller's data policies, the steps wrap it, and the whole
@@ -79,19 +85,37 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 	if err != nil {
 		return nil, err
 	}
-	base, err := semantic.Compile(p, d, &gq.Base, semantic.CompileOptions{
+	copts := semantic.CompileOptions{
 		MaxRows:  gridBaseRows,
 		Policies: pol.Set,
 		Principal: &semantic.Principal{
 			UserID: user.ID.String(), Groups: pc.Groups, Attributes: pc.Attributes, Unrestricted: pc.Unrestricted,
 		},
-	})
-	if err != nil {
-		return nil, err
+	}
+	// A fresh extract that covers the base answers instead of the source: the
+	// same policies are compiled in, and the steps then run in DuckDB.
+	var xroute *query.Route
+	var base *semantic.Compiled
+	servedFrom := "live"
+	if dec := s.deps.ExtractRouter.Plan(ctx, route.Input{
+		Project: p, Query: &gq.Base, DataSourceID: src.ID, DataSourceName: src.Name, Options: copts,
+	}); dec != nil {
+		if dd, ok := dialect.ByName("duckdb"); ok {
+			base, d, xroute, servedFrom = dec.Compiled, dd, dec.Route, "extract"
+		}
+	}
+	if base == nil {
+		base, err = semantic.Compile(p, d, &gq.Base, copts)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	var res *grid.Result
 	opts := grid.Options{PivotKeys: map[string]grid.PivotKeys{}}
+	if gq.Preview {
+		opts.SampleRows = gridPreviewRows
+	}
 	// Each pivot step first needs its column keys, found by a bounded query
 	// that runs under the same policies as the base.
 	for attempt := 0; ; attempt++ {
@@ -103,7 +127,7 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 		if attempt >= len(gq.Steps) {
 			return nil, clientError(http.StatusUnprocessableEntity, "pivot column keys could not be resolved")
 		}
-		keys, kerr := s.pivotKeys(ctx, src.ID, need)
+		keys, kerr := s.pivotKeys(ctx, src.ID, xroute, need)
 		if kerr != nil {
 			return nil, kerr
 		}
@@ -125,27 +149,37 @@ func (s *Server) RunGridQuery(ctx context.Context, r gen.RunGridQueryRequestObje
 	}
 
 	// The row count is best effort: a failure to count does not fail the page.
+	// A preview has no total: it would only count the sample.
 	var total *int64
-	if cx, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: src.ID, SQL: res.CountSQL, Args: res.Args}); err == nil {
-		total = readCount(ctx, cx)
-	} else {
-		logging.FromContext(ctx).Warn("grid row count failed", "error", err.Error())
+	if !res.Sampled {
+		if cx, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: src.ID, SQL: res.CountSQL, Args: res.Args, Route: xroute}); err == nil {
+			total = readCount(ctx, cx)
+		} else {
+			logging.FromContext(ctx).Warn("grid row count failed", "error", err.Error())
+		}
 	}
 
-	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: src.ID, SQL: res.SQL, Args: res.Args})
+	// The request context reaches the source: when the client abandons this
+	// request (it was superseded by a newer edit) the running statement is
+	// cancelled there, not left to finish.
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: src.ID, SQL: res.SQL, Args: res.Args, Route: xroute})
 	if err != nil {
 		return nil, queryError(err)
 	}
-	out := gridSuccess{jsonResult: jsonResult{x: x, ctx: ctx}, res: res, steps: gq.Steps, total: total}
+	out := gridSuccess{jsonResult: jsonResult{x: x, ctx: ctx}, res: res, steps: gq.Steps, total: total, servedFrom: servedFrom, warnings: grid.CostWarnings(gq)}
 	if gq.Explain {
-		out.plan = &gridPlan{Execution: "database", SQL: res.SQL, Dialect: d.Name()}
+		execution := "database"
+		if servedFrom == "extract" {
+			execution = "duckdb"
+		}
+		out.plan = &gridPlan{Execution: execution, SQL: res.SQL, Dialect: d.Name()}
 	}
 	return out, nil
 }
 
 // pivotKeys runs a pivot's key-discovery query and returns the keys it found.
-func (s *Server) pivotKeys(ctx context.Context, sourceID uuid.UUID, need *grid.NeedPivotKeys) (grid.PivotKeys, error) {
-	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: sourceID, SQL: need.SQL, Args: need.Args})
+func (s *Server) pivotKeys(ctx context.Context, sourceID uuid.UUID, xroute *query.Route, need *grid.NeedPivotKeys) (grid.PivotKeys, error) {
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), query.Request{DataSourceID: sourceID, SQL: need.SQL, Args: need.Args, Route: xroute})
 	if err != nil {
 		return grid.PivotKeys{}, queryError(err)
 	}
@@ -277,6 +311,16 @@ type gridResultJSON struct {
 	TotalRows *int64           `json:"totalRows,omitempty"`
 	Plan      *gridPlan        `json:"plan,omitempty"`
 	Pivot     *gridPivotJSON   `json:"pivot,omitempty"`
+	// Approximate is true for a sampled preview.
+	Approximate bool              `json:"approximate,omitempty"`
+	ServedFrom  string            `json:"servedFrom,omitempty"`
+	Warnings    []gridWarningJSON `json:"warnings,omitempty"`
+}
+
+type gridWarningJSON struct {
+	StepID  string `json:"stepId"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }
 
 type gridPivotJSON struct {
@@ -359,6 +403,9 @@ type gridSuccess struct {
 	steps []grid.Step
 	total *int64
 	plan  *gridPlan
+
+	servedFrom string
+	warnings   []grid.CostWarning
 }
 
 func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
@@ -407,6 +454,12 @@ func (g gridSuccess) VisitRunGridQueryResponse(w http.ResponseWriter) error {
 		Steps:     stepStatuses(g.steps, nil),
 		TotalRows: g.total,
 		Plan:      g.plan,
+
+		Approximate: g.res.Sampled,
+		ServedFrom:  g.servedFrom,
+	}
+	for _, w := range g.warnings {
+		out.Warnings = append(out.Warnings, gridWarningJSON{StepID: w.StepID, Code: w.Code, Message: w.Message})
 	}
 	if pv := g.res.Pivot; pv != nil {
 		pj := &gridPivotJSON{RowColumns: pv.RowColumns, Cells: []gridPivotCell{}}

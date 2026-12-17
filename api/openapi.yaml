@@ -61,6 +61,8 @@ tags:
     description: Roles, permissions and groups.
   - name: audit
     description: The tamper-evident audit log.
+  - name: branding
+    description: White-labelling - product name, colours, font, logo and email text.
   - name: semantic
     description: Semantic models, query compilation and data policies.
   - name: ai
@@ -934,6 +936,153 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SsoLoginProviders"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/branding:
+    get:
+      operationId: getBranding
+      summary: The instance branding
+      description: |
+        Public. The product name, colours, font preset and email texts, and
+        whether a logo exists. The sign-in page and embedded pages apply it
+        before anyone is signed in.
+      tags: [branding]
+      security: []
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The branding; empty values mean the defaults.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateBranding
+      summary: Change the branding
+      description: Replaces the settings (not the logo). Audited.
+      tags: [branding]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandingInput"
+      responses:
+        "200":
+          description: The saved branding.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/branding/logo:
+    get:
+      operationId: getBrandingLogo
+      summary: The logo image
+      description: |
+        Public. Served with a sandboxing content security policy. 404 when no
+        logo is set. Add the `v` query parameter (`logoVersion`) to cache it
+        for long.
+      tags: [branding]
+      security: []
+      x-kpivia-permission: public
+      parameters:
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The image.
+          headers:
+            Content-Security-Policy:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setBrandingLogo
+      summary: Upload the logo
+      description: |
+        The body is the image itself: PNG, JPEG, WebP or SVG, at most 256 KiB.
+        The type is detected from the bytes. SVGs with scripts, styles or
+        external content are refused. Audited.
+      tags: [branding]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The branding with the new `logoVersion`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteBrandingLogo
+      summary: Remove the logo
+      tags: [branding]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The branding without a logo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/embed/config:
@@ -9358,6 +9507,14 @@ components:
         timeZone:
           type: string
           description: IANA zone for date parts and time grains in formulas. Defaults to the base query's.
+        preview:
+          type: boolean
+          description: |
+            Run on a sample of the base rows for a quick, approximate answer
+            while the user is still editing; the exact query follows. The
+            result says `approximate` and has no `totalRows`. Policies apply
+            before the sample is taken. Sources that cannot sample cheaply
+            answer exactly.
       required: [base]
     GridStep:
       type: object
@@ -9813,6 +9970,26 @@ components:
           $ref: "#/components/schemas/GridPivotInfo"
         plan:
           $ref: "#/components/schemas/GridPlan"
+        approximate:
+          type: boolean
+          description: True when the steps ran on a sample (`preview`), so the numbers are estimates.
+        servedFrom:
+          type: string
+          enum: [live, extract]
+          description: Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+        warnings:
+          type: array
+          description: Advice about steps that are likely to be slow on this much data. Never errors.
+          items:
+            type: object
+            properties:
+              stepId:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+            required: [stepId, code, message]
       required: [result, columns, steps]
     GridColumn:
       type: object
@@ -12177,6 +12354,46 @@ components:
           enum: [oidc, saml]
           description: Sign in with `/api/v1/auth/sso/{id}/start` (oidc) or `/api/v1/auth/saml/{id}/start` (saml).
       required: [id, name, kind]
+    BrandingInput:
+      type: object
+      properties:
+        productName:
+          type: string
+          maxLength: 60
+          description: Replaces "Kpivia" in the header, page title and emails. Empty keeps the default.
+        primaryColor:
+          type: string
+          description: "`#rrggbb`, or empty for the default."
+          pattern: '^(#[0-9a-fA-F]{6})?$'
+        primaryColorDark:
+          type: string
+          description: Colour for the dark theme; empty derives one from `primaryColor`.
+          pattern: '^(#[0-9a-fA-F]{6})?$'
+        font:
+          type: string
+          enum: ["", system, humanist, serif, mono]
+          description: A preset of system fonts. Empty is the default (Inter).
+        emailHeader:
+          type: string
+          maxLength: 500
+          description: Plain text before the body of every email.
+        emailFooter:
+          type: string
+          maxLength: 1000
+          description: Plain text after the body of every email.
+      required: [productName, primaryColor, primaryColorDark, font, emailHeader, emailFooter]
+    Branding:
+      allOf:
+        - $ref: "#/components/schemas/BrandingInput"
+        - type: object
+          properties:
+            logoVersion:
+              type: integer
+              description: 0 without a logo; changes whenever the logo does.
+            updatedAt:
+              type: [string, "null"]
+              format: date-time
+          required: [logoVersion, updatedAt]
     EmbedConfig:
       type: object
       properties:

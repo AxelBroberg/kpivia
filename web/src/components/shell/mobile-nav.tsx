@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useTranslation } from 'react-i18next'
-
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+
+import { useBranding } from '@/lib/branding-provider'
 
 import { Logo } from './logo'
 import { SidebarNav } from './sidebar-nav'
@@ -15,7 +15,7 @@ interface MobileNavProps {
 
 /** The sidebar navigation in a left sheet, for screens narrower than md. */
 export function MobileNav({ open, onOpenChange }: MobileNavProps) {
-  const { t } = useTranslation()
+  const { productName } = useBranding()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -26,7 +26,7 @@ export function MobileNav({ open, onOpenChange }: MobileNavProps) {
       >
         <SheetHeader className="h-topbar flex-row items-center gap-2 px-3 py-0">
           <Logo />
-          <SheetTitle className="text-base tracking-tight">{t('app.name')}</SheetTitle>
+          <SheetTitle className="text-base tracking-tight">{productName}</SheetTitle>
         </SheetHeader>
         <SidebarNav
           onNavigate={() => {

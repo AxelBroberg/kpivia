@@ -53,6 +53,9 @@ export const gridEn = {
     pivot: 'Pivot',
     formula: 'Formula',
   },
+  preview: 'Showing a quick estimate from a sample while the exact result is computed.',
+  servedFromExtract: 'Answered from an extract of the data, not the source.',
+  costWarnings: 'Slow steps',
   saveDimension: {
     title: 'Save group as a dimension',
     hint: 'Everyone who queries the {{model}} model can then group by this. It is saved as a new model version and recorded in the audit log.',

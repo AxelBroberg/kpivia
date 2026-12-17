@@ -126,6 +126,9 @@ describe('Convert to document', () => {
     const user = userEvent.setup()
     const { container } = await renderApp(`/dashboards/${id}`)
     const button = await screen.findByRole('button', { name: 'Convert to document' })
+    await waitFor(() => {
+      expect(screen.queryAllByLabelText('Loading…')).toHaveLength(0)
+    })
     expect(await axeViolations(container)).toEqual([])
     await user.click(button)
     // Reading mode: no ribbon, a way back to Design.
