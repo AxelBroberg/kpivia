@@ -53,6 +53,9 @@ export const gridEn = {
     pivot: 'Pivot',
     formula: 'Formula',
   },
+  preview: 'Showing a quick estimate from a sample while the exact result is computed.',
+  servedFromExtract: 'Answered from an extract of the data, not the source.',
+  costWarnings: 'Slow steps',
   formatDialog: {
     title: 'Format {{name}}',
     hint: 'Changes how the numbers look in this grid. The format is saved with the analysis.',

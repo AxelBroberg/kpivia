@@ -55,6 +55,9 @@ export const gridSv: SectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
+  preview: 'Visar en snabb uppskattning från ett urval medan det exakta resultatet beräknas.',
+  servedFromExtract: 'Besvarat från en extraktion av datan, inte från källan.',
+  costWarnings: 'Långsamma steg',
   formatDialog: {
     title: 'Formatera {{name}}',
     hint: 'Ändrar hur talen ser ut i rutnätet. Formatet sparas med analysen.',

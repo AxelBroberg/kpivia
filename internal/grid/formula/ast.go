@@ -85,3 +85,28 @@ func (n *Binary) Span() Pos { return n.P }
 
 // Span returns the position of the node.
 func (n *Call) Span() Pos { return n.P }
+
+// Walk calls f for n and every node below it, parents first.
+func Walk(n Node, f func(Node)) {
+	if n == nil {
+		return
+	}
+	f(n)
+	switch x := n.(type) {
+	case *Unary:
+		Walk(x.X, f)
+	case *Binary:
+		Walk(x.X, f)
+		Walk(x.Y, f)
+	case *Call:
+		for _, a := range x.Args {
+			Walk(a, f)
+		}
+		for _, b := range x.By {
+			Walk(b, f)
+		}
+		for _, o := range x.OrderBy {
+			Walk(o.X, f)
+		}
+	}
+}

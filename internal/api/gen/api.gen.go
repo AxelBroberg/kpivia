@@ -1841,6 +1841,24 @@ func (e GridResultRowKindsKind) Valid() bool {
 	}
 }
 
+// Defines values for GridResultServedFrom.
+const (
+	GridResultServedFromExtract GridResultServedFrom = "extract"
+	GridResultServedFromLive    GridResultServedFrom = "live"
+)
+
+// Valid indicates whether the value is a known member of the GridResultServedFrom enum.
+func (e GridResultServedFrom) Valid() bool {
+	switch e {
+	case GridResultServedFromExtract:
+		return true
+	case GridResultServedFromLive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GridStepOp.
 const (
 	GridStepOpBucket     GridStepOp = "bucket"
@@ -6235,6 +6253,13 @@ type GridQuery struct {
 	Limit  *int64 `json:"limit,omitempty"`
 	Offset *int64 `json:"offset,omitempty"`
 
+	// Preview Run on a sample of the base rows for a quick, approximate answer
+	// while the user is still editing; the exact query follows. The
+	// result says `approximate` and has no `totalRows`. Policies apply
+	// before the sample is taken. Sources that cannot sample cheaply
+	// answer exactly.
+	Preview *bool `json:"preview,omitempty"`
+
 	// Sort Final ordering by output column. Defaults to the order the steps produce.
 	Sort *[]struct {
 		Column string `json:"column"`
@@ -6251,6 +6276,9 @@ type GridQuery struct {
 
 // GridResult defines model for GridResult.
 type GridResult struct {
+	// Approximate True when the steps ran on a sample (`preview`), so the numbers are estimates.
+	Approximate *bool `json:"approximate,omitempty"`
+
 	// Columns One per column of `result`, in the same order.
 	Columns []GridColumn `json:"columns"`
 
@@ -6274,15 +6302,28 @@ type GridResult struct {
 		Level *int                   `json:"level,omitempty"`
 	} `json:"rowKinds,omitempty"`
 
+	// ServedFrom Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+	ServedFrom *GridResultServedFrom `json:"servedFrom,omitempty"`
+
 	// Steps Outcome per step of the request, in order. A failing step stops the pipeline; later steps are `skipped`.
 	Steps []GridStepStatus `json:"steps"`
 
 	// TotalRows Rows before paging, when the server could count them without a second full scan.
 	TotalRows *int64 `json:"totalRows,omitempty"`
+
+	// Warnings Advice about steps that are likely to be slow on this much data. Never errors.
+	Warnings *[]struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		StepId  string `json:"stepId"`
+	} `json:"warnings,omitempty"`
 }
 
 // GridResultRowKindsKind defines model for GridResult.RowKinds.Kind.
 type GridResultRowKindsKind string
+
+// GridResultServedFrom Where the base rows came from. `extract` means a fresh extract answered (ADR-0010) instead of the source.
+type GridResultServedFrom string
 
 // GridSaveDimensionRequest defines model for GridSaveDimensionRequest.
 type GridSaveDimensionRequest struct {
