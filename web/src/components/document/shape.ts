@@ -151,3 +151,8 @@ export function filterToValue(result: QueryResult, dimension: string, value: Cel
     rowIndexes(result).filter((r) => (col[r] ?? null) === value),
   )
 }
+
+/** The zoom that fits a page of `need` px into `avail` px while reading; 1 when it fits or while designing. */
+export function fitScale(readOnly: boolean, need: number, avail: number): number {
+  return readOnly && need > avail ? Math.max(0.4, avail / need) : 1
+}
