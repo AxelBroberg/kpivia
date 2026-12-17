@@ -103,7 +103,7 @@ except the ones marked as a gap, which the product owner accepted. Status:
 | Sort a result                                                                     | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only                                                   |
 | Top / Bottom N                                                                    | Ranking by a measure on the block (Analyse Rank), client-side                                                                                                                                                                                                                     | done, client-side only                                                   |
 | Group a result by a dimension and repeat a layout per value                       | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview                                                                                                                                                         | done in the editor; PDF output of sections follows the print engine work |
-| Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks                                                                                    | prompts done (#368); page filters are a gap                                |
+| Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks ("Page filters and input controls", below)                                                      | prompts and page filters done (#368)                                       |
 | SQL variables in blocks                                                           | Blocks run the stored statement; `{{variables}}` need a value from controls                                                                                                                                                                                                       | gap                                                                  |
 
 Gaps that remain after Explore was retired, kept here so they are not
@@ -112,7 +112,7 @@ forgotten (see also "Gaps against the classic tool"):
 - "Ends with" and "is not between" filters need compiler support.
 - No toggle for retrieving duplicate rows (the semantic query has no `distinct`).
 - No AND/OR filter groups; "is one of" covers OR on one field.
-- `{{variables}}` in SQL blocks, page filters and input controls bound to blocks.
+- `{{variables}}` in SQL blocks.
 - Per-block number formats and chart switching beyond the block kinds.
 - Refreshing an extract from the editor (the badge shows freshness only).
 - A sort that must apply before a row limit (sorting is client-side).
@@ -209,7 +209,7 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   western European languages is not supported yet.
 - **Client.** "Export PDF" (a 44 px button, shown with `export.download`) in
   the top bar in Design and Reading mode downloads the active tab with the
-  current prompt answers; it prints the SAVED document, which the tooltip says
+  current prompt and page filter answers; it prints the SAVED document, which the tooltip says
   when there are unsaved changes. Page setup is a lazy dialog opened from the
   ribbon.
 - **Engine fix.** Landscape pages were written as portrait by the PDF output
@@ -230,8 +230,9 @@ Reading is the document as a viewer sees it. Status: done (issue #368).
 - **By address.** `/documents/<id>?mode=read` opens in Reading for anyone, so a
   document can be linked or embedded in Reading; the toggle keeps the address
   in step (Design removes `mode`, other parameters such as `p.<id>` stay).
-- **What it shows.** Report tabs, Refresh document, the page filters (one 44 px
-  button per prompt with its current answer, opening the prompts dialog) and
+- **What it shows.** Report tabs, Refresh document, the filter bar (one 44 px
+  button per prompt with its current answer, opening the prompts dialog, and
+  one per page filter that has an input control, opening the page filter dialog) and
   the pages themselves, over the whole window (`fixed inset-0`, below dialogs
   and menus) with a Full screen button (Fullscreen API) and a way back to the
   document list. No ribbon, panels, formula bar, selection chrome, drag or
@@ -380,6 +381,73 @@ optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
 Not done: the list of values of a prompt does not depend on other prompts, a
 `query` list cannot itself use prompts, and the choices of a `field` list are
 capped at 1000 distinct values.
+
+## Page filters and input controls
+
+A page filter narrows the blocks of one report tab interactively, without
+saving: a condition on a semantic field that is added (AND) to every stored
+semantic query of the document that uses the same model. This closes the gap
+"page filters and input controls bound to blocks".
+
+- **Definition.** `reports[].pageFilters` (at most 20 per tab, ids unique in the
+  whole document) holds `{id, field, op, type, value?, label?, control?}`.
+  `field` is `model.field`. `op` is one of `eq`, `neq`, `in`, `not_in`, `gt`,
+  `gte`, `lt`, `lte`, `between`, `contains`, `not_contains`, `starts_with`, and
+  must fit `type` (`text`, `number`, `date`, `boolean`: for example `contains`
+  only on text, `between` on numbers and dates). `value` is a list: one value,
+  exactly two for `between`, 1 to 1000 for `in` and `not_in`, typed and limited
+  as prompt values. `control` (`dropdown`, `multiselect`, `daterange`, `text`)
+  makes the filter answerable by viewers and must fit the operator: `dropdown`
+  one value, `multiselect` `in` or `not_in`, `daterange` `between` on dates,
+  `text` one text value. Without a control the filter is fixed and `value` is
+  its value; with one, `value` is the default.
+- **Decision: new field, `controls` untouched.** The existing untyped
+  `reports[].filters` and the top-level `controls` (type, mappings to named
+  queries) have no operator, type or value limits and map per query, not per
+  model, so they cannot be validated into something a server may apply. They
+  stay as stored (the Dashboard conversion does not write them) and are not
+  applied; `pageFilters` is the typed replacement.
+- **Which queries.** A semantic query takes a filter when it uses a field of
+  the filter's model (in measures, dimensions, filters or sorts). SQL queries
+  and queries of other models are left alone, so one filter drives several
+  blocks, and the semantic compiler still refuses a field the model does not
+  have. Scope is the report tab; a section-only scope is not supported.
+- **Run endpoint.** `POST /documents/{id}/queries/{queryId}/run` takes
+  `reportId` and `pageFilters: [{id, values}]`. The server reads the filters of
+  that stored report (no `reportId`: none apply), checks each answer (the filter
+  exists in that report, has a control, is answered once, the values fit its
+  type, operator and the limits above; 400 otherwise) and adds `{field, op,
+  values}` of the stored definition to the stored query, after the prompt
+  substitution and the drill, so everything is typed values of the semantic
+  query under the viewer's own data policies (ADR-0007). A filter without an
+  answer uses its stored value; one with neither is not applied. The client
+  never names a field or an operator: unknown body fields are ignored as before.
+  `internal/api/document_pagefilters.go`; validation in
+  `internal/content/document_pagefilters.go`.
+- **Export.** `POST /documents/{id}/export` takes the same `pageFilters` for the
+  printed tab and runs every query through the same code, so the PDF shows what
+  the page showed.
+- **Client.** In Design mode the formula bar row shows the tab's filters as chips
+  and a "Filter" button; the dialog (lazy, `page-filters-dialog.tsx`) lists the
+  dimensions of the models that the document's queries use (typed text when the
+  caller cannot read the models), and per filter sets name, field, condition,
+  input control and the value or default. In Reading mode the same chips, for
+  the filters that have a control, open a dialog where a viewer answers with the
+  prompt controls (search list of distinct values from the model field when
+  the caller may use the query builder, typed values otherwise, two date inputs
+  for a range). Answers are session state and in the address as `f.<id>=value`
+  (repeat the key for several values), never in the document; changing a
+  filter's definition clears its answer. A saved query with unchanged filters
+  runs through the endpoint above; with edited filters or queries it runs ad hoc
+  with the conditions already in its filters, like prompts. The panel's data
+  list and blocks share one result.
+- **Not supported.** Page filters on SQL queries, on a section only, on fields of
+  a joined model that the query does not otherwise use, on merged dimensions or
+  measures, and OR groups between page filters; a number range control
+  (`between` on numbers is fixed or typed in the editor only); cascading
+  choices (the list of values ignores the other filters); applying a filter
+  with a model the compiler cannot join to the query's model (the block shows
+  the compiler's error).
 
 ## Variables and formulas
 

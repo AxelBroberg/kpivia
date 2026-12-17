@@ -321,10 +321,11 @@ func findStoredQuery(definition json.RawMessage, id string) *storedDocQuery {
 
 // storedQueryRequest turns a query of the saved document into a query
 // request for the caller in ctx: prompt answers are checked and bound as
-// typed filters, a drill is applied, and the caller needs a view grant on the
-// data source. Nothing of the request but the answers and the drill steps
-// comes from the client.
-func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, drill *drillRequest) (query.Request, error) {
+// typed filters, the report's page filters are added (their values are the
+// checked answers or the author's), a drill is applied, and the caller needs a
+// view grant on the data source. Nothing of the request but the answers and
+// the drill steps comes from the client.
+func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, page []pageCondition, drill *drillRequest) (query.Request, error) {
 	prompts := content.DocumentPrompts(item.Definition)
 	if t, ok := storedSQL(stored); ok {
 		if drill != nil {
@@ -348,6 +349,10 @@ func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stor
 	}
 	raw, err := substitutePrompts(stored.Query, prompts, given)
 	if err != nil {
+		return query.Request{}, err
+	}
+	// Page filters come last, so they narrow whatever the prompts and the drill leave.
+	if raw, err = applyPageFilters(raw, page); err != nil {
 		return query.Request{}, err
 	}
 	if drill != nil {
@@ -393,11 +398,23 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 			given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
 		}
 	}
+	var pageGiven []pageFilterAnswer
+	var reportID string
+	if b := req.Body; b != nil {
+		reportID = deref(b.ReportId)
+		for _, a := range deref(b.PageFilters) {
+			pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
+		}
+	}
+	page, err := resolvePageFilters(item.Definition, reportID, pageGiven)
+	if err != nil {
+		return nil, err
+	}
 	var drill *drillRequest
 	if b := req.Body; b != nil && b.Drill != nil {
 		drill = &drillRequest{HierarchyID: b.Drill.HierarchyId, Values: b.Drill.Values}
 	}
-	r, err := s.storedQueryRequest(ctx, item, *stored, given, drill)
+	r, err := s.storedQueryRequest(ctx, item, *stored, given, page, drill)
 	if err != nil {
 		return nil, err
 	}

@@ -53,6 +53,15 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	if _, err := checkPromptAnswers(content.DocumentPrompts(item.Definition), given); err != nil {
 		return nil, err
 	}
+	var pageGiven []pageFilterAnswer
+	for _, a := range deref(req.Body.PageFilters) {
+		pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
+	}
+	// The printed tab's page filters, with the viewer's answers, as the blocks showed them.
+	page, err := resolvePageFilters(item.Definition, req.Body.ReportId, pageGiven)
+	if err != nil {
+		return nil, err
+	}
 	ids, err := content.PrintQueryIDs(item.Definition, req.Body.ReportId)
 	if err != nil {
 		return nil, contentError(err)
@@ -66,7 +75,7 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		if stored == nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "A block refers to a query the document does not have.")
 		}
-		r, err := s.storedQueryRequest(ctx, item, *stored, given, nil)
+		r, err := s.storedQueryRequest(ctx, item, *stored, given, page, nil)
 		if err != nil {
 			return nil, err
 		}

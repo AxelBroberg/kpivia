@@ -91,6 +91,7 @@ export async function runDocumentQuery(
   signal?: AbortSignal,
   prompts?: { id: string; values: (string | number | boolean)[] }[],
   drill?: { hierarchyId: string; values: (string | number | boolean)[] },
+  page?: { reportId: string; answers: { id: string; values: (string | number | boolean)[] }[] },
 ) {
   return unwrap(
     await api.POST('/api/v1/documents/{documentId}/queries/{queryId}/run', {
@@ -100,6 +101,13 @@ export async function runDocumentQuery(
         ...(prompts && prompts.length > 0 ? { prompts } : {}),
         // Only a hierarchy of the saved document and plain values: the server builds the query.
         ...(drill ? { drill } : {}),
+        // The report tab whose page filters apply, and the answers to those with a control.
+        ...(page
+          ? {
+              reportId: page.reportId,
+              ...(page.answers.length > 0 ? { pageFilters: page.answers } : {}),
+            }
+          : {}),
       },
       signal,
     }),
@@ -117,6 +125,7 @@ export async function exportDocumentPdf(
   reportId: string,
   prompts?: { id: string; values: (string | number | boolean)[] }[],
   signal?: AbortSignal,
+  pageFilters?: { id: string; values: (string | number | boolean)[] }[],
 ) {
   const { data, error, response } = await api.POST('/api/v1/documents/{documentId}/export', {
     params: { path: { documentId } },
@@ -124,6 +133,7 @@ export async function exportDocumentPdf(
       reportId,
       format: 'pdf',
       ...(prompts && prompts.length > 0 ? { prompts } : {}),
+      ...(pageFilters && pageFilters.length > 0 ? { pageFilters } : {}),
     },
     parseAs: 'blob',
     signal,
