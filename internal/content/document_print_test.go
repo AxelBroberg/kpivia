@@ -368,6 +368,53 @@ func TestPrintPieFallsBackToTable(t *testing.T) {
 	}
 }
 
+func TestPrintCrossTableIsPivoted(t *testing.T) {
+	cross := func(format string) string {
+		return strings.Replace(printDocument, `  {"id":"sc",`,
+			`  {"id":"xt","type":"table","kind":"cross","queryId":"q1","x":0,"y":900,"w":600,"h":200,"assignment":{"rows":["region"],"columns":["product"],"values":["revenue"]}`+format+`},
+  {"id":"sc",`, 1)
+	}
+	text := func(def string) string {
+		_, pages := layoutPrint(t, def, printResults())
+		var b strings.Builder
+		for _, p := range pages {
+			b.WriteString(pageText(p))
+		}
+		return b.String()
+	}
+	plain := text(cross(""))
+	for _, want := range []string{"Apples", "Pears", "Plums", "Total", "615", "612"} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("pivot is missing %q", want)
+		}
+	}
+	if strings.Contains(plain, "printed as a list") && strings.Contains(plain, "cross table is printed") {
+		t.Error("a cross table is printed as a list")
+	}
+	// Column totals add a Total row with the sum of every column.
+	withRules := text(cross(`,"format":{"crossStyle":{"totals":"both","borders":"grid","zones":{"header":{"italic":true}}}}`))
+	if !strings.Contains(withRules, "1,842") {
+		t.Errorf("grand total missing: %s", withRules)
+	}
+	if strings.Contains(plain, "1,842") {
+		t.Error("totals row printed without the rule")
+	}
+	// No totals at all drops the Total column.
+	none := text(cross(`,"format":{"crossStyle":{"totals":"none"}}`))
+	if strings.Contains(none, "615|") && strings.Contains(none, "Total|") {
+		t.Error("totals none still prints totals")
+	}
+	// An unusable cross table (a variable as the measure) falls back to a list.
+	fallback := text(strings.Replace(cross(""), `"columns":["product"],"values":["revenue"]`, `"columns":["product"],"values":["v:x"]`, 1))
+	if !strings.Contains(fallback, "printed as a list") {
+		t.Error("fallback list note missing")
+	}
+	pd, _ := layoutPrint(t, cross(""), printResults())
+	if err := ValidateReport(pd.Definition); err != nil {
+		t.Fatalf("definition: %v", err)
+	}
+}
+
 func TestModelPattern(t *testing.T) {
 	for in, want := range map[string]string{
 		"":         "",

@@ -180,3 +180,7 @@ The web app has a **Help** button and short first-use tips that open the matchin
 For a self-hosted or offline installation, build the documentation site (`site/`) and serve it inside your network, then set `KPIVIA_DOCS_URL` to its user guide address, for example `https://docs.example.com/kpivia/user-guide`. Set it to `off` to hide the help button and tips.
 
 The links are ordinary links that a person opens in a new tab. Neither the server nor the browser fetches anything from this address, nothing is sent to it from the app, and the content security policy is unchanged.
+
+## Offline dashboard snapshots
+
+Kpivia is an installable web app (PWA): the application shell is cached so it opens without a connection. Data is **not** cached unless you allow it. Set `KPIVIA_OFFLINE_SNAPSHOTS=true` to let administrators enable encrypted offline snapshots per dashboard (`PUT /api/v1/dashboards/{id}/offline`, needs `settings.manage`, audited). Dashboards that show data a viewer's row or column policies restrict are excluded unless the administrator allows them explicitly. A device keeps a snapshot for `KPIVIA_OFFLINE_SNAPSHOT_RETENTION` (default `24h`, at most `168h`) and deletes it on sign-out. Read the data-at-rest and GDPR notes in ADR-0036 (`docs/adr/0036-pwa-and-offline-snapshots.md`) and `docs/security-compliance.md` before turning it on.
