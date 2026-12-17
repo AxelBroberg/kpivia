@@ -167,9 +167,6 @@ export function BlockData({
           result={data}
           field={known(slots.values)[0]}
           locale={locale}
-          drillField={drillField}
-          onDrillPick={onDrillPick}
-          drillPending={drillPending}
           aggregate={aggregates.has(variableIdOf(known(slots.values)[0] ?? ''))}
         />
       )
@@ -183,6 +180,9 @@ export function BlockData({
             columns={known(slots.columns)}
             measure={known(slots.values)[0]}
             locale={locale}
+            drillField={drillField}
+            onDrillPick={onDrillPick}
+            drillPending={drillPending}
           />
         )
       }
