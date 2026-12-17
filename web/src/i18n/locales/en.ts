@@ -121,7 +121,7 @@ export const en = {
   },
   nav: {
     home: 'Home',
-    explore: 'Explore',
+    analysis: 'Analysis',
     dashboards: 'Dashboards',
     inputTables: 'Input tables',
     apps: 'Apps',
@@ -1726,20 +1726,6 @@ export const en = {
       autoTitle: 'Picked automatically',
       autoDescription:
         'No chart type or settings given: the chart follows the shape of the result.',
-    },
-    explore: {
-      title: 'Explore',
-      description: 'Ask questions of your data with a visual query builder or SQL.',
-      emptyTitle: 'Nothing to explore yet',
-      emptyBody: 'Connect a data source first, then start a new question here.',
-      action: 'Add a data source',
-      sqlBody: 'Write SQL with autocomplete from your schema, variables and query history.',
-      sqlAction: 'Open the SQL editor',
-      gridBody:
-        'Group, sum, filter and threshold like in a spreadsheet, with formulas and a step-by-step history.',
-      gridAction: 'Open the analysis grid',
-      builderBody: 'Pick metrics, groupings and filters and get a chart without writing SQL.',
-      builderAction: 'Open the query builder',
     },
     dashboards: {
       title: 'Dashboards',

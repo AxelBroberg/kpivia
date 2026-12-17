@@ -254,6 +254,56 @@ describe('document query panel', () => {
     })
   })
 
+  it('exports the rows a block shows as CSV from the selected block, as the viewer loaded them', async () => {
+    const user = userEvent.setup()
+    const blobs: Blob[] = []
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      blobs.push(b as Blob)
+      return 'blob:csv'
+    }
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(vi.fn())
+    setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status', 'revenue'] } }],
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const blockEl = await screen.findByTestId('block-b1')
+    await within(blockEl).findByRole('columnheader', { name: /revenue/i })
+    // Design mode shows the button once the block is selected.
+    expect(within(blockEl).queryByRole('button', { name: 'Export this block as CSV' })).toBeNull()
+    await user.click(blockEl)
+    const button = await within(blockEl).findByRole('button', { name: 'Export this block as CSV' })
+    expect(button.className).toContain('min-h-11')
+    expect(await axeViolations()).toEqual([])
+    await user.click(button)
+    expect(click).toHaveBeenCalledTimes(1)
+    const bytes = new Uint8Array((await blobs[0]?.arrayBuffer()) ?? new ArrayBuffer(0))
+    // UTF-8 byte order mark, then the labels and the rows of the block's own columns.
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    expect(new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)).toBe(
+      '\uFEFFStatus,Revenue\r\npaid,120.50\r\nrefunded,8.00\r\n',
+    )
+    click.mockRestore()
+  })
+
+  it('offers CSV export on every block in Reading mode without selecting', async () => {
+    setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status', 'revenue'] } }],
+      ),
+    )
+    await renderApp(`/documents/${id}?mode=read`)
+    const blockEl = await screen.findByTestId('block-b1')
+    expect(
+      await within(blockEl).findByRole('button', { name: 'Export this block as CSV' }),
+    ).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+  })
+
   it('lets a viewer see a saved document run through the document endpoint only', async () => {
     const fetchMock = setup(
       definition(

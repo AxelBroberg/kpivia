@@ -7,7 +7,6 @@ import {
   ChartColumn,
   FileText,
   LayoutPanelTop,
-  Compass,
   Database,
   HardDrive,
   House,
@@ -17,12 +16,13 @@ import {
   Network,
   Table2,
   ShieldCheck,
+  Sigma,
 } from 'lucide-react'
 
 /** Top-level sections, in sidebar order. `group` splits the sidebar lists. */
 export const navItems = [
   { to: '/', labelKey: 'nav.home', icon: House, group: 'main' },
-  { to: '/explore', labelKey: 'nav.explore', icon: Compass, group: 'main' },
+  { to: '/analysis', labelKey: 'nav.analysis', icon: Sigma, group: 'main' },
   { to: '/dashboards', labelKey: 'nav.dashboards', icon: LayoutDashboard, group: 'main' },
   { to: '/apps', labelKey: 'nav.apps', icon: AppWindow, group: 'main' },
   { to: '/collections', labelKey: 'nav.collections', icon: Library, group: 'main' },

@@ -351,6 +351,11 @@ export const documentsSv: SectionResources<'documents'> = {
     ranTitle: 'Körningen är klar.',
     fresh: 'Ny körning',
   },
+  export: {
+    csv: 'Exportera som CSV',
+    csvBlock: 'Exportera blocket som CSV',
+    fileName: 'export',
+  },
   blockData: {
     error: 'Data kunde inte läsas in.',
     loading: 'Läser in data…',

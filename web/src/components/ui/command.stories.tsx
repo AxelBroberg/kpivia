@@ -27,7 +27,7 @@ export const Default: StoryObj<typeof meta> = {
         <CommandGroup heading="Go to">
           <CommandItem>
             <Compass aria-hidden="true" />
-            Explore
+            Analysis
           </CommandItem>
           <CommandItem>
             <LayoutDashboard aria-hidden="true" />

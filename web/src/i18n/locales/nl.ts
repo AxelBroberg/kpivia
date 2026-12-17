@@ -27,7 +27,6 @@ export const nl: PartialResources = {
   },
   nav: {
     home: 'Start',
-    explore: 'Verkennen',
     dashboards: 'Dashboards',
     collections: 'Verzamelingen',
     charts: 'Grafieken',
@@ -1191,22 +1190,6 @@ export const nl: PartialResources = {
       autoTitle: 'Automatisch gekozen',
       autoDescription:
         'Geen grafiektype of instellingen opgegeven: de grafiek volgt de vorm van het resultaat.',
-    },
-    explore: {
-      title: 'Verkennen',
-      description: 'Stel vragen aan uw gegevens met een visuele querybouwer of SQL.',
-      emptyTitle: 'Nog niets te verkennen',
-      emptyBody: 'Koppel eerst een gegevensbron en begin dan hier met een nieuwe vraag.',
-      action: 'Gegevensbron toevoegen',
-      sqlBody:
-        'Schrijf SQL met automatisch aanvullen op basis van uw schema, variabelen en querygeschiedenis.',
-      sqlAction: 'De SQL-editor openen',
-      gridBody:
-        'Groepeer, vat samen, filter en stel drempels in zoals in een spreadsheet, met formules en een stapsgewijze geschiedenis.',
-      gridAction: 'Het analyseraster openen',
-      builderBody:
-        'Kies metrieken, groeperingen en filters en krijg een grafiek zonder SQL te schrijven.',
-      builderAction: 'De querybouwer openen',
     },
     dashboards: {
       title: 'Dashboards',
