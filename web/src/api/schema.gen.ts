@@ -5877,6 +5877,13 @@ export interface components {
        *     its filters.
        */
       prompts?: components['schemas']['DocumentPrompt'][]
+      /**
+       * @description Drill hierarchies: ordered lists of dimensions, coarsest first
+       *     (for example Region, Country, City). A viewer drills a block down
+       *     a hierarchy by running its stored query with a `drill` (see
+       *     RunDocumentQueryRequest); the document itself is not changed.
+       */
+      hierarchies?: components['schemas']['DocumentHierarchy'][]
       controls?: {
         id: string
         label: string
@@ -7704,6 +7711,27 @@ export interface components {
         value: number
       }[]
     }
+    DocumentHierarchy: {
+      id: string
+      name: string
+      /** @description Semantic dimensions written `model.field`, coarsest first; distinct, without grains. */
+      levels: string[]
+    }
+    /**
+     * @description A drill down a hierarchy of the document. The stored query must group
+     *     by exactly one level of the hierarchy, say level `i`. The run adds an
+     *     equality filter for each value, level `i` to `i + n - 1` in order, and
+     *     groups by level `i + n` in place of level `i`, where `n` is the number
+     *     of values. Nothing else about the query changes; the request cannot
+     *     add other filters or fields. Refused (400) for an unknown hierarchy, a
+     *     query that does not group by exactly one of its levels, a missing next
+     *     level, or a value that is not text, a number or true or false. Not
+     *     available for SQL queries.
+     */
+    DocumentDrill: {
+      hierarchyId: string
+      values: components['schemas']['SemanticValue'][]
+    }
     /**
      * @description Only how to run the stored query and the viewer's answers to the
      *     document's prompts; it never carries a query.
@@ -7721,6 +7749,7 @@ export interface components {
         id: string
         values: components['schemas']['SemanticValue'][]
       }[]
+      drill?: components['schemas']['DocumentDrill']
       /**
        * Format: uuid
        * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.

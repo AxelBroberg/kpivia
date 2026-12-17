@@ -347,8 +347,15 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 		}
 	}
 	prompts := content.DocumentPrompts(item.Definition)
+	var drill *drillRequest
+	if b := req.Body; b != nil && b.Drill != nil {
+		drill = &drillRequest{HierarchyID: b.Drill.HierarchyId, Values: b.Drill.Values}
+	}
 	var r query.Request
 	if t, ok := storedSQL(*stored); ok {
+		if drill != nil {
+			return nil, clientError(http.StatusBadRequest, "A statement cannot be drilled.")
+		}
 		// A statement takes no prompt values; the answers are still checked.
 		if _, err := checkPromptAnswers(prompts, given); err != nil {
 			return nil, err
@@ -368,6 +375,11 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 		raw, err := substitutePrompts(stored.Query, prompts, given)
 		if err != nil {
 			return nil, err
+		}
+		if drill != nil {
+			if raw, err = drillQuery(raw, content.DocumentHierarchies(item.Definition), *drill); err != nil {
+				return nil, err
+			}
 		}
 		var sq gen.SemanticQuery
 		if err := json.Unmarshal(raw, &sq); err != nil {

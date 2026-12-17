@@ -90,6 +90,7 @@ export async function runDocumentQuery(
   queryId: string,
   signal?: AbortSignal,
   prompts?: { id: string; values: (string | number | boolean)[] }[],
+  drill?: { hierarchyId: string; values: (string | number | boolean)[] },
 ) {
   return unwrap(
     await api.POST('/api/v1/documents/{documentId}/queries/{queryId}/run', {
@@ -97,6 +98,8 @@ export async function runDocumentQuery(
       body: {
         cache: 'use',
         ...(prompts && prompts.length > 0 ? { prompts } : {}),
+        // Only a hierarchy of the saved document and plain values: the server builds the query.
+        ...(drill ? { drill } : {}),
       },
       signal,
     }),
