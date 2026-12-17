@@ -9,13 +9,19 @@ import { config } from './config.mjs';
 import { matrix } from './content/matrix.mjs';
 import en from './content/en.mjs';
 import sv from './content/sv.mjs';
+import de from './content/de.mjs';
+import fr from './content/fr.mjs';
+import nl from './content/nl.mjs';
 
-const langs = { en, sv };
+const langs = { en, sv, de, fr, nl };
 // Small inline SVG flags (no emoji, which Windows does not render as flags).
 const flags = {
   en: '<svg viewBox="0 0 60 40" width="24" height="16" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
   sv: '<svg viewBox="0 0 16 10" width="24" height="15" aria-hidden="true" focusable="false"><rect width="16" height="10" fill="#006AA7"/><path d="M5.5 0v10M0 5h16" stroke="#FECC00" stroke-width="2"/></svg>',
 };
+flags.de = '<svg viewBox="0 0 5 3" width="24" height="14" aria-hidden="true" focusable="false"><rect width="5" height="3" fill="#FFCE00"/><rect width="5" height="2" fill="#DD0000"/><rect width="5" height="1" fill="#000"/></svg>';
+flags.fr = '<svg viewBox="0 0 3 2" width="24" height="16" aria-hidden="true" focusable="false"><rect width="3" height="2" fill="#ED2939"/><rect width="2" height="2" fill="#fff"/><rect width="1" height="2" fill="#002395"/></svg>';
+flags.nl = '<svg viewBox="0 0 9 6" width="24" height="16" aria-hidden="true" focusable="false"><rect width="9" height="6" fill="#21468B"/><rect width="9" height="4" fill="#fff"/><rect width="9" height="2" fill="#AE1C28"/></svg>';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = config.basePath.replace(/\/?$/, '/');
 const articlePages = ['product', 'security', 'compare'];
@@ -43,8 +49,7 @@ function layout(t, page, title, body) {
 <title>${esc(title)} · ${config.productName}</title>
 <link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}style.css">
-<link rel="alternate" hreflang="en" href="${url('en')}">
-<link rel="alternate" hreflang="sv" href="${url('sv')}">
+${Object.keys(langs).map((l) => `<link rel="alternate" hreflang="${l}" href="${url(l)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${url('en')}">
 </head>
 <body>
@@ -210,27 +215,28 @@ for (const [lang, t] of Object.entries(langs)) {
     write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
   }
 }
-// Root: no chooser page. English is the default; Swedish browsers are sent to /sv/
+// Root: no chooser page. English is the default; browsers set to another site language are sent there
 // (language preference is read from the browser, nothing is stored).
 const rootPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="robots" content="noindex"><title>${config.productName}</title>
-<link rel="alternate" hreflang="en" href="${base}en/"><link rel="alternate" hreflang="sv" href="${base}sv/"><link rel="alternate" hreflang="x-default" href="${base}en/">
+${Object.keys(langs).map((l) => `<link rel="alternate" hreflang="${l}" href="${base}${l}/">`).join('')}<link rel="alternate" hreflang="x-default" href="${base}en/">
 <noscript><meta http-equiv="refresh" content="0; url=${base}en/"></noscript>
 <script src="${base}redirect.js" data-base="${base}" defer></script></head>
-<body><p><a href="${base}en/">English</a> · <a href="${base}sv/" lang="sv">Svenska</a></p></body></html>
+<body><p>${Object.entries(langs).map(([k, v]) => `<a href="${base}${k}/" lang="${k}">${v.label}</a>`).join(' · ')}</p></body></html>
 `;
 write('index.html', rootPage);
 write('redirect.js', `// Pick the language from the browser setting. No cookies or storage.
 const base = document.currentScript.dataset.base;
-const sv = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase().startsWith('sv');
-location.replace(base + (sv ? 'sv/' : 'en/'));
+const preferred = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase();
+const lang = ['sv', 'de', 'fr', 'nl'].find((l) => preferred.startsWith(l)) ?? 'en';
+location.replace(base + lang + '/');
 `);
 write('404.html', rootPage);
 
 if (process.argv.includes('--check')) {
   let bad = 0;
   const fail = (m) => { console.error('FAIL', m); bad++; };
-  const files = [...pages.flatMap((p) => ['en', 'sv'].map((l) => `${l}/${p}.html`)), 'index.html'];
+  const files = [...pages.flatMap((p) => Object.keys(langs).map((l) => `${l}/${p}.html`)), 'index.html'];
   for (const f of files) {
     const html = readFileSync(join(out, f), 'utf8');
     if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
