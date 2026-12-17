@@ -309,6 +309,59 @@ func (s *Server) requireSQLAuthoring(ctx context.Context, next, prev json.RawMes
 	return nil
 }
 
+// findStoredQuery returns the query of the stored definition with the id.
+func findStoredQuery(definition json.RawMessage, id string) *storedDocQuery {
+	for _, q := range storedDocQueries(definition) {
+		if q.ID == id {
+			return &q
+		}
+	}
+	return nil
+}
+
+// storedQueryRequest turns a query of the saved document into a query
+// request for the caller in ctx: prompt answers are checked and bound as
+// typed filters, a drill is applied, and the caller needs a view grant on the
+// data source. Nothing of the request but the answers and the drill steps
+// comes from the client.
+func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, drill *drillRequest) (query.Request, error) {
+	prompts := content.DocumentPrompts(item.Definition)
+	if t, ok := storedSQL(stored); ok {
+		if drill != nil {
+			return query.Request{}, clientError(http.StatusBadRequest, "A statement cannot be drilled.")
+		}
+		// A statement takes no prompt values; the answers are still checked.
+		if _, err := checkPromptAnswers(prompts, given); err != nil {
+			return query.Request{}, err
+		}
+		if s.deps.Queries == nil {
+			return query.Request{}, errNoQueries
+		}
+		id, err := uuid.Parse(t.DataSourceID)
+		if err != nil || t.SQL == "" {
+			return query.Request{}, clientError(http.StatusUnprocessableEntity, "The stored query is incomplete.")
+		}
+		if err := s.requireDataSource(ctx, authz.LevelView, id); err != nil {
+			return query.Request{}, err
+		}
+		return query.Request{DataSourceID: id, SQL: t.SQL}, nil
+	}
+	raw, err := substitutePrompts(stored.Query, prompts, given)
+	if err != nil {
+		return query.Request{}, err
+	}
+	if drill != nil {
+		if raw, err = drillQuery(raw, content.DocumentHierarchies(item.Definition), *drill); err != nil {
+			return query.Request{}, err
+		}
+	}
+	var sq gen.SemanticQuery
+	if err := json.Unmarshal(raw, &sq); err != nil {
+		return query.Request{}, clientError(http.StatusUnprocessableEntity, "The stored query is not a semantic query.")
+	}
+	return s.semanticRequest(ctx, sq)
+}
+
 // documentResult writes a document query's result as a QueryResult.
 type documentResult struct{ jsonResult }
 
@@ -330,13 +383,7 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 	if err != nil {
 		return nil, contentError(err)
 	}
-	var stored *storedDocQuery
-	for _, q := range storedDocQueries(item.Definition) {
-		if q.ID == req.QueryId {
-			stored = &q
-			break
-		}
-	}
+	stored := findStoredQuery(item.Definition, req.QueryId)
 	if stored == nil {
 		return nil, clientError(http.StatusNotFound, "The document has no such query.")
 	}
@@ -346,49 +393,13 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 			given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
 		}
 	}
-	prompts := content.DocumentPrompts(item.Definition)
 	var drill *drillRequest
 	if b := req.Body; b != nil && b.Drill != nil {
 		drill = &drillRequest{HierarchyID: b.Drill.HierarchyId, Values: b.Drill.Values}
 	}
-	var r query.Request
-	if t, ok := storedSQL(*stored); ok {
-		if drill != nil {
-			return nil, clientError(http.StatusBadRequest, "A statement cannot be drilled.")
-		}
-		// A statement takes no prompt values; the answers are still checked.
-		if _, err := checkPromptAnswers(prompts, given); err != nil {
-			return nil, err
-		}
-		if s.deps.Queries == nil {
-			return nil, errNoQueries
-		}
-		id, err := uuid.Parse(t.DataSourceID)
-		if err != nil || t.SQL == "" {
-			return nil, clientError(http.StatusUnprocessableEntity, "The stored query is incomplete.")
-		}
-		if err := s.requireDataSource(ctx, authz.LevelView, id); err != nil {
-			return nil, err
-		}
-		r = query.Request{DataSourceID: id, SQL: t.SQL}
-	} else {
-		raw, err := substitutePrompts(stored.Query, prompts, given)
-		if err != nil {
-			return nil, err
-		}
-		if drill != nil {
-			if raw, err = drillQuery(raw, content.DocumentHierarchies(item.Definition), *drill); err != nil {
-				return nil, err
-			}
-		}
-		var sq gen.SemanticQuery
-		if err := json.Unmarshal(raw, &sq); err != nil {
-			return nil, clientError(http.StatusUnprocessableEntity, "The stored query is not a semantic query.")
-		}
-		r, err = s.semanticRequest(ctx, sq)
-		if err != nil {
-			return nil, err
-		}
+	r, err := s.storedQueryRequest(ctx, item, *stored, given, drill)
+	if err != nil {
+		return nil, err
 	}
 	if b := req.Body; b != nil {
 		switch deref(b.Cache) {

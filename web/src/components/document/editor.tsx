@@ -99,6 +99,8 @@ import type { Classify, SlotId } from './slots'
 import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
+import { ExportPdfButton } from './export-button'
+import { setReportPrint } from './print'
 import { Ribbon, type RibbonActions } from './ribbon'
 import { FxBar, FX_INPUT_ID } from './fx-bar'
 import { DrillProvider } from './drill-state'
@@ -152,6 +154,9 @@ const VariablesDialog = lazy(() =>
 )
 const HierarchiesDialog = lazy(() =>
   import('./hierarchies-dialog').then((m) => ({ default: m.HierarchiesDialog })),
+)
+const PrintSetupDialog = lazy(() =>
+  import('./print-setup-dialog').then((m) => ({ default: m.PrintSetupDialog })),
 )
 const PromptsManager = lazy(() =>
   import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
@@ -252,6 +257,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   // Asked when the document opens; Refresh asks again.
   const [asking, setAsking] = useState(prompts.length > 0 && !initial.confirmed)
   const [managing, setManaging] = useState(false)
+  const [pageSetup, setPageSetup] = useState(false)
   const [merging, setMerging] = useState(false)
   const [drilling, setDrilling] = useState(false)
   // The variables dialog (open on this variable id, or on a new one with ''), and the calculated column of the formula bar.
@@ -630,6 +636,9 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     hierarchies: () => {
       setDrilling(true)
     },
+    pageSetup: () => {
+      setPageSetup(true)
+    },
   }
 
   const doUndo = () => {
@@ -911,6 +920,18 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   />
                   {t('documents.editor.refresh')}
                 </Button>
+                {report && (
+                  <ExportPdfButton
+                    documentId={doc.id}
+                    documentName={name}
+                    reportId={report.id}
+                    reportName={report.name}
+                    prompts={prompts}
+                    answers={confirmed ? answers : {}}
+                    ready={prompts.length === 0 || confirmed}
+                    dirty={dirty}
+                  />
+                )}
                 {readOnly && screen.supported && (
                   <Button variant="outline" className={toolbarButton} onClick={screen.toggle}>
                     {screen.full ? (
@@ -1256,6 +1277,20 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   onCommit={apply}
                   onClose={() => {
                     setDrilling(false)
+                  }}
+                />
+              </Suspense>
+            )}
+            {pageSetup && report && (
+              <Suspense fallback={null}>
+                <PrintSetupDialog
+                  print={report.print}
+                  reportName={report.name}
+                  onApply={(settings) => {
+                    apply(setReportPrint(definition, report.id, settings))
+                  }}
+                  onClose={() => {
+                    setPageSetup(false)
                   }}
                 />
               </Suspense>

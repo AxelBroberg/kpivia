@@ -1172,6 +1172,21 @@ func (e DriverAnalysisKind) Valid() bool {
 	}
 }
 
+// Defines values for ExportDocumentRequestFormat.
+const (
+	ExportDocumentRequestFormatPdf ExportDocumentRequestFormat = "pdf"
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentRequestFormat enum.
+func (e ExportDocumentRequestFormat) Valid() bool {
+	switch e {
+	case ExportDocumentRequestFormatPdf:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExtractSourceKind.
 const (
 	ExtractSourceKindModel ExtractSourceKind = "model"
@@ -5347,6 +5362,24 @@ type EmbedSession struct {
 	Token string `json:"token"`
 }
 
+// ExportDocumentRequest Which report tab to print and the viewer's answers to the document's
+// prompts; it never carries a query or a layout.
+type ExportDocumentRequest struct {
+	Format ExportDocumentRequestFormat `json:"format"`
+
+	// Prompts Answers to prompts, as for `runDocumentQuery`.
+	Prompts *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"prompts,omitempty"`
+
+	// ReportId ID of a report (tab) of the stored document.
+	ReportId string `json:"reportId"`
+}
+
+// ExportDocumentRequestFormat defines model for ExportDocumentRequest.Format.
+type ExportDocumentRequestFormat string
+
 // Extract defines model for Extract.
 type Extract struct {
 	CancelRequested bool `json:"cancelRequested"`
@@ -8853,6 +8886,9 @@ type UpdateDocumentJSONRequestBody = DocumentUpdate
 // SetDocumentAccessJSONRequestBody defines body for SetDocumentAccess for application/json ContentType.
 type SetDocumentAccessJSONRequestBody = ResourceGrant
 
+// ExportDocumentJSONRequestBody defines body for ExportDocument for application/json ContentType.
+type ExportDocumentJSONRequestBody = ExportDocumentRequest
+
 // MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
 type MoveDocumentJSONRequestBody = ContentMove
 
@@ -9793,6 +9829,9 @@ type ServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DiffDocumentVersionsParams)
+	// ExportDocument Export a report tab of a document as PDF
+	// (POST /api/v1/documents/{documentId}/export)
+	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -13630,6 +13669,32 @@ func (siw *ServerInterfaceWrapper) DiffDocumentVersions(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DiffDocumentVersions(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportDocument operation middleware
+func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportDocument(w, r, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18112,6 +18177,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export", wrapper.ExportDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
@@ -30007,6 +30073,152 @@ type DiffDocumentVersionsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response DiffDocumentVersionsdefaultApplicationProblemPlusJSONResponse) VisitDiffDocumentVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *ExportDocumentJSONRequestBody
+}
+
+type ExportDocumentResponseObject interface {
+	VisitExportDocumentResponse(w http.ResponseWriter) error
+}
+
+type ExportDocument200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationpdfResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument400ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument401ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument403ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument404ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument422ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument422ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument429ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument429ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument504ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument504ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportDocumentdefaultApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -46877,6 +47089,9 @@ type StrictServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(ctx context.Context, request DiffDocumentVersionsRequestObject) (DiffDocumentVersionsResponseObject, error)
+	// ExportDocument Export a report tab of a document as PDF
+	// (POST /api/v1/documents/{documentId}/export)
+	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
@@ -51174,6 +51389,39 @@ func (sh *strictHandler) DiffDocumentVersions(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DiffDocumentVersionsResponseObject); ok {
 		if err := validResponse.VisitDiffDocumentVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportDocument operation middleware
+func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ExportDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body ExportDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportDocument(ctx, request.(ExportDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportDocumentResponseObject); ok {
+		if err := validResponse.VisitExportDocumentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

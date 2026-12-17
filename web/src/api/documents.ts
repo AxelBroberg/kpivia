@@ -4,7 +4,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import type { components } from './schema.gen'
-import { api, unwrap } from './client'
+import { api, ApiError, unwrap } from './client'
 
 export type Document = components['schemas']['Document']
 export type ApiDocumentDefinition = components['schemas']['DocumentDefinition']
@@ -104,4 +104,34 @@ export async function runDocumentQuery(
       signal,
     }),
   )
+}
+
+/**
+ * Prints one report tab of the saved document as a PDF, as the caller. Only the
+ * report id and the prompt answers are sent: the server loads the stored
+ * document, runs its stored queries and lays it out with the paginated report
+ * engine, so a client cannot supply a query or a layout.
+ */
+export async function exportDocumentPdf(
+  documentId: string,
+  reportId: string,
+  prompts?: { id: string; values: (string | number | boolean)[] }[],
+  signal?: AbortSignal,
+) {
+  const { data, error, response } = await api.POST('/api/v1/documents/{documentId}/export', {
+    params: { path: { documentId } },
+    body: {
+      reportId,
+      format: 'pdf',
+      ...(prompts && prompts.length > 0 ? { prompts } : {}),
+    },
+    parseAs: 'blob',
+    signal,
+  })
+  if (data === undefined || !response.ok) {
+    const problem = error as { detail?: string; title?: string; status?: number } | undefined
+    throw new ApiError(response.status, problem?.status ? (problem as never) : undefined)
+  }
+  // The generated type of a binary body is string; parseAs 'blob' gives a Blob.
+  return data as unknown as Blob
 }
