@@ -44,6 +44,17 @@ type Cipher interface {
 	Decrypt(ctx context.Context, ciphertext, aad []byte) ([]byte, error)
 }
 
+// SecretResolver reads credentials from external secret stores. A credential
+// whose text starts with "secretref:" is a reference that is resolved each time
+// Kpivia connects; the stored value is only the reference. *kms.SecretStores
+// implements it.
+type SecretResolver interface {
+	Resolve(ctx context.Context, ref string) (string, error)
+}
+
+// secretRefPrefix starts a reference (see SecretResolver).
+const secretRefPrefix = "secretref:"
+
 // txRecorder is implemented by audit.Store, so changes and their audit
 // events commit together.
 type txRecorder interface {
@@ -55,7 +66,9 @@ type Deps struct {
 	DB       *pgxpool.Pool
 	Registry *datasource.Registry
 	Cipher   Cipher
-	Audit    audit.Recorder
+	// Secrets resolves secret references; nil means references are refused.
+	Secrets SecretResolver
+	Audit   audit.Recorder
 	// Actor identifies who performs a change; defaults to anonymous until
 	// the identity module supplies the current user.
 	Actor func(ctx context.Context) audit.Actor
@@ -406,6 +419,9 @@ func (s *Service) Test(ctx context.Context, id *uuid.UUID, in Input) (TestResult
 	if err != nil {
 		return TestResult{}, err
 	}
+	if err := s.resolveRefs(ctx, &cfg); err != nil {
+		return TestResult{}, err
+	}
 	res := s.ping(ctx, conn, cfg)
 	outcome := audit.Success
 	if !res.OK {
@@ -513,7 +529,57 @@ func (s *Service) storedConfig(ctx context.Context, row queries.DataSource) (dat
 		return nil, datasource.Config{}, err
 	}
 	cfg, err := s.config(conn.Info(), in, sec)
-	return conn, cfg, err
+	if err != nil {
+		return nil, datasource.Config{}, err
+	}
+	if err := s.resolveRefs(ctx, &cfg); err != nil {
+		return nil, datasource.Config{}, err
+	}
+	return conn, cfg, nil
+}
+
+// resolveRefs replaces secret references in cfg's credentials by the values
+// they name. The error is safe to show: it names the problem, never a value.
+func (s *Service) resolveRefs(ctx context.Context, cfg *datasource.Config) error {
+	fields := []*string{&cfg.Password, &cfg.TLS.ClientKeyPEM}
+	if cfg.SSH != nil {
+		fields = append(fields, &cfg.SSH.Password, &cfg.SSH.Passphrase, &cfg.SSH.PrivateKeyPEM)
+	}
+	opts := make([]string, 0, len(cfg.Options))
+	for k, v := range cfg.Options {
+		if strings.HasPrefix(v, secretRefPrefix) {
+			opts = append(opts, k)
+		}
+	}
+	for _, f := range fields {
+		if !strings.HasPrefix(*f, secretRefPrefix) {
+			continue
+		}
+		v, err := s.resolveRef(ctx, *f)
+		if err != nil {
+			return err
+		}
+		*f = v
+	}
+	for _, k := range opts {
+		v, err := s.resolveRef(ctx, cfg.Options[k])
+		if err != nil {
+			return err
+		}
+		cfg.Options[k] = v
+	}
+	return nil
+}
+
+func (s *Service) resolveRef(ctx context.Context, ref string) (string, error) {
+	if s.deps.Secrets == nil {
+		return "", fmt.Errorf("%w: secret references are not enabled (set KPIVIA_SECRET_STORES)", ErrInvalid)
+	}
+	v, err := s.deps.Secrets.Resolve(ctx, ref)
+	if err != nil {
+		return "", fmt.Errorf("%w: cannot resolve the secret reference: %w", ErrInvalid, err)
+	}
+	return v, nil
 }
 
 // inputFromRow rebuilds the non-secret input from a stored row.

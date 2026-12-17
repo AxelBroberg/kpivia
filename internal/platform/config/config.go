@@ -74,6 +74,7 @@
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
 //	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
+//	KPIVIA_SECRET_STORES              (unset)           JSON array of external secret stores that data source credentials may reference as secretref:<store>:<name>[#field]
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
@@ -379,6 +380,12 @@ type DataSource struct {
 	// Link-local and cloud metadata addresses are always forbidden.
 	EgressAllow []string
 	EgressDeny  []string
+	// SecretStores is a JSON array of external secret stores (Vault KV, AWS
+	// Secrets Manager, Azure Key Vault, GCP Secret Manager) from which data
+	// source credentials written as secretref:<store>:<name>[#field] are read
+	// at connect time; see internal/crypto/kms. It holds addresses and file
+	// paths, no secrets.
+	SecretStores string
 	// UploadMaxMB bounds an uploaded file.
 	UploadMaxMB int
 	// UploadTimeout bounds how long one upload request may take to send.
@@ -757,6 +764,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
+	p.string("SECRET_STORES", &cfg.DataSource.SecretStores)
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
 	p.list("SCHEDULE_ALLOWED_EMAIL_DOMAINS", &cfg.Schedule.AllowedEmailDomains)
 	for i, d := range cfg.Schedule.AllowedEmailDomains {

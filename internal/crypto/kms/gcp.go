@@ -25,7 +25,7 @@ const (
 	gcpScope     = "https://www.googleapis.com/auth/cloudkms"
 	gcpTokenURL  = "https://oauth2.googleapis.com/token" //nolint:gosec // public endpoint, not a credential
 	gcpMetadata  = "http://metadata.google.internal"
-	gcpKMSServer = "https://cloudkms.googleapis.com"
+	gcpAPIServer = "https://cloudkms.googleapis.com"
 )
 
 // gcpKMS wraps data keys with a GCP Cloud KMS symmetric key. Decryption works
@@ -41,42 +41,46 @@ func newGCP(e Entry) (*gcpKMS, error) {
 	if !strings.HasPrefix(e.KeyName, "projects/") || !strings.Contains(e.KeyName, "/cryptoKeys/") {
 		return nil, errors.New("gcpkms needs key_name like projects/P/locations/L/keyRings/R/cryptoKeys/K")
 	}
-	g := &gcpKMS{id: e.ID, name: e.KeyName, server: gcpKMSServer}
-	tokenURL, metadata := gcpTokenURL, gcpMetadata
+	tokens, server, err := gcpTokens(e, gcpAPIServer)
+	if err != nil {
+		return nil, err
+	}
+	return &gcpKMS{id: e.ID, name: e.KeyName, server: server, tokens: tokens}, nil
+}
+
+// gcpTokens returns the token source for Google APIs (a service account key
+// file, otherwise the metadata server) and the API server to call.
+func gcpTokens(e Entry, defaultServer string) (*tokenCache, string, error) {
+	server, tokenURL, metadata := defaultServer, gcpTokenURL, gcpMetadata
 	if e.Endpoint != "" {
 		if err := requireHTTPS(e.Endpoint, "endpoint"); err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		g.server, tokenURL, metadata = e.Endpoint, e.Endpoint+"/token", e.Endpoint
+		server, tokenURL, metadata = e.Endpoint, e.Endpoint+"/token", e.Endpoint
 	}
 	if e.CredentialsFile == "" {
-		g.tokens = &tokenCache{fetch: func(ctx context.Context) (string, time.Duration, error) {
+		return &tokenCache{fetch: func(ctx context.Context) (string, time.Duration, error) {
 			return getToken(ctx, metadata+"/computeMetadata/v1/instance/service-accounts/default/token", map[string]string{"Metadata-Flavor": "Google"}) //nolint:misspell // Google's header name
-		}}
-		return g, nil
+		}}, server, nil
 	}
 	raw, err := readSecretFile(e.CredentialsFile)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var sa struct {
-		Type, ClientEmail, PrivateKey string
-		PrivateKeyID                  string `json:"private_key_id"`
+		Type         string `json:"type"`
+		ClientEmail  string `json:"client_email"`
+		PrivateKey   string `json:"private_key"`
+		PrivateKeyID string `json:"private_key_id"`
 	}
-	err = json.Unmarshal([]byte(raw), &struct {
-		Type        *string `json:"type"`
-		ClientEmail *string `json:"client_email"`
-		PrivateKey  *string `json:"private_key"`
-		KeyID       *string `json:"private_key_id"`
-	}{&sa.Type, &sa.ClientEmail, &sa.PrivateKey, &sa.PrivateKeyID})
-	if err != nil || sa.Type != "service_account" || sa.ClientEmail == "" {
-		return nil, errors.New("credentials_file is not a service account key")
+	if err := json.Unmarshal([]byte(raw), &sa); err != nil || sa.Type != "service_account" || sa.ClientEmail == "" {
+		return nil, "", errors.New("credentials_file is not a service account key")
 	}
 	key, err := parseRSAKey(sa.PrivateKey)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	g.tokens = &tokenCache{fetch: func(ctx context.Context) (string, time.Duration, error) {
+	return &tokenCache{fetch: func(ctx context.Context) (string, time.Duration, error) {
 		now := time.Now()
 		tok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
 			"iss": sa.ClientEmail, "scope": gcpScope, "aud": tokenURL,
@@ -89,8 +93,7 @@ func newGCP(e Entry) (*gcpKMS, error) {
 		}
 		form := url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"}, "assertion": {assertion}}
 		return postToken(ctx, tokenURL, form, nil)
-	}}
-	return g, nil
+	}}, server, nil
 }
 
 func parseRSAKey(pemText string) (*rsa.PrivateKey, error) {
