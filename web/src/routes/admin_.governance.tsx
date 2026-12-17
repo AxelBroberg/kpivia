@@ -126,10 +126,7 @@ function UsageBody({ report }: { report: UsageReport }) {
           {report.totalQueries === 0 ? (
             <p className="text-sm text-muted-foreground">{t('governance.usage.noQueries')}</p>
           ) : (
-            <ul
-              className="flex h-32 items-end gap-px"
-              aria-label={t('governance.usage.daily')}
-            >
+            <ul className="flex h-32 items-end gap-px" aria-label={t('governance.usage.daily')}>
               {report.daily.map((d) => (
                 <li
                   key={d.day}

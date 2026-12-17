@@ -7,7 +7,8 @@ import type { SectionResources } from '../sections'
 
 export const governanceSv: SectionResources<'governance'> = {
   title: 'Användning och behörighetsgranskning',
-  description: 'Se hur Kpivia används, hitta inaktuellt innehåll och granska vem som kommer åt vad.',
+  description:
+    'Se hur Kpivia används, hitta inaktuellt innehåll och granska vem som kommer åt vad.',
   tileBody: 'Användningsstatistik, inaktuellt innehåll och rapport för behörighetsgranskning.',
   period: 'Period',
   periodDays_one: 'Senaste {{count}} dagen',

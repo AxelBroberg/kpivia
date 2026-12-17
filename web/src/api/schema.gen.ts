@@ -7673,7 +7673,7 @@ export interface components {
       groupRoles: string[]
       /**
        * Format: int64
-       * @description Grants on single resources
+       * @description Grants on single resources, direct or through groups.
        */
       resourceGrants: number
       flags: (

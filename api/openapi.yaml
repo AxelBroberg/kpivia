@@ -13794,7 +13794,7 @@ components:
         roles: {type: array, items: {type: string}, description: Roles assigned directly.}
         groups: {type: array, items: {type: string}}
         groupRoles: {type: array, items: {type: string}, description: Roles granted through groups.}
-        resourceGrants: {type: integer, format: int64, description: Grants on single resources, direct or through groups.}
+        resourceGrants: {type: integer, format: int64, description: "Grants on single resources, direct or through groups."}
         flags:
           type: array
           items:

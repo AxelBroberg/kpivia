@@ -3965,7 +3965,7 @@ type AccessReviewEntry struct {
 	LastLoginAt *time.Time            `json:"lastLoginAt"`
 	Mfa         bool                  `json:"mfa"`
 
-	// ResourceGrants Grants on single resources
+	// ResourceGrants Grants on single resources, direct or through groups.
 	ResourceGrants int64 `json:"resourceGrants"`
 
 	// Roles Roles assigned directly.
