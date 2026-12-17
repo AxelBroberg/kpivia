@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { EmbedProvider } from '@/embed/connection'
+import { isFontPreset, normalizeColor } from '@/lib/branding'
+import { useBranding } from '@/lib/branding-provider'
 import { EmbedGate } from '@/embed/gate'
 
 function text(value: unknown): string | undefined {
@@ -24,6 +27,8 @@ export const Route = createFileRoute('/embed')({
     title?: boolean
     filters?: string
     tab?: string
+    accent?: string
+    font?: string
   } => ({
     host: text(search.host),
     hostOrigin: text(search.hostOrigin),
@@ -33,12 +38,25 @@ export const Route = createFileRoute('/embed')({
         : undefined,
     filters: text(search.filters),
     tab: text(search.tab),
+    // The host's branding: an accent colour (#rrggbb, the hash optional) and a font preset.
+    // The router parses an all-digit value such as 123456 as a number.
+    accent: normalizeColor(
+      typeof search.accent === 'number' ? String(search.accent) : text(search.accent),
+    ),
+    font: isFontPreset(text(search.font)) ? text(search.font) : undefined,
   }),
   component: EmbedLayout,
 })
 
 function EmbedLayout() {
   const search = Route.useSearch()
+  const { setOverrides } = useBranding()
+  useEffect(() => {
+    setOverrides({ primaryColor: search.accent, font: search.font })
+    return () => {
+      setOverrides({})
+    }
+  }, [search.accent, search.font, setOverrides])
   return (
     <EmbedProvider search={search}>
       <EmbedGate>

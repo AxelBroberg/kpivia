@@ -8,6 +8,7 @@ import {
   ArrowRight,
   KeyRound,
   LogIn,
+  Palette,
   type LucideIcon,
   RefreshCw,
   ScrollText,
@@ -22,7 +23,7 @@ import { PageHeader } from '@/components/shell/page'
 import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin')({
-  loader: () => ensureSections('saml', 'scim', 'governance'),
+  loader: () => ensureSections('saml', 'scim', 'branding', 'governance'),
   component: AdminPage,
 })
 
@@ -33,6 +34,7 @@ interface Area {
     | '/admin/groups'
     | '/admin/audit'
     | '/admin/governance'
+    | '/admin/branding'
     | '/admin/security'
     | '/admin/sso'
     | '/admin/saml'
@@ -45,6 +47,7 @@ interface Area {
     | 'groups.title'
     | 'audit.title'
     | 'governance.title'
+    | 'branding.title'
     | 'mfa.admin.title'
     | 'sso.admin.title'
     | 'saml.admin.title'
@@ -56,6 +59,7 @@ interface Area {
     | 'adminHome.groups'
     | 'adminHome.audit'
     | 'governance.tileBody'
+    | 'branding.tileBody'
     | 'adminHome.security'
     | 'adminHome.sso'
     | 'adminHome.saml'
@@ -68,6 +72,7 @@ const areas: Area[] = [
   { to: '/admin/roles', icon: KeyRound, title: 'roles.title', body: 'adminHome.roles' },
   { to: '/admin/groups', icon: UserCog, title: 'groups.title', body: 'adminHome.groups' },
   { to: '/admin/audit', icon: ScrollText, title: 'audit.title', body: 'adminHome.audit' },
+  { to: '/admin/branding', icon: Palette, title: 'branding.title', body: 'branding.tileBody' },
   {
     to: '/admin/governance',
     icon: ClipboardCheck,

@@ -65,6 +65,9 @@ type UserRef struct {
 	// FormatRegion is the person's number and date format region; empty
 	// follows the default.
 	FormatRegion string
+	// Language is the person's chosen interface language; empty means not
+	// chosen (the instance default applies).
+	Language string
 }
 
 // Directory looks up accounts and acts as them. The composition root
@@ -102,6 +105,9 @@ type Deps struct {
 	Logger       *slog.Logger
 	// PublicURL builds links in messages; may be empty.
 	PublicURL string
+	// DefaultLanguage is the language of messages to recipients who have not
+	// chosen one; empty means English.
+	DefaultLanguage string
 	// MaxAttachmentBytes: larger results are sent as a link only.
 	MaxAttachmentBytes int64
 	// MaxRows caps the rows of one evaluation.

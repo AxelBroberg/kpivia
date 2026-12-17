@@ -27,6 +27,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
@@ -128,6 +129,8 @@ type App struct {
 	// Governance computes usage and access review reports; nil without a
 	// database.
 	Governance *governance.Service
+	// Branding holds the white-label settings; nil without a database.
+	Branding *branding.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -255,6 +258,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
 		a.Governance = governance.New(a.DB, a.Audit, a.auditActor)
+		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
 	}
 
 	if a.DB != nil {
@@ -398,7 +402,7 @@ func (a *App) routes() (http.Handler, error) {
 		if err != nil {
 			return nil, err
 		}
-		mailer = m
+		mailer = a.brandedMail(m)
 	}
 	deps := api.Deps{
 		DefaultLanguage:       a.Config.DefaultLanguage,
@@ -435,6 +439,7 @@ func (a *App) routes() (http.Handler, error) {
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
 		Governance:            a.Governance,
+		Branding:              a.Branding,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
@@ -568,4 +573,12 @@ func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.L
 		Interval: cfg.Interval,
 		Personal: cfg.Personal,
 	}, sinks...), nil
+}
+
+// brandedMail applies the instance branding to every email m sends.
+func (a *App) brandedMail(m mail.Sender) mail.Sender {
+	if a.Branding == nil {
+		return m
+	}
+	return branding.Mailer{Inner: m, Svc: a.Branding}
 }
