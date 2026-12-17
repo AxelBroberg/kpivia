@@ -31,7 +31,7 @@ import (
 //     section follow the group header band;
 //   - every block becomes a subreport of the engine: a table is a report
 //     header (column titles) and a detail band per row; a cell is a text or
-//     summary element; a column, bar or line chart is drawn from boxes, lines
+//     summary element; a column, bar, line or pie chart is drawn from boxes, lines
 //     and text elements; other charts print as their data table with a note.
 //     Every query is the dataset of the definitions that use it.
 

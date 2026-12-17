@@ -82,6 +82,8 @@ export interface QuestionRun {
   result: QueryResult
   type?: VizType
   settings?: VizSettings
+  /** What the first dimension of a semantic question is: clicking a mark filters by it. */
+  breakdown?: { modelId: string; field: string }
 }
 
 /** A question card of a saved dashboard, run by the server from what it has stored. */
@@ -179,9 +181,15 @@ export const questionRunOptions = (
       const q = await client.query(questionOptions(id))
       const def = q.definition
       const viz = def.visualisation as { type?: VizType; settings?: VizSettings } | undefined
+      const first =
+        def.kind === 'semantic'
+          ? (def.query as SemanticQuery | undefined)?.dimensions?.[0]
+          : undefined
+      const breakdown =
+        def.modelId && first ? { modelId: def.modelId, field: first.field } : undefined
       if (card) {
         const result = await runCard(card, filters, values, params, paramValues, signal)
-        return { result, type: viz?.type, settings: viz?.settings }
+        return { result, type: viz?.type, settings: viz?.settings, breakdown }
       }
       let result: unknown
       if (def.kind === 'sql' && def.dataSourceId && def.sql) {
@@ -211,7 +219,7 @@ export const questionRunOptions = (
       } else {
         throw new Error('unsupported-question')
       }
-      return { result: result as QueryResult, type: viz?.type, settings: viz?.settings }
+      return { result: result as QueryResult, type: viz?.type, settings: viz?.settings, breakdown }
     },
     staleTime: 60_000,
   })
