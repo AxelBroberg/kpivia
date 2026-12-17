@@ -1,0 +1,708 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package content
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+)
+
+// This file maps one report tab of a document (ADR-0029) onto definitions of
+// the paginated report engine (ADR-0028), so that a document prints through
+// internal/report/layout and internal/report/pdf and not through a second
+// renderer. It is pure: the caller runs the stored queries as the viewer and
+// passes the results in, and the engine definitions come out as JSON.
+//
+// Mapping, in short:
+//   - the report's print object sets page size, orientation, margins, header
+//     and footer;
+//   - blocks without a section go in the report header band, in reading order
+//     (top to bottom, then left to right; blocks beside each other stack);
+//   - one section (at most one section with blocks per report) becomes a
+//     group of the engine over the distinct values of its dimension, with a
+//     page break before each value when Break is set; the blocks of the
+//     section follow the group header band;
+//   - every block becomes a subreport of the engine: a table is a report
+//     header (column titles) and a detail band per row; a cell is a text or
+//     summary element; a column, bar or line chart is drawn from boxes, lines
+//     and text elements; other charts print as their data table with a note.
+//     Every query is the dataset of the definitions that use it.
+
+// PrintColumn describes one column of a query result for printing.
+type PrintColumn struct {
+	Name  string
+	Label string
+	// Type is string, integer, decimal, float, boolean, date, timestamp,
+	// time, json or unknown, as in the query result.
+	Type string
+	// Format is the number pattern of the field, empty for none.
+	Format string
+}
+
+// PrintResult is the result of one stored query: its columns and its rows
+// keyed by column name. Numbers are float64 and dates are text already.
+type PrintResult struct {
+	Columns []PrintColumn
+	Rows    []map[string]any
+}
+
+func (r PrintResult) column(name string) (PrintColumn, bool) {
+	for _, c := range r.Columns {
+		if c.Name == name {
+			return c, true
+		}
+	}
+	return PrintColumn{}, false
+}
+
+// Print limits.
+const (
+	// MaxPrintRows caps the rows of one stored query when printing.
+	MaxPrintRows = 10_000
+	// MaxPrintChartPoints is the most categories a drawn chart has.
+	MaxPrintChartPoints = 40
+	maxPrintText        = 500
+)
+
+var printPageSizes = map[string][2]float64{
+	"A3": {297, 420}, "A4": {210, 297}, "A5": {148, 210}, "Letter": {215.9, 279.4}, "Legal": {215.9, 355.6},
+}
+
+// printSetup is the print object of a report. Its page is the page setup of
+// ADR-0028; header and footer are one line of text each, in which {page} and
+// {pages} stand for the page number and the page count.
+type printSetup struct {
+	Page *struct {
+		Size        string `json:"size"`
+		Orientation string `json:"orientation"`
+		Margins     *struct {
+			Top, Right, Bottom, Left *float64
+		} `json:"margins"`
+	} `json:"page"`
+	Header *struct {
+		Text string `json:"text"`
+	} `json:"header"`
+	Footer *struct {
+		Text string `json:"text"`
+	} `json:"footer"`
+}
+
+// validatePrint checks the print object of a report. An absent or empty
+// object is valid: the page is A4 portrait with 15 mm margins.
+func validatePrint(raw json.RawMessage) error {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	var p printSetup
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("%w: document print settings have the wrong types", ErrInvalid)
+	}
+	bad := func(msg string) error { return fmt.Errorf("%w: document print %s", ErrInvalid, msg) }
+	if p.Page != nil {
+		if _, ok := printPageSizes[p.Page.Size]; !ok {
+			return bad("page size must be A3, A4, A5, Letter or Legal")
+		}
+		if p.Page.Orientation != "portrait" && p.Page.Orientation != "landscape" {
+			return bad("orientation must be portrait or landscape")
+		}
+		if m := p.Page.Margins; m != nil {
+			for _, v := range []*float64{m.Top, m.Right, m.Bottom, m.Left} {
+				if v != nil && (*v < 0 || *v > 100) {
+					return bad("margins must be between 0 and 100 mm")
+				}
+			}
+		}
+	}
+	for _, t := range []*struct {
+		Text string `json:"text"`
+	}{p.Header, p.Footer} {
+		if t != nil && len(t.Text) > maxPrintText {
+			return bad("header and footer text is limited to 500 characters")
+		}
+	}
+	return nil
+}
+
+type printBlock struct {
+	ID         string                     `json:"id"`
+	Type       string                     `json:"type"`
+	Kind       string                     `json:"kind"`
+	QueryID    string                     `json:"queryId"`
+	Formula    string                     `json:"formula"`
+	Text       string                     `json:"text"`
+	SectionID  string                     `json:"sectionId"`
+	X          float64                    `json:"x"`
+	Y          float64                    `json:"y"`
+	W          float64                    `json:"w"`
+	H          float64                    `json:"h"`
+	Assignment map[string]json.RawMessage `json:"assignment"`
+	Sorts      []struct {
+		Field string `json:"field"`
+		Dir   string `json:"dir"`
+	} `json:"sorts"`
+	Ranking *struct {
+		Measure string `json:"measure"`
+		N       int    `json:"n"`
+		Order   string `json:"order"`
+	} `json:"ranking"`
+}
+
+// slot is the column names assigned to a slot of a block.
+func (b printBlock) slot(id string) []string {
+	var out []string
+	_ = json.Unmarshal(b.Assignment[id], &out)
+	return out
+}
+
+type printReport struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Sections []struct {
+		ID        string `json:"id"`
+		Dimension string `json:"dimension"`
+		QueryID   string `json:"queryId"`
+		Break     bool   `json:"break"`
+		Sort      string `json:"sort"`
+	} `json:"sections"`
+	Blocks []printBlock    `json:"blocks"`
+	Print  json.RawMessage `json:"print"`
+}
+
+type printSection struct {
+	id, dimension, queryID, sort string
+	pageBreak                    bool
+}
+
+// printPlan is the report tab with its section resolved.
+type printPlan struct {
+	report  printReport
+	setup   printSetup
+	section *printSection
+	head    []printBlock // blocks above the bands
+	body    []printBlock // blocks of the section
+}
+
+func readPrintPlan(definition json.RawMessage, reportID string) (*printPlan, error) {
+	var d struct {
+		Reports []printReport `json:"reports"`
+	}
+	if err := json.Unmarshal(definition, &d); err != nil {
+		return nil, fmt.Errorf("%w: document definition: fields have the wrong types", ErrInvalid)
+	}
+	var rep *printReport
+	for i := range d.Reports {
+		if d.Reports[i].ID == reportID {
+			rep = &d.Reports[i]
+		}
+	}
+	if rep == nil {
+		return nil, fmt.Errorf("%w: the document has no such report", ErrNotFound)
+	}
+	p := &printPlan{report: *rep}
+	if len(rep.Print) > 0 && string(rep.Print) != "null" {
+		if err := json.Unmarshal(rep.Print, &p.setup); err != nil {
+			return nil, fmt.Errorf("%w: document print settings have the wrong types", ErrInvalid)
+		}
+	}
+	blocks := append([]printBlock(nil), rep.Blocks...)
+	sort.SliceStable(blocks, func(i, j int) bool {
+		if blocks[i].Y != blocks[j].Y {
+			return blocks[i].Y < blocks[j].Y
+		}
+		return blocks[i].X < blocks[j].X
+	})
+	used := map[string]bool{}
+	for _, b := range blocks {
+		if b.SectionID != "" {
+			used[b.SectionID] = true
+		}
+	}
+	for _, s := range rep.Sections {
+		if !used[s.ID] {
+			continue
+		}
+		if p.section != nil {
+			return nil, fmt.Errorf("%w: a printed report can repeat one section; this one has blocks in more than one", ErrInvalid)
+		}
+		if strings.HasPrefix(s.Dimension, mergedItemPrefix) {
+			return nil, fmt.Errorf("%w: a section over a merged dimension cannot be printed yet", ErrInvalid)
+		}
+		q := s.QueryID
+		if q == "" {
+			for _, b := range blocks {
+				if b.SectionID == s.ID && b.QueryID != "" {
+					q = b.QueryID
+					break
+				}
+			}
+		}
+		if q == "" {
+			return nil, fmt.Errorf("%w: the section has no query", ErrInvalid)
+		}
+		p.section = &printSection{id: s.ID, dimension: s.Dimension, queryID: q, sort: s.Sort, pageBreak: s.Break}
+	}
+	for _, b := range blocks {
+		switch {
+		case b.SectionID == "":
+			p.head = append(p.head, b)
+		case p.section != nil && b.SectionID == p.section.id:
+			p.body = append(p.body, b)
+		}
+	}
+	return p, nil
+}
+
+// PrintQueryIDs returns the ids of the stored queries that printing the
+// report needs: the section's and those of the blocks that show data.
+func PrintQueryIDs(definition json.RawMessage, reportID string) ([]string, error) {
+	p, err := readPrintPlan(definition, reportID)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	seen := map[string]bool{}
+	add := func(id string) {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	if p.section != nil {
+		add(p.section.queryID)
+	}
+	for _, b := range append(append([]printBlock(nil), p.head...), p.body...) {
+		if b.Type != "cell" || b.Kind == "number" {
+			add(b.QueryID)
+		}
+	}
+	return ids, nil
+}
+
+// PrintDocument is a report tab ready for the layout engine: the main
+// definition and its rows, and the subreports the main definition names.
+type PrintDocument struct {
+	// Definition is the engine definition of the whole report and Rows the
+	// rows of its dataset: one per value of the section, or one empty row.
+	Definition json.RawMessage
+	Rows       []map[string]any
+
+	plan    *printPlan
+	results map[string]PrintResult
+	width   float64 // content width, mm
+	page    json.RawMessage
+	subs    map[string]printBlock
+}
+
+// BuildPrint maps the report tab reportID of a document onto engine
+// definitions, given the results of the queries PrintQueryIDs names.
+func BuildPrint(definition json.RawMessage, reportID string, results map[string]PrintResult) (*PrintDocument, error) {
+	p, err := readPrintPlan(definition, reportID)
+	if err != nil {
+		return nil, err
+	}
+	pd := &PrintDocument{plan: p, results: results, subs: map[string]printBlock{}}
+	size, orient := "A4", "portrait"
+	margins := map[string]float64{"top": 15, "right": 15, "bottom": 15, "left": 15}
+	if pg := p.setup.Page; pg != nil {
+		size, orient = pg.Size, pg.Orientation
+		if m := pg.Margins; m != nil {
+			for k, v := range map[string]*float64{"top": m.Top, "right": m.Right, "bottom": m.Bottom, "left": m.Left} {
+				if v != nil {
+					margins[k] = *v
+				}
+			}
+		}
+	}
+	dims, ok := printPageSizes[size]
+	if !ok || (orient != "portrait" && orient != "landscape") {
+		return nil, fmt.Errorf("%w: document print needs a supported page size and orientation", ErrInvalid)
+	}
+	w := dims[0]
+	if orient == "landscape" {
+		w = dims[1]
+	}
+	pd.width = w - margins["left"] - margins["right"]
+	if pd.width < 40 {
+		return nil, fmt.Errorf("%w: the page is too small for its margins", ErrInvalid)
+	}
+	pd.page, _ = json.Marshal(map[string]any{"size": size, "orientation": orient, "margins": map[string]float64{
+		"top": margins["top"], "right": margins["right"], "bottom": margins["bottom"], "left": margins["left"],
+	}})
+
+	var bands []map[string]any
+	if h := p.setup.Header; h != nil && h.Text != "" {
+		bands = append(bands, map[string]any{"id": "page_header", "type": "pageHeader", "height": 8, "elements": []any{
+			printText(0, 1, pd.width, 6, h.Text, 9, "left", false, "", "")}})
+	}
+	footer := "{page} / {pages}"
+	if f := p.setup.Footer; f != nil {
+		footer = f.Text
+	}
+	if footer != "" {
+		bands = append(bands, map[string]any{"id": "page_footer", "type": "pageFooter", "height": 8, "elements": []any{
+			printText(0, 1, pd.width, 6, footer, 8, "centre", false, "#64748b", "")}})
+	}
+	rows := []map[string]any{{}}
+	datasetQuery := ""
+	var groups []any
+	if len(p.head) > 0 {
+		bands = append(bands, map[string]any{"id": "report_header", "type": "reportHeader", "height": 0, "elements": pd.subElements(p.head, "")})
+	}
+	if s := p.section; s != nil {
+		res, ok := results[s.queryID]
+		if !ok {
+			return nil, fmt.Errorf("%w: a query the section needs was not run", ErrInvalid)
+		}
+		if _, ok := res.column(s.dimension); !ok {
+			return nil, fmt.Errorf("%w: the section's dimension %q is not a column of its query", ErrInvalid, s.dimension)
+		}
+		rows = rows[:0]
+		seen := map[string]bool{}
+		for _, r := range res.Rows {
+			k := fmt.Sprint(r[s.dimension])
+			if !seen[k] {
+				seen[k] = true
+				rows = append(rows, map[string]any{s.dimension: r[s.dimension]})
+			}
+		}
+		datasetQuery = s.queryID
+		order := s.sort
+		if order == "" {
+			order = "asc"
+		}
+		groups = []any{map[string]any{"name": "section", "field": s.dimension, "sort": order, "pageBreakBefore": s.pageBreak}}
+		elems := []any{map[string]any{"type": "field", "field": s.dimension, "x": 0, "y": 1, "w": pd.width, "h": 7, "size": 12, "bold": true}}
+		elems = append(elems, pd.subElements(p.body, s.dimension)...)
+		bands = append(bands, map[string]any{"id": "section_header", "type": "groupHeader", "group": "section", "height": 9, "elements": elems})
+	}
+	pd.Rows = rows
+	def := map[string]any{
+		"schemaVersion": 1,
+		"page":          pd.page,
+		"datasets":      []any{pd.dataset(datasetQuery)},
+		"groups":        groups,
+		"bands":         bands,
+	}
+	if groups == nil {
+		delete(def, "groups")
+	}
+	pd.Definition, err = json.Marshal(def)
+	if err != nil {
+		return nil, err
+	}
+	return pd, nil
+}
+
+var datasetNameChars = regexp.MustCompile(`[^a-z0-9_]`)
+
+// dataset names the stored query that feeds a definition. The engine never
+// runs it: the viewer's results are passed in, so the marker holds no query.
+func (pd *PrintDocument) dataset(queryID string) map[string]any {
+	name := "q_" + datasetNameChars.ReplaceAllString(strings.ToLower(queryID), "_")
+	if len(name) > 60 {
+		name = name[:60]
+	}
+	return map[string]any{"name": name, "query": map[string]any{"documentQuery": queryID}}
+}
+
+// subElements makes one subreport element per block, linked to the section
+// value when there is a section.
+func (pd *PrintDocument) subElements(blocks []printBlock, linkField string) []any {
+	var out []any
+	for _, b := range blocks {
+		id := subreportID(b.ID)
+		pd.subs[id] = b
+		el := map[string]any{"type": "subreport", "reportId": id, "x": 0, "y": 0, "w": pd.width, "h": 0}
+		if linkField != "" {
+			el["linkField"], el["linkParam"] = linkField, "section"
+		}
+		out = append(out, el)
+	}
+	return out
+}
+
+// printNamespace derives the stable ids that name blocks as subreports: the
+// engine names a subreport by a report id (a UUID), here the block's.
+var printNamespace = uuid.MustParse("6f1c1b0e-9a54-5a52-8f0e-4b1f6d1c7a10")
+
+func subreportID(blockID string) string {
+	return uuid.NewSHA1(printNamespace, []byte(blockID)).String()
+}
+
+// Subreport returns the engine definition and rows of one block, for the
+// section value link (nil outside a section). It matches the engine's
+// subreport resolver, so a block with nothing to print gives an empty report.
+func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[string]any, error) {
+	b, ok := pd.subs[id]
+	if !ok {
+		return nil, nil, fmt.Errorf("%w: unknown block", ErrInvalid)
+	}
+	var res PrintResult
+	if b.QueryID != "" {
+		res = pd.results[b.QueryID]
+	}
+	rows := res.Rows
+	if s := pd.plan.section; s != nil && b.SectionID == s.id {
+		if _, has := res.column(s.dimension); has {
+			want := fmt.Sprint(link)
+			var kept []map[string]any
+			for _, r := range rows {
+				if fmt.Sprint(r[s.dimension]) == want {
+					kept = append(kept, r)
+				}
+			}
+			rows = kept
+		}
+	}
+	rows = shapeRows(rows, b)
+	bands, notes := pd.blockBands(b, res, rows)
+	// The engine allows one reportFooter: the notes and the space below the block share it.
+	footer := []any{}
+	y := 0.0
+	for _, n := range notes {
+		footer = append(footer, printText(0, y, pd.width, 4, n, 7, "left", true, "#64748b", ""))
+		y += 4
+	}
+	bands = append(bands, map[string]any{"id": "spacer", "type": "reportFooter", "height": y + 3, "elements": footer})
+	def, err := json.Marshal(map[string]any{
+		"schemaVersion": 1,
+		"page":          pd.page,
+		"datasets":      []any{pd.dataset(b.QueryID)},
+		"bands":         bands,
+	})
+	return def, rows, err
+}
+
+// shapeRows applies the block's ranking and then its sorts.
+func shapeRows(rows []map[string]any, b printBlock) []map[string]any {
+	out := append([]map[string]any(nil), rows...)
+	if r := b.Ranking; r != nil && r.Measure != "" {
+		desc := r.Order != "bottom"
+		sort.SliceStable(out, func(i, j int) bool {
+			c := compareCells(out[i][r.Measure], out[j][r.Measure])
+			if desc {
+				return c > 0
+			}
+			return c < 0
+		})
+		if r.N >= 0 && len(out) > r.N {
+			out = out[:r.N]
+		}
+	}
+	if len(b.Sorts) > 0 {
+		sort.SliceStable(out, func(i, j int) bool {
+			for _, s := range b.Sorts {
+				c := compareCells(out[i][s.Field], out[j][s.Field])
+				if c == 0 {
+					continue
+				}
+				if s.Dir == "desc" {
+					return c > 0
+				}
+				return c < 0
+			}
+			return false
+		})
+	}
+	return out
+}
+
+func compareCells(a, b any) int {
+	fa, oka := cellFloat(a)
+	fb, okb := cellFloat(b)
+	if oka && okb {
+		switch {
+		case fa < fb:
+			return -1
+		case fa > fb:
+			return 1
+		}
+		return 0
+	}
+	return strings.Compare(fmt.Sprint(a), fmt.Sprint(b))
+}
+
+func cellFloat(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case int:
+		return float64(x), true
+	case int32:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case json.Number:
+		f, err := x.Float64()
+		return f, err == nil
+	case string:
+		f, err := strconv.ParseFloat(x, 64)
+		return f, err == nil
+	}
+	return 0, false
+}
+
+// plainItems keeps the items that are columns of the block's own query and
+// counts the others (merged dimensions, other queries, variables), which are
+// computed in the browser and not printed.
+func plainItems(items []string) (plain []string, skipped int) {
+	for _, it := range items {
+		if strings.HasPrefix(it, mergedItemPrefix) || strings.HasPrefix(it, "q:") || strings.HasPrefix(it, "v:") {
+			skipped++
+			continue
+		}
+		plain = append(plain, it)
+	}
+	return plain, skipped
+}
+
+const (
+	printRowH  = 6.0
+	printHeadH = 7.0
+	pxToMM     = 25.4 / 96
+)
+
+// blockBands makes the bands of the subreport of a block and the notes to
+// print below it.
+func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
+	width := pd.width
+	left := 0.0
+	if b.W > 0 {
+		width = min(pd.width, max(b.W*pxToMM, 20))
+		left = min(max(b.X*pxToMM, 0), pd.width-width)
+	}
+	switch b.Type {
+	case "cell":
+		return pd.cellBands(b, res, left, width)
+	case "chart":
+		if bands, ok := chartBands(b, res, rows, left, width); ok {
+			return bands, nil
+		}
+		items := append(append(b.slot("category"), b.slot("series")...), b.slot("values")...)
+		bands, notes := tableBands(res, rows, items, left, width)
+		return bands, append([]string{fmt.Sprintf("This %s chart is printed as a table.", b.Kind)}, notes...)
+	default: // table
+		var items []string
+		if b.Kind == "cross" {
+			items = append(append(b.slot("rows"), b.slot("columns")...), b.slot("values")...)
+		} else {
+			items = b.slot("fields")
+		}
+		bands, notes := tableBands(res, rows, items, left, width)
+		if b.Kind != "vertical" {
+			notes = append([]string{fmt.Sprintf("This %s table is printed as a list.", b.Kind)}, notes...)
+		}
+		return bands, notes
+	}
+}
+
+func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width float64) ([]map[string]any, []string) {
+	switch b.Kind {
+	case "number":
+		vals, skipped := plainItems(b.slot("values"))
+		if len(vals) == 0 || skipped > 0 {
+			return nil, []string{"This number is not printed: it is not a column of the query."}
+		}
+		col, ok := res.column(vals[0])
+		if !ok {
+			return nil, []string{"This number is not printed: the query has no such column."}
+		}
+		el := map[string]any{"type": "summary", "fn": "sum", "field": col.Name, "scope": "report", "x": left, "y": 0, "w": width, "h": printRowH + 2, "size": 14, "bold": true}
+		if col.Format != "" {
+			el["format"] = col.Format
+		} else {
+			el["format"] = "#,##0.##"
+		}
+		return []map[string]any{{"id": "value", "type": "reportHeader", "height": printRowH + 2, "elements": []any{el}}}, nil
+	default:
+		text := b.Formula
+		if text == "" {
+			text = b.Text
+		}
+		if text == "" {
+			return nil, nil
+		}
+		return []map[string]any{{"id": "text", "type": "reportHeader", "height": printRowH, "elements": []any{
+			printText(left, 0, width, printRowH, text, 10, "left", false, "", "")}}}, nil
+	}
+}
+
+// tableBands is a list of the columns named by items: titles, then a row per
+// result row.
+func tableBands(res PrintResult, rows []map[string]any, items []string, left, width float64) ([]map[string]any, []string) {
+	plain, skipped := plainItems(items)
+	var cols []PrintColumn
+	for _, name := range plain {
+		if c, ok := res.column(name); ok {
+			cols = append(cols, c)
+		} else {
+			skipped++
+		}
+	}
+	var notes []string
+	if skipped > 0 {
+		notes = append(notes, fmt.Sprintf("%d column(s) are not printed: merged dimensions, other queries and variables are only shown on screen.", skipped))
+	}
+	if len(cols) == 0 {
+		return nil, notes
+	}
+	cw := width / float64(len(cols))
+	size := 9.0
+	if len(cols) > 8 {
+		size = 7
+	}
+	var head, detail []any
+	for i, c := range cols {
+		x := left + float64(i)*cw
+		align := "left"
+		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": printRowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
+		if numericType(c.Type) {
+			align = "right"
+			pattern := c.Format
+			if pattern == "" {
+				pattern = "#,##0.##"
+				if c.Type == "integer" {
+					pattern = "#,##0"
+				}
+			}
+			el["format"] = pattern
+		}
+		el["align"] = align
+		detail = append(detail, el)
+		label := c.Label
+		if label == "" {
+			label = c.Name
+		}
+		h := printText(x, 0, cw, printHeadH, label, size, align, true, "", "#f1f5f9")
+		h["border"], h["borderColour"] = "b", "#94a3b8"
+		head = append(head, h)
+	}
+	bands := []map[string]any{{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head}}
+	if len(rows) > 0 {
+		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": printRowH, "elements": detail})
+	}
+	return bands, notes
+}
+
+func numericType(t string) bool { return t == "integer" || t == "decimal" || t == "float" }
+
+func printText(x, y, w, h float64, text string, size float64, align string, bold bool, colour, fill string) map[string]any {
+	el := map[string]any{"type": "text", "text": text, "x": x, "y": y, "w": w, "h": h, "size": size, "align": align}
+	if bold {
+		el["bold"] = true
+	}
+	if colour != "" {
+		el["colour"] = colour
+	}
+	if fill != "" {
+		el["fill"] = fill
+	}
+	return el
+}

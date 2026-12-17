@@ -28,9 +28,11 @@ cells, adds formulas and filters, and optionally prints the result.
     that group by a dimension, and report-level filters.
   - **variables**: named formulas that blocks and other formulas can use (see "Variables and formulas").
   - **input controls**: page filters and prompts mapped to query fields.
-- **Print layout** reuses the paginated report definition of ADR-0028
-  unchanged, embedded as the report's `print` object. The layout engine and
-  PDF output of that ADR are not duplicated.
+- **Print layout** reuses the layout engine and PDF output of ADR-0028
+  unchanged; there is no second renderer. The report's `print` object holds
+  the page setup of that ADR and the header and footer text, and the engine
+  definitions are generated from the blocks when a document is exported (see
+  "Print and PDF export").
 - **Formats** (number, date, colour, conditional) use the shared format model
   (viz `FormatOptions`) so a block looks the same wherever it appears.
 - **Conversion, not migration of data.** Dashboards open as documents in
@@ -61,7 +63,8 @@ cells, adds formulas and filters, and optionally prints the result.
 - **API and permissions** mirror the other kinds: generic create, get,
   update, delete, move, versions, restore, diff and access endpoints under
   `/documents`, each with an `x-kpivia-permission` and an authorisation test.
-  Rendering, PDF and export endpoints come with later issues.
+  PDF export is `POST /documents/{documentId}/export` (see "Print and PDF
+  export"); other export formats come with later issues.
 - **Explore is retired** once the document editor covers everything Explore
   does; until then both exist.
 
@@ -80,26 +83,26 @@ cells, adds formulas and filters, and optionally prints the result.
 Explore is retired only when every row below is "done". Status after sorting,
 sections, saved-question import and variables (issue #368, `Refs #368`):
 
-| Explore capability                                                                | In the document editor                                                                                                                                                                                                                                                            | Status                                                                   |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Visual query builder (metrics, group by, filters, sort, limit)                    | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder`                                                                                                                                                                                        | done                                                                     |
-| Variables and formulas (calculated columns, aggregates)                           | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas")                                                                                                                       | done                                                                     |
-| Drill into a value                                                                | Drill hierarchies (below): tap a value in a table or chart, drill down to the next level, drill up from the path above the block                                                                                                                                                  | done (#368)                                                              |
-| SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench`                                                                                                                                                                                                                                                  | done                                                                     |
-| Result table with row limit, truncation, cached and error states                  | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                                     |
-| Chart type switch, number formats                                                 | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel                                                                                                                                                                      | done in panel; per-block formats next PR                                 |
-| Freshness badge and extract refresh                                               | Extract badge on the run summary; refreshing an extract is not in the panel                                                                                                                                                                                                       | partly                                                                   |
-| Run without placing a block                                                       | Run in the panel                                                                                                                                                                                                                                                                  | done                                                                     |
-| Save as question                                                                  | Save the document (queries are stored in it)                                                                                                                                                                                                                                      | done (by design)                                                         |
-| Export CSV                                                                        | Not yet in the editor                                                                                                                                                                                                                                                             | next PR                                                                  |
-| Reading mode, open from a dashboard                                               | Reading / Design toggle, `?mode=read`, viewers get Reading only; "Convert to document" on dashboards (see "Reading mode" and "Converting dashboards and questions")                                                                                                               | done                                                                     |
-| Open from a saved question                                                        | Query panel "Add saved question…" copies the query; `/documents/new?fromQuestion=<id>` makes a one-query document with a block of the matching kind; "Open as document" on the question page and on the Explore builder and SQL pages. The saved question is never changed        | done                                                                     |
-| Use a result in a chart or table                                                  | Data panel, tap or drag; all table kinds, number cells and all chart kinds draw data                                                                                                                                                                                              | done                                                                     |
-| Sort a result                                                                     | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only                                                   |
-| Top / Bottom N                                                                    | Ranking by a measure on the block (Analyse Rank), client-side                                                                                                                                                                                                                     | done, client-side only                                                   |
-| Group a result by a dimension and repeat a layout per value                       | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview                                                                                                                                                         | done in the editor; PDF output of sections follows the print engine work |
-| Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks                                                                                    | prompts done (#368); page filters next PR                                |
-| SQL variables in blocks                                                           | Blocks run the stored statement; `{{variables}}` need a value from controls                                                                                                                                                                                                       | next PR                                                                  |
+| Explore capability                                                                | In the document editor                                                                                                                                                                                                                                                            | Status                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Visual query builder (metrics, group by, filters, sort, limit)                    | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder`                                                                                                                                                                                        | done                                                   |
+| Variables and formulas (calculated columns, aggregates)                           | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas")                                                                                                                       | done                                                   |
+| Drill into a value                                                                | Drill hierarchies (below): tap a value in a table or chart, drill down to the next level, drill up from the path above the block                                                                                                                                                  | done (#368)                                            |
+| SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench`                                                                                                                                                                                                                                                  | done                                                   |
+| Result table with row limit, truncation, cached and error states                  | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                   |
+| Chart type switch, number formats                                                 | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel                                                                                                                                                                      | done in panel; per-block formats next PR               |
+| Freshness badge and extract refresh                                               | Extract badge on the run summary; refreshing an extract is not in the panel                                                                                                                                                                                                       | partly                                                 |
+| Run without placing a block                                                       | Run in the panel                                                                                                                                                                                                                                                                  | done                                                   |
+| Save as question                                                                  | Save the document (queries are stored in it)                                                                                                                                                                                                                                      | done (by design)                                       |
+| Export CSV                                                                        | Not yet in the editor                                                                                                                                                                                                                                                             | next PR                                                |
+| Reading mode, open from a dashboard                                               | Reading / Design toggle, `?mode=read`, viewers get Reading only; "Convert to document" on dashboards (see "Reading mode" and "Converting dashboards and questions")                                                                                                               | done                                                   |
+| Open from a saved question                                                        | Query panel "Add saved question…" copies the query; `/documents/new?fromQuestion=<id>` makes a one-query document with a block of the matching kind; "Open as document" on the question page and on the Explore builder and SQL pages. The saved question is never changed        | done                                                   |
+| Use a result in a chart or table                                                  | Data panel, tap or drag; all table kinds, number cells and all chart kinds draw data                                                                                                                                                                                              | done                                                   |
+| Sort a result                                                                     | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only                                 |
+| Top / Bottom N                                                                    | Ranking by a measure on the block (Analyse Rank), client-side                                                                                                                                                                                                                     | done, client-side only                                 |
+| Group a result by a dimension and repeat a layout per value                       | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview                                                                                                                                                         | done, PDF output included (see "Print and PDF export") |
+| Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks                                                                                    | prompts done (#368); page filters next PR              |
+| SQL variables in blocks                                                           | Blocks run the stored statement; `{{variables}}` need a value from controls                                                                                                                                                                                                       | next PR                                                |
 
 Notes: a query set to refresh on open always asks the server again; other
 queries reuse a result up to five minutes old in the browser (the server cache
@@ -116,6 +119,86 @@ a document needs `query.sql`; only authors who could run the statement
 themselves can put it in front of others. Edited, unsaved queries in the editor
 use the ad hoc endpoints and so need `query.builder`; the editor hides Edit
 queries without it (`GET /api/v1/permissions/mine`).
+
+## Print and PDF export
+
+Status: done for PDF (issue #368). A document report prints to PDF through the
+paginated report engine of ADR-0028 (`internal/report/layout` and
+`internal/report/pdf`); no second renderer was written.
+
+- **Endpoint.** `POST /api/v1/documents/{documentId}/export` takes
+  `{reportId, format: "pdf", prompts?}` and returns the PDF. The server loads
+  the STORED document, runs its stored queries as the caller (the same
+  `storedQueryRequest` path as `runDocumentQuery`: view grant on the document
+  and the data source, ADR-0007 policies for semantic queries, prompt answers
+  bound as typed filters) and maps the stored report onto engine definitions.
+  The request cannot carry a query, a definition or a layout, and unknown
+  fields are ignored. The declared permission is `content.read`; the handler
+  also requires `export.download`, as the report PDF does, because printing is a
+  download. Limits: at most 10,000 rows per query (more is a 422, never a
+  partial print), the engine's page cap (5,000) and subreport cap (1,000),
+  and the query engine's concurrency limit (429 when busy), which every
+  query of the export passes through. Every export is audited as
+  `content.export` with the format, the report id and the page count, never
+  data. Any report tab can be exported; a `canvas` tab prints with the default
+  page.
+- **Print object.** `print.page` is the engine's page setup (`size` A3, A4, A5,
+  Letter or Legal, `orientation`, `margins` in mm, 0 to 100, default 15),
+  `print.header.text` and `print.footer.text` are one line each (at most 500
+  characters, `{page}` and `{pages}` stand for the page number and count; the
+  footer defaults to `{page} / {pages}`). It is validated when the document is
+  saved (`internal/content/document_print.go`) and edited from the ribbon's
+  Page setup dialog. The datasets, groups and bands of ADR-0028 are not stored
+  in it: they are generated.
+- **Mapping** (`content.BuildPrint`, pure, with tests that lay the result out
+  and render the PDF).
+  - One dataset per stored query: each generated definition names the query
+    that feeds it (`{"documentQuery": id}`; the engine never runs it, the
+    caller's results are passed in) and every definition passes the report
+    validator.
+  - The engine's main dataset is one flat row set, so the report itself is a
+    page of the main definition and each BLOCK is a subreport element of the
+    engine, laid out as bands that flow across pages. Blocks without a section
+    go in the report header band; blocks are ordered top to bottom and then left
+    to right, and blocks beside each other are stacked, not placed side by side
+    (the x offset and width are kept).
+  - A section is the engine's group over the distinct values of its dimension,
+    sorted as the section says, with a page break before each value when `break`
+    is set; its blocks follow the group header band (which shows the value) and
+    are filtered to that value. A report can print one section (blocks in two
+    sections are refused with 422); a section over a merged dimension is
+    refused.
+  - Table blocks print their columns as titles plus one detail band per row;
+    block sorts and rankings are applied. Cell blocks are text elements; a number
+    cell is the engine's sum summary over the rows of its query. Formula cells
+    print their text, as on screen.
+- **Charts.** The engine has no chart primitive, and none was added. Column,
+  bar and line charts (area is drawn as a line) with one category and one or
+  more measures are drawn as vector graphics made of the engine's existing box,
+  line and text elements (gridlines, axes, bars or polylines, legend),
+  deterministically and without scripts, up to 40 categories. Every other chart
+  (pie, combined, scatter, waterfall), a chart with a series breakout and a
+  chart with more categories print as their data table with a visible note.
+  Follow-ups: a pie primitive (needs a filled sector in the engine), series
+  breakouts and stacked bars, and the remaining chart kinds.
+- **What does not print.** Items that are computed in the browser: variables
+  (`v:`), merged dimensions (`m:`) and columns of another query (`q:`) are
+  left out of a table with a visible note; report filters and input controls
+  are not applied (prompts are); drill state, number and colour formats of the
+  block's format panel (the field's own number pattern is used) and conditional
+  formats; cross, horizontal and form tables print as a plain list of their
+  columns with a note; repeating column titles on each page of a long table;
+  more than one section per report; a print preview (the PDF is the preview).
+  Fonts are the PDF core fonts of ADR-0028 (Windows-1252), so text outside
+  western European languages is not supported yet.
+- **Client.** "Export PDF" (a 44 px button, shown with `export.download`) in
+  the top bar in Design and Reading mode downloads the active tab with the
+  current prompt answers; it prints the SAVED document, which the tooltip says
+  when there are unsaved changes. Page setup is a lazy dialog opened from the
+  ribbon.
+- **Engine fix.** Landscape pages were written as portrait by the PDF output
+  (fpdf swaps the size for a landscape page); the size is now given in portrait
+  and the page keeps its shape.
 
 ## Reading mode
 

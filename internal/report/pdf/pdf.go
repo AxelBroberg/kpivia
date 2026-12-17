@@ -54,7 +54,8 @@ func Render(pages []layout.Page, meta Meta) ([]byte, error) {
 	f.SetMargins(0, 0, 0)
 	translate := f.UnicodeTranslatorFromDescriptor("")
 	for _, p := range pages {
-		f.AddPageFormat(orientation(p), fpdf.SizeType{Wd: p.Width, Ht: p.Height})
+		// fpdf takes the portrait size and swaps it for "L".
+		f.AddPageFormat(orientation(p), fpdf.SizeType{Wd: min(p.Width, p.Height), Ht: max(p.Width, p.Height)})
 		f.SetLineWidth(0.2)
 		for _, it := range p.Items {
 			switch it.Kind {

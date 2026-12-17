@@ -18,6 +18,7 @@ import {
   Grid3x3,
   ArrowDownWideNarrow,
   CircleHelp,
+  FileText,
   Layers,
   Hash,
   Replace,
@@ -128,6 +129,8 @@ export interface RibbonActions {
   prompts?: () => void
   /** Opens the drill hierarchies of the document. */
   hierarchies?: () => void
+  /** Opens the page setup (size, orientation, margins, header and footer) of the report. */
+  pageSetup?: () => void
 }
 
 interface RibbonProps {
@@ -298,6 +301,17 @@ export function Ribbon({
             title={t('documents.hierarchies.intro')}
             disabled={disabled}
             onClick={actions.hierarchies}
+          />
+        </Group>
+      )}
+      {actions.pageSetup && (
+        <Group label={t('documents.print.ribbon')}>
+          <RibbonButton
+            icon={FileText}
+            label={t('documents.print.setup')}
+            title={t('documents.print.intro')}
+            disabled={disabled}
+            onClick={actions.pageSetup}
           />
         </Group>
       )}

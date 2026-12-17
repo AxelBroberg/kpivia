@@ -245,6 +245,9 @@ func ValidateDocument(definition json.RawMessage) error {
 			if json.Unmarshal(r.Print, &obj) != nil || obj == nil {
 				return bad("print must be an object")
 			}
+			if err := validatePrint(r.Print); err != nil {
+				return err
+			}
 		}
 		secs := map[string]bool{}
 		for _, s := range r.Sections {

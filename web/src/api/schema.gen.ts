@@ -3127,6 +3127,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/documents/{documentId}/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Export a report tab of a document as PDF
+     * @description Prints one report tab of the saved document through the paginated
+     *     report engine (ADR-0028, ADR-0029). The server loads the stored
+     *     document and runs its stored queries as the caller, with the same
+     *     rules as `runDocumentQuery` (view access on the document and on the
+     *     data sources, the caller's row and column policies, prompt answers
+     *     substituted as typed values); the request cannot carry a query or a
+     *     layout. The report's `print` object sets page size, orientation,
+     *     margins, header and footer; sections print once per value, starting
+     *     a new page when `break` is set. A query with more than 10,000 rows
+     *     is refused with 422 instead of printing part of it. Needs
+     *     `content.read` and, as the report PDF export, `export.download`.
+     *     Every export is audited (document id, report id and format, never
+     *     data).
+     */
+    post: operations['exportDocument']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/questions/{questionId}/run': {
     parameters: {
       query?: never
@@ -7731,6 +7765,21 @@ export interface components {
     DocumentDrill: {
       hierarchyId: string
       values: components['schemas']['SemanticValue'][]
+    }
+    /**
+     * @description Which report tab to print and the viewer's answers to the document's
+     *     prompts; it never carries a query or a layout.
+     */
+    ExportDocumentRequest: {
+      /** @description ID of a report (tab) of the stored document. */
+      reportId: string
+      /** @enum {string} */
+      format: 'pdf'
+      /** @description Answers to prompts, as for `runDocumentQuery`. */
+      prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
     }
     /**
      * @description Only how to run the stored query and the viewer's answers to the
@@ -13916,6 +13965,40 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExportDocumentRequest']
+      }
+    }
+    responses: {
+      /** @description The PDF document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/pdf': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
