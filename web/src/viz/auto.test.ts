@@ -53,6 +53,19 @@ describe('autoVisualization', () => {
     expect(autoVisualization(r).settings.measures).toEqual(['orders'])
   })
 
+  it('shows every number of a single row, not just the first, as a table', () => {
+    const r = fromRows(
+      [
+        { name: 'units', type: 'integer' },
+        { name: 'revenue', type: 'decimal' },
+        { name: 'cost', type: 'decimal' },
+      ],
+      [[45000, 1200000.5, 800000.25]],
+    )
+    expect(autoVisualization(r).type).toBe('table')
+    expect(suggestVisualizations(r).map((x) => x.type)).toContain('kpi')
+  })
+
   it('falls back to a table for empty and text-only results', () => {
     expect(autoVisualization(fromRows([{ name: 'a', type: 'string' }], [])).type).toBe('table')
     expect(autoVisualization(fromRows([{ name: 'a', type: 'string' }], [['x']])).type).toBe('table')
