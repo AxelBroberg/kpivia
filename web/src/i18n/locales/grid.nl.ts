@@ -55,13 +55,9 @@ export const gridNl: PartialSectionResources<'grid'> = {
     pivot: 'Draaitabel',
     formula: 'Formule',
   },
-  preview:
-    'Toont een snelle schatting op basis van een steekproef terwijl het exacte resultaat wordt berekend.',
-  servedFromExtract: 'Beantwoord vanuit een extract van de gegevens, niet vanuit de bron.',
-  costWarnings: 'Trage stappen',
   saveDimension: {
     title: 'Groep opslaan als dimensie',
-    hint: 'Iedereen die het model {{model}} bevraagt kan hier dan op groeperen. Het wordt opgeslagen als nieuwe modelversie en vastgelegd in het auditlogboek.',
+    hint: 'Iedereen die het model {{model}} bevraagt, kan hier daarna op groeperen. Het wordt opgeslagen als nieuwe modelversie en vastgelegd in het auditlogboek.',
     label: 'Label',
     name: 'Naam',
     nameHint: 'Kleine letters, cijfers en underscores.',
@@ -70,6 +66,10 @@ export const gridNl: PartialSectionResources<'grid'> = {
     saved: 'Dimensie {{name}} opgeslagen.',
     failed: 'De dimensie kon niet worden opgeslagen.',
   },
+  preview:
+    'Toont een snelle schatting op basis van een steekproef terwijl het exacte resultaat wordt berekend.',
+  servedFromExtract: 'Beantwoord vanuit een extract van de gegevens, niet vanuit de bron.',
+  costWarnings: 'Trage stappen',
   formatDialog: {
     title: '{{name}} opmaken',
     hint: 'Wijzigt hoe de getallen in dit raster eruitzien. De notatie wordt met de analyse opgeslagen.',
