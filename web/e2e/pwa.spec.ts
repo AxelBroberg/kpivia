@@ -5,6 +5,8 @@ import { expect, test } from '@playwright/test'
 
 import { mockApi } from './api-mock'
 
+test.use({ serviceWorkers: 'allow' })
+
 test('is installable: manifest and icons are linked and served', async ({ page, request }) => {
   await mockApi(page)
   await page.goto('/')
