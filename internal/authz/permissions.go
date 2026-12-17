@@ -33,6 +33,7 @@ const (
 	SettingsManage    Permission = "settings.manage"
 	AuditRead         Permission = "audit.read"
 	PrivacyManage     Permission = "privacy.manage"
+	GovernanceRead    Permission = "governance.read"
 	DataSourcesRead   Permission = "datasources.read"
 	DataSourcesManage Permission = "datasources.manage"
 	QueryBuilder      Permission = "query.builder"
@@ -61,6 +62,7 @@ var descriptions = map[Permission]string{
 	SettingsManage:    "Change instance settings such as SSO and MFA policy.",
 	AuditRead:         "Read and export the audit log.",
 	PrivacyManage:     "See the personal data inventory, export a person's data and erase people (GDPR).",
+	GovernanceRead:    "See usage analytics and download the access review report.",
 	DataSourcesRead:   "See data sources and their schemas.",
 	DataSourcesManage: "Add, change and remove data sources.",
 	QueryBuilder:      "Run queries with the visual query builder.",
@@ -114,7 +116,7 @@ var builtIn = func() map[string][]Permission {
 		RoleAnalyst: analyst,
 		RoleEditor:  editor,
 		RoleAdmin:   All(),
-		RoleAuditor: {AuditRead, UsersRead},
+		RoleAuditor: {AuditRead, UsersRead, GovernanceRead},
 	}
 }()
 

@@ -2086,7 +2086,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/privacy/inventory': {
+  '/api/v1/governance/usage': {
     parameters: {
       query?: never
       header?: never
@@ -2094,13 +2094,12 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Personal data inventory
-     * @description What personal data Kpivia stores, why, for how long, whether the data
-     *     export includes it and what erasure does, with live record counts and
-     *     the retention settings in effect. Supports the record of processing
-     *     activities (GDPR Art. 30).
+     * Usage analytics
+     * @description Sign-ins, queries per day, the most active people and content nobody
+     *     has changed for a long time, over the last `days` days. Computed on
+     *     demand from existing records.
      */
-    get: operations['getPrivacyInventory']
+    get: operations['getUsageReport']
     put?: never
     post?: never
     delete?: never
@@ -2109,7 +2108,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/privacy/templates/{template}': {
+  '/api/v1/governance/access-review': {
     parameters: {
       query?: never
       header?: never
@@ -2117,12 +2116,14 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Download a RoPA or DPIA draft
-     * @description A Markdown draft of the record of processing activities (`ropa`, Art.
-     *     30) or a data protection impact assessment (`dpia`, Art. 35), filled
-     *     in from the inventory. Items only the operator can answer say TODO.
+     * Access review report
+     * @description Every account with its status, last sign-in, second factor, roles,
+     *     groups and resource grants, and flags for a reviewer to look at
+     *     (never signed in, inactive, no role, disabled but still privileged,
+     *     administrator without a second factor). Supports periodic review of
+     *     access rights (ISO 27001 A.5.18).
      */
-    get: operations['getPrivacyTemplate']
+    get: operations['getAccessReview']
     put?: never
     post?: never
     delete?: never
@@ -2131,7 +2132,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/users/{userId}/data-export': {
+  '/api/v1/governance/access-review.csv': {
     parameters: {
       query?: never
       header?: never
@@ -2139,64 +2140,12 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Export everything held about a person
-     * @description The person's account, sessions, tokens, memberships, content they
-     *     authored, query history, audit events and delivery recipients as one
-     *     JSON document (GDPR Art. 15 and 20). Secrets such as password hashes
-     *     are left out. Audited (`privacy.export`).
+     * Download the access review as CSV
+     * @description The same report as a CSV file. Every download is audited (`governance.access_review.export`).
      */
-    get: operations['exportUserData']
+    get: operations['exportAccessReview']
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/v1/auth/data-export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Export your own data
-     * @description The same export as for any person, for the signed-in user (GDPR Art. 15
-     *     and 20). Audited (`privacy.export`).
-     */
-    get: operations['exportOwnData']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/v1/users/{userId}/erasure': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Erase a person
-     * @description Deletes the account and what depends on it (sessions, tokens, second
-     *     factors, memberships, grants, subscriptions), the person's query
-     *     history and recipient entries with their email address, and removes the
-     *     name, IP address and user agent from their audit events. The events and
-     *     the audit hash chain stay valid. Content they authored stays. Cannot
-     *     be undone. Needs a recent password confirmation when two-step
-     *     verification is set up, the account's email address as confirmation,
-     *     and is refused for yourself and for the only active administrator.
-     *     Audited (`privacy.erase`).
-     */
-    post: operations['eraseUser']
     delete?: never
     options?: never
     head?: never
@@ -3326,6 +3275,37 @@ export interface paths {
      *     caller like other queries and every execution is audited.
      */
     post: operations['runDocumentQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/field-values': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the values of a field a document offers in a filter or prompt
+     * @description The distinct values (at most 1000, sorted) of a semantic field that
+     *     the saved document offers as a list: the field of one of its
+     *     list-of-values prompts, or of one of its page filters that has a
+     *     dropdown or multiselect control. It lets a viewer who may read the
+     *     document fill such a control without the `query.builder`
+     *     permission (ADR-0029). Any other field is refused with 404, so this
+     *     cannot be used to browse the data. The values are read as the caller:
+     *     a view grant on the document and on the model's data source, and the
+     *     row and column policies of ADR-0007, apply. The result has the shape
+     *     of `QueryResult` with one column.
+     */
+    get: operations['listDocumentFieldValues']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -5258,10 +5238,173 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/privacy/inventory': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Personal data inventory
+     * @description What personal data Kpivia stores, why, for how long, whether the data
+     *     export includes it and what erasure does, with live record counts and
+     *     the retention settings in effect. Supports the record of processing
+     *     activities (GDPR Art. 30).
+     */
+    get: operations['getPrivacyInventory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/privacy/templates/{template}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download a RoPA or DPIA draft
+     * @description A Markdown draft of the record of processing activities (`ropa`, Art.
+     *     30) or a data protection impact assessment (`dpia`, Art. 35), filled
+     *     in from the inventory. Items only the operator can answer say TODO.
+     */
+    get: operations['getPrivacyTemplate']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{userId}/data-export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export everything held about a person
+     * @description The person's account, sessions, tokens, memberships, content they
+     *     authored, query history, audit events and delivery recipients as one
+     *     JSON document (GDPR Art. 15 and 20). Secrets such as password hashes
+     *     are left out. Audited (`privacy.export`).
+     */
+    get: operations['exportUserData']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/data-export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export your own data
+     * @description The same export as for any person, for the signed-in user (GDPR Art. 15
+     *     and 20). Audited (`privacy.export`).
+     */
+    get: operations['exportOwnData']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{userId}/erasure': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Erase a person
+     * @description Deletes the account and what depends on it (sessions, tokens, second
+     *     factors, memberships, grants, subscriptions), the person's query
+     *     history and recipient entries with their email address, and removes the
+     *     name, IP address and user agent from their audit events. The events and
+     *     the audit hash chain stay valid. Content they authored stays. Cannot
+     *     be undone. Needs a recent password confirmation when two-step
+     *     verification is set up, the account's email address as confirmation,
+     *     and is refused for yourself and for the only active administrator.
+     *     Audited (`privacy.erase`).
+     */
+    post: operations['eraseUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    ErasureResult: {
+      /** Format: int64 */
+      auditEventsPseudonymised: number
+      /** Format: int64 */
+      queriesDeleted: number
+      /** Format: int64 */
+      recipientsDeleted: number
+    }
+    ErasureRequest: {
+      /** @description The email address of the account, typed to confirm. */
+      confirmEmail: string
+    }
+    /** @description One person's data. The sections are listed in `docs/operations/privacy.md`. */
+    PersonalDataExport: {
+      [key: string]: unknown
+    }
+    PrivacyRetention: {
+      name: string
+      value: string
+      /** @description The environment variable that changes it. */
+      setting: string
+    }
+    PrivacyCategory: {
+      key: string
+      name: string
+      subjects: string
+      fields: string[]
+      /** @description Tables that hold the data. */
+      where: string[]
+      purpose: string
+      /** @description A suggestion; the operator decides. */
+      legalBasis: string
+      retention: string
+      /** @description Whether the data export includes it. */
+      export: boolean
+      erasure: string
+      /**
+       * Format: int64
+       * @description Rows counted, or -1 when not counted.
+       */
+      records: number
+    }
+    PrivacyInventory: {
+      categories: components['schemas']['PrivacyCategory'][]
+      retention: components['schemas']['PrivacyRetention'][]
+    }
     /**
      * @description A spreadsheet-style analysis. `base` produces the starting columns
      *     (policy-enforced by the semantic compiler); each step then runs on the
@@ -7829,51 +7972,112 @@ export interface components {
        */
       nextAfter?: number
     }
-    PrivacyInventory: {
-      categories: components['schemas']['PrivacyCategory'][]
-      retention: components['schemas']['PrivacyRetention'][]
+    UsageReport: {
+      /** Format: date-time */
+      since: string
+      /** Format: date-time */
+      until: string
+      days: number
+      staleDays: number
+      users: components['schemas']['UsageUsers']
+      /** @description Queries per UTC day, oldest first; days without queries are included. */
+      daily: components['schemas']['UsageDay'][]
+      /** Format: int64 */
+      totalQueries: number
+      /** Format: int64 */
+      totalFailures: number
+      /** Format: int64 */
+      distinctQueriers: number
+      topQueriers: components['schemas']['UsageQuerier'][]
+      content: components['schemas']['UsageContentKind'][]
+      /** @description The oldest stale items, at most 50. */
+      staleItems: components['schemas']['UsageStaleItem'][]
+      /** Format: int64 */
+      staleItemsTotal: number
     }
-    PrivacyCategory: {
-      key: string
-      name: string
-      subjects: string
-      fields: string[]
-      /** @description Tables that hold the data. */
-      where: string[]
-      purpose: string
-      /** @description A suggestion; the operator decides. */
-      legalBasis: string
-      retention: string
-      /** @description Whether the data export includes it. */
-      export: boolean
-      erasure: string
+    UsageUsers: {
+      /** Format: int64 */
+      total: number
+      /** Format: int64 */
+      active: number
+      /** Format: int64 */
+      disabled: number
+      /** Format: int64 */
+      invited: number
+      /** Format: int64 */
+      serviceAccounts: number
       /**
        * Format: int64
-       * @description Rows counted, or -1 when not counted.
+       * @description People who signed in during the period.
        */
-      records: number
+      activeInPeriod: number
+      /** Format: int64 */
+      neverSignedIn: number
     }
-    PrivacyRetention: {
+    UsageDay: {
+      /** Format: date */
+      day: string
+      /** Format: int64 */
+      queries: number
+      /** Format: int64 */
+      failures: number
+    }
+    UsageQuerier: {
+      /** @description User or service account ID, or `anonymous`. */
+      principal: string
+      displayName: string
+      /** Format: int64 */
+      queries: number
+    }
+    UsageContentKind: {
+      kind: string
+      /** Format: int64 */
+      count: number
+      /** Format: int64 */
+      stale: number
+    }
+    UsageStaleItem: {
+      /** Format: uuid */
+      id: string
+      kind: string
       name: string
-      value: string
-      /** @description The environment variable that changes it. */
-      setting: string
+      /** Format: date-time */
+      updatedAt: string
+      updatedBy: string
     }
-    /** @description One person's data. The sections are listed in `docs/operations/privacy.md`. */
-    PersonalDataExport: {
-      [key: string]: unknown
+    AccessReview: {
+      /** Format: date-time */
+      generatedAt: string
+      inactiveDays: number
+      /** @description Accounts with at least one flag. */
+      flagged: number
+      entries: components['schemas']['AccessReviewEntry'][]
     }
-    ErasureRequest: {
-      /** @description The email address of the account, typed to confirm. */
-      confirmEmail: string
-    }
-    ErasureResult: {
-      /** Format: int64 */
-      auditEventsPseudonymised: number
-      /** Format: int64 */
-      queriesDeleted: number
-      /** Format: int64 */
-      recipientsDeleted: number
+    AccessReviewEntry: {
+      /** Format: uuid */
+      userId: string
+      email: string
+      displayName: string
+      /** @enum {string} */
+      kind: 'user' | 'service_account'
+      /** @enum {string} */
+      status: 'invited' | 'active' | 'disabled'
+      /** Format: date-time */
+      lastLoginAt: string | null
+      mfa: boolean
+      /** @description Roles assigned directly. */
+      roles: string[]
+      groups: string[]
+      /** @description Roles granted through groups. */
+      groupRoles: string[]
+      /**
+       * Format: int64
+       * @description Grants on single resources, direct or through groups.
+       */
+      resourceGrants: number
+      flags: (
+        'never_signed_in' | 'inactive' | 'no_roles' | 'disabled_with_access' | 'admin_without_mfa'
+      )[]
     }
     AuditVerification: {
       ok: boolean
@@ -9327,6 +9531,8 @@ export interface components {
     }
   }
   parameters: {
+    /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+    InactiveDays: number
     SsoProviderId: string
     AlertId: string
     FollowId: string
@@ -12699,135 +12905,86 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
-  getPrivacyInventory: {
+  getUsageReport: {
     parameters: {
-      query?: never
+      query?: {
+        /** @description Length of the period in days, ending today (UTC). */
+        days?: number
+        /** @description Content not changed for this many days counts as stale. */
+        staleDays?: number
+      }
       header?: never
       path?: never
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The inventory. */
+      /** @description The report. */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['PrivacyInventory']
-        }
-      }
-      401: components['responses']['Problem']
-      403: components['responses']['Problem']
-      default: components['responses']['Problem']
-    }
-  }
-  getPrivacyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        template: 'ropa' | 'dpia'
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description The draft. */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/markdown': string
-        }
-      }
-      401: components['responses']['Problem']
-      403: components['responses']['Problem']
-      default: components['responses']['Problem']
-    }
-  }
-  exportUserData: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        userId: components['parameters']['UserId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description The export, as a download. */
-      200: {
-        headers: {
-          'Content-Disposition'?: string
-          'Cache-Control'?: string
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['PersonalDataExport']
-        }
-      }
-      401: components['responses']['Problem']
-      403: components['responses']['Problem']
-      404: components['responses']['Problem']
-      default: components['responses']['Problem']
-    }
-  }
-  exportOwnData: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description The export, as a download. */
-      200: {
-        headers: {
-          'Content-Disposition'?: string
-          'Cache-Control'?: string
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['PersonalDataExport']
-        }
-      }
-      401: components['responses']['Problem']
-      default: components['responses']['Problem']
-    }
-  }
-  eraseUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        userId: components['parameters']['UserId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ErasureRequest']
-      }
-    }
-    responses: {
-      /** @description Erased. */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErasureResult']
+          'application/json': components['schemas']['UsageReport']
         }
       }
       400: components['responses']['Problem']
       401: components['responses']['Problem']
       403: components['responses']['Problem']
-      404: components['responses']['Problem']
-      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccessReview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/csv': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -14824,6 +14981,38 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentFieldValues: {
+    parameters: {
+      query: {
+        /** @description The semantic field as `model.field`. */
+        field: string
+      }
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The distinct values. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
       default: components['responses']['Problem']
@@ -18215,6 +18404,138 @@ export interface operations {
       403: components['responses']['Problem']
       404: components['responses']['Problem']
       422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getPrivacyInventory: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The inventory. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrivacyInventory']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getPrivacyTemplate: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        template: 'ropa' | 'dpia'
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The draft. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/markdown': string
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportUserData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The export, as a download. */
+      200: {
+        headers: {
+          'Content-Disposition'?: string
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PersonalDataExport']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportOwnData: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The export, as a download. */
+      200: {
+        headers: {
+          'Content-Disposition'?: string
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PersonalDataExport']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  eraseUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ErasureRequest']
+      }
+    }
+    responses: {
+      /** @description Erased. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErasureResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

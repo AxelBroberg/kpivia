@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 
+import { api, unwrap } from '@/api/client'
 import { runSemanticQuery } from '@/api/semantic'
 
 import { findQuery, type DocumentDefinition } from './model'
@@ -14,7 +15,7 @@ import {
   type PromptType,
   type PromptValue,
 } from './prompts'
-import { NO_PROMPTS, useCanQuery, useQueryResult } from './use-results'
+import { NO_PROMPTS, SavedDocumentContext, useCanQuery, useQueryResult } from './use-results'
 
 export interface Choice {
   value: PromptValue
@@ -41,7 +42,8 @@ function coerce(type: PromptType, v: unknown): PromptValue | undefined {
 /**
  * The choices of a list-of-values prompt: its static items, or the distinct
  * values of a column of one of the document's stored queries (run like a block,
- * as the viewer), or of a semantic field (needs the query builder).
+ * as the viewer), or of a semantic field: read with the query builder, or, for
+ * a viewer, from the saved document, which lists the fields it offers.
  */
 export function useChoices(
   prompt: DocumentPrompt,
@@ -53,7 +55,22 @@ export function useChoices(
   const stored = source?.kind === 'query' ? findQuery(definition, source.queryId) : undefined
   const fromQuery = useQueryResult(stored, false, NO_PROMPTS)
   const field = source?.kind === 'field' ? `${source.model}.${source.field}` : undefined
-  const fromField = useQuery({
+  const savedId = useContext(SavedDocumentContext)?.id
+  const fromDocument = useQuery({
+    queryKey: ['documents', savedId, 'field-values', field],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/api/v1/documents/{documentId}/field-values', {
+          params: { path: { documentId: savedId ?? '' }, query: { field: field ?? '' } },
+          signal,
+        }),
+      ),
+    enabled: field !== undefined && !canQuery && savedId !== undefined,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60_000,
+  })
+  const fromBuilder = useQuery({
     queryKey: ['semantic', 'run', 'prompt-values', field],
     queryFn: ({ signal }) =>
       runSemanticQuery({ dimensions: [{ field: field ?? '' }], measures: [], limit: 1000 }, signal),
@@ -79,11 +96,13 @@ export function useChoices(
         items: source.items.map((i) => ({ value: i.value, label: i.label ?? valueText(i.value) })),
       }
     }
+    const fromField = canQuery ? fromBuilder : fromDocument
     const q = source.kind === 'query' ? fromQuery : fromField
     if (q.isError) return { status: 'error', items: [] }
     if (!q.data) {
-      // A field list needs the builder permission; without it there is nothing to wait for.
-      return source.kind === 'field' && !canQuery
+      // Without the builder a field list comes from the saved document; with
+      // no saved document there is nothing to wait for.
+      return source.kind === 'field' && !canQuery && savedId === undefined
         ? { status: 'error', items: [] }
         : { status: 'loading', items: [] }
     }
@@ -94,5 +113,5 @@ export function useChoices(
       status: 'ready',
       items: distinct(idx >= 0 ? q.data.data[idx] : undefined),
     }
-  }, [source, prompt.type, fromQuery, fromField, canQuery])
+  }, [source, prompt.type, fromQuery, fromBuilder, fromDocument, canQuery, savedId])
 }

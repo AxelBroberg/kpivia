@@ -4,6 +4,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Activity,
+  ClipboardCheck,
   ArrowRight,
   KeyRound,
   LogIn,
@@ -23,7 +24,7 @@ import { PageHeader } from '@/components/shell/page'
 import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin')({
-  loader: () => ensureSections('saml', 'scim', 'branding', 'privacy'),
+  loader: () => ensureSections('saml', 'scim', 'branding', 'governance', 'privacy'),
   component: AdminPage,
 })
 
@@ -34,6 +35,7 @@ interface Area {
     | '/admin/groups'
     | '/admin/audit'
     | '/admin/privacy'
+    | '/admin/governance'
     | '/admin/branding'
     | '/admin/security'
     | '/admin/sso'
@@ -47,6 +49,7 @@ interface Area {
     | 'groups.title'
     | 'audit.title'
     | 'privacy.title'
+    | 'governance.title'
     | 'branding.title'
     | 'mfa.admin.title'
     | 'sso.admin.title'
@@ -59,6 +62,7 @@ interface Area {
     | 'adminHome.groups'
     | 'adminHome.audit'
     | 'privacy.tileBody'
+    | 'governance.tileBody'
     | 'branding.tileBody'
     | 'adminHome.security'
     | 'adminHome.sso'
@@ -74,6 +78,12 @@ const areas: Area[] = [
   { to: '/admin/audit', icon: ScrollText, title: 'audit.title', body: 'adminHome.audit' },
   { to: '/admin/privacy', icon: UserRoundX, title: 'privacy.title', body: 'privacy.tileBody' },
   { to: '/admin/branding', icon: Palette, title: 'branding.title', body: 'branding.tileBody' },
+  {
+    to: '/admin/governance',
+    icon: ClipboardCheck,
+    title: 'governance.title',
+    body: 'governance.tileBody',
+  },
   {
     to: '/admin/security',
     icon: ShieldCheck,

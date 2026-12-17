@@ -87,7 +87,7 @@ export default {
     h1a: 'Answers from your data.', h1b: 'On your terms.',
     sub: 'A modern BI platform that runs on your own infrastructure. One definition for every KPI, dashboards people enjoy using, and nothing leaves your servers.',
     shotAlt: 'Kpivia dashboard with KPI tiles, gauge and bar charts in dark mode',
-    trust: ['AGPL-3.0 open source', 'PostgreSQL is the only dependency', 'No telemetry unless you opt in', 'English and Swedish UI'],
+    trust: ['AGPL-3.0 open source', 'PostgreSQL is the only dependency', 'No telemetry unless you opt in', 'UI in English, Swedish, German, French and Dutch'],
     bentoTitle: 'Built to run on your own servers',
     bento: [
       ['Semantic layer', 'Define a metric once. Every chart, dashboard and export uses the same number.', 'model'],
