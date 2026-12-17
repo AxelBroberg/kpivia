@@ -430,10 +430,19 @@ optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
   already loads `field` lists. Nothing new is sent to the server: the values
   are bound parameters of the compiled query, and the query runs as the
   viewer, so permissions and row policies apply unchanged and a value such as
-  `x'; DROP TABLE t;--` is only data. While the parent has no answer the list
-  is not narrowed. When the parent's answer changes, values of the child's
-  answer that the new list does not offer are cleared (and so cascade down a
-  chain). The editor's "Depends on" select offers the prompts that list a field
+  `x'; DROP TABLE t;--` is only data. A viewer without the query builder gets
+  the same narrowing from the saved document: the field-values endpoint takes
+  an optional `promptId` (the child prompt) and repeated `parent` answers
+  (at most 50, each at most 1000 characters). The server loads the saved
+  document, requires that the prompt has `dependsOn` and lists the requested
+  `field`, reads each answer by the parent's stored type (a value that does
+  not fit is a 400) and builds the `eq` or `in` filter on the parent's stored
+  field itself. The request never carries a field, an operator or a query,
+  and the check that the document offers the field is unchanged. While the
+  parent has no answer the list is not narrowed. When the parent's answer
+  changes, values of the child's answer that the new list does not offer are
+  cleared (and so cascade down a chain). The editor's "Depends on" select
+  offers the prompts that list a field
   of the same model and do not already depend on the prompt; deleting a
   parent or changing a list so that it no longer qualifies drops the
   dependency.
