@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { OfflineRecorderProvider } from '@/components/dashboard/offline-recorder'
 import { TextStyleFields } from '@/components/dashboard/text-style'
 import type { TextStyle } from '@/components/dashboard/text-style-css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -98,10 +99,12 @@ function DashboardPage() {
   }
   // Remount when the saved version changes so the draft restarts from it.
   return (
-    <DashboardView
-      key={`${dashboard.data.id}:${String(dashboard.data.version)}`}
-      dashboard={dashboard.data}
-    />
+    <OfflineRecorderProvider dashboard={dashboard.data}>
+      <DashboardView
+        key={`${dashboard.data.id}:${String(dashboard.data.version)}`}
+        dashboard={dashboard.data}
+      />
+    </OfflineRecorderProvider>
   )
 }
 

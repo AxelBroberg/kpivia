@@ -82,6 +82,19 @@ export const sv: Resources = {
     testMailSend: 'Skicka testmejl',
     testSent: 'Testmejl skickat till {{to}}',
   },
+  offline: {
+    title: 'Sparade dashboards',
+    description:
+      'Dashboards som din administratör låter den här enheten spara. De visar data som den såg ut när den sparades.',
+    none: 'Inget är sparat på den här enheten',
+    noneBody:
+      'Öppna en dashboard medan du är online. Om din administratör har aktiverat offlinekopior för den sparas en kopia här en begränsad tid och tas bort när du loggar ut.',
+    savedAt: 'Sparad {{time}}',
+    copyNote: 'Offlinekopia sparad {{time}}. Filter är inte tillgängliga.',
+    cardMissing: 'Ingen kopia av det här kortet sparades.',
+    all: 'Alla sparade dashboards',
+    reconnect: 'Försök ansluta igen',
+  },
   shell: {
     skipToContent: 'Hoppa till innehållet',
     mainNavigation: 'Huvudmeny',

@@ -257,6 +257,17 @@ function respond(
   if (/^\/api\/v1\/dashboards\/[^/]+\/cards\/[^/]+\/run$/.test(path) && method === 'POST') {
     return { body: kpiResult }
   }
+  if (/^\/api\/v1\/dashboards\/[^/]+\/offline$/.test(path) && get) {
+    return {
+      body: {
+        enabled: true,
+        allowRestricted: false,
+        restricted: false,
+        allowed: true,
+        retentionSeconds: 3600,
+      },
+    }
+  }
   if (path === '/api/v1/datasources') return { body: list([dataSource]) }
   return { body: generated(method, path) }
 }
