@@ -109,11 +109,13 @@ type Deps struct {
 type Service struct {
 	d Deps
 	q *queries.Queries
+	// throttle limits failed bearer authentication per client address.
+	throttle *failureThrottle
 }
 
 // New returns a Service.
 func New(d Deps) *Service {
-	return &Service{d: d, q: queries.New(d.DB)}
+	return &Service{d: d, q: queries.New(d.DB), throttle: newFailureThrottle()}
 }
 
 // BaseURL is the SCIM base URL ("" without KPIVIA_PUBLIC_URL).

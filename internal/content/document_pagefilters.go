@@ -28,6 +28,29 @@ type DocumentPageFilter struct {
 	// Control is how a viewer answers the filter: dropdown, multiselect,
 	// daterange or text. Empty means the filter is fixed.
 	Control string `json:"control"`
+	// Scope is absent or "report" (every block of the tab) or an object
+	// {"sectionId": ...} (only the blocks inside that section of the report).
+	// It stays raw so that an unknown shape is refused by the validator.
+	Scope json.RawMessage `json:"scope"`
+}
+
+// PageFilterScope reads the scope of a page filter: the section it is limited
+// to, or "" for the whole tab. ok is false for a shape that is neither absent,
+// "report" nor an object with only a sectionId that matches the id pattern.
+func (f DocumentPageFilter) PageFilterScope() (sectionID string, ok bool) {
+	raw := strings.TrimSpace(string(f.Scope))
+	if raw == "" || raw == "null" || raw == `"report"` {
+		return "", true
+	}
+	var s struct {
+		SectionID string `json:"sectionId"`
+	}
+	dec := json.NewDecoder(strings.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&s) != nil || dec.More() || !documentIDPattern.MatchString(s.SectionID) {
+		return "", false
+	}
+	return s.SectionID, true
 }
 
 // PageFilterModel is the model of a `model.field` reference; empty when the
@@ -113,6 +136,33 @@ func DocumentPageFilters(definition json.RawMessage, reportID string) (filters [
 	return nil, false
 }
 
+// DocumentReportHasSection reports whether a report of a stored document
+// definition has the section.
+func DocumentReportHasSection(definition json.RawMessage, reportID, sectionID string) bool {
+	var d struct {
+		Reports []struct {
+			ID       string `json:"id"`
+			Sections []struct {
+				ID string `json:"id"`
+			} `json:"sections"`
+		} `json:"reports"`
+	}
+	if json.Unmarshal(definition, &d) != nil {
+		return false
+	}
+	for _, r := range d.Reports {
+		if r.ID != reportID {
+			continue
+		}
+		for _, s := range r.Sections {
+			if s.ID == sectionID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // validatePageFilters checks the page filters of every report; ids are unique
 // across the whole document.
 func validatePageFilters(d *documentDefinition) error {
@@ -121,6 +171,10 @@ func validatePageFilters(d *documentDefinition) error {
 	}
 	seen := map[string]bool{}
 	for _, r := range d.Reports {
+		sections := map[string]bool{}
+		for _, s := range r.Sections {
+			sections[s.ID] = true
+		}
 		if len(r.PageFilters) > MaxReportPageFilters {
 			return bad("a report has at most %d page filters", MaxReportPageFilters)
 		}
@@ -134,6 +188,11 @@ func validatePageFilters(d *documentDefinition) error {
 			}
 			if len(f.Field) > 200 || PageFilterModel(f.Field) == "" {
 				return bad("page filter %s: field must be model.field of at most 200 characters", f.ID)
+			}
+			if sec, ok := f.PageFilterScope(); !ok {
+				return bad("page filter %s: scope must be \"report\" or an object with only a sectionId", f.ID)
+			} else if sec != "" && !sections[sec] {
+				return bad("page filter %s: scope names a section that the report does not have", f.ID)
 			}
 			if !promptTypes[f.Type] {
 				return bad("page filter %s: type must be text, number, date or boolean", f.ID)

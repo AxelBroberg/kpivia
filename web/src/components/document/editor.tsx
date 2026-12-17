@@ -996,6 +996,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   {readOnly && (
                     <PageFilterBar
                       filters={pageFilters}
+                      sections={report?.sections}
                       answers={pageAnswers}
                       design={false}
                       onOpen={() => {
@@ -1164,6 +1165,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   )}
                   <PageFilterBar
                     filters={pageFilters}
+                    sections={report?.sections}
                     answers={pageAnswers}
                     design
                     onOpen={() => {

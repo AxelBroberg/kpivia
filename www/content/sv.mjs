@@ -55,6 +55,9 @@ export default {
     matrix: 'Vad som ingår', feature: 'Funktion', yes: 'Ingår', no: 'Ingår inte',
     faqTitle: 'Vanliga frågor',
     faq: [
+      ['Är det verkligen öppen källkod?', 'Ja. Community-utgåvan har licensen AGPL-3.0-only. Du får använda, ändra och köra den. Om du erbjuder en ändrad version till andra över ett nätverk kräver AGPL att du gör dina ändringar tillgängliga under samma licens. Intern användning kräver det inte.'],
+      ['Vad händer om en betald licens går ut?', 'Det finns inga betalda planer än, så inget kan gå ut. Principen är att en utgången licens aldrig tar bort funktioner som var gratis tidigare och aldrig raderar dina data.'],
+      ['Vad är gratis?', 'Allt som är byggt i dag: dashboards, SQL-editor, semantiskt lager, scheman, kalkylbladsanalys, single sign-on, granskningslogg och GDPR-verktygen.'],
       ['Är Kpivia gratis?', 'Ja. Community-utgåvan är fri programvara under AGPL-3.0-only och allt som är byggt idag stannar där.'],
       ['Kommer funktioner jag använder idag att låsas?', 'Nej. Levererade funktioner tas inte bort eller låses. Bara funktioner som ännu inte är byggda kan bli en del av betalda planer.'],
       ['Kan jag köpa en plan idag?', 'Inte ännu. Kommersiella planer är pausade. Kontakta oss om du vill bli informerad.'],
@@ -119,6 +122,30 @@ export default {
         ['Om detta ändras', 'Analys eller annan icke nödvändig lagring läggs bara till efter ditt samtycke och listas på den här sidan.'],
       ],
     },
+    accessibility: {
+      title: 'Tillgänglighetsredogörelse',
+      sections: [
+        ['Vårt mål', 'Vi siktar på WCAG 2.2 nivå AA för webbplatsen och produkten. Webbplatsen använder semantisk HTML, tangentbordsnavigering, synlig fokus och följer ditt ljusa eller mörka läge. Produktens vyer har automatiska tillgänglighetstester (axe).'],
+        ['Kända begränsningar', 'Ingen formell granskning har gjorts. Vissa skärmbilder saknar kanske fullständiga textalternativ, och datatunga diagram är svårare att använda med skärmläsare än tabeller.'],
+        ['Rapportera ett problem', 'Skriv till hello@kpivia.com och beskriv sidan och problemet. Om vi inte kan hjälpa dig kan du kontakta Post- och telestyrelsen (PTS).'],
+      ],
+    },
+    trademark: {
+      title: 'Varumärkespolicy',
+      sections: [
+        ['Status', 'Kpivia är ett arbetsnamn och har inte registrerats som varumärke. Namn och logotyp kan ändras.'],
+        ['Användning av namnet', 'Du får säga att du använder eller driver Kpivia och länka till den här webbplatsen. Antyd inte att din produkt, tjänst eller ditt företag är gjort, godkänt eller sponsrat av projektet, och använd inte namnet så att det kan förväxlas med det.'],
+        ['Ändrade versioner', 'AGPL ger dig rätt att ändra koden. Om du distribuerar en ändrad version eller erbjuder den som tjänst, ge den ett annat namn.'],
+      ],
+    },
+    imprint: {
+      title: 'Leverantörsuppgifter',
+      sections: [
+        ['Leverantör', 'Webbplatsen drivs av Erik Axel Broberg, privatperson i Sverige. Inget bolag är registrerat än. Postadress och eventuellt organisations- eller momsnummer läggs till här före kommersiell användning.'],
+        ['Kontakt', 'E-post: hello@kpivia.com.'],
+        ['Ännu inte täckt', 'Kommersiella licensvillkor, EULA, personuppgiftsbiträdesavtal, underbiträdeslista, support och servicenivåer samt återbetalningspolicy är inte publicerade, eftersom inget säljs. De läggs till, efter juridisk granskning, när kommersiella planer startar.'],
+      ],
+    },
     terms: {
       title: 'Webbplatsvillkor',
       sections: [
@@ -167,5 +194,5 @@ export default {
     },
     notice: 'Arbetsutkast, inte ett bindande erbjudande.',
   },
-  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', source: 'Källkod', lang: 'English' },
+  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', accessibility: 'Tillgänglighet', trademark: 'Varumärke', imprint: 'Leverantör', source: 'Källkod', lang: 'English' },
 };

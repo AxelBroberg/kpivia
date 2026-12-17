@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -72,6 +73,8 @@ func Render(pages []layout.Page, meta Meta) ([]byte, error) {
 				}
 				setDraw(f, it.BorderColour)
 				f.Rect(it.X, it.Y, it.W, it.H, "D")
+			case layout.KindWedge:
+				drawWedge(f, it)
 			}
 			f.SetDrawColor(0, 0, 0)
 			f.SetLineWidth(0.2)
@@ -201,4 +204,41 @@ func rgb(hex string) (r, g, b int, ok bool) {
 		return 0, 0, 0, false
 	}
 	return int(v >> 16), int(v >> 8 & 0xff), int(v & 0xff), true
+}
+
+// drawWedge fills a pie slice (or donut segment) as a polygon: the arc is
+// approximated by points at most 3 degrees apart.
+func drawWedge(f *fpdf.Fpdf, it layout.Item) {
+	cx, cy := it.X+it.W/2, it.Y+it.H/2
+	r := math.Min(it.W, it.H) / 2
+	sweep := it.End - it.Start
+	if r <= 0 || sweep <= 0 {
+		return
+	}
+	pt := func(deg, rad float64) fpdf.PointType {
+		a := deg * math.Pi / 180
+		return fpdf.PointType{X: cx + rad*math.Sin(a), Y: cy - rad*math.Cos(a)}
+	}
+	n := max(int(math.Ceil(sweep/3)), 1)
+	var pts []fpdf.PointType
+	for i := 0; i <= n; i++ {
+		pts = append(pts, pt(it.Start+sweep*float64(i)/float64(n), r))
+	}
+	if it.Inner > 0 {
+		for i := n; i >= 0; i-- {
+			pts = append(pts, pt(it.Start+sweep*float64(i)/float64(n), r*it.Inner))
+		}
+	} else if sweep < 360 {
+		pts = append(pts, fpdf.PointType{X: cx, Y: cy})
+	}
+	style := "D"
+	if it.Fill != "" {
+		setFill(f, it.Fill)
+		style = "F"
+	}
+	f.Polygon(pts, style)
+	if it.BorderColour != "" {
+		setDraw(f, it.BorderColour)
+		f.Polygon(pts, "D")
+	}
 }

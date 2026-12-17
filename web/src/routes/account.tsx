@@ -41,7 +41,7 @@ function AccountPage() {
             : t('account.description')
         }
       />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 *:min-w-0 lg:grid-cols-2">
         <ChangePasswordCard />
         <FormatRegionCard />
         <SecurityCard />
@@ -192,13 +192,15 @@ function SessionsCard() {
         ) : sessions.isError ? (
           <FormError error={sessions.error} />
         ) : (
-          <ul className="divide-y rounded-md border">
+          <ul className="min-w-0 divide-y rounded-md border">
             {sessions.data.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
                 <Laptop aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-sm font-medium">
-                    {describeUserAgent(s.userAgent) ?? t('account.unknownDevice')}
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <span className="min-w-0 truncate">
+                      {describeUserAgent(s.userAgent) ?? t('account.unknownDevice')}
+                    </span>
                     {s.current && <Badge variant="info">{t('account.thisDevice')}</Badge>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">

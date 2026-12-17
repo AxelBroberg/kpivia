@@ -272,6 +272,23 @@ const DEFAULT_SIZE: Record<BlockType, { w: number; h: number }> = {
   cell: { w: 160, h: 64 },
 }
 
+/** Width of the free area that new blocks are placed into. */
+const PLACE_WIDTH = 720
+
+/** First spot (row by row) where a block of this size does not cover another block. */
+function freeSpot(blocks: readonly DocumentBlock[], w: number, h: number): Point | undefined {
+  const gap = GRID * 2
+  const overlaps = (x: number, y: number) =>
+    blocks.some((b) => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h)
+  const bottom = blocks.reduce((m, b) => Math.max(m, b.y + b.h), 0)
+  for (let y = gap; y <= bottom + gap; y += gap) {
+    for (let x = gap; x + w <= PLACE_WIDTH; x += gap) {
+      if (!overlaps(x, y)) return { x, y }
+    }
+  }
+  return undefined
+}
+
 const topZ = (r: DocumentReport) => r.blocks.reduce((m, b) => Math.max(m, b.z ?? 0), 0)
 const bottomZ = (r: DocumentReport) => r.blocks.reduce((m, b) => Math.min(m, b.z ?? 0), 0)
 
@@ -290,12 +307,14 @@ export function addBlock(
   if (sectionId && !findSection(d, reportId, sectionId)) sectionId = undefined
   const id = nextId('b', blockIds(report))
   const step = (report.blocks.length % 10) * GRID * 2
+  const size = DEFAULT_SIZE[spec.type]
+  const free = at || sectionId ? undefined : freeSpot(report.blocks, size.w, size.h)
   const block: DocumentBlock = {
     id,
     ...spec,
-    x: at ? geom(snap(at.x)) : GRID * 2 + step,
-    y: at ? geom(snap(at.y)) : GRID * 2 + step,
-    ...DEFAULT_SIZE[spec.type],
+    x: at ? geom(snap(at.x)) : (free?.x ?? GRID * 2 + step),
+    y: at ? geom(snap(at.y)) : (free?.y ?? GRID * 2 + step),
+    ...size,
     z: report.blocks.length === 0 ? 0 : topZ(report) + 1,
   }
   if (sectionId) block.sectionId = sectionId
@@ -523,10 +542,18 @@ export function removeSection(
   for (const b of report?.blocks ?? []) {
     if (b.sectionId === sectionId) next = moveToSection(next, reportId, b.id, undefined)
   }
-  return updateReport(next, reportId, (r) => ({
-    ...r,
-    sections: (r.sections ?? []).filter((s) => s.id !== sectionId),
-  }))
+  return updateReport(next, reportId, (r) => {
+    const { pageFilters, ...rest } = r
+    // A page filter scoped to the section goes with it: the server refuses a scope naming no section.
+    const kept = (pageFilters ?? []).filter(
+      (f) => typeof f.scope !== 'object' || f.scope.sectionId !== sectionId,
+    )
+    return {
+      ...rest,
+      sections: (r.sections ?? []).filter((s) => s.id !== sectionId),
+      ...(kept.length > 0 ? { pageFilters: kept } : {}),
+    }
+  })
 }
 
 export function toggleSectionBreak(

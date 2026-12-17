@@ -64,12 +64,12 @@ export function SortRankPanel({
               return (
                 <li
                   key={s.field}
-                  className="flex items-center gap-1 rounded-md border bg-card pl-2"
+                  className="flex flex-wrap items-center gap-1 rounded-md border bg-card pl-2"
                 >
                   <span className="w-4 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+                  <span className="min-w-16 flex-1 truncate text-sm">{label}</span>
                   <NativeSelect
-                    className="h-11 w-28"
+                    className="h-11 w-36 shrink-0"
                     aria-label={t('documents.sort.direction', { name: label })}
                     value={s.dir}
                     disabled={readOnly}

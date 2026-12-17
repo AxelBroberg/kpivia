@@ -267,27 +267,74 @@ func readPrintPlan(definition json.RawMessage, reportID string) (*printPlan, err
 	return p, nil
 }
 
-// PrintQueryIDs returns the ids of the stored queries that printing the
-// report needs: the section's and those of the blocks that show data.
-func PrintQueryIDs(definition json.RawMessage, reportID string) ([]string, error) {
+// PrintQueryRef names one run of a stored query that printing needs: the
+// query, and the section of the blocks that show it ("" for the blocks above
+// the section), because a page filter may apply to one section only.
+type PrintQueryRef struct {
+	QueryID   string
+	SectionID string
+}
+
+// Key is the key of the run's result in the map BuildPrint takes.
+func (r PrintQueryRef) Key() string { return printResultKey(r.QueryID, r.SectionID) }
+
+func printResultKey(queryID, sectionID string) string {
+	if sectionID == "" {
+		return queryID
+	}
+	return queryID + "@" + sectionID
+}
+
+// printResult finds the result of a query for blocks of a section: the one run
+// for that section, else the one run without a section.
+func printResult(results map[string]PrintResult, queryID, sectionID string) (PrintResult, bool) {
+	if r, ok := results[printResultKey(queryID, sectionID)]; ok {
+		return r, true
+	}
+	r, ok := results[queryID]
+	return r, ok
+}
+
+// PrintQueryRefs returns the runs of stored queries that printing the report
+// needs: the section's and those of the blocks that show data.
+func PrintQueryRefs(definition json.RawMessage, reportID string) ([]PrintQueryRef, error) {
 	p, err := readPrintPlan(definition, reportID)
+	if err != nil {
+		return nil, err
+	}
+	var refs []PrintQueryRef
+	seen := map[PrintQueryRef]bool{}
+	add := func(id, section string) {
+		r := PrintQueryRef{id, section}
+		if id != "" && !seen[r] {
+			seen[r] = true
+			refs = append(refs, r)
+		}
+	}
+	if p.section != nil {
+		add(p.section.queryID, p.section.id)
+	}
+	for _, b := range append(append([]printBlock(nil), p.head...), p.body...) {
+		if b.Type != "cell" || b.Kind == "number" {
+			add(b.QueryID, b.SectionID)
+		}
+	}
+	return refs, nil
+}
+
+// PrintQueryIDs returns the ids of the stored queries that printing the
+// report needs, each once.
+func PrintQueryIDs(definition json.RawMessage, reportID string) ([]string, error) {
+	refs, err := PrintQueryRefs(definition, reportID)
 	if err != nil {
 		return nil, err
 	}
 	var ids []string
 	seen := map[string]bool{}
-	add := func(id string) {
-		if id != "" && !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
-	}
-	if p.section != nil {
-		add(p.section.queryID)
-	}
-	for _, b := range append(append([]printBlock(nil), p.head...), p.body...) {
-		if b.Type != "cell" || b.Kind == "number" {
-			add(b.QueryID)
+	for _, r := range refs {
+		if !seen[r.QueryID] {
+			seen[r.QueryID] = true
+			ids = append(ids, r.QueryID)
 		}
 	}
 	return ids, nil
@@ -364,7 +411,7 @@ func BuildPrint(definition json.RawMessage, reportID string, results map[string]
 		bands = append(bands, map[string]any{"id": "report_header", "type": "reportHeader", "height": 0, "elements": pd.subElements(p.head, "")})
 	}
 	if s := p.section; s != nil {
-		res, ok := results[s.queryID]
+		res, ok := printResult(results, s.queryID, s.id)
 		if !ok {
 			return nil, fmt.Errorf("%w: a query the section needs was not run", ErrInvalid)
 		}
@@ -454,7 +501,7 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	}
 	var res PrintResult
 	if b.QueryID != "" {
-		res = pd.results[b.QueryID]
+		res, _ = printResult(pd.results, b.QueryID, b.SectionID)
 	}
 	rows := res.Rows
 	if s := pd.plan.section; s != nil && b.SectionID == s.id {
