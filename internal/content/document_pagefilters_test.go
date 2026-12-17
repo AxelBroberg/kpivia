@@ -85,3 +85,59 @@ func TestDocumentPageFilters(t *testing.T) {
 		t.Error("PageFilterModel")
 	}
 }
+
+const scopedFilterDoc = `{"schemaVersion":1,"queries":[],"reports":[
+ {"id":"r1","name":"One","layout":"canvas","blocks":[],"sections":[{"id":"s1","dimension":"sales.region"}],"pageFilters":[
+  {"id":"f1","field":"sales.region","op":"eq","type":"text","value":["N"],"scope":"report"},
+  {"id":"f2","field":"sales.year","op":"eq","type":"number","value":[2026],"scope":{"sectionId":"s1"}}]},
+ {"id":"r2","name":"Two","layout":"canvas","blocks":[],"sections":[{"id":"s2","dimension":"sales.region"}]}]}`
+
+func TestValidatePageFilterScope(t *testing.T) {
+	if err := ValidateDocument([]byte(scopedFilterDoc)); err != nil {
+		t.Fatalf("valid scopes rejected: %v", err)
+	}
+	// Absent and null scopes keep today's behaviour.
+	for _, sc := range []string{``, `,"scope":null`} {
+		doc := strings.Replace(scopedFilterDoc, `,"scope":{"sectionId":"s1"}`, sc, 1)
+		if err := ValidateDocument([]byte(doc)); err != nil {
+			t.Errorf("scope %q rejected: %v", sc, err)
+		}
+	}
+	bad := map[string]string{
+		"unknown section":       `{"sectionId":"zz"}`,
+		"section of other tab":  `{"sectionId":"s2"}`,
+		"empty section":         `{"sectionId":""}`,
+		"bad section id":        `{"sectionId":"s 1"}`,
+		"section not a string":  `{"sectionId":1}`,
+		"extra field":           `{"sectionId":"s1","field":"a.b"}`,
+		"no section":            `{}`,
+		"unknown string":        `"section"`,
+		"number":                `1`,
+		"array":                 `["s1"]`,
+		"boolean":               `true`,
+		"report as object":      `{"report":true}`,
+		"section id too long":   `{"sectionId":"` + strings.Repeat("a", 65) + `"}`,
+		"section with trailing": `{"sectionId":"s1"} {"sectionId":"s1"}`,
+	}
+	for name, sc := range bad {
+		doc := strings.Replace(scopedFilterDoc, `{"sectionId":"s1"}`, sc, 1)
+		if err := ValidateDocument([]byte(doc)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
+func TestPageFilterScopeAndSections(t *testing.T) {
+	got, _ := DocumentPageFilters([]byte(scopedFilterDoc), "r1")
+	if sec, ok := got[0].PageFilterScope(); sec != "" || !ok {
+		t.Errorf("report scope = %q, %v", sec, ok)
+	}
+	if sec, ok := got[1].PageFilterScope(); sec != "s1" || !ok {
+		t.Errorf("section scope = %q, %v", sec, ok)
+	}
+	if !DocumentReportHasSection([]byte(scopedFilterDoc), "r1", "s1") ||
+		DocumentReportHasSection([]byte(scopedFilterDoc), "r1", "s2") ||
+		DocumentReportHasSection([]byte(scopedFilterDoc), "zz", "s1") {
+		t.Error("DocumentReportHasSection")
+	}
+}

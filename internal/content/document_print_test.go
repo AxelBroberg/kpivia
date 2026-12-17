@@ -363,3 +363,30 @@ func TestPrintPieFallsBackToTable(t *testing.T) {
 		t.Errorf("12 slices fell back: %s", txt)
 	}
 }
+
+func TestPrintQueryRefsBySection(t *testing.T) {
+	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []PrintQueryRef{{"q2", "s1"}, {"q2", ""}, {"q1", "s1"}}
+	if len(refs) != len(want) {
+		t.Fatalf("refs = %+v, want %+v", refs, want)
+	}
+	for i := range want {
+		if refs[i] != want[i] {
+			t.Errorf("refs[%d] = %+v, want %+v", i, refs[i], want[i])
+		}
+	}
+	// A result run for a section is used by the blocks of that section, else the plain one.
+	results := map[string]PrintResult{"q1": {Rows: []map[string]any{{"a": 1}}}, "q1@s1": {Rows: []map[string]any{{"a": 2}}}}
+	if r, _ := printResult(results, "q1", "s1"); r.Rows[0]["a"] != 2 {
+		t.Error("section result not used")
+	}
+	if r, _ := printResult(results, "q1", ""); r.Rows[0]["a"] != 1 {
+		t.Error("plain result not used")
+	}
+	if r, ok := printResult(map[string]PrintResult{"q1": results["q1"]}, "q1", "s1"); !ok || r.Rows[0]["a"] != 1 {
+		t.Error("fallback to the plain result")
+	}
+}

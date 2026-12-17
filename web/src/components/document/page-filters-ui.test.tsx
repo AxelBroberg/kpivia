@@ -222,4 +222,77 @@ describe('page filters and input controls', () => {
     expect(screen.queryByRole('button', { name: /revenue/ })).not.toBeInTheDocument()
     expect(user).toBeDefined()
   })
+  describe('scoped to a section', () => {
+    const scopedDefinition = (pageFilters: unknown[]) => ({
+      schemaVersion: 1,
+      queries: [query],
+      reports: [
+        {
+          id: 'r1',
+          name: 'Overview',
+          layout: 'canvas',
+          sections: [{ id: 's1', dimension: 'status', queryId: 'q1' }],
+          blocks: [{ ...block, sectionId: 's1' }],
+          pageFilters,
+        },
+      ],
+    })
+
+    it('names the section to the server for the blocks inside it, and only when a filter is scoped to it', async () => {
+      const fetchMock = setup(
+        scopedDefinition([
+          { ...statusFilter, id: 'f1', control: 'dropdown', op: 'eq', scope: { sectionId: 's1' } },
+        ]),
+      )
+      globalThis.history.replaceState(null, '', '/?mode=read&f.f1=paid')
+      await renderApp(`/documents/${id}?mode=read&f.f1=paid`)
+      await waitFor(() => {
+        expect(calls(fetchMock, 'POST', runPath).length).toBeGreaterThan(0)
+      })
+      // The section band and its block name the section; the data panel's own run is outside it.
+      const bodies = await Promise.all(calls(fetchMock, 'POST', runPath).map((r) => body(r)))
+      expect(bodies).toContainEqual({
+        cache: 'use',
+        reportId: 'r1',
+        sectionId: 's1',
+        pageFilters: [{ id: 'f1', values: ['paid'] }],
+      })
+      for (const b of bodies) {
+        if ((b as { reportId?: string }).reportId) expect(b).toHaveProperty('sectionId', 's1')
+      }
+      expect(await screen.findByRole('button', { name: /Status is paid/ })).toHaveTextContent(
+        'Section 1',
+      )
+    })
+
+    it('does not name the section for a filter of the whole tab', async () => {
+      const fetchMock = setup(scopedDefinition([statusFilter]))
+      await renderApp(`/documents/${id}?mode=read`)
+      await waitFor(() => {
+        expect(calls(fetchMock, 'POST', runPath).length).toBeGreaterThan(0)
+      })
+      for (const r of calls(fetchMock, 'POST', runPath)) {
+        expect(await body(r)).toEqual({ cache: 'use', reportId: 'r1' })
+      }
+    })
+
+    it('lets the author choose where a filter applies', async () => {
+      const user = userEvent.setup()
+      setup(scopedDefinition([statusFilter]))
+      await renderApp(`/documents/${id}`)
+      await user.click(await screen.findByRole('button', { name: /Status is one of All/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Page filters' })
+      const row = await within(dialog).findByTestId('page-filter-f1')
+      const applies = within(row).getByRole('combobox', { name: 'Applies to' })
+      expect(applies).toHaveValue('')
+      expect(within(applies).getByRole('option', { name: 'Whole tab' })).toBeInTheDocument()
+      await user.selectOptions(applies, 's1')
+      expect(applies).toHaveValue('s1')
+      expect(await axeViolations()).toEqual([])
+      await user.click(within(dialog).getByRole('button', { name: 'Done' }))
+      expect(await screen.findByRole('button', { name: /Status is one of All/ })).toHaveTextContent(
+        'Section 1',
+      )
+    })
+  })
 })

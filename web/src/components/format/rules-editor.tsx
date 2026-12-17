@@ -43,6 +43,7 @@ export function RulesEditor({
   onChange,
   thresholdOnly = false,
   emptyText,
+  wholeRow = true,
 }: {
   columns: readonly ResultColumn[]
   rules: readonly ConditionalRule[]
@@ -51,6 +52,8 @@ export function RulesEditor({
   thresholdOnly?: boolean
   /** Replaces the text shown when there are no rules. */
   emptyText?: string
+  /** Offer "Colour the whole row" on threshold rules; off where there are no rows to colour. */
+  wholeRow?: boolean
 }) {
   const { t } = useTranslation()
   const first = columns[0]?.name
@@ -173,7 +176,7 @@ export function RulesEditor({
                     ))}
                   </NativeSelect>
                 </div>
-                {!thresholdOnly && (
+                {!thresholdOnly && wholeRow && (
                   <label className="flex min-h-11 items-center gap-2 text-sm">
                     <input
                       type="checkbox"
