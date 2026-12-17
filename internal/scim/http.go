@@ -51,11 +51,12 @@ type Handler struct {
 	svc      *Service
 	mux      *http.ServeMux
 	patterns []string
+	throttle *failureThrottle
 }
 
 // NewHandler returns the SCIM HTTP handler. Mount it at "/scim/v2/".
 func NewHandler(svc *Service) *Handler {
-	h := &Handler{svc: svc, mux: http.NewServeMux()}
+	h := &Handler{svc: svc, mux: http.NewServeMux(), throttle: newFailureThrottle()}
 	route := func(pattern string, fn func(http.ResponseWriter, *http.Request, *session)) {
 		h.patterns = append(h.patterns, pattern)
 		h.mux.HandleFunc(pattern, h.authenticated(fn))
@@ -108,9 +109,18 @@ func (h *Handler) authenticated(fn func(http.ResponseWriter, *http.Request, *ses
 			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "A SCIM bearer token is required."})
 			return
 		}
+		ip := audit.ClientFromContext(ctx).IP
+		if blocked, wait := h.throttle.blocked(ip); blocked {
+			w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+			writeError(w, r, &Error{Status: http.StatusTooManyRequests, Detail: "Too many failed authentication attempts. Try again later."})
+			return
+		}
 		sess, err := h.svc.authenticate(ctx, secret)
 		switch {
 		case errors.Is(err, ErrUnauthenticated):
+			if h.throttle.fail(ip) {
+				h.svc.auditThrottled(ctx)
+			}
 			w.Header().Set("WWW-Authenticate", `Bearer realm="scim", error="invalid_token"`)
 			writeError(w, r, &Error{Status: http.StatusUnauthorized, Detail: "The SCIM token is invalid or has been revoked."})
 			return
@@ -125,6 +135,7 @@ func (h *Handler) authenticated(fn func(http.ResponseWriter, *http.Request, *ses
 			writeError(w, r, err)
 			return
 		}
+		h.throttle.succeed(ip)
 		ctx = audit.WithActor(ctx, sess.actor)
 		ctx = logging.NewContext(ctx, logging.FromContext(ctx).With("scim_token_id", sess.actor.ID))
 		fn(w, r.WithContext(ctx), sess)
