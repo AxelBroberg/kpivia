@@ -142,6 +142,50 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 		t.Errorf("anonymous = %d, want 401", code)
 	}
 
+	// SQL variables: a prompt answer is bound as a parameter. A hostile
+	// value matches nothing and drops nothing; a missing answer runs nothing.
+	varDoc := fmt.Sprintf(`{"name":"Vars","definition":{"schemaVersion":1,
+ "prompts":[{"id":"pmin","label":"Minimum","type":"number"},{"id":"pname","label":"Name","type":"text","optional":true}],
+ "queries":[{"id":"qv","name":"Rows","query":{"kind":"sql","dataSourceId":%q,"sql":"SELECT x FROM t WHERE x >= {{min}} AND CAST({{name}} AS TEXT) <> 'zz'",
+  "variables":[{"name":"min","type":"number","prompt":"pmin"},{"name":"name","type":"text","default":"a","prompt":"pname"}]}}],"reports":[]}}`, shop)
+	if code, _ := do(analyst, http.MethodPost, "/api/v1/documents", varDoc); code != http.StatusForbidden {
+		t.Errorf("analyst saves SQL variables = %d, want 403", code)
+	}
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", varDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("editor create variable document: %d %v", code, m)
+	}
+	vdoc := m["id"].(string)
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+vdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share variable document = %d", code)
+	}
+	vrun := "/api/v1/documents/" + vdoc + "/queries/qv/run"
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[5]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("viewer runs with answer = %d %v, want [[7]]", code, m)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[8]}]}`); code != http.StatusOK || fmt.Sprint(m["rowCount"]) != "0" {
+		t.Errorf("viewer runs with a higher minimum = %d %v, want no rows", code, m)
+	}
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass"}`); code != http.StatusBadRequest {
+		t.Errorf("missing answer = %d, want 400", code)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[1]},{"id":"pname","values":["'; DROP TABLE t; --"]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("hostile text answer = %d %v, want it bound as a value", code, m)
+	}
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":["1; DROP TABLE t"]}]}`); code != http.StatusBadRequest {
+		t.Errorf("text for a number = %d, want 400", code)
+	}
+	// Unknown variables and prompts-for-other-things are ignored or refused; the table survives.
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","variables":{"min":0},"prompts":[{"id":"pmin","values":[1]},{"id":"nope","values":[1]}]}`); code != http.StatusBadRequest {
+		t.Errorf("unknown prompt = %d, want 400", code)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","variables":{"min":0},"prompts":[{"id":"pmin","values":[1]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("unknown variable in the body = %d %v, want it ignored", code, m)
+	}
+	if code, m := do(viewer, http.MethodPost, run, ""); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("table t after hostile input = %d %v", code, m)
+	}
+
 	// Prompts: the viewer's answers become typed filters of a stored semantic query.
 	model := `{"name":"t","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"},{"name":"y","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
 	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", model); code != http.StatusCreated {
