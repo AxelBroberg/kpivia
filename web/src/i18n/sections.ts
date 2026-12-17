@@ -52,6 +52,9 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   governance: {
     en: async () => (await import('./locales/governance.en')).governanceEn,
     sv: async () => (await import('./locales/governance.sv')).governanceSv,
+    de: async () => (await import('./locales/governance.de')).governanceDe,
+    fr: async () => (await import('./locales/governance.fr')).governanceFr,
+    nl: async () => (await import('./locales/governance.nl')).governanceNl,
   },
   grid: {
     en: async () => (await import('./locales/grid.en')).gridEn,
