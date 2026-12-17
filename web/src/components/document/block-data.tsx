@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { Download } from 'lucide-react'
 import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
+import { downloadCsv, resultToCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
 import { Visualization } from '@/viz/Visualization'
 import { createFormatter } from '@/viz/format'
@@ -61,6 +64,8 @@ interface Props {
   drillPending?: DrillValue
   /** Height taken by the drill bar above the block's data. */
   topInset?: number
+  /** The block is selected: its CSV export button shows (it always shows in Reading mode). */
+  selected?: boolean
 }
 
 /** A table, chart or number block with real data, as the viewer is allowed to see it. */
@@ -76,6 +81,7 @@ export function BlockData({
   onDrillPick,
   drillPending,
   topInset = 0,
+  selected = false,
 }: Props) {
   const { t, i18n } = useTranslation()
   const ps = useContext(PromptsContext)
@@ -238,7 +244,48 @@ export function BlockData({
       />
     )
   }
-  if (errors.size === 0) return content()
+  // What the block shows, as the viewer may see it: the loaded rows of the columns it uses.
+  const exportCsv = () => {
+    const names = [
+      ...new Set(
+        [
+          slots.fields,
+          slots.rows,
+          slots.columns,
+          slots.category,
+          slots.series,
+          slots.values,
+        ].flatMap((list) => known(list)),
+      ),
+    ]
+    downloadCsv(
+      present[0]?.name ?? t('documents.export.fileName'),
+      resultToCsv(names.length > 0 ? project(data, names) : data),
+    )
+  }
+  const exportButton = (readOnly || selected) && (
+    <Button
+      variant="secondary"
+      className="absolute top-1 right-1 z-10 min-h-11 min-w-11 shadow-sm"
+      title={t('documents.export.csv')}
+      aria-label={t('documents.export.csvBlock')}
+      data-testid={`export-csv-${block.id}`}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+      }}
+      onClick={exportCsv}
+    >
+      <Download aria-hidden="true" />
+    </Button>
+  )
+  if (errors.size === 0) {
+    return (
+      <>
+        {content()}
+        {exportButton}
+      </>
+    )
+  }
   return (
     <div className="flex h-full flex-col">
       <ul
@@ -255,6 +302,7 @@ export function BlockData({
         ))}
       </ul>
       <div className="min-h-0 flex-1">{content()}</div>
+      {exportButton}
     </div>
   )
 }

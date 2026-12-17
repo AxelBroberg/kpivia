@@ -27,7 +27,6 @@ export const fr: PartialResources = {
   },
   nav: {
     home: 'Accueil',
-    explore: 'Explorer',
     dashboards: 'Tableaux de bord',
     collections: 'Collections',
     charts: 'Graphiques',
@@ -1215,23 +1214,6 @@ export const fr: PartialResources = {
       autoTitle: 'Choisi automatiquement',
       autoDescription:
         'Aucun type de graphique ni réglage indiqué : le graphique suit la forme du résultat.',
-    },
-    explore: {
-      title: 'Explorer',
-      description:
-        'Posez des questions à vos données avec un générateur de requêtes visuel ou en SQL.',
-      emptyTitle: 'Rien à explorer pour le moment',
-      emptyBody: 'Connectez d’abord une source de données, puis lancez une nouvelle question ici.',
-      action: 'Ajouter une source de données',
-      sqlBody:
-        'Écrivez du SQL avec autocomplétion à partir de votre schéma, de variables et de l’historique des requêtes.',
-      sqlAction: 'Ouvrir l’éditeur SQL',
-      gridBody:
-        'Regroupez, synthétisez, filtrez et appliquez des seuils comme dans un tableur, avec des formules et un historique pas à pas.',
-      gridAction: 'Ouvrir la grille d’analyse',
-      builderBody:
-        'Choisissez des métriques, des regroupements et des filtres et obtenez un graphique sans écrire de SQL.',
-      builderAction: 'Ouvrir le générateur de requêtes',
     },
     dashboards: {
       title: 'Tableaux de bord',

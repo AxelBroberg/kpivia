@@ -680,6 +680,7 @@ function BlockView({
           definition={definition}
           block={block}
           readOnly={readOnly}
+          selected={selected}
           sectionValue={sectionValue}
           onSort={(field, dir) => {
             onSortField?.(block.id, field, dir)

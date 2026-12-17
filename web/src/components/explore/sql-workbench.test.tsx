@@ -1,12 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { screen, waitFor } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { AppProviders } from '@/app-providers'
 import { axeViolations } from '@/test/axe'
-import { jsonResponse, mockApi, problemResponse, renderApp } from '@/test/render'
+import { jsonResponse, mockApi, problemResponse } from '@/test/render'
+import { createQueryClient } from '@/router'
+
+import { SqlWorkbench } from './sql-workbench'
+
+/** The workbench on its own, as the document editor's query panel hosts it. */
+async function renderWorkbench() {
+  const queryClient = createQueryClient()
+  queryClient.setDefaultOptions({ queries: { retry: false } })
+  const router = createRouter({
+    routeTree: createRootRoute({ component: SqlWorkbench }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+  const view = render(
+    <AppProviders queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  )
+  await router.load()
+  return view
+}
 
 const source = { id: '01940000-0000-7000-8000-000000000010', name: 'Warehouse', kind: 'postgres' }
 
@@ -55,15 +82,7 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-describe('SQL editor page', () => {
-  it('links to the editor from Explore', async () => {
-    await renderApp('/explore')
-    expect(await screen.findByRole('link', { name: /Open the SQL editor/ })).toHaveAttribute(
-      'href',
-      '/explore/sql',
-    )
-  })
-
+describe('SQL workbench', () => {
   it('shows the schema and has no axe violations', async () => {
     mockApi({
       'GET /api/v1/datasources': () => jsonResponse({ items: [source] }),
@@ -71,8 +90,7 @@ describe('SQL editor page', () => {
         jsonResponse(catalog),
       'GET /api/v1/query-history': () => jsonResponse({ items: [] }),
     })
-    const { container } = await renderApp('/explore/sql')
-    expect(await screen.findByRole('heading', { level: 1, name: 'SQL editor' })).toBeVisible()
+    const { container } = await renderWorkbench()
     expect(await screen.findByText('public.orders')).toBeVisible()
     // The editor lives in a shadow root (see sql-editor.tsx), so it is not reachable by role.
     await waitFor(() => {
@@ -80,6 +98,11 @@ describe('SQL editor page', () => {
       expect(host).toBeNull() // not in the light DOM
       const shadow = [...container.querySelectorAll('div')].find((d) => d.shadowRoot)?.shadowRoot
       expect(shadow?.querySelector('[aria-label="SQL query"]')).not.toBeNull()
+      // iPadOS must not autocorrect or capitalise SQL (moved here from the Explore e2e test).
+      const content = shadow?.querySelector('.cm-content')
+      expect(content?.getAttribute('autocapitalize')).toBe('off')
+      expect(content?.getAttribute('autocorrect')).toBe('off')
+      expect(content?.getAttribute('spellcheck')).toBe('false')
     })
     expect(await axeViolations(container)).toEqual([])
   })
@@ -93,7 +116,7 @@ describe('SQL editor page', () => {
       'GET /api/v1/query-history': () => jsonResponse({ items: [] }),
       'POST /api/v1/queries': () => jsonResponse(result),
     })
-    await renderApp('/explore/sql')
+    await renderWorkbench()
     await screen.findByText('public.orders')
     await user.click(screen.getByRole('tab', { name: 'Snippets' }))
     await user.click(await screen.findByRole('button', { name: 'Row count' }))
@@ -118,7 +141,7 @@ describe('SQL editor page', () => {
       'POST /api/v1/queries': () =>
         problemResponse(403, 'Forbidden', { detail: 'Missing permission query.sql' }),
     })
-    await renderApp('/explore/sql')
+    await renderWorkbench()
     await screen.findByText('public.orders')
     await user.click(screen.getByRole('tab', { name: 'Snippets' }))
     await user.click(await screen.findByRole('button', { name: 'Latest rows' }))
@@ -130,7 +153,7 @@ describe('SQL editor page', () => {
 
   it('offers an empty state without data sources', async () => {
     mockApi({ 'GET /api/v1/datasources': () => jsonResponse({ items: [] }) })
-    await renderApp('/explore/sql')
+    await renderWorkbench()
     expect(await screen.findByText('No data sources yet')).toBeVisible()
   })
 })

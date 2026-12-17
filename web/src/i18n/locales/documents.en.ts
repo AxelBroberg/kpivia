@@ -347,6 +347,11 @@ export const documentsEn = {
     ranTitle: 'Run complete.',
     fresh: 'Fresh',
   },
+  export: {
+    csv: 'Export as CSV',
+    csvBlock: 'Export this block as CSV',
+    fileName: 'export',
+  },
   blockData: {
     error: 'The data could not be loaded.',
     loading: 'Loading data…',

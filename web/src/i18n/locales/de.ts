@@ -27,7 +27,6 @@ export const de: PartialResources = {
   },
   nav: {
     home: 'Start',
-    explore: 'Erkunden',
     dashboards: 'Dashboards',
     collections: 'Sammlungen',
     charts: 'Diagramme',
@@ -1216,22 +1215,6 @@ export const de: PartialResources = {
       autoTitle: 'Automatisch gewählt',
       autoDescription:
         'Kein Diagrammtyp und keine Einstellungen angegeben: Das Diagramm folgt der Form des Ergebnisses.',
-    },
-    explore: {
-      title: 'Erkunden',
-      description: 'Stellen Sie Ihren Daten Fragen mit einem visuellen Abfrage-Builder oder SQL.',
-      emptyTitle: 'Noch nichts zu erkunden',
-      emptyBody: 'Verbinden Sie zuerst eine Datenquelle und starten Sie hier eine neue Frage.',
-      action: 'Datenquelle hinzufügen',
-      sqlBody:
-        'Schreiben Sie SQL mit Autovervollständigung aus Ihrem Schema, Variablen und Abfrageverlauf.',
-      sqlAction: 'SQL-Editor öffnen',
-      gridBody:
-        'Gruppieren, summieren, filtern und Schwellenwerte setzen wie in einer Tabellenkalkulation, mit Formeln und schrittweisem Verlauf.',
-      gridAction: 'Analyse-Grid öffnen',
-      builderBody:
-        'Wählen Sie Metriken, Gruppierungen und Filter und erhalten Sie ein Diagramm ohne SQL.',
-      builderAction: 'Abfrage-Builder öffnen',
     },
     dashboards: {
       title: 'Dashboards',

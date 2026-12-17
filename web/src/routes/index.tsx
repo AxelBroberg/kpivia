@@ -26,7 +26,7 @@ export const Route = createFileRoute('/')({
 
 const steps = [
   { to: '/data-sources', icon: Database, title: 'home.stepConnect', hint: 'home.stepConnectHint' },
-  { to: '/explore', icon: Compass, title: 'home.stepExplore', hint: 'home.stepExploreHint' },
+  { to: '/documents/new', icon: Compass, title: 'home.stepExplore', hint: 'home.stepExploreHint' },
   {
     to: '/dashboards',
     icon: LayoutDashboard,
