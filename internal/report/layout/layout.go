@@ -132,6 +132,10 @@ type styleRule struct {
 	Fill   string `json:"fill"`
 	Bold   *bool  `json:"bold"`
 	Italic *bool  `json:"italic"`
+	// Border adds sides (a subset of "ltrb") to the element's own border;
+	// BorderColour replaces its colour.
+	Border       string `json:"border"`
+	BorderColour string `json:"borderColour"`
 }
 
 type band struct {
@@ -757,6 +761,15 @@ func (e *engine) applyRules(el element, s scope, it *Item) {
 		}
 		if r.Italic != nil {
 			it.Italic = *r.Italic
+		}
+		if r.Border != "" {
+			colour, width := it.BorderColour, it.BorderWidth
+			if c := hexColour(r.BorderColour); c != "" {
+				colour = c
+			}
+			it.Border, it.BorderColour, it.BorderWidth = borderOf(element{
+				Border: it.Border + r.Border, BorderColour: colour, BorderWidth: width,
+			})
 		}
 		return
 	}
