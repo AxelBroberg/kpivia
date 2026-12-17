@@ -32,16 +32,23 @@ type pageCondition struct {
 // cannot be answered), each once, with values that fit the filter's type and
 // operator. The client never names a field or an operator. A filter without
 // an answer uses the author's value, and one that has neither is left out.
-func resolvePageFilters(definition json.RawMessage, reportID string, given []pageFilterAnswer) ([]pageCondition, error) {
+//
+// sectionID is the section of the block that runs ("" outside any section): a
+// filter scoped to a section is applied only when it names that section, and
+// the section must exist in the stored report (400 otherwise).
+func resolvePageFilters(definition json.RawMessage, reportID, sectionID string, given []pageFilterAnswer) ([]pageCondition, error) {
 	if reportID == "" {
-		if len(given) > 0 {
-			return nil, clientError(http.StatusBadRequest, "Page filter answers need a reportId.")
+		if len(given) > 0 || sectionID != "" {
+			return nil, clientError(http.StatusBadRequest, "Page filters need a reportId.")
 		}
 		return nil, nil
 	}
 	filters, ok := content.DocumentPageFilters(definition, reportID)
 	if !ok {
 		return nil, clientError(http.StatusNotFound, "The document has no such report.")
+	}
+	if sectionID != "" && !content.DocumentReportHasSection(definition, reportID, sectionID) {
+		return nil, clientError(http.StatusBadRequest, "The report has no such section.")
 	}
 	if len(given) > content.MaxReportPageFilters {
 		return nil, clientError(http.StatusBadRequest, "Too many page filter answers.")
@@ -71,6 +78,10 @@ func resolvePageFilters(definition json.RawMessage, reportID string, given []pag
 	}
 	var out []pageCondition
 	for _, f := range filters {
+		// A filter of another section, or an unreadable scope, is not applied here.
+		if sec, ok := f.PageFilterScope(); !ok || (sec != "" && sec != sectionID) {
+			continue
+		}
 		vals := answers[f.ID]
 		if len(vals) == 0 {
 			var err error

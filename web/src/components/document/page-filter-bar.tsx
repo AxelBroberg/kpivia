@@ -6,7 +6,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
-import { effectiveValues, filterName, valuesSummary, type PageFilter } from './page-filters'
+import {
+  effectiveValues,
+  filterName,
+  filterSectionNumber,
+  valuesSummary,
+  type PageFilter,
+} from './page-filters'
 import type { Answers } from './prompts'
 
 /**
@@ -19,9 +25,12 @@ export function PageFilterBar({
   filters,
   answers,
   design,
+  sections = [],
   onOpen,
 }: {
   filters: readonly PageFilter[]
+  /** The sections of the tab, to say which section a filter is limited to. */
+  sections?: readonly { id: string }[]
   answers: Answers
   design: boolean
   onOpen: () => void
@@ -39,11 +48,17 @@ export function PageFilterBar({
           valuesSummary(effectiveValues(f, answers), f.op === 'between') ??
           t('documents.reading.all')
         }`
+        const n = filterSectionNumber(f, sections)
         const body = (
           <>
             <ListFilter aria-hidden="true" />
             <span className="font-medium">{filterName(f)}</span>{' '}
             <span className="text-muted-foreground">{text}</span>
+            {n !== undefined && (
+              <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">
+                {t('documents.pageFilters.scopeChip', { n })}
+              </span>
+            )}
           </>
         )
         return design || f.control ? (

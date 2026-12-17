@@ -4,13 +4,17 @@
 package store_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
@@ -132,5 +136,55 @@ func TestConcurrentWrites(t *testing.T) {
 	}
 	if ok != 1 {
 		t.Fatalf("%d concurrent creates succeeded, want 1: %v", ok, errs)
+	}
+}
+
+type recorder struct{ events []audit.Event }
+
+func (r *recorder) RecordTx(_ context.Context, _ pgx.Tx, e audit.Event) error {
+	r.events = append(r.events, e)
+	return e.Validate()
+}
+
+// A dimension made from a group is audited twice in the change's own
+// transaction: as the model update it is, and as the event that names the
+// dimension, so the log answers who added a band and when (#148).
+func TestUpdateWithEventIsAudited(t *testing.T) {
+	db := pgtest.New(t)
+	rec := &recorder{}
+	who := uuid.Must(uuid.NewV7())
+	s := store.New(db.Pool, semantic.ValidateOptions{}, store.WithAudit(rec, func(context.Context) audit.Actor {
+		return audit.Actor{Type: audit.ActorUser, ID: who.String()}
+	}))
+	ctx := t.Context()
+	c, _, err := s.Create(ctx, customers(), &who)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := customers()
+	next.Dimensions = append(next.Dimensions, &semantic.Dimension{Name: "band", Type: semantic.TypeString, Expr: "'x'"})
+	u, _, err := s.UpdateWithEvent(ctx, c.ID, c.Version, next, &who, "semantic.dimension.create_from_group", map[string]any{"dimension": "band", "method": "edges"})
+	if err != nil || u.Version != 2 {
+		t.Fatalf("UpdateWithEvent = %+v, %v", u, err)
+	}
+	var got []string
+	for _, e := range rec.events {
+		got = append(got, e.Action)
+	}
+	want := "semantic.model.create,semantic.model.update,semantic.dimension.create_from_group"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("audit actions = %v, want %s", got, want)
+	}
+	last := rec.events[len(rec.events)-1]
+	if last.Details["dimension"] != "band" || last.Details["model"] != "customers" || last.Target.ID != c.ID.String() {
+		t.Fatalf("event = %+v", last)
+	}
+	// A stale version stores and audits nothing.
+	n := len(rec.events)
+	if _, _, err := s.UpdateWithEvent(ctx, c.ID, c.Version, next, &who, "semantic.dimension.create_from_group", nil); !errors.Is(err, store.ErrConflict) {
+		t.Fatalf("stale UpdateWithEvent: %v", err)
+	}
+	if len(rec.events) != n {
+		t.Fatalf("a failed update was audited: %v", rec.events[n:])
 	}
 }

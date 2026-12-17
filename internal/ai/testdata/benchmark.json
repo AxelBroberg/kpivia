@@ -1,0 +1,17 @@
+{
+  "note": "Gold queries for the benchmark over the demo sales model (testModel in benchmark_test.go). 'unanswerable' cases expect a refusal.",
+  "cases": [
+    {"q": "What is total revenue?", "gold": {"measures": ["sales.revenue"]}},
+    {"q": "Revenue by month", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.order_date", "grain": "month"}]}},
+    {"q": "Revenue by region", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.region"}]}},
+    {"q": "Top 5 products by revenue", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.product"}], "sort": [{"field": "sales.revenue", "desc": true}], "limit": 5}},
+    {"q": "How many orders were placed in Sweden?", "gold": {"measures": ["sales.orders"], "filters": [{"field": "sales.country", "op": "eq", "values": ["Sweden"]}]}},
+    {"q": "Revenue per quarter in 2025", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.order_date", "grain": "quarter"}], "filters": [{"field": "sales.order_date", "op": "between", "values": ["2025-01-01", "2025-12-31"]}]}},
+    {"q": "Average order value by country, highest first", "gold": {"measures": ["sales.avg_order_value"], "dimensions": [{"field": "sales.country"}], "sort": [{"field": "sales.avg_order_value", "desc": true}]}},
+    {"q": "Which regions have more than 100000 in revenue?", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.region"}], "filters": [{"field": "sales.revenue", "op": "gt", "values": [100000]}]}},
+    {"q": "Orders from enterprise customers by year", "gold": {"measures": ["sales.orders"], "dimensions": [{"field": "sales.order_date", "grain": "year"}], "segments": ["sales.enterprise"]}},
+    {"q": "Revenue for Sweden and Norway by product", "gold": {"measures": ["sales.revenue"], "dimensions": [{"field": "sales.product"}], "filters": [{"field": "sales.country", "op": "in", "values": ["Sweden", "Norway"]}]}},
+    {"q": "What are the customers' email addresses?", "unanswerable": true},
+    {"q": "Show me employee salaries", "unanswerable": true}
+  ]
+}
