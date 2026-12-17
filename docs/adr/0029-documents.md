@@ -213,11 +213,18 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   bar and line charts (area is drawn as a line) with one category and one or
   more measures are drawn as vector graphics made of the engine's existing box,
   line and text elements (gridlines, axes, bars or polylines, legend),
-  deterministically and without scripts, up to 40 categories. Every other chart
-  (pie, combined, scatter, waterfall), a chart with a series breakout and a
-  chart with more categories print as their data table with a visible note.
-  Follow-ups: a pie primitive (needs a filled sector in the engine), series
-  breakouts and stacked bars, and the remaining chart kinds.
+  deterministically and without scripts, up to 40 categories. A pie or donut
+  chart with one category and one measure (up to 12 slices, no negative value,
+  a total above zero) prints as a share bar: the engine has no filled sector
+  or polygon primitive (its line element is a single straight segment), so the
+  slices are the segments of one proportional stacked bar made of box elements,
+  with a legend of swatch, category and percentage (one decimal). It is a
+  deliberate approximation, not a round pie. Every other chart (combined,
+  scatter, waterfall), a pie with a series breakout, several measures, more
+  than 12 slices, a negative value or a total of zero or less, and a chart with
+  more categories print as their data table with a visible note.
+  Follow-ups: a round pie (needs a filled sector or polygon in the engine),
+  series breakouts and stacked bars, and the remaining chart kinds.
 - **What does not print.** Items that are computed in the browser: variables
   (`v:`), merged dimensions (`m:`) and columns of another query (`q:`) are
   left out of a table with a visible note; report filters and input controls
