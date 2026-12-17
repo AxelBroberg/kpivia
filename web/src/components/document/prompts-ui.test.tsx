@@ -21,7 +21,10 @@ const models = [
       name: 'orders',
       label: 'Orders',
       data_source: 'dw',
-      dimensions: [{ name: 'status', label: 'Status', type: 'string' }],
+      dimensions: [
+        { name: 'status', label: 'Status', type: 'string' },
+        { name: 'region', label: 'Region', type: 'string' },
+      ],
       measures: [{ name: 'revenue', label: 'Revenue', agg: 'sum' }],
     },
   },
@@ -396,5 +399,99 @@ describe('document prompts', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Frågor' })
     expect(within(dialog).getByRole('button', { name: 'Kör' })).toBeDisabled()
     expect(within(dialog).getByText('1 obligatorisk fråga saknar svar.')).toBeVisible()
+  })
+
+  describe('cascading', () => {
+    const country = {
+      id: 'p1',
+      label: 'Status',
+      type: 'text',
+      values: { kind: 'field', model: 'orders', field: 'status' },
+    }
+    const city = {
+      id: 'p2',
+      label: 'Region',
+      type: 'text',
+      dependsOn: 'p1',
+      values: { kind: 'field', model: 'orders', field: 'region' },
+    }
+    const column = (name: string, values: string[]) => ({
+      ...result,
+      columns: [{ name, type: 'string' }],
+      data: [values],
+      rowCount: values.length,
+    })
+
+    it('narrows the child list by the parent answer with a typed filter, and clears a stale answer', async () => {
+      const user = userEvent.setup()
+      const fetchMock = setup(definition([country, city], []))
+      const semantic: unknown[] = []
+      fetchMock.mockImplementation(async (input, init) => {
+        const r = input instanceof Request ? input : new Request(String(input), init)
+        const path = new URL(r.url).pathname
+        if (path === '/api/v1/semantic/query') {
+          const b = (await r.clone().json()) as {
+            query: { dimensions: { field: string }[]; filters?: { values: string[] }[] }
+          }
+          semantic.push(b.query)
+          if (b.query.dimensions[0]?.field === 'orders.status')
+            return jsonResponse(column('status', ['paid', 'open']))
+          const f = b.query.filters?.[0]?.values[0]
+          return jsonResponse(
+            column('region', f === 'paid' ? ['north', 'south'] : f === 'open' ? ['east'] : ['all']),
+          )
+        }
+        if (path === `/api/v1/documents/${id}`)
+          return jsonResponse({ ...base, definition: definition([country, city], []) })
+        if (path === '/api/v1/permissions/mine')
+          return jsonResponse({
+            permissions: ['content.read', 'query.builder'].map((key) => ({
+              key,
+              description: key,
+            })),
+          })
+        if (path === '/api/v1/semantic/models') return jsonResponse(models)
+        return jsonResponse({ items: [] })
+      })
+      await renderApp(`/documents/${id}`)
+      const dialog = await screen.findByRole('dialog', { name: 'Prompts' })
+      // Without an answer to the parent the child's list is not narrowed.
+      expect(await within(dialog).findByRole('radio', { name: 'all' })).toBeVisible()
+      await user.click(await within(dialog).findByRole('radio', { name: 'paid' }))
+      await user.click(await within(dialog).findByRole('radio', { name: 'south' }))
+      expect(within(dialog).getByRole('radio', { name: 'south' })).toBeChecked()
+      expect(semantic).toContainEqual(
+        expect.objectContaining({
+          dimensions: [{ field: 'orders.region' }],
+          filters: [{ field: 'orders.status', op: 'eq', values: ['paid'] }],
+        }),
+      )
+      expect(await axeViolations()).toEqual([])
+      // A new parent answer: the child's answer is not on the new list, so it is cleared.
+      await user.click(within(dialog).getByRole('radio', { name: 'open' }))
+      expect(await within(dialog).findByRole('radio', { name: 'east' })).not.toBeChecked()
+      expect(within(dialog).queryByRole('radio', { name: 'south' })).not.toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: 'Run' })).toBeDisabled()
+    })
+
+    it('lets an author pick what a prompt depends on', async () => {
+      const user = userEvent.setup()
+      const fetchMock = setup(definition([country, { ...city, dependsOn: undefined }], []))
+      globalThis.history.replaceState(null, '', '/?p.p1=paid&p.p2=north')
+      await renderApp(`/documents/${id}?p.p1=paid&p.p2=north`)
+      await user.click(await screen.findByRole('button', { name: 'Prompts' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Prompts' })
+      await user.click(within(dialog).getByRole('button', { name: 'Region' }))
+      const select = within(dialog).getByRole('combobox', { name: 'Depends on' })
+      expect(
+        within(select)
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual(['None (independent list)', 'Status'])
+      await user.selectOptions(select, 'p1')
+      expect(select).toHaveValue('p1')
+      expect(await axeViolations()).toEqual([])
+      expect(fetchMock).toHaveBeenCalled()
+    })
   })
 })

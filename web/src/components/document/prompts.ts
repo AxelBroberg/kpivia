@@ -37,6 +37,11 @@ export interface DocumentPrompt {
   default?: PromptValue | PromptValue[]
   /** Where the choices of a list-of-values prompt come from; absent means free entry. */
   values?: PromptSource
+  /**
+   * Cascading: the one prompt whose answer narrows this prompt's list of
+   * values. Both list a field of the same model (see `eligibleParents`).
+   */
+  dependsOn?: string
 }
 
 /** The viewer's answers by prompt id; a missing or empty entry means skipped. */
@@ -122,6 +127,85 @@ export function answersToSearch(
   return prompts.flatMap((p) =>
     (answers[p.id] ?? []).map((v): [string, string] => [`p.${p.id}`, String(v)]),
   )
+}
+
+type FieldSource = Extract<PromptSource, { kind: 'field' }>
+
+const fieldSource = (p: DocumentPrompt | undefined): FieldSource | undefined =>
+  p?.values?.kind === 'field' && p.values.model !== '' && p.values.field !== ''
+    ? p.values
+    : undefined
+
+/** Whether `id` is reached by following `dependsOn` upwards from `from`. */
+function dependsThrough(prompts: readonly DocumentPrompt[], from: string, id: string): boolean {
+  const byId = new Map(prompts.map((p) => [p.id, p]))
+  const seen = new Set<string>()
+  for (let cur = byId.get(from); cur && !seen.has(cur.id); cur = byId.get(cur.dependsOn ?? '')) {
+    if (cur.id === id) return true
+    seen.add(cur.id)
+  }
+  return false
+}
+
+/**
+ * The prompts `prompt` may depend on: other prompts that list a field of the
+ * same model as its own list, and that do not already depend on it. This
+ * mirrors the Go validator (internal/content/document_prompts.go).
+ */
+export function eligibleParents(
+  prompts: readonly DocumentPrompt[],
+  prompt: DocumentPrompt,
+): DocumentPrompt[] {
+  const own = fieldSource(prompt)
+  if (!own) return []
+  return prompts.filter(
+    (p) =>
+      p.id !== prompt.id &&
+      fieldSource(p)?.model === own.model &&
+      !dependsThrough(prompts, p.id, prompt.id),
+  )
+}
+
+/** Drops each `dependsOn` that the validator would reject (unknown parent, other model, cycle). */
+export function normalizeDependencies(prompts: DocumentPrompt[]): DocumentPrompt[] {
+  return prompts.map((p) => {
+    if (p.dependsOn === undefined) return p
+    const parent = prompts.find((x) => x.id === p.dependsOn)
+    const ok = parent !== undefined && eligibleParents(prompts, p).some((x) => x.id === parent.id)
+    return ok ? p : without(p, 'dependsOn')
+  })
+}
+
+/**
+ * The semantic filter that narrows the list of values of a cascading prompt
+ * to the parent's answer: equality for one value, `in` for several, on the
+ * parent's field. It is an ordinary typed filter of the semantic query, so
+ * the server binds the values and applies the viewer's row policies. Without
+ * a parent, or without a usable answer of it, the list is not narrowed.
+ */
+export function cascadeFilter(
+  prompt: DocumentPrompt,
+  prompts: readonly DocumentPrompt[],
+  parentAnswer: readonly PromptValue[] | undefined,
+): { field: string; op: 'eq' | 'in'; values: PromptValue[] } | undefined {
+  if (!prompt.dependsOn || !fieldSource(prompt)) return undefined
+  const parent = prompts.find((p) => p.id === prompt.dependsOn)
+  const source = fieldSource(parent)
+  if (!parent || !source || !answerFits(parent, parentAnswer) || !parentAnswer) return undefined
+  return {
+    field: `${source.model}.${source.field}`,
+    op: parent.multi ? 'in' : 'eq',
+    values: [...parentAnswer],
+  }
+}
+
+/** The answer without values the (re)loaded list of values no longer offers. */
+export function pruneAnswer(
+  values: readonly PromptValue[],
+  offered: readonly PromptValue[],
+): PromptValue[] {
+  const ok = new Set(offered)
+  return values.filter((v) => ok.has(v))
 }
 
 /** Whether answers fit a prompt: a value of its type, one when single, 1 to 1000 when multi. */
@@ -301,28 +385,30 @@ export function updatePrompt(
   if (!list.some((p) => p.id === id)) return d
   return {
     ...d,
-    prompts: list.map((p) => {
-      if (p.id !== id) return p
-      const next: DocumentPrompt = { ...p, ...patch }
-      if (patch.label !== undefined) next.label = clampText(patch.label, MAX_PROMPT_LABEL)
-      if (next.type !== p.type) {
-        delete next.default
-        if (next.values?.kind === 'static') delete next.values
-        if (next.type === 'boolean') next.multi = false
-      }
-      if (next.multi !== p.multi && next.default !== undefined) {
-        const first = Array.isArray(next.default) ? next.default[0] : next.default
-        if (first === undefined) delete next.default
-        else next.default = next.multi ? [first] : first
-      }
-      return next
-    }),
+    prompts: normalizeDependencies(
+      list.map((p) => {
+        if (p.id !== id) return p
+        const next: DocumentPrompt = { ...p, ...patch }
+        if (patch.label !== undefined) next.label = clampText(patch.label, MAX_PROMPT_LABEL)
+        if (next.type !== p.type) {
+          delete next.default
+          if (next.values?.kind === 'static') delete next.values
+          if (next.type === 'boolean') next.multi = false
+        }
+        if (next.multi !== p.multi && next.default !== undefined) {
+          const first = Array.isArray(next.default) ? next.default[0] : next.default
+          if (first === undefined) delete next.default
+          else next.default = next.multi ? [first] : first
+        }
+        return next
+      }),
+    ),
   }
 }
 
 /** Removes a prompt; filters that asked it lose their binding and are removed with it. */
 export function removePrompt(d: DocumentDefinition, id: string): DocumentDefinition {
-  const prompts = promptsOf(d).filter((p) => p.id !== id)
+  const prompts = normalizeDependencies(promptsOf(d).filter((p) => p.id !== id))
   const queries = d.queries.map((q) => {
     if (!queryPromptIds(q.query).has(id)) return q
     if (q.query.kind === 'sql') {

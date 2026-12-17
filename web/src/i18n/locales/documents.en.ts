@@ -296,6 +296,10 @@ export const documentsEn = {
       'The query is run for the viewer like a block and should not use prompts itself.',
     listField: 'Field',
     listFieldHint: 'Needs the query builder permission to load the values.',
+    dependsOn: 'Depends on',
+    dependsOnNone: 'None (independent list)',
+    dependsOnHint:
+      'The list shows only values that fit the answer to this prompt. Both prompts must list fields of the same model.',
     pickField: 'Pick a field',
     items: 'Items',
     itemsHint: 'One per line: a value, or "value | label".',

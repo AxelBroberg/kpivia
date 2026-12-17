@@ -13,7 +13,11 @@ import {
   answersFromSearch,
   applyPrompts,
   appendPrompt,
+  cascadeFilter,
   compatiblePrompts,
+  eligibleParents,
+  normalizeDependencies,
+  pruneAnswer,
   defaultAnswers,
   MAX_PROMPTS,
   newPrompt,
@@ -292,5 +296,68 @@ describe('filter rows bound to a prompt', () => {
     expect(toStoredQuery(typed, fields).filters).toEqual([
       { field: 'sales.region', op: 'eq', prompt: 'p1' },
     ])
+  })
+})
+
+describe('cascading prompts', () => {
+  const list = (id: string, model: string, field: string, extra: object = {}) => ({
+    id,
+    label: id,
+    type: 'text' as const,
+    values: { kind: 'field' as const, model, field },
+    ...extra,
+  })
+  const country = list('p1', 'sales', 'country')
+  const city = list('p2', 'sales', 'city', { dependsOn: 'p1' })
+
+  it('narrows the list by the parent answer as an equality or in filter on its field', () => {
+    expect(cascadeFilter(city, [country, city], ['SE'])).toEqual({
+      field: 'sales.country',
+      op: 'eq',
+      values: ['SE'],
+    })
+    const many = list('p1', 'sales', 'country', { multi: true })
+    expect(cascadeFilter(city, [many, city], ['SE', "x'; DROP TABLE t;--"])).toEqual({
+      field: 'sales.country',
+      op: 'in',
+      // Values are carried as data, never as text of a query.
+      values: ['SE', "x'; DROP TABLE t;--"],
+    })
+  })
+
+  it('does not narrow without a parent, a usable answer or a field list', () => {
+    expect(cascadeFilter(country, [country, city], ['SE'])).toBeUndefined()
+    expect(cascadeFilter(city, [country, city], undefined)).toBeUndefined()
+    expect(cascadeFilter(city, [country, city], [])).toBeUndefined()
+    expect(cascadeFilter(city, [country, city], [3])).toBeUndefined()
+    expect(cascadeFilter(city, [{ ...country, values: undefined }, city], ['SE'])).toBeUndefined()
+    expect(cascadeFilter({ ...city, dependsOn: 'zz' }, [country, city], ['SE'])).toBeUndefined()
+  })
+
+  it('offers only parents of the same model that do not already depend on the prompt', () => {
+    const other = list('p3', 'hr', 'team')
+    const third = list('p4', 'sales', 'shop', { dependsOn: 'p2' })
+    const all = [country, city, other, third]
+    expect(eligibleParents(all, country).map((p) => p.id)).toEqual([])
+    expect(eligibleParents(all, city).map((p) => p.id)).toEqual(['p1'])
+    expect(eligibleParents(all, third).map((p) => p.id)).toEqual(['p1', 'p2'])
+    expect(eligibleParents(all, { ...city, values: undefined })).toEqual([])
+  })
+
+  it('drops a dependency when its parent goes, changes model or would loop', () => {
+    expect(normalizeDependencies([city])[0]).not.toHaveProperty('dependsOn')
+    const loop = [list('a', 'm', 'x', { dependsOn: 'b' }), list('b', 'm', 'y', { dependsOn: 'a' })]
+    expect(normalizeDependencies(loop).filter((p) => p.dependsOn)).toHaveLength(0)
+    const d = { ...emptyDocument(), prompts: [country, city] }
+    expect(removePrompt(d, 'p1').prompts?.[0]).not.toHaveProperty('dependsOn')
+    const moved = updatePrompt(d, 'p2', { values: { kind: 'field', model: 'hr', field: 'team' } })
+    expect(moved.prompts?.[1]).not.toHaveProperty('dependsOn')
+    const kept = updatePrompt(d, 'p1', { label: 'Land' })
+    expect(kept.prompts?.[1]?.dependsOn).toBe('p1')
+  })
+
+  it('keeps only the answers that the narrowed list still offers', () => {
+    expect(pruneAnswer(['Oslo', 'Paris'], ['Paris', 'Rome'])).toEqual(['Paris'])
+    expect(pruneAnswer(['Oslo'], ['Paris'])).toEqual([])
   })
 })

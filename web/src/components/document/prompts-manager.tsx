@@ -32,6 +32,7 @@ import {
   MAX_PROMPTS,
   PROMPT_TYPES,
   addPrompt,
+  eligibleParents,
   parseValue,
   promptUses,
   promptsOf,
@@ -175,6 +176,7 @@ function PromptForm({
   const kind: SourceKind = prompt.values?.kind ?? 'none'
   const uses = promptUses(definition, prompt.id)
   const choices = useChoices(prompt, definition)
+  const parents = eligibleParents(promptsOf(definition), prompt)
 
   const setKind = (next: SourceKind) => {
     if (next === 'none') patch({ values: undefined })
@@ -336,6 +338,25 @@ function PromptForm({
               ))}
             </NativeSelect>
             <p className="text-xs text-muted-foreground">{t('documents.prompts.listFieldHint')}</p>
+            <Label htmlFor="prompt-depends-on" className="mt-2">
+              {t('documents.prompts.dependsOn')}
+            </Label>
+            <NativeSelect
+              id="prompt-depends-on"
+              className="w-full max-w-sm"
+              value={prompt.dependsOn ?? ''}
+              onChange={(e) => {
+                patch({ dependsOn: e.target.value === '' ? undefined : e.target.value })
+              }}
+            >
+              <option value="">{t('documents.prompts.dependsOnNone')}</option>
+              {parents.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="text-xs text-muted-foreground">{t('documents.prompts.dependsOnHint')}</p>
           </div>
         )}
       </div>

@@ -143,3 +143,36 @@ func TestCheckPromptValues(t *testing.T) {
 		}
 	}
 }
+
+func TestValidatePromptDependencies(t *testing.T) {
+	doc := func(prompts string) string {
+		return `{"schemaVersion":1,"queries":[],"reports":[],"prompts":[` + prompts + `]}`
+	}
+	field := func(id, model, field, dep string) string {
+		d := ""
+		if dep != "" {
+			d = `,"dependsOn":"` + dep + `"`
+		}
+		return `{"id":"` + id + `","label":"L","type":"text"` + d + `,"values":{"kind":"field","model":"` + model + `","field":"` + field + `"}}`
+	}
+	ok := doc(field("a", "sales", "country", "") + "," + field("b", "sales", "city", "a") + "," + field("c", "sales", "shop", "b"))
+	if err := ValidateDocument([]byte(ok)); err != nil {
+		t.Fatalf("chain rejected: %v", err)
+	}
+	cases := map[string]string{
+		"missing parent": doc(field("a", "sales", "country", "zz")),
+		"self":           doc(field("a", "sales", "country", "a")),
+		"cycle":          doc(field("a", "sales", "country", "b") + "," + field("b", "sales", "city", "a")),
+		"long cycle":     doc(field("a", "sales", "x", "c") + "," + field("b", "sales", "y", "a") + "," + field("c", "sales", "z", "b")),
+		"other model":    doc(field("a", "sales", "country", "") + "," + field("b", "hr", "city", "a")),
+		"child static":   doc(field("a", "sales", "country", "") + `,{"id":"b","label":"L","type":"text","dependsOn":"a","values":{"kind":"static","items":[{"value":"x"}]}}`),
+		"child no list":  doc(field("a", "sales", "country", "") + `,{"id":"b","label":"L","type":"text","dependsOn":"a"}`),
+		"parent no list": doc(`{"id":"a","label":"L","type":"text"},` + field("b", "sales", "city", "a")),
+		"parent query":   doc(`{"id":"a","label":"L","type":"text","values":{"kind":"query","queryId":"q","column":"c"}},` + field("b", "sales", "city", "a")),
+	}
+	for name, d := range cases {
+		if err := ValidateDocument([]byte(d)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
+		}
+	}
+}

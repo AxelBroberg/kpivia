@@ -31,6 +31,9 @@ type DocumentPrompt struct {
 	Optional bool            `json:"optional"`
 	Default  json.RawMessage `json:"default"`
 	Values   *PromptValues   `json:"values"`
+	// DependsOn names the one prompt whose answer narrows this prompt's list
+	// of values (cascading). Both lists are fields of the same model.
+	DependsOn string `json:"dependsOn"`
 }
 
 // PromptValues is where the choices of a list-of-values prompt come from.
@@ -198,7 +201,51 @@ func validatePrompts(d *documentDefinition, queries map[string]bool) (map[string
 			}
 		}
 	}
+	if err := checkPromptDependencies(out); err != nil {
+		return nil, bad("%v", err)
+	}
 	return out, nil
+}
+
+// checkPromptDependencies checks the cascading prompts: the parent exists in
+// the document, both lists of values are semantic fields of one model (the
+// child's list is filtered by the parent's answer as a typed filter on the
+// parent's field), and the chain of parents has no cycle. A prompt has at
+// most one parent by construction (dependsOn is one id).
+func checkPromptDependencies(prompts map[string]DocumentPrompt) error {
+	for _, p := range prompts {
+		if p.DependsOn == "" {
+			continue
+		}
+		parent, ok := prompts[p.DependsOn]
+		switch {
+		case p.DependsOn == p.ID:
+			return fmt.Errorf("prompt %s cannot depend on itself", p.ID)
+		case !ok:
+			return fmt.Errorf("prompt %s depends on an unknown prompt", p.ID)
+		case p.Values == nil || p.Values.Kind != "field" || parent.Values == nil || parent.Values.Kind != "field":
+			return fmt.Errorf("prompt %s: a dependent prompt and its parent both need a list from a field", p.ID)
+		case p.Values.Model != parent.Values.Model:
+			return fmt.Errorf("prompt %s: a dependent prompt and its parent must list fields of the same model", p.ID)
+		}
+		// Walk up the chain; it ends at a prompt with no parent or loops.
+		seen := map[string]bool{p.ID: true}
+		for cur := parent; ; {
+			if seen[cur.ID] {
+				return fmt.Errorf("prompt %s depends on itself through other prompts", p.ID)
+			}
+			seen[cur.ID] = true
+			if cur.DependsOn == "" {
+				break
+			}
+			next, ok := prompts[cur.DependsOn]
+			if !ok {
+				return fmt.Errorf("prompt %s depends on an unknown prompt", cur.ID)
+			}
+			cur = next
+		}
+	}
+	return nil
 }
 
 func checkPromptDefault(p DocumentPrompt) error {

@@ -312,6 +312,10 @@ export const documentsDe: PartialSectionResources<'documents'> = {
       'Die Abfrage wird für den Betrachter wie ein Block ausgeführt und sollte selbst keine Eingabeaufforderungen verwenden.',
     listField: 'Feld',
     listFieldHint: 'Zum Laden der Werte ist die Berechtigung für den Abfrage-Builder nötig.',
+    dependsOn: 'Abhängig von',
+    dependsOnNone: 'Keine (unabhängige Liste)',
+    dependsOnHint:
+      'Die Liste zeigt nur Werte, die zur Antwort auf diese Abfrage passen. Beide Abfragen müssen Felder desselben Modells auflisten.',
     pickField: 'Feld auswählen',
     items: 'Einträge',
     itemsHint: 'Einer pro Zeile: ein Wert oder „Wert | Beschriftung“.',

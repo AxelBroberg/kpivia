@@ -9,6 +9,8 @@ import { runSemanticQuery } from '@/api/semantic'
 import { findQuery, type DocumentDefinition } from './model'
 import {
   MAX_PROMPT_VALUES,
+  cascadeFilter,
+  promptsOf,
   valueText,
   type DocumentPrompt,
   type PromptType,
@@ -41,11 +43,15 @@ function coerce(type: PromptType, v: unknown): PromptValue | undefined {
 /**
  * The choices of a list-of-values prompt: its static items, or the distinct
  * values of a column of one of the document's stored queries (run like a block,
- * as the viewer), or of a semantic field (needs the query builder).
+ * as the viewer), or of a semantic field (needs the query builder). A
+ * cascading field list is narrowed by the parent's answer (`parentAnswer`)
+ * as an ordinary typed filter of the semantic query, so the server binds the
+ * values and applies the viewer's own permissions and row policies.
  */
 export function useChoices(
   prompt: DocumentPrompt,
   definition: DocumentDefinition,
+  parentAnswer?: readonly PromptValue[],
 ): Choices | undefined {
   const source = prompt.values
   const canQuery = useCanQuery()
@@ -53,10 +59,19 @@ export function useChoices(
   const stored = source?.kind === 'query' ? findQuery(definition, source.queryId) : undefined
   const fromQuery = useQueryResult(stored, false, NO_PROMPTS)
   const field = source?.kind === 'field' ? `${source.model}.${source.field}` : undefined
+  const narrow = cascadeFilter(prompt, promptsOf(definition), parentAnswer)
   const fromField = useQuery({
-    queryKey: ['semantic', 'run', 'prompt-values', field],
+    queryKey: ['semantic', 'run', 'prompt-values', field, narrow ?? null],
     queryFn: ({ signal }) =>
-      runSemanticQuery({ dimensions: [{ field: field ?? '' }], measures: [], limit: 1000 }, signal),
+      runSemanticQuery(
+        {
+          dimensions: [{ field: field ?? '' }],
+          measures: [],
+          ...(narrow ? { filters: [narrow] } : {}),
+          limit: 1000,
+        },
+        signal,
+      ),
     enabled: field !== undefined && canQuery,
     retry: false,
     refetchOnWindowFocus: false,

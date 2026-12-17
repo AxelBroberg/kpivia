@@ -5562,12 +5562,20 @@ type DocumentPageFilterType string
 // values when `multi`. Text values hold at most 1000 characters, dates
 // are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
 type DocumentPrompt struct {
-	Default  any                `json:"default,omitempty"`
-	Id       string             `json:"id"`
-	Label    string             `json:"label"`
-	Multi    *bool              `json:"multi,omitempty"`
-	Optional *bool              `json:"optional,omitempty"`
-	Type     DocumentPromptType `json:"type"`
+	Default any `json:"default,omitempty"`
+
+	// DependsOn Cascading: the ID of the one prompt whose answer narrows this
+	// prompt's list of values. Both prompts must list a semantic field
+	// (`values.kind` `field`) of the same model, the parent must exist
+	// and the chain of parents must have no cycle. The list is the
+	// distinct values of this prompt's field filtered by the parent's
+	// answer, through the semantic query endpoint as the viewer.
+	DependsOn *string            `json:"dependsOn,omitempty"`
+	Id        string             `json:"id"`
+	Label     string             `json:"label"`
+	Multi     *bool              `json:"multi,omitempty"`
+	Optional  *bool              `json:"optional,omitempty"`
+	Type      DocumentPromptType `json:"type"`
 
 	// Values Where the choices of a list-of-values prompt come from.
 	Values *struct {
