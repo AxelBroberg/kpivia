@@ -5,6 +5,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { changeLanguage, isLanguage, LANGUAGE_STORAGE_KEY, setLanguageSaver } from '@/i18n'
 import { setFormatRegion } from '@/lib/format-region'
+import { clearOfflineData } from '@/lib/offline/idb'
 
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema.gen'
@@ -119,6 +120,8 @@ export function signedIn(queryClient: QueryClient, session: Session) {
 /** Forgets everything cached for the previous user. */
 export function signedOut(queryClient: QueryClient) {
   setCsrfToken(undefined)
+  // Offline snapshots and their key go with the session (ADR-0030).
+  void clearOfflineData()
   queryClient.clear()
   queryClient.setQueryData(sessionKey, null)
 }

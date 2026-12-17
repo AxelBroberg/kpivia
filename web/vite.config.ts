@@ -32,6 +32,45 @@ function sonnerWithoutInlineStyles(): Plugin {
   }
 }
 
+/**
+ * Lists the files the service worker caches when it installs
+ * (`/precache.json`): the entry chunk with its static imports, and the
+ * "saved dashboards" route with everything it can load (charts included), so
+ * the app opens and shows saved dashboards from a cold start without a
+ * connection (ADR-0030). Everything else is cached as it is used.
+ */
+function precacheList(): Plugin {
+  return {
+    name: 'kpivia:precache-list',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files = new Set<string>()
+      const visit = (name: string, dynamic: boolean) => {
+        const chunk = bundle[name] as (typeof bundle)[string] | undefined
+        if (chunk?.type !== 'chunk' || files.has(name)) return
+        files.add(name)
+        const css = (chunk as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata
+          ?.importedCss
+        for (const c of css ?? []) files.add(c)
+        for (const i of chunk.imports) visit(i, dynamic)
+        if (dynamic) for (const i of chunk.dynamicImports) visit(i, dynamic)
+      }
+      for (const [name, chunk] of Object.entries(bundle)) {
+        if (chunk.type !== 'chunk') continue
+        if (chunk.isEntry) visit(name, false)
+        if (chunk.moduleIds.some((id) => /[\\/]src[\\/]routes[\\/]offline\.tsx(\?|$)/.test(id))) {
+          visit(name, true)
+        }
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'precache.json',
+        source: JSON.stringify([...files].sort().map((f) => `/${f}`)),
+      })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     // Must come before the React plugin.
@@ -43,6 +82,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     sonnerWithoutInlineStyles(),
+    precacheList(),
   ],
   resolve: {
     alias: {

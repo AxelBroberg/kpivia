@@ -82,6 +82,19 @@ export const de: PartialResources = {
     testMailSend: 'Test-E-Mail senden',
     testSent: 'Test-E-Mail an {{to}} gesendet',
   },
+  offline: {
+    title: 'Gespeicherte Dashboards',
+    description:
+      'Dashboards, die Ihre Administration diesem Gerät zu speichern erlaubt. Sie zeigen die Daten, wie sie beim Speichern waren.',
+    none: 'Auf diesem Gerät ist nichts gespeichert',
+    noneBody:
+      'Öffnen Sie ein Dashboard, solange Sie online sind. Hat Ihre Administration Offline-Kopien dafür aktiviert, wird hier befristet eine Kopie gehalten und beim Abmelden gelöscht.',
+    savedAt: 'Gespeichert {{time}}',
+    copyNote: 'Offline-Kopie gespeichert {{time}}. Filter sind nicht verfügbar.',
+    cardMissing: 'Für diese Karte wurde keine Kopie gespeichert.',
+    all: 'Alle gespeicherten Dashboards',
+    reconnect: 'Erneut verbinden',
+  },
   shell: {
     skipToContent: 'Zum Inhalt springen',
     mainNavigation: 'Hauptmenü',

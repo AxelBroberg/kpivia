@@ -82,6 +82,19 @@ export const nl: PartialResources = {
     testMailSend: 'Testmail versturen',
     testSent: 'Testmail verstuurd naar {{to}}',
   },
+  offline: {
+    title: 'Opgeslagen dashboards',
+    description:
+      'Dashboards die uw beheerder dit apparaat laat bewaren. Ze tonen de gegevens zoals bij het opslaan.',
+    none: 'Er is niets opgeslagen op dit apparaat',
+    noneBody:
+      'Open een dashboard terwijl u online bent. Heeft uw beheerder offlinekopieën ingeschakeld, dan wordt hier tijdelijk een kopie bewaard en bij afmelden verwijderd.',
+    savedAt: 'Opgeslagen {{time}}',
+    copyNote: 'Offlinekopie opgeslagen {{time}}. Filters zijn niet beschikbaar.',
+    cardMissing: 'Van deze kaart is geen kopie opgeslagen.',
+    all: 'Alle opgeslagen dashboards',
+    reconnect: 'Opnieuw verbinden',
+  },
   shell: {
     skipToContent: 'Naar de inhoud',
     mainNavigation: 'Hoofdmenu',

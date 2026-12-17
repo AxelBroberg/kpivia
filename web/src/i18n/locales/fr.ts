@@ -83,6 +83,19 @@ export const fr: PartialResources = {
     testMailSend: 'Envoyer l’e-mail de test',
     testSent: 'E-mail de test envoyé à {{to}}',
   },
+  offline: {
+    title: 'Tableaux de bord enregistrés',
+    description:
+      'Tableaux de bord que votre administrateur autorise cet appareil à conserver. Ils montrent les données telles qu’au moment de l’enregistrement.',
+    none: 'Rien n’est enregistré sur cet appareil',
+    noneBody:
+      'Ouvrez un tableau de bord en étant connecté. Si votre administrateur a activé les copies hors ligne, une copie est conservée ici pour une durée limitée et supprimée à la déconnexion.',
+    savedAt: 'Enregistré {{time}}',
+    copyNote: 'Copie hors ligne enregistrée {{time}}. Les filtres ne sont pas disponibles.',
+    cardMissing: 'Aucune copie de cette carte n’a été enregistrée.',
+    all: 'Tous les tableaux de bord enregistrés',
+    reconnect: 'Réessayer la connexion',
+  },
   shell: {
     skipToContent: 'Aller au contenu',
     mainNavigation: 'Principale',
