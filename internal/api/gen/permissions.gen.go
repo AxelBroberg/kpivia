@@ -173,6 +173,7 @@ var Operations = map[string]Operation{
 	"ListDataSources":               {Method: "GET", Path: "/api/v1/datasources", Permission: "datasources.read"},
 	"ListDeliveryChannels":          {Method: "GET", Path: "/api/v1/delivery-channels", Permission: "schedules.manage"},
 	"ListDocumentAccess":            {Method: "GET", Path: "/api/v1/documents/{documentId}/access", Permission: "content.share"},
+	"ListDocumentFieldValues":       {Method: "GET", Path: "/api/v1/documents/{documentId}/field-values", Permission: "content.read"},
 	"ListDocumentVersions":          {Method: "GET", Path: "/api/v1/documents/{documentId}/versions", Permission: "content.read"},
 	"ListExtractGenerations":        {Method: "GET", Path: "/api/v1/extracts/{extractId}/generations", Permission: "extracts.read"},
 	"ListExtracts":                  {Method: "GET", Path: "/api/v1/extracts", Permission: "extracts.read"},

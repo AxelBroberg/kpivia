@@ -3182,6 +3182,37 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/documents/{documentId}/field-values': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the values of a field a document offers in a filter or prompt
+     * @description The distinct values (at most 1000, sorted) of a semantic field that
+     *     the saved document offers as a list: the field of one of its
+     *     list-of-values prompts, or of one of its page filters that has a
+     *     dropdown or multiselect control. It lets a viewer who may read the
+     *     document fill such a control without the `query.builder`
+     *     permission (ADR-0029). Any other field is refused with 404, so this
+     *     cannot be used to browse the data. The values are read as the caller:
+     *     a view grant on the document and on the model's data source, and the
+     *     row and column policies of ADR-0007, apply. The result has the shape
+     *     of `QueryResult` with one column.
+     */
+    get: operations['listDocumentFieldValues']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/documents/{documentId}/export': {
     parameters: {
       query?: never
@@ -14421,6 +14452,38 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentFieldValues: {
+    parameters: {
+      query: {
+        /** @description The semantic field as `model.field`. */
+        field: string
+      }
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The distinct values. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
       default: components['responses']['Problem']
