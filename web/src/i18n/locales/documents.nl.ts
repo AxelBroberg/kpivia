@@ -633,6 +633,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     error: 'De pdf kon niet worden gemaakt.',
   },
   pageFilters: {
+    scope: 'Geldt voor',
+    scope_report: 'Hele tabblad',
+    scope_section: 'Sectie {{n}}: {{dimension}}',
+    scopeChip: 'Sectie {{n}}',
     bar: 'Paginafilters',
     title: 'Paginafilters',
     designBody:

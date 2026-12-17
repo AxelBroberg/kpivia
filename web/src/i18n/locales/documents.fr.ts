@@ -639,6 +639,10 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     error: 'Impossible de créer le PDF.',
   },
   pageFilters: {
+    scope: 'S’applique à',
+    scope_report: 'Onglet entier',
+    scope_section: 'Section {{n}} : {{dimension}}',
+    scopeChip: 'Section {{n}}',
     bar: 'Filtres de page',
     title: 'Filtres de page',
     designBody:

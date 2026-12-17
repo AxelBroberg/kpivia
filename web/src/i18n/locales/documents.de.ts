@@ -643,6 +643,10 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     error: 'Das PDF konnte nicht erstellt werden.',
   },
   pageFilters: {
+    scope: 'Gilt für',
+    scope_report: 'Gesamter Tab',
+    scope_section: 'Abschnitt {{n}}: {{dimension}}',
+    scopeChip: 'Abschnitt {{n}}',
     bar: 'Seitenfilter',
     title: 'Seitenfilter',
     designBody:
