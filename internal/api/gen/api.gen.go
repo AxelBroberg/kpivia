@@ -3827,6 +3827,24 @@ func (e SearchDirectoryParamsType) Valid() bool {
 	}
 }
 
+// Defines values for GetPrivacyTemplateParamsTemplate.
+const (
+	Dpia GetPrivacyTemplateParamsTemplate = "dpia"
+	Ropa GetPrivacyTemplateParamsTemplate = "ropa"
+)
+
+// Valid indicates whether the value is a known member of the GetPrivacyTemplateParamsTemplate enum.
+func (e GetPrivacyTemplateParamsTemplate) Valid() bool {
+	switch e {
+	case Dpia:
+		return true
+	case Ropa:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchContentParamsTypes.
 const (
 	SearchContentParamsTypesCollection SearchContentParamsTypes = "collection"
@@ -5578,6 +5596,19 @@ type EmbedSession struct {
 	Token string `json:"token"`
 }
 
+// ErasureRequest defines model for ErasureRequest.
+type ErasureRequest struct {
+	// ConfirmEmail The email address of the account, typed to confirm.
+	ConfirmEmail string `json:"confirmEmail"`
+}
+
+// ErasureResult defines model for ErasureResult.
+type ErasureResult struct {
+	AuditEventsPseudonymised int64 `json:"auditEventsPseudonymised"`
+	QueriesDeleted           int64 `json:"queriesDeleted"`
+	RecipientsDeleted        int64 `json:"recipientsDeleted"`
+}
+
 // ExportDocumentRequest Which report tab to print and the viewer's answers to the document's
 // prompts and the tab's page filters; it never carries a query or a layout.
 type ExportDocumentRequest struct {
@@ -6894,6 +6925,9 @@ type PermissionList struct {
 	Permissions []Permission `json:"permissions"`
 }
 
+// PersonalDataExport One person's data. The sections are listed in `docs/operations/privacy.md`.
+type PersonalDataExport map[string]any
+
 // PreferencesRequest defines model for PreferencesRequest.
 type PreferencesRequest struct {
 	// FormatRegion One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
@@ -6913,6 +6947,44 @@ type PrincipalList struct {
 
 // PrincipalType defines model for PrincipalType.
 type PrincipalType string
+
+// PrivacyCategory defines model for PrivacyCategory.
+type PrivacyCategory struct {
+	Erasure string `json:"erasure"`
+
+	// Export Whether the data export includes it.
+	Export bool     `json:"export"`
+	Fields []string `json:"fields"`
+	Key    string   `json:"key"`
+
+	// LegalBasis A suggestion; the operator decides.
+	LegalBasis string `json:"legalBasis"`
+	Name       string `json:"name"`
+	Purpose    string `json:"purpose"`
+
+	// Records Rows counted, or -1 when not counted.
+	Records   int64  `json:"records"`
+	Retention string `json:"retention"`
+	Subjects  string `json:"subjects"`
+
+	// Where Tables that hold the data.
+	Where []string `json:"where"`
+}
+
+// PrivacyInventory defines model for PrivacyInventory.
+type PrivacyInventory struct {
+	Categories []PrivacyCategory  `json:"categories"`
+	Retention  []PrivacyRetention `json:"retention"`
+}
+
+// PrivacyRetention defines model for PrivacyRetention.
+type PrivacyRetention struct {
+	Name string `json:"name"`
+
+	// Setting The environment variable that changes it.
+	Setting string `json:"setting"`
+	Value   string `json:"value"`
+}
 
 // Problem RFC 9457 problem details. Additional extension members may be present.
 type Problem struct {
@@ -8909,6 +8981,9 @@ type PreviewLineageChangeJSONBody struct {
 	ModelId openapi_types.UUID      `json:"modelId"`
 }
 
+// GetPrivacyTemplateParamsTemplate defines parameters for GetPrivacyTemplate.
+type GetPrivacyTemplateParamsTemplate string
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -9363,6 +9438,9 @@ type UpdateUserJSONRequestBody = UpdateUserRequest
 // SetUserAttributesJSONRequestBody defines body for SetUserAttributes for application/json ContentType.
 type SetUserAttributesJSONRequestBody = UserAttributes
 
+// EraseUserJSONRequestBody defines body for EraseUser for application/json ContentType.
+type EraseUserJSONRequestBody = ErasureRequest
+
 // Getter for additional properties for DashboardDefinition. Returns the specified
 // element and whether it was found
 func (a DashboardDefinition) Get(fieldName string) (value any, found bool) {
@@ -9790,6 +9868,9 @@ type ServerInterface interface {
 	// VerifyAuditLog Verify the audit log
 	// (GET /api/v1/audit/verification)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
+	// ExportOwnData Export your own data
+	// (GET /api/v1/auth/data-export)
+	ExportOwnData(w http.ResponseWriter, r *http.Request)
 	// AcceptInvite Accept an invite
 	// (POST /api/v1/auth/invite/accept)
 	AcceptInvite(w http.ResponseWriter, r *http.Request)
@@ -10288,6 +10369,12 @@ type ServerInterface interface {
 	// ListMyPermissions List the caller's permissions
 	// (GET /api/v1/permissions/mine)
 	ListMyPermissions(w http.ResponseWriter, r *http.Request)
+	// GetPrivacyInventory Personal data inventory
+	// (GET /api/v1/privacy/inventory)
+	GetPrivacyInventory(w http.ResponseWriter, r *http.Request)
+	// GetPrivacyTemplate Download a RoPA or DPIA draft
+	// (GET /api/v1/privacy/templates/{template})
+	GetPrivacyTemplate(w http.ResponseWriter, r *http.Request, template GetPrivacyTemplateParamsTemplate)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
@@ -10594,6 +10681,12 @@ type ServerInterface interface {
 	// SetUserAttributes Replace a user's attributes
 	// (PUT /api/v1/users/{userId}/attributes)
 	SetUserAttributes(w http.ResponseWriter, r *http.Request, userId UserId)
+	// ExportUserData Export everything held about a person
+	// (GET /api/v1/users/{userId}/data-export)
+	ExportUserData(w http.ResponseWriter, r *http.Request, userId UserId)
+	// EraseUser Erase a person
+	// (POST /api/v1/users/{userId}/erasure)
+	EraseUser(w http.ResponseWriter, r *http.Request, userId UserId)
 	// ResendInvite Renew an invite link
 	// (POST /api/v1/users/{userId}/invite)
 	ResendInvite(w http.ResponseWriter, r *http.Request, userId UserId)
@@ -11395,6 +11488,20 @@ func (siw *ServerInterfaceWrapper) VerifyAuditLog(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.VerifyAuditLog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportOwnData operation middleware
+func (siw *ServerInterfaceWrapper) ExportOwnData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportOwnData(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15546,6 +15653,46 @@ func (siw *ServerInterfaceWrapper) ListMyPermissions(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetPrivacyInventory operation middleware
+func (siw *ServerInterfaceWrapper) GetPrivacyInventory(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPrivacyInventory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPrivacyTemplate operation middleware
+func (siw *ServerInterfaceWrapper) GetPrivacyTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "template" -------------
+	var template GetPrivacyTemplateParamsTemplate
+
+	err = runtime.BindStyledParameterWithOptions("simple", "template", r.PathValue("template"), &template, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "template", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPrivacyTemplate(w, r, template)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RunQuery operation middleware
 func (siw *ServerInterfaceWrapper) RunQuery(w http.ResponseWriter, r *http.Request) {
 
@@ -17998,6 +18145,58 @@ func (siw *ServerInterfaceWrapper) SetUserAttributes(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ExportUserData operation middleware
+func (siw *ServerInterfaceWrapper) ExportUserData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportUserData(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EraseUser operation middleware
+func (siw *ServerInterfaceWrapper) EraseUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseUser(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ResendInvite operation middleware
 func (siw *ServerInterfaceWrapper) ResendInvite(w http.ResponseWriter, r *http.Request) {
 
@@ -18387,6 +18586,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/groups/{groupId}/members/{userId}", wrapper.RemoveGroupMember)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/groups/{groupId}/members/{userId}", wrapper.AddGroupMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/audit/events", wrapper.ListAuditEvents)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/privacy/inventory", wrapper.GetPrivacyInventory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/privacy/templates/{template}", wrapper.GetPrivacyTemplate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/users/{userId}/data-export", wrapper.ExportUserData)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/data-export", wrapper.ExportOwnData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/users/{userId}/erasure", wrapper.EraseUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/audit/verification", wrapper.VerifyAuditLog)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/query-cache", wrapper.PurgeQueryCache)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/query-cache", wrapper.GetQueryCache)
@@ -21039,6 +21243,86 @@ type VerifyAuditLogdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response VerifyAuditLogdefaultApplicationProblemPlusJSONResponse) VisitVerifyAuditLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOwnDataRequestObject struct {
+}
+
+type ExportOwnDataResponseObject interface {
+	VisitExportOwnDataResponse(w http.ResponseWriter) error
+}
+
+type ExportOwnData200ResponseHeaders struct {
+	CacheControl       *string
+	ContentDisposition *string
+}
+
+type ExportOwnData200JSONResponse struct {
+	Body    PersonalDataExport
+	Headers ExportOwnData200ResponseHeaders
+}
+
+func (response ExportOwnData200JSONResponse) VisitExportOwnDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOwnData401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOwnData401ApplicationProblemPlusJSONResponse) VisitExportOwnDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOwnDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportOwnDatadefaultApplicationProblemPlusJSONResponse) VisitExportOwnDataResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -36826,6 +37110,149 @@ func (response ListMyPermissionsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetPrivacyInventoryRequestObject struct {
+}
+
+type GetPrivacyInventoryResponseObject interface {
+	VisitGetPrivacyInventoryResponse(w http.ResponseWriter) error
+}
+
+type GetPrivacyInventory200JSONResponse PrivacyInventory
+
+func (response GetPrivacyInventory200JSONResponse) VisitGetPrivacyInventoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyInventory401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPrivacyInventory401ApplicationProblemPlusJSONResponse) VisitGetPrivacyInventoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyInventory403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPrivacyInventory403ApplicationProblemPlusJSONResponse) VisitGetPrivacyInventoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyInventorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetPrivacyInventorydefaultApplicationProblemPlusJSONResponse) VisitGetPrivacyInventoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyTemplateRequestObject struct {
+	Template GetPrivacyTemplateParamsTemplate `json:"template"`
+}
+
+type GetPrivacyTemplateResponseObject interface {
+	VisitGetPrivacyTemplateResponse(w http.ResponseWriter) error
+}
+
+type GetPrivacyTemplate200TextmarkdownResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetPrivacyTemplate200TextmarkdownResponse) VisitGetPrivacyTemplateResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetPrivacyTemplate401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPrivacyTemplate401ApplicationProblemPlusJSONResponse) VisitGetPrivacyTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyTemplate403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPrivacyTemplate403ApplicationProblemPlusJSONResponse) VisitGetPrivacyTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrivacyTemplatedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetPrivacyTemplatedefaultApplicationProblemPlusJSONResponse) VisitGetPrivacyTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RunQueryRequestObject struct {
 	Params RunQueryParams
 	Body   *RunQueryJSONRequestBody
@@ -46491,6 +46918,227 @@ func (response SetUserAttributesdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type ExportUserDataRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type ExportUserDataResponseObject interface {
+	VisitExportUserDataResponse(w http.ResponseWriter) error
+}
+
+type ExportUserData200ResponseHeaders struct {
+	CacheControl       *string
+	ContentDisposition *string
+}
+
+type ExportUserData200JSONResponse struct {
+	Body    PersonalDataExport
+	Headers ExportUserData200ResponseHeaders
+}
+
+func (response ExportUserData200JSONResponse) VisitExportUserDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportUserData401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportUserData401ApplicationProblemPlusJSONResponse) VisitExportUserDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportUserData403ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportUserData403ApplicationProblemPlusJSONResponse) VisitExportUserDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportUserData404ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportUserData404ApplicationProblemPlusJSONResponse) VisitExportUserDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportUserDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportUserDatadefaultApplicationProblemPlusJSONResponse) VisitExportUserDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUserRequestObject struct {
+	UserId UserId `json:"userId"`
+	Body   *EraseUserJSONRequestBody
+}
+
+type EraseUserResponseObject interface {
+	VisitEraseUserResponse(w http.ResponseWriter) error
+}
+
+type EraseUser200JSONResponse ErasureResult
+
+func (response EraseUser200JSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUser400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response EraseUser400ApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUser401ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseUser401ApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUser403ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseUser403ApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUser404ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseUser404ApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUser409ApplicationProblemPlusJSONResponse Problem
+
+func (response EraseUser409ApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseUserdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EraseUserdefaultApplicationProblemPlusJSONResponse) VisitEraseUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ResendInviteRequestObject struct {
 	UserId UserId `json:"userId"`
 }
@@ -47050,6 +47698,9 @@ type StrictServerInterface interface {
 	// VerifyAuditLog Verify the audit log
 	// (GET /api/v1/audit/verification)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
+	// ExportOwnData Export your own data
+	// (GET /api/v1/auth/data-export)
+	ExportOwnData(ctx context.Context, request ExportOwnDataRequestObject) (ExportOwnDataResponseObject, error)
 	// AcceptInvite Accept an invite
 	// (POST /api/v1/auth/invite/accept)
 	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
@@ -47548,6 +48199,12 @@ type StrictServerInterface interface {
 	// ListMyPermissions List the caller's permissions
 	// (GET /api/v1/permissions/mine)
 	ListMyPermissions(ctx context.Context, request ListMyPermissionsRequestObject) (ListMyPermissionsResponseObject, error)
+	// GetPrivacyInventory Personal data inventory
+	// (GET /api/v1/privacy/inventory)
+	GetPrivacyInventory(ctx context.Context, request GetPrivacyInventoryRequestObject) (GetPrivacyInventoryResponseObject, error)
+	// GetPrivacyTemplate Download a RoPA or DPIA draft
+	// (GET /api/v1/privacy/templates/{template})
+	GetPrivacyTemplate(ctx context.Context, request GetPrivacyTemplateRequestObject) (GetPrivacyTemplateResponseObject, error)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
@@ -47854,6 +48511,12 @@ type StrictServerInterface interface {
 	// SetUserAttributes Replace a user's attributes
 	// (PUT /api/v1/users/{userId}/attributes)
 	SetUserAttributes(ctx context.Context, request SetUserAttributesRequestObject) (SetUserAttributesResponseObject, error)
+	// ExportUserData Export everything held about a person
+	// (GET /api/v1/users/{userId}/data-export)
+	ExportUserData(ctx context.Context, request ExportUserDataRequestObject) (ExportUserDataResponseObject, error)
+	// EraseUser Erase a person
+	// (POST /api/v1/users/{userId}/erasure)
+	EraseUser(ctx context.Context, request EraseUserRequestObject) (EraseUserResponseObject, error)
 	// ResendInvite Renew an invite link
 	// (POST /api/v1/users/{userId}/invite)
 	ResendInvite(ctx context.Context, request ResendInviteRequestObject) (ResendInviteResponseObject, error)
@@ -48664,6 +49327,30 @@ func (sh *strictHandler) VerifyAuditLog(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(VerifyAuditLogResponseObject); ok {
 		if err := validResponse.VisitVerifyAuditLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportOwnData operation middleware
+func (sh *strictHandler) ExportOwnData(w http.ResponseWriter, r *http.Request) {
+	var request ExportOwnDataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportOwnData(ctx, request.(ExportOwnDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportOwnData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportOwnDataResponseObject); ok {
+		if err := validResponse.VisitExportOwnDataResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -53398,6 +54085,56 @@ func (sh *strictHandler) ListMyPermissions(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// GetPrivacyInventory operation middleware
+func (sh *strictHandler) GetPrivacyInventory(w http.ResponseWriter, r *http.Request) {
+	var request GetPrivacyInventoryRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPrivacyInventory(ctx, request.(GetPrivacyInventoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPrivacyInventory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPrivacyInventoryResponseObject); ok {
+		if err := validResponse.VisitGetPrivacyInventoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPrivacyTemplate operation middleware
+func (sh *strictHandler) GetPrivacyTemplate(w http.ResponseWriter, r *http.Request, template GetPrivacyTemplateParamsTemplate) {
+	var request GetPrivacyTemplateRequestObject
+
+	request.Template = template
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPrivacyTemplate(ctx, request.(GetPrivacyTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPrivacyTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPrivacyTemplateResponseObject); ok {
+		if err := validResponse.VisitGetPrivacyTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RunQuery operation middleware
 func (sh *strictHandler) RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams) {
 	var request RunQueryRequestObject
@@ -56293,6 +57030,65 @@ func (sh *strictHandler) SetUserAttributes(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetUserAttributesResponseObject); ok {
 		if err := validResponse.VisitSetUserAttributesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportUserData operation middleware
+func (sh *strictHandler) ExportUserData(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request ExportUserDataRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportUserData(ctx, request.(ExportUserDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportUserData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportUserDataResponseObject); ok {
+		if err := validResponse.VisitExportUserDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EraseUser operation middleware
+func (sh *strictHandler) EraseUser(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request EraseUserRequestObject
+
+	request.UserId = userId
+
+	var body EraseUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseUser(ctx, request.(EraseUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseUserResponseObject); ok {
+		if err := validResponse.VisitEraseUserResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

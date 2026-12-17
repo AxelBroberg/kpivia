@@ -36,6 +36,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
+	"github.com/AxelBroberg/kpivia/internal/privacy"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
@@ -107,6 +108,8 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Privacy supports GDPR requests; nil without a database.
+	Privacy *privacy.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 	// SSO manages OIDC identity providers and signs people in with them; nil

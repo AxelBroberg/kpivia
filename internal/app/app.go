@@ -44,6 +44,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
+	"github.com/AxelBroberg/kpivia/internal/privacy"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -121,6 +122,8 @@ type App struct {
 	// SCIM provisions people and groups for an identity provider; nil
 	// without a database.
 	SCIM *scim.Service
+	// Privacy supports GDPR requests; nil without a database.
+	Privacy *privacy.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -247,6 +250,8 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
+		a.Privacy = privacy.New(a.DB, a.Audit, a.auditActor, privacy.WithRetention(a.retentionSettings()),
+			privacy.WithEraser(privacy.Eraser{Name: "inputRows", Run: a.eraseInputTables}))
 	}
 
 	if a.DB != nil {
@@ -421,6 +426,7 @@ func (a *App) routes() (http.Handler, error) {
 		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
+		Privacy:               a.Privacy,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
@@ -554,4 +560,43 @@ func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.L
 		Interval: cfg.Interval,
 		Personal: cfg.Personal,
 	}, sinks...), nil
+}
+
+// retentionSettings lists how long data lives, for the privacy inventory.
+func (a *App) retentionSettings() []privacy.RetentionSetting {
+	c := a.Config
+	days := func(n int, forever string) string {
+		if n == 0 {
+			return forever
+		}
+		return fmt.Sprintf("%d days", n)
+	}
+	return []privacy.RetentionSetting{
+		{Name: "Audit events are deleted after", Value: days(c.Audit.RetentionDays, "kept forever"), Setting: "KPIVIA_AUDIT_RETENTION_DAYS"},
+		{Name: "Personal data of audit events is removed after", Value: days(c.Audit.PseudonymiseAfterDays, "never"), Setting: "KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS"},
+		{Name: "Sessions end after inactivity of", Value: c.Auth.SessionIdleTimeout.String(), Setting: "KPIVIA_AUTH_SESSION_IDLE_TIMEOUT"},
+		{Name: "Sessions end after at most", Value: c.Auth.SessionMaxAge.String(), Setting: "KPIVIA_AUTH_SESSION_MAX_AGE"},
+		{Name: "API tokens without an expiry last", Value: c.Auth.TokenDefaultLifetime.String(), Setting: "KPIVIA_AUTH_TOKEN_DEFAULT_LIFETIME"},
+	}
+}
+
+// eraseInputTables erases a person's personal columns in every input table the
+// caller manages (GDPR erasure). It returns the number of rows changed.
+func (a *App) eraseInputTables(ctx context.Context, person uuid.UUID) (int64, error) {
+	if a.Input == nil {
+		return 0, nil
+	}
+	tables, err := a.Input.ListTables(ctx)
+	if err != nil {
+		return 0, err
+	}
+	var rows int64
+	for _, t := range tables {
+		res, err := a.Input.Erase(ctx, t.ID, input.ErasureInput{PersonID: &person})
+		if err != nil {
+			return rows, fmt.Errorf("input table %s: %w", t.Slug, err)
+		}
+		rows += int64(res.Rows)
+	}
+	return rows, nil
 }
