@@ -522,11 +522,11 @@ func signed(v float64) string {
 	return "0"
 }
 
-// formatNumber renders v with up to three significant decimals and no
-// trailing zeros: 12345.6789 becomes 12345.679, 0.5 stays 0.5.
 // FormatNumber renders a number with at most three decimals and no trailing zeros.
 func FormatNumber(v float64) string { return formatNumber(v) }
 
+// formatNumber renders v with up to three significant decimals and no
+// trailing zeros: 12345.6789 becomes 12345.679, 0.5 stays 0.5.
 func formatNumber(v float64) string {
 	s := fmt.Sprintf("%.3f", v)
 	s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
