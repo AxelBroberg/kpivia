@@ -396,6 +396,18 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	if !strings.Contains(withRules, "1,842") {
 		t.Errorf("grand total missing: %s", withRules)
 	}
+	_, pages := layoutPrint(t, cross(`,"format":{"crossStyle":{"totals":"column"}}`), printResults())
+	lined := 0
+	for _, p := range pages {
+		for _, it := range p.Items {
+			if strings.Contains(it.Border, "t") && it.Bold {
+				lined++
+			}
+		}
+	}
+	if lined == 0 {
+		t.Error("no line above the totals row")
+	}
 	if strings.Contains(plain, "1,842") {
 		t.Error("totals row printed without the rule")
 	}

@@ -57,6 +57,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'off',
+    // The API is mocked with page.route, which a service worker would bypass.
+    // Only the PWA specs turn the worker on.
+    serviceWorkers: 'block',
     locale: 'en-GB',
     timezoneId: 'Europe/Stockholm',
   },

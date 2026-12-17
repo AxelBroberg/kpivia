@@ -16,7 +16,7 @@ import { pivot } from '@/viz/pivot-data'
 import { columnLabel, getColumn, isMeasure, isNumericType, toNumber } from '@/viz/result'
 import type { Cell, QueryResult, ResultColumn } from '@/viz/types'
 
-import { formatOf, type BlockFormat } from './block-format'
+import { formatOf, numberFontSize, type BlockFormat } from './block-format'
 import { borderClasses, crossLayout, zoneStyle } from './cross-style'
 import { chartFormat, settingsFor, vizFor } from './block-viz'
 import { isObjectDrag, type DragPayload } from './dnd'
@@ -400,14 +400,18 @@ function NumberValue({
   const own = format.columnStyle?.[col.name]
   return (
     <div
-      className={cn('flex h-full flex-col justify-center px-3', own?.align && ALIGN[own.align])}
+      className={cn(
+        '@container flex h-full flex-col justify-center px-3',
+        own?.align && ALIGN[own.align],
+      )}
       style={cellCss(style)}
     >
       <span className="truncate text-[10px] font-medium text-muted-foreground uppercase">
         {columnLabel(col)}
       </span>
       <span
-        className={cn('truncate text-2xl', own?.bold === false ? 'font-normal' : 'font-semibold')}
+        className={cn('truncate', own?.bold === false ? 'font-normal' : 'font-semibold')}
+        style={{ fontSize: numberFontSize(text) }}
         data-testid="number-value"
       >
         {style?.status && <StatusMark status={style.status} />}
@@ -495,7 +499,7 @@ function CrossTable({
   const shown = table.rowKeys.slice(0, MAX_ROWS)
   return (
     <div className="h-full overflow-auto p-1">
-      <table className="w-full border-collapse text-xs" data-testid="cross-table">
+      <table className="w-full border-collapse text-xs whitespace-nowrap" data-testid="cross-table">
         <thead>
           <tr>
             <th
@@ -816,7 +820,7 @@ function FieldTable({
   }
   return (
     <div className="h-full overflow-auto p-1">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-xs whitespace-nowrap">
         {layout === 'vertical' && (
           <>
             <thead>

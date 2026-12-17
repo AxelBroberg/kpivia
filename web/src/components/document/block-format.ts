@@ -103,3 +103,9 @@ export function cleanFormat(f: BlockFormat | undefined): BlockFormat | undefined
   for (const k of KEYS) if (!isEmpty(src[k])) out[k] = src[k]
   return Object.keys(out).length > 0 ? out : undefined
 }
+
+/** A number shrinks (down to 12 px) to fit the cell instead of being cut off; at most 24 px. */
+export function numberFontSize(text: string): string {
+  const chars = Math.max(text.length, 1)
+  return `clamp(12px, calc(100cqw / ${(chars * 0.75).toFixed(2)}), 24px)`
+}

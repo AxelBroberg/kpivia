@@ -31,6 +31,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	"github.com/AxelBroberg/kpivia/internal/extract/route"
+	"github.com/AxelBroberg/kpivia/internal/governance"
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
@@ -115,6 +116,9 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Governance computes usage and access review reports; nil without a
+	// database.
+	Governance *governance.Service
 	// Branding holds the white-label settings; nil without a database.
 	Branding *branding.Service
 	// AuditDB reads the audit log; nil without a database.

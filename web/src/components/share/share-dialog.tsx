@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users, X } from 'lucide-react'
+import { Copy, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -56,6 +56,40 @@ export function ShareDashboardDialog({
   dashboardId: string
   onClose: () => void
 }) {
+  return <ShareDialog kind="dashboard" id={dashboardId} onClose={onClose} />
+}
+
+/** Share dialog for a document, with a link to copy. */
+export function ShareDocumentDialog({
+  documentId,
+  onClose,
+}: {
+  documentId: string
+  onClose: () => void
+}) {
+  return (
+    <ShareDialog
+      kind="document"
+      id={documentId}
+      link={`${window.location.origin}/documents/${documentId}`}
+      onClose={onClose}
+    />
+  )
+}
+
+type Kind = 'dashboard' | 'document'
+
+function ShareDialog({
+  kind,
+  id,
+  link,
+  onClose,
+}: {
+  kind: Kind
+  id: string
+  link?: string
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const errorMessage = useErrorMessage()
@@ -63,16 +97,22 @@ export function ShareDashboardDialog({
   // Names of people added in this session; grants themselves carry only ids.
   const [names, setNames] = useState<Record<string, string>>({})
   const q = useDebounced(text.trim())
-  const grantsKey = ['dashboard-access', dashboardId]
+  const ns = kind === 'dashboard' ? 'dashboards' : 'documents'
+  const grantsKey = [`${kind}-access`, id]
 
   const grants = useQuery({
     queryKey: grantsKey,
     queryFn: async ({ signal }) =>
       unwrap(
-        await api.GET('/api/v1/dashboards/{dashboardId}/access', {
-          params: { path: { dashboardId } },
-          signal,
-        }),
+        kind === 'dashboard'
+          ? await api.GET('/api/v1/dashboards/{dashboardId}/access', {
+              params: { path: { dashboardId: id } },
+              signal,
+            })
+          : await api.GET('/api/v1/documents/{documentId}/access', {
+              params: { path: { documentId: id } },
+              signal,
+            }),
       ).grants,
   })
 
@@ -86,10 +126,16 @@ export function ShareDashboardDialog({
 
   const setGrant = useMutation({
     mutationFn: async (grant: Grant) => {
-      const result = await api.PUT('/api/v1/dashboards/{dashboardId}/access', {
-        params: { path: { dashboardId } },
-        body: grant,
-      })
+      const result =
+        kind === 'dashboard'
+          ? await api.PUT('/api/v1/dashboards/{dashboardId}/access', {
+              params: { path: { dashboardId: id } },
+              body: grant,
+            })
+          : await api.PUT('/api/v1/documents/{documentId}/access', {
+              params: { path: { documentId: id } },
+              body: grant,
+            })
       if (result.response.status !== 204) unwrap(result)
     },
     onSuccess: async () => {
@@ -98,7 +144,7 @@ export function ShareDashboardDialog({
     onError: (error) =>
       toast.error(
         error instanceof ApiError && error.status === 403
-          ? t('dashboards.shareDenied')
+          ? t(`${ns}.shareDenied`)
           : errorMessage(error),
       ),
   })
@@ -124,9 +170,38 @@ export function ShareDashboardDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('dashboards.shareTitle')}</DialogTitle>
-          <DialogDescription>{t('dashboards.shareDescription')}</DialogDescription>
+          <DialogTitle>{t(`${ns}.shareTitle`)}</DialogTitle>
+          <DialogDescription>{t(`${ns}.shareDescription`)}</DialogDescription>
         </DialogHeader>
+
+        {link ? (
+          <div className="grid gap-2">
+            <Label htmlFor="share-link">{t('documents.shareLink')}</Label>
+            <div className="flex gap-2">
+              <Input
+                id="share-link"
+                readOnly
+                value={link}
+                onFocus={(e) => {
+                  e.currentTarget.select()
+                }}
+              />
+              <Button
+                variant="outline"
+                onClick={() => {
+                  navigator.clipboard.writeText(link).then(
+                    () => toast.success(t('documents.shareLinkCopied')),
+                    () => toast.error(t('documents.shareLinkFailed')),
+                  )
+                }}
+              >
+                <Copy aria-hidden="true" />
+                {t('documents.shareCopy')}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{t('documents.shareLinkHint')}</p>
+          </div>
+        ) : null}
 
         <div className="grid gap-2">
           <Label htmlFor="share-search">{t('dashboards.shareSearch')}</Label>
@@ -171,7 +246,7 @@ export function ShareDashboardDialog({
           {search.isError && (
             <p role="alert" className="text-sm text-destructive">
               {search.error instanceof ApiError && search.error.status === 403
-                ? t('dashboards.shareDenied')
+                ? t(`${ns}.shareDenied`)
                 : errorMessage(search.error)}
             </p>
           )}
@@ -188,7 +263,7 @@ export function ShareDashboardDialog({
           {grants.isError && (
             <p role="alert" className="text-sm text-destructive">
               {grants.error instanceof ApiError && grants.error.status === 403
-                ? t('dashboards.shareDenied')
+                ? t(`${ns}.shareDenied`)
                 : errorMessage(grants.error)}
             </p>
           )}
