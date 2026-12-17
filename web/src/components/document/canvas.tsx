@@ -671,7 +671,11 @@ function BlockView({
       }}
       className={cn(
         'absolute touch-none overflow-hidden rounded-md border bg-card text-xs outline-none select-none',
-        readOnly ? 'cursor-default' : 'cursor-move',
+        readOnly
+          ? 'cursor-default'
+          : // A touch that starts in a scrolling table or chart would pan it and cancel the
+            // block drag (touch-action stops at the nearest scroll container).
+            'cursor-move [&_.overflow-auto]:touch-none',
         selected ? 'border-primary ring-2 ring-primary' : 'border-border',
         drop.over
           ? 'bg-primary/10 outline-2 outline-primary'
