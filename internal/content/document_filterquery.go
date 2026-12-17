@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Filters on the result of another query (ADR-0029, "Filter on the result of
@@ -23,7 +24,13 @@ import (
 const (
 	OpInQuery    = "in_query"
 	OpNotInQuery = "not_in_query"
+	// OpCmpQuery compares the field with the single value another query
+	// returns: {"field":..,"op":"cmp_query","cmp":"gt","query":..,"column":..}.
+	OpCmpQuery = "cmp_query"
 )
+
+// CmpOps are the comparisons of a cmp_query filter.
+var CmpOps = []string{"eq", "ne", "gt", "gte", "lt", "lte"}
 
 // MaxFilterQueryDepth is how many queries deep a result may depend on
 // another: a query that filters on another has depth 1, one whose inner query
@@ -39,12 +46,15 @@ const MaxFilterQueryValues = 1000
 const MaxFilterQueriesPerQuery = 5
 
 // IsQueryFilterOp reports whether op takes its values from another query.
-func IsQueryFilterOp(op string) bool { return op == OpInQuery || op == OpNotInQuery }
+func IsQueryFilterOp(op string) bool {
+	return op == OpInQuery || op == OpNotInQuery || op == OpCmpQuery
+}
 
 // QueryFilterRef is the stored shape of a filter on the result of another query.
 type QueryFilterRef struct {
 	Field  string `json:"field"`
 	Op     string `json:"op"`
+	Cmp    string `json:"cmp"`
 	Query  string `json:"query"`
 	Column string `json:"column"`
 }
@@ -148,6 +158,12 @@ func validateFilterQueries(d *documentDefinition) error {
 			}
 			if len(cols) == 0 {
 				return bad(q.ID, "filters on %s, which selects no column", f.Query)
+			}
+			if f.Op == OpCmpQuery && !slices.Contains(CmpOps, f.Cmp) {
+				return bad(q.ID, "compares with the result of %s using an operator that is none of %s", f.Query, strings.Join(CmpOps, ", "))
+			}
+			if f.Op != OpCmpQuery && f.Cmp != "" {
+				return bad(q.ID, "takes cmp only for a comparison with the result of another query")
 			}
 			if f.Column != "" && !slices.ContainsFunc(cols, func(c resultColumn) bool { return c.name == f.Column }) {
 				return bad(q.ID, "filters on a column that %s does not return", f.Query)

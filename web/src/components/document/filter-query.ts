@@ -5,7 +5,8 @@
  * Filters on the result of another query (ADR-0029): the pure side. A filter
  * `{field, op: 'in_query' | 'not_in_query', query, column?}` of a stored
  * semantic query takes its values from another semantic query of the same
- * document. The server resolves it when the saved document runs; this tells
+ * document; `{field, op: 'cmp_query', cmp, query, column?}` compares the field
+ * with the single value of one. The server resolves it when the saved document runs; this tells
  * the author early, and keeps ad hoc runs of an edited query from sending a
  * shape the semantic API does not know.
  *
@@ -20,7 +21,7 @@ export const MAX_FILTER_QUERIES = 5
 
 type Loose = Record<string, unknown>
 
-const isQueryOp = (op: unknown) => op === 'in_query' || op === 'not_in_query'
+const isQueryOp = (op: unknown) => op === 'in_query' || op === 'not_in_query' || op === 'cmp_query'
 
 function filtersOf(query: Loose): Loose[] {
   return Array.isArray(query.filters)

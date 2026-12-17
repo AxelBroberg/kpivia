@@ -577,6 +577,9 @@ export const documentsEn = {
   filterQuery: {
     sourceIn: 'Value is in the result of a query…',
     sourceNotIn: 'Value is not in the result of a query…',
+    sourceCompare: 'Compare with the result of a query…',
+    compareHint:
+      'The query must return exactly one row. Runs with your own data access when the document runs.',
     query: 'Query that supplies the values for {{name}}',
     column: 'Column of that query for {{name}}',
     firstColumn: 'First column',

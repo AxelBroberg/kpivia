@@ -6,6 +6,7 @@ package content
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -60,6 +61,54 @@ func TestValidateFilterQueries(t *testing.T) {
 	for name, doc := range bad {
 		err := ValidateDocument([]byte(doc))
 		if !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
+func TestValidateScalarFilterQueries(t *testing.T) {
+	inner := [2]string{"inner", qSales}
+	cmp := func(id, cmpOp, query, extra string) [2]string {
+		return [2]string{id, `{"dimensions":[{"field":"s.region"}],"filters":[{"field":"s.total","op":"cmp_query","cmp":` + fmt.Sprintf("%q", cmpOp) + `,"query":` + fmt.Sprintf("%q", query) + extra + `}]}`}
+	}
+	for _, op := range CmpOps {
+		if err := ValidateDocument([]byte(combineDoc(inner, cmp("a", op, "inner", "")))); err != nil {
+			t.Errorf("cmp %s: rejected: %v", op, err)
+		}
+	}
+	ok := map[string]string{
+		"column":   combineDoc(inner, cmp("a", "gt", "inner", `,"column":"s.total"`)),
+		"depth 2":  combineDoc(inner, cmp("mid", "eq", "inner", ""), cmp("a", "lt", "mid", "")),
+		"mixed":    combineDoc(inner, [2]string{"a", `{"dimensions":[{"field":"s.region"}],"filters":[{"field":"s.region","op":"in_query","query":"inner"},{"field":"s.total","op":"cmp_query","cmp":"gte","query":"inner"}]}`}),
+		"declared": combineDoc(cmp("a", "gt", "inner", ""), inner),
+	}
+	for name, doc := range ok {
+		if err := ValidateDocument([]byte(doc)); err != nil {
+			t.Errorf("%s: rejected: %v", name, err)
+		}
+	}
+	bad := map[string]string{
+		"unknown query": combineDoc(inner, cmp("a", "gt", "zz", "")),
+		"sql query":     combineDoc(inner, [2]string{"s", qSQL}, cmp("a", "gt", "s", "")),
+		"combined":      combineDoc(inner, [2]string{"c", combo("union", "inner", "inner")}, cmp("a", "gt", "c", "")),
+		"self":          combineDoc(inner, cmp("a", "gt", "a", "")),
+		"cycle":         combineDoc(inner, cmp("a", "gt", "b", ""), cmp("b", "lt", "a", "")),
+		"depth three":   combineDoc(inner, cmp("m1", "eq", "inner", ""), cmp("m2", "eq", "m1", ""), cmp("a", "eq", "m2", "")),
+		"depth shared":  combineDoc(inner, cmp("m1", "eq", "inner", ""), [2]string{"m2", inQuery(OpInQuery, "s.region", "m1", "")}, cmp("a", "eq", "m2", "")),
+		"bad op":        combineDoc(inner, cmp("a", "like", "inner", "")),
+		"no op":         combineDoc(inner, cmp("a", "", "inner", "")),
+		"eq as neq":     combineDoc(inner, cmp("a", "neq", "inner", "")),
+		"bad column":    combineDoc(inner, cmp("a", "gt", "inner", `,"column":"nope"`)),
+		"with values":   combineDoc(inner, cmp("a", "gt", "inner", `,"values":[1]`)),
+		"with prompt":   combineDoc(inner, cmp("a", "gt", "inner", `,"prompt":"p"`)),
+		"in where":      combineDoc(inner, [2]string{"a", `{"dimensions":[{"field":"s.region"}],"where":{"op":"or","filters":[{"field":"s.total","op":"cmp_query","cmp":"gt","query":"inner"}]}}`}),
+		"in group":      combineDoc(inner, [2]string{"a", `{"dimensions":[{"field":"s.region"}],"filters":[{"op":"and","filters":[{"field":"s.total","op":"cmp_query","cmp":"gt","query":"inner"}]}]}`}),
+		"cmp on in":     combineDoc(inner, [2]string{"a", `{"dimensions":[{"field":"s.region"}],"filters":[{"field":"s.region","op":"in_query","cmp":"gt","query":"inner"}]}`}),
+		"too many": combineDoc(inner, [2]string{"a", `{"dimensions":[{"field":"s.region"}],"filters":[` +
+			strings.TrimSuffix(strings.Repeat(`{"field":"s.f","op":"cmp_query","cmp":"gt","query":"inner"},`, MaxFilterQueriesPerQuery+1), ",") + `]}`}),
+	}
+	for name, doc := range bad {
+		if err := ValidateDocument([]byte(doc)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
 		}
 	}

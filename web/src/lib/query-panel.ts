@@ -46,10 +46,19 @@ export interface QueryFilterSource {
 }
 
 /** The stored operators of a filter on the result of another query. */
-export const QUERY_FILTER_OPS = ['in_query', 'not_in_query'] as const
+export const QUERY_FILTER_OPS = ['in_query', 'not_in_query', 'cmp_query'] as const
 
-/** Whether an operator can take its values from another query. */
+/** Whether an operator can take its values (a list) from another query. */
 export const takesQuerySource = (op: PanelOp): boolean => op === 'in' || op === 'not_in'
+
+/** The comparisons with the single value of another query. */
+export const COMPARE_OPS: readonly FilterOp[] = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']
+
+/** Whether an operator can compare with the single value another query returns. */
+export const takesQueryScalar = (op: PanelOp): boolean => COMPARE_OPS.includes(op)
+
+/** How a filter uses another query: a list of values, or one value to compare with. */
+export type QuerySourceMode = 'list' | 'compare'
 
 /** A group of filters: all of them (`and`) or any of them (`or`) must match. */
 export interface PanelGroup {
@@ -154,12 +163,19 @@ function leafFromStored(f: {
   values?: readonly unknown[]
 }): PanelFilter {
   const prompt = (f as { prompt?: unknown }).prompt
-  if (f.op === 'in_query' || f.op === 'not_in_query') {
-    const { query, column } = f as { query?: unknown; column?: unknown }
+  if (f.op === 'in_query' || f.op === 'not_in_query' || f.op === 'cmp_query') {
+    const { query, column, cmp } = f as { query?: unknown; column?: unknown; cmp?: unknown }
     return {
       id: crypto.randomUUID(),
       field: f.field ?? '',
-      op: f.op === 'in_query' ? 'in' : 'not_in',
+      op:
+        f.op === 'cmp_query'
+          ? cmp === 'ne'
+            ? 'neq'
+            : (COMPARE_OPS.find((o) => o === cmp) ?? 'eq')
+          : f.op === 'in_query'
+            ? 'in'
+            : 'not_in',
       values: [],
       ofQuery: {
         query: typeof query === 'string' ? query : '',
@@ -216,7 +232,9 @@ export function panelFilterComplete(f: PanelFilter, type: DataType): boolean {
   // The value is asked when the document opens, so there is nothing to type yet.
   if (f.prompt) return true
   // The values come from another query when the document runs.
-  if (f.ofQuery) return takesQuerySource(f.op) && f.ofQuery.query !== ''
+  if (f.ofQuery) {
+    return (takesQuerySource(f.op) || takesQueryScalar(f.op)) && f.ofQuery.query !== ''
+  }
   const n = typedValues(f, type).length
   switch (arity(f.op)) {
     case 'none':
@@ -240,6 +258,15 @@ function storedLeaf(
   if (f.prompt) return { field: f.field, op: f.op, prompt: f.prompt } as StoredFilter
   if (f.ofQuery) {
     const { query, column } = f.ofQuery
+    if (takesQueryScalar(f.op)) {
+      return {
+        field: f.field,
+        op: 'cmp_query',
+        cmp: f.op === 'neq' ? 'ne' : f.op,
+        query,
+        ...(column ? { column } : {}),
+      } as unknown as StoredFilter
+    }
     return {
       field: f.field,
       op: f.op === 'not_in' ? 'not_in_query' : 'in_query',
@@ -446,12 +473,14 @@ function omitQuery(f: PanelFilter): PanelFilter {
 export function withQuerySource(
   f: PanelFilter,
   source: QueryFilterSource | undefined,
+  mode: QuerySourceMode = 'list',
 ): PanelFilter {
   if (!source) return omitQuery(f)
+  const fits = mode === 'compare' ? takesQueryScalar(f.op) : takesQuerySource(f.op)
   return {
     id: f.id,
     field: f.field,
-    op: takesQuerySource(f.op) ? f.op : 'in',
+    op: fits ? f.op : mode === 'compare' ? 'eq' : 'in',
     values: [],
     ofQuery: source,
   }
@@ -501,7 +530,14 @@ export function leafFilters(nodes: readonly PanelNode[]): PanelFilter[] {
 
 /** Changes the operator and fits the typed values to what it takes. */
 export function withOp(f: PanelFilter, op: FilterOp, type: DataType): PanelFilter {
-  if (f.ofQuery && takesQuerySource(op)) return { ...f, op }
+  // The same kind of use (a list, or one value to compare with) keeps the query.
+  if (
+    f.ofQuery &&
+    takesQuerySource(op) === takesQuerySource(f.op) &&
+    (takesQuerySource(op) || takesQueryScalar(op))
+  ) {
+    return { ...f, op }
+  }
   if (f.ofQuery) return withOp(omitQuery(f), op, type)
   const kept = f.values.filter((v) => v.trim() !== '')
   switch (arity(op)) {

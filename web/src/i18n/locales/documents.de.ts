@@ -602,6 +602,9 @@ export const documentsDe: PartialSectionResources<'documents'> = {
   filterQuery: {
     sourceIn: 'Wert ist im Ergebnis einer Abfrage enthalten…',
     sourceNotIn: 'Wert ist nicht im Ergebnis einer Abfrage enthalten…',
+    sourceCompare: 'Mit dem Ergebnis einer Abfrage vergleichen…',
+    compareHint:
+      'Die Abfrage muss genau eine Zeile liefern. Läuft mit Ihrem eigenen Datenzugriff, wenn das Dokument ausgeführt wird.',
     query: 'Abfrage, die die Werte für {{name}} liefert',
     column: 'Spalte dieser Abfrage für {{name}}',
     firstColumn: 'Erste Spalte',

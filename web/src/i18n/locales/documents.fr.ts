@@ -598,6 +598,9 @@ export const documentsFr: PartialSectionResources<'documents'> = {
   filterQuery: {
     sourceIn: 'La valeur est dans le résultat d’une requête…',
     sourceNotIn: 'La valeur n’est pas dans le résultat d’une requête…',
+    sourceCompare: 'Comparer au résultat d’une requête…',
+    compareHint:
+      'La requête doit renvoyer exactement une ligne. S’exécute avec votre propre accès aux données à l’ouverture du document.',
     query: 'Requête qui fournit les valeurs de {{name}}',
     column: 'Colonne de cette requête pour {{name}}',
     firstColumn: 'Première colonne',
