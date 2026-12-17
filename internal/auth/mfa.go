@@ -844,3 +844,15 @@ func (s *Service) checkFactor(ctx context.Context, q *queries.Queries, row queri
 	}
 	return "unknown_method", nil
 }
+
+// RequireRecentAuth refuses with ErrReauthRequired when the caller has an
+// authenticator app or passkey but has not confirmed their password
+// recently. Callers without a second factor pass, as for the other sensitive
+// operations. Use it before irreversible administrative actions.
+func (s *Service) RequireRecentAuth(ctx context.Context) error {
+	p, ok := PrincipalFrom(ctx)
+	if !ok {
+		return ErrUnauthenticated
+	}
+	return s.requireRecentAuthIfEnrolled(ctx, p)
+}

@@ -313,6 +313,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
       'De query wordt voor de lezer uitgevoerd zoals een blok en mag zelf geen prompts gebruiken.',
     listField: 'Veld',
     listFieldHint: 'Vereist de machtiging voor de querybouwer om de waarden te laden.',
+    dependsOn: 'Hangt af van',
+    dependsOnNone: 'Geen (zelfstandige lijst)',
+    dependsOnHint:
+      'De lijst toont alleen waarden die passen bij het antwoord op deze prompt. Beide prompts moeten velden van hetzelfde model tonen.',
     pickField: 'Kies een veld',
     items: 'Items',
     itemsHint: 'Een per regel: een waarde, of “waarde | label”.',

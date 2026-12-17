@@ -31,6 +31,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/app"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/crypto/kms"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
@@ -144,7 +145,7 @@ func serve(args []string, stderr io.Writer) error {
 	if cfg.Database.URL == "" {
 		return database.ErrNoURL
 	}
-	keyring, err := crypto.LoadKeyring(cfg.Encryption.Keys, cfg.Encryption.KeysFile)
+	keyring, err := kms.LoadConfigured(ctx, cfg.Encryption.Keys, cfg.Encryption.KeysFile, cfg.Encryption.Providers)
 	if err != nil {
 		return err
 	}

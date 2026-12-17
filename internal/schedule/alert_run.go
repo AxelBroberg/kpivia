@@ -284,7 +284,7 @@ func alertMessage(l msgs, a queries.Alert, c Condition, o Outcome, from, link st
 	switch o.State {
 	case StateFiring:
 		m.Subject = fmt.Sprintf(l.alertFiring, a.Name)
-		m.Text = fmt.Sprintf(l.alertFiringText, a.Name, describe(c, o))
+		m.Text = fmt.Sprintf(l.alertFiringText, a.Name, describe(l, c, o))
 	case StateNoData:
 		m.Subject = fmt.Sprintf(l.alertNoData, a.Name)
 		m.Text = fmt.Sprintf(l.alertNoDataText, a.Name)
@@ -300,18 +300,22 @@ func alertMessage(l msgs, a queries.Alert, c Condition, o Outcome, from, link st
 
 var ops = map[string]string{"gt": ">", "gte": ">=", "lt": "<", "lte": "<=", "eq": "=", "neq": "!="}
 
-func describe(c Condition, o Outcome) string {
+func describe(l msgs, c Condition, o Outcome) string {
 	v := ""
 	if o.Value != nil {
 		v = strconv.FormatFloat(*o.Value, 'f', -1, 64)
 	}
 	switch c.Kind {
 	case CondAnomaly:
-		return fmt.Sprintf("%s is unusual: %s", c.Column, strings.TrimSuffix(o.Detail, "."))
+		detail := o.Detail
+		if o.Verdict != nil {
+			detail = l.explainVerdict(*o.Verdict)
+		}
+		return fmt.Sprintf(l.cond.unusual, c.Column, strings.TrimSuffix(detail, "."))
 	case CondThreshold:
-		return fmt.Sprintf("%s of %s is %s (%s %s)", c.Aggregate, c.Column, v, ops[c.Op], strconv.FormatFloat(*c.Value, 'f', -1, 64))
+		return fmt.Sprintf(l.cond.threshold, l.aggregate(c.Aggregate), c.Column, v, ops[c.Op], strconv.FormatFloat(*c.Value, 'f', -1, 64))
 	case CondChange:
-		return fmt.Sprintf("%s of %s is %s, a %s of at least %s%% since the last check", c.Aggregate, c.Column, v, c.Direction, strconv.FormatFloat(*c.Percent, 'f', -1, 64))
+		return fmt.Sprintf(l.cond.change, l.aggregate(c.Aggregate), c.Column, v, l.direction(c.Direction), strconv.FormatFloat(*c.Percent, 'f', -1, 64))
 	}
-	return "condition met"
+	return l.cond.conditionMet
 }

@@ -317,6 +317,10 @@ export const documentsFr: PartialSectionResources<'documents'> = {
       'La requête est exécutée pour le lecteur comme un bloc et ne doit pas utiliser elle-même d’invites.',
     listField: 'Champ',
     listFieldHint: 'Nécessite la permission du générateur de requêtes pour charger les valeurs.',
+    dependsOn: 'Dépend de',
+    dependsOnNone: 'Aucune (liste indépendante)',
+    dependsOnHint:
+      "La liste n'affiche que les valeurs correspondant à la réponse à cette invite. Les deux invites doivent lister des champs du même modèle.",
     pickField: 'Choisir un champ',
     items: 'Éléments',
     itemsHint: 'Un par ligne : une valeur, ou « valeur | libellé ».',

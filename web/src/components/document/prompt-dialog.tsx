@@ -7,7 +7,7 @@
  * the filters that use it; required prompts block the run until answered.
  */
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,7 @@ import { PromptControl } from './prompt-controls'
 import { useChoices } from './use-choices'
 import {
   answerFits,
+  pruneAnswer,
   unanswered,
   type Answers,
   type DocumentPrompt,
@@ -104,6 +105,7 @@ export function PromptDialog({ prompts, answers, definition, onSubmit, onCancel 
               prompt={p}
               definition={definition}
               values={draft[p.id] ?? []}
+              parentValues={p.dependsOn === undefined ? undefined : draft[p.dependsOn]}
               skipped={skipped.has(p.id)}
               onChange={(v) => {
                 set(p.id, v)
@@ -146,6 +148,7 @@ function PromptField({
   prompt,
   definition,
   values,
+  parentValues,
   skipped,
   onChange,
   onSkip,
@@ -153,13 +156,24 @@ function PromptField({
   prompt: DocumentPrompt
   definition: DocumentDefinition
   values: PromptValue[]
+  /** The answer of the prompt this one depends on (cascading). */
+  parentValues?: PromptValue[]
   skipped: boolean
   onChange: (values: PromptValue[]) => void
   onSkip: (skip: boolean) => void
 }) {
   const { t } = useTranslation()
-  const choices = useChoices(prompt, definition)
+  const choices = useChoices(prompt, definition, parentValues)
   const labelId = useId()
+  // A cascading answer that the narrowed list no longer offers is cleared.
+  useEffect(() => {
+    if (!prompt.dependsOn || choices?.status !== 'ready' || values.length === 0) return
+    const kept = pruneAnswer(
+      values,
+      choices.items.map((c) => c.value),
+    )
+    if (kept.length !== values.length) onChange(kept)
+  }, [prompt.dependsOn, choices, values, onChange])
   return (
     <fieldset
       className="grid gap-2 rounded-lg border p-3"

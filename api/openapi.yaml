@@ -65,6 +65,8 @@ tags:
     description: Usage analytics, stale content and access review reports.
   - name: branding
     description: White-labelling - product name, colours, font, logo and email text.
+  - name: privacy
+    description: GDPR tools - personal data inventory, data export, erasure, RoPA and DPIA drafts.
   - name: semantic
     description: Semantic models, query compilation and data policies.
   - name: ai
@@ -9496,6 +9498,165 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/privacy/inventory:
+    get:
+      operationId: getPrivacyInventory
+      summary: Personal data inventory
+      description: |
+        What personal data Kpivia stores, why, for how long, whether the data
+        export includes it and what erasure does, with live record counts and
+        the retention settings in effect. Supports the record of processing
+        activities (GDPR Art. 30).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      responses:
+        "200":
+          description: The inventory.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivacyInventory"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/privacy/templates/{template}:
+    get:
+      operationId: getPrivacyTemplate
+      summary: Download a RoPA or DPIA draft
+      description: |
+        A Markdown draft of the record of processing activities (`ropa`, Art.
+        30) or a data protection impact assessment (`dpia`, Art. 35), filled
+        in from the inventory. Items only the operator can answer say TODO.
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - name: template
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [ropa, dpia]
+      responses:
+        "200":
+          description: The draft.
+          content:
+            text/markdown:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/data-export:
+    get:
+      operationId: exportUserData
+      summary: Export everything held about a person
+      description: |
+        The person's account, sessions, tokens, memberships, content they
+        authored, query history, audit events and delivery recipients as one
+        JSON document (GDPR Art. 15 and 20). Secrets such as password hashes
+        are left out. Audited (`privacy.export`).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The export, as a download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalDataExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/data-export:
+    get:
+      operationId: exportOwnData
+      summary: Export your own data
+      description: |
+        The same export as for any person, for the signed-in user (GDPR Art. 15
+        and 20). Audited (`privacy.export`).
+      tags: [privacy]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The export, as a download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalDataExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/erasure:
+    post:
+      operationId: eraseUser
+      summary: Erase a person
+      description: |
+        Deletes the account and what depends on it (sessions, tokens, second
+        factors, memberships, grants, subscriptions), the person's query
+        history and recipient entries with their email address, and removes the
+        name, IP address and user agent from their audit events. The events and
+        the audit hash chain stay valid. Content they authored stays. Cannot
+        be undone. Needs a recent password confirmation when two-step
+        verification is set up, the account's email address as confirmation,
+        and is refused for yourself and for the only active administrator.
+        Audited (`privacy.erase`).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErasureRequest"
+      responses:
+        "200":
+          description: Erased.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErasureResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     InactiveDays:
@@ -9730,6 +9891,59 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    ErasureResult:
+      type: object
+      properties:
+        auditEventsPseudonymised: {type: integer, format: int64}
+        queriesDeleted: {type: integer, format: int64}
+        recipientsDeleted: {type: integer, format: int64}
+      required: [auditEventsPseudonymised, queriesDeleted, recipientsDeleted]
+    ErasureRequest:
+      type: object
+      properties:
+        confirmEmail:
+          type: string
+          maxLength: 254
+          description: The email address of the account, typed to confirm.
+      required: [confirmEmail]
+    PersonalDataExport:
+      type: object
+      description: One person's data. The sections are listed in `docs/operations/privacy.md`.
+      additionalProperties: true
+    PrivacyRetention:
+      type: object
+      properties:
+        name: {type: string}
+        value: {type: string}
+        setting: {type: string, description: The environment variable that changes it.}
+      required: [name, value, setting]
+    PrivacyCategory:
+      type: object
+      properties:
+        key: {type: string}
+        name: {type: string}
+        subjects: {type: string}
+        fields: {type: array, items: {type: string}}
+        where: {type: array, items: {type: string}, description: Tables that hold the data.}
+        purpose: {type: string}
+        legalBasis: {type: string, description: A suggestion; the operator decides.}
+        retention: {type: string}
+        export: {type: boolean, description: Whether the data export includes it.}
+        erasure: {type: string}
+        records: {type: integer, format: int64, description: "Rows counted, or -1 when not counted."}
+      required: [key, name, subjects, fields, where, purpose, legalBasis, retention, export, erasure, records]
+    PrivacyInventory:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivacyCategory"
+        retention:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivacyRetention"
+      required: [categories, retention]
     GridQuery:
       type: object
       description: |
@@ -11324,6 +11538,16 @@ components:
         optional:
           type: boolean
         default: {}
+        dependsOn:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: |
+            Cascading: the ID of the one prompt whose answer narrows this
+            prompt's list of values. Both prompts must list a semantic field
+            (`values.kind` `field`) of the same model, the parent must exist
+            and the chain of parents must have no cycle. The list is the
+            distinct values of this prompt's field filtered by the parent's
+            answer, through the semantic query endpoint as the viewer.
         values:
           type: object
           description: Where the choices of a list-of-values prompt come from.

@@ -307,6 +307,10 @@ export const documentsSv: SectionResources<'documents'> = {
     listQueryHint: 'Frågan körs för läsaren som ett block och ska inte själv använda frågor.',
     listField: 'Fält',
     listFieldHint: 'Kräver behörigheten för frågebyggaren för att läsa in värdena.',
+    dependsOn: 'Beror på',
+    dependsOnNone: 'Ingen (fristående lista)',
+    dependsOnHint:
+      'Listan visar bara värden som passar svaret på den här frågan. Båda frågorna måste lista fält från samma modell.',
     pickField: 'Välj ett fält',
     items: 'Poster',
     itemsHint: 'En per rad: ett värde, eller "värde | etikett".',

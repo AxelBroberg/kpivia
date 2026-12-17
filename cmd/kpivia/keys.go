@@ -16,6 +16,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/app"
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/crypto/kms"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -27,11 +28,12 @@ Manages the key encryption keys (KEKs) that protect secrets stored in the
 database (see docs/operations/encryption.md).
 
   generate [-id ID]   print a new random keyring entry "id:base64key"
-  rotate [-dry-run]   re-wrap every stored data key with the active KEK, the
+  rotate [-dry-run]   re-wrap every stored data key with the active KEK: the
+                      first entry of KPIVIA_ENCRYPTION_PROVIDERS, otherwise the
                       first entry of KPIVIA_ENCRYPTION_KEYS(_FILE)
 
-To rotate: put a new entry in front of the keyring, restart all servers,
-run "kpivia keys rotate", then remove the old entry and restart again.
+To rotate: put a new entry in front of the keyring or providers, restart all
+servers, run "kpivia keys rotate", then remove the old entry and restart again.
 `
 
 func keys(args []string, stdout, stderr io.Writer) error {
@@ -83,13 +85,13 @@ func keysRotate(args []string, stdout, stderr io.Writer) error {
 	if cfg.Database.URL == "" {
 		return database.ErrNoURL
 	}
-	ring, err := crypto.LoadKeyring(cfg.Encryption.Keys, cfg.Encryption.KeysFile)
-	if err != nil {
-		return err
-	}
 	logger := logging.New(stderr, cfg.Log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ring, err := kms.LoadConfigured(ctx, cfg.Encryption.Keys, cfg.Encryption.KeysFile, cfg.Encryption.Providers)
+	if err != nil {
+		return err
+	}
 
 	pool, err := database.Connect(ctx, cfg.Database, logger)
 	if err != nil {

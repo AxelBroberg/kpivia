@@ -71,7 +71,7 @@ func TestEvaluateAnomaly(t *testing.T) {
 	if err != nil || out.State != StateFiring || !strings.Contains(out.Detail, "standard deviations above") {
 		t.Fatalf("%+v %v", out, err)
 	}
-	msg := describe(cond, out)
+	msg := describe(allMsgs["en"], cond, out)
 	if !strings.HasPrefix(msg, "revenue is unusual: ") || strings.HasSuffix(msg, ".") {
 		t.Errorf("describe: %q", msg)
 	}
