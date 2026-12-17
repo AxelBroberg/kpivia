@@ -341,7 +341,7 @@ moves down and up through them on a block.
   hierarchy has two levels.
 - **Drill state is the viewer's, per block, in memory.** Tapping a value of the
   level shown (a table cell, a cross table row label, a chart category mark)
-  opens a bar above the block: "Drill down to <level>". The bar then shows the
+  opens a bar above the block: "Drill down to `<level>`". The bar then shows the
   path as a breadcrumb (tap a crumb to go back to it), Drill up and Reset. The
   block's columns follow the level shown. Nothing is saved in the document.
 - **The server still runs only stored queries.** The run request may carry
