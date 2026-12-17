@@ -147,7 +147,6 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     format: 'Opmaak',
   },
   format: {
-    crossRules: 'Regels kleuren de cellen van de maatstaf, met een statuspictogram en tekst.',
     none: 'Selecteer een blok om het op te maken.',
     noData: 'Wijs gegevens toe aan het blok om de kolommen op te maken.',
     cell: 'Dit blok heeft niets om op te maken. Zet het om naar een getalcel om een maat op te maken.',
@@ -634,10 +633,6 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     error: 'De pdf kon niet worden gemaakt.',
   },
   pageFilters: {
-    scope: 'Geldt voor',
-    scope_report: 'Hele tabblad',
-    scope_section: 'Sectie {{n}}: {{dimension}}',
-    scopeChip: 'Sectie {{n}}',
     bar: 'Paginafilters',
     title: 'Paginafilters',
     designBody:

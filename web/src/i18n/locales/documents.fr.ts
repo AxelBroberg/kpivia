@@ -149,8 +149,6 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     format: 'Format',
   },
   format: {
-    crossRules:
-      'Les règles colorent les cellules de la mesure, avec une icône de statut et du texte.',
     none: 'Sélectionnez un bloc pour le mettre en forme.',
     noData: 'Affectez des données au bloc pour mettre en forme ses colonnes.',
     cell: 'Ce bloc n’a rien à mettre en forme. Convertissez-le en cellule numérique pour mettre en forme une mesure.',
@@ -641,10 +639,6 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     error: 'Impossible de créer le PDF.',
   },
   pageFilters: {
-    scope: "S'applique à",
-    scope_report: 'Onglet entier',
-    scope_section: 'Section {{n}} : {{dimension}}',
-    scopeChip: 'Section {{n}}',
     bar: 'Filtres de page',
     title: 'Filtres de page',
     designBody:

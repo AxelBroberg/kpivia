@@ -56,17 +56,6 @@ export const gridDe: PartialSectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
-  saveDimension: {
-    title: 'Gruppe als Dimension speichern',
-    hint: 'Alle, die das Modell {{model}} abfragen, können dann danach gruppieren. Es wird als neue Modellversion gespeichert und im Audit-Log festgehalten.',
-    label: 'Bezeichnung',
-    name: 'Name',
-    nameHint: 'Kleinbuchstaben, Ziffern und Unterstriche.',
-    save: 'Speichern',
-    cancel: 'Abbrechen',
-    saved: 'Die Dimension {{name}} wurde gespeichert.',
-    failed: 'Die Dimension konnte nicht gespeichert werden.',
-  },
   formatDialog: {
     title: '{{name}} formatieren',
     hint: 'Ändert, wie die Zahlen in diesem Grid aussehen. Das Format wird mit der Analyse gespeichert.',
@@ -123,7 +112,6 @@ export const gridDe: PartialSectionResources<'grid'> = {
     window: 'Laufend und vorherig',
   },
   steps: {
-    saveDimension: 'Als Dimension im Modell speichern',
     title: 'Analyseschritte',
     empty:
       'Jede Ihrer Aktionen wird hier aufgezeichnet. Sie können jeden Schritt bearbeiten, verschieben, deaktivieren oder rückgängig machen.',
