@@ -147,6 +147,7 @@ export const documentsSv: SectionResources<'documents'> = {
   },
   format: {
     none: 'Välj ett block för att formatera det.',
+    crossRules: 'Regler färgar måttets celler, med statusikon och text.',
     noData: 'Tilldela data till blocket för att formatera dess kolumner.',
     cell: 'Det här blocket har inget att formatera. Gör om det till en sifferruta för att formatera ett mått.',
     column: 'Kolumn att formatera',

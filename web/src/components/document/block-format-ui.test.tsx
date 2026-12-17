@@ -203,6 +203,40 @@ describe('the Format section of the right panel', () => {
     expect(await axeViolations()).toEqual([])
   })
 
+  it('colours the measure cells of a cross table by rules, with the status as text', async () => {
+    const user = userEvent.setup()
+    setup(
+      definition(
+        block({
+          kind: 'cross',
+          assignment: { rows: ['region'], values: ['revenue'] },
+          format: {
+            conditional: [
+              { kind: 'threshold', column: 'revenue', operator: '>', value: 100, status: 'good' },
+            ],
+          },
+        }),
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const el = await screen.findByTestId('block-b1')
+    await waitFor(() => {
+      expect(el.querySelectorAll('tbody td[style*="background"]')).toHaveLength(1)
+    })
+    const cell = el.querySelector('tbody td[style*="background"]')
+    expect(cell?.textContent).toContain('good')
+    expect(cell?.textContent).toContain('1,500')
+    await user.click(el)
+    // The panel edits the same rules; no whole-row option on a cross table.
+    expect(await screen.findByText('Conditional formatting')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Colour the whole row' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    await waitFor(() => {
+      expect(screen.getAllByLabelText('Type').length).toBe(2)
+    })
+    expect(await axeViolations()).toEqual([])
+  })
+
   it('shows the format to a reader without edit rights', async () => {
     setup(
       definition(

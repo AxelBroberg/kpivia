@@ -171,6 +171,13 @@ export default function BlockFormatSection({
     )
   } else if (block.type === 'table') {
     const fields = block.kind !== 'cross'
+    const crossValue =
+      block.kind === 'cross'
+        ? columns.find((c) => {
+            const v = block.assignment?.values
+            return Array.isArray(v) && v[0] === c.name
+          })
+        : undefined
     body = (
       <>
         <ColumnPicker columns={columns} value={current.name} onChange={setPicked} />
@@ -204,6 +211,19 @@ export default function BlockFormatSection({
               patch({ conditional: rules })
             }}
           />
+        )}
+        {crossValue && (
+          <>
+            <p className="text-sm text-muted-foreground">{t('documents.format.crossRules')}</p>
+            <RulesEditor
+              columns={[crossValue]}
+              rules={f.conditional ?? []}
+              wholeRow={false}
+              onChange={(rules) => {
+                patch({ conditional: rules })
+              }}
+            />
+          </>
         )}
       </>
     )

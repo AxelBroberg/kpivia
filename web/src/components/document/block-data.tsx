@@ -442,6 +442,28 @@ function CrossTable({
       measure && rows.length + columns.length > 0 ? pivot(result, rows, columns, measure) : null,
     [result, rows, columns, measure],
   )
+  // Conditional rules colour the measure cells with the same evaluation as vertical tables.
+  const styleAt = useMemo(() => {
+    const rules = (format.conditional ?? [])
+      .filter((r) => r.column === measure)
+      .map((r) => (r.kind === 'threshold' ? { ...r, wholeRow: false } : r))
+    if (!table || !measure || rules.length === 0) return undefined
+    const values: Cell[] = []
+    table.rowKeys.forEach((_, r) => {
+      table.colKeys.forEach((__, c) => values.push(table.cell(r, c)))
+    })
+    const styler = createCellStyler(
+      {
+        columns: [getColumn(result, measure)],
+        data: [values],
+        rowCount: values.length,
+        truncated: false,
+      },
+      rules,
+      getVizPalette(),
+    )
+    return (r: number, c: number) => styler(r * table.colKeys.length + c, measure)
+  }, [format.conditional, table, measure, result])
   if (!table || !measure) {
     return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needCross')}</p>
   }
@@ -503,11 +525,15 @@ function CrossTable({
                   ''
                 )}
               </th>
-              {table.colKeys.map((_, c) => (
-                <td key={c} className="px-2 py-1 text-right tabular-nums">
-                  {fmt(table.cell(r, c))}
-                </td>
-              ))}
+              {table.colKeys.map((_, c) => {
+                const st = styleAt?.(r, c)
+                return (
+                  <td key={c} className="px-2 py-1 text-right tabular-nums" style={cellCss(st)}>
+                    {st?.status && <StatusMark status={st.status} />}
+                    {fmt(table.cell(r, c))}
+                  </td>
+                )
+              })}
               {columns.length > 0 && (
                 <td className="px-2 py-1 text-right font-medium tabular-nums">
                   {fmt(table.rowTotal(r))}

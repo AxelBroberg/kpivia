@@ -73,6 +73,31 @@ func TestValidateBlockFormat(t *testing.T) {
 	}
 }
 
+// Cross tables take the same rule shape, validation and cap as vertical tables.
+func TestValidateCrossTableRules(t *testing.T) {
+	cross := func(format string) string {
+		d := strings.Replace(goodDocument, `"type":"chart","kind":"column"`, `"type":"table","kind":"cross"`, 1)
+		return strings.Replace(d, `"format":{"format":{"revenue":{"decimals":2}}}`, `"format":`+format, 1)
+	}
+	if !strings.Contains(cross(`{}`), `"kind":"cross"`) {
+		t.Fatal("fixture has no cross table")
+	}
+	ok := `{"conditional":[{"kind":"threshold","column":"revenue","operator":">","value":100,"status":"good"},` +
+		`{"kind":"scale","column":"revenue","scale":"sequential"},{"kind":"bar","column":"revenue"}]}`
+	if err := ValidateDocument([]byte(cross(ok))); err != nil {
+		t.Fatalf("rules on a cross table rejected: %v", err)
+	}
+	many := `{"conditional":[` + strings.TrimSuffix(strings.Repeat(`{"kind":"bar","column":"a"},`, MaxBlockRules+1), ",") + `]}`
+	for name, f := range map[string]string{
+		"status":   `{"conditional":[{"kind":"threshold","column":"a","operator":">","value":1,"status":"fine"}]}`,
+		"too many": many,
+	} {
+		if err := ValidateDocument([]byte(cross(f))); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: want ErrInvalid, got %v", name, err)
+		}
+	}
+}
+
 func TestBlockFormatPrintPattern(t *testing.T) {
 	two, zero := 2, 0
 	cases := []struct {
