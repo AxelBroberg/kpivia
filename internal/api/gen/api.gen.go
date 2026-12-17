@@ -9403,6 +9403,24 @@ type DiffDocumentVersionsParams struct {
 type ListDocumentFieldValuesParams struct {
 	// Field The semantic field as `model.field`.
 	Field string `form:"field" json:"field"`
+
+	// PromptId Cascading (ADR-0029): the ID of a prompt of the saved document
+	// that has `dependsOn` and lists `field`. The server narrows the
+	// list by the parent prompt's answer given in `parent`, as an
+	// equality or `in` filter on the parent's own stored field. The
+	// request never names that field, an operator or a query. A
+	// prompt that does not depend on another, whose list is not
+	// `field`, or that is unknown is refused with 404.
+	PromptId *string `form:"promptId,omitempty" json:"promptId,omitempty"`
+
+	// Parent With `promptId`: the parent prompt's answer, one value per
+	// parameter (repeat it for a multiple-choice parent), as text:
+	// a number as `12.5`, a boolean as `true` or `false`, a date as
+	// `YYYY-MM-DD` or RFC 3339. Each value is read by the parent's
+	// stored type; a value that does not fit is refused with 400.
+	// Without any, the list is not narrowed. Not allowed without
+	// `promptId`.
+	Parent *[]string `form:"parent,omitempty" json:"parent,omitempty"`
 }
 
 // ListExtractsParams defines parameters for ListExtracts.
@@ -14901,6 +14919,32 @@ func (siw *ServerInterfaceWrapper) ListDocumentFieldValues(w http.ResponseWriter
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "field"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "field", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "promptId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "promptId", r.URL.Query(), &params.PromptId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "promptId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "promptId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "parent" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "parent", r.URL.Query(), &params.Parent, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "parent"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "parent", Err: err})
 		}
 		return
 	}

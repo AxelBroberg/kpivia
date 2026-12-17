@@ -3334,7 +3334,9 @@ export interface paths {
      *     dropdown or multiselect control. It lets a viewer who may read the
      *     document fill such a control without the `query.builder`
      *     permission (ADR-0029). Any other field is refused with 404, so this
-     *     cannot be used to browse the data. The values are read as the caller:
+     *     cannot be used to browse the data. With `promptId` and `parent` a
+     *     cascading prompt's list is narrowed by its parent's answer, built
+     *     by the server from the saved document. The values are read as the caller:
      *     a view grant on the document and on the model's data source, and the
      *     row and column policies of ADR-0007, apply. The result has the shape
      *     of `QueryResult` with one column.
@@ -15105,6 +15107,26 @@ export interface operations {
       query: {
         /** @description The semantic field as `model.field`. */
         field: string
+        /**
+         * @description Cascading (ADR-0029): the ID of a prompt of the saved document
+         *     that has `dependsOn` and lists `field`. The server narrows the
+         *     list by the parent prompt's answer given in `parent`, as an
+         *     equality or `in` filter on the parent's own stored field. The
+         *     request never names that field, an operator or a query. A
+         *     prompt that does not depend on another, whose list is not
+         *     `field`, or that is unknown is refused with 404.
+         */
+        promptId?: string
+        /**
+         * @description With `promptId`: the parent prompt's answer, one value per
+         *     parameter (repeat it for a multiple-choice parent), as text:
+         *     a number as `12.5`, a boolean as `true` or `false`, a date as
+         *     `YYYY-MM-DD` or RFC 3339. Each value is read by the parent's
+         *     stored type; a value that does not fit is refused with 400.
+         *     Without any, the list is not narrowed. Not allowed without
+         *     `promptId`.
+         */
+        parent?: string[]
       }
       header?: never
       path: {
