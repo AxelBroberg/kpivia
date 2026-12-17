@@ -51,7 +51,7 @@ func resolveQueryFilters(raw json.RawMessage, definition json.RawMessage, path [
 	if json.Unmarshal(raw, &q) != nil || json.Unmarshal(q["filters"], &list) != nil {
 		return nil, clientError(http.StatusUnprocessableEntity, "The stored query is not a semantic query.")
 	}
-	out := make([]json.RawMessage, 0, len(list)+len(refs))
+	out := make([]json.RawMessage, 0, len(list))
 	for _, f := range list {
 		var ref content.QueryFilterRef
 		if json.Unmarshal(f, &ref) != nil || !content.IsQueryFilterOp(ref.Op) {

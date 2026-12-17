@@ -508,6 +508,15 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	// caller, under their access and data policies, and its values become a
 	// typed in or not_in filter of the outer query. The query, the column and
 	// the values come from the stored document only.
+	// The row policy of the combined query tests above also applies to the
+	// outer model t here: remove it, so that only the inner model's policy
+	// below narrows the result.
+	if code, m = do(admin, http.MethodGet, "/api/v1/semantic/policies", ""); code != http.StatusOK {
+		t.Fatalf("get policies: %d %v", code, m)
+	}
+	if code, m := do(admin, http.MethodPut, "/api/v1/semantic/policies", fmt.Sprintf(`{"version":%v,"policies":{"row_policies":[]}}`, m["version"])); code != http.StatusOK {
+		t.Fatalf("clear policies: %d %v", code, m)
+	}
 	modelU := `{"name":"u","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"},{"name":"y","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
 	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", modelU); code != http.StatusCreated {
 		t.Fatalf("create model u: %d %v", code, m)
