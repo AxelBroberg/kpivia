@@ -6,7 +6,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -530,17 +529,6 @@ func (s *Service) RevokeUserSessions(ctx context.Context, id uuid.UUID) (int64, 
 		return s.record(ctx, tx, audit.Event{Actor: currentActor(ctx), Action: "auth.session.revoke_all", Target: userTarget(id), Outcome: audit.Success, Details: map[string]any{"sessions": n}})
 	})
 	return n, err
-}
-
-func humanDuration(d time.Duration) string {
-	switch {
-	case d >= 48*time.Hour:
-		return fmt.Sprintf("%d days", int(d.Hours()/24))
-	case d >= 2*time.Hour:
-		return fmt.Sprintf("%d hours", int(d.Hours()))
-	default:
-		return fmt.Sprintf("%d minutes", int(d.Minutes()))
-	}
 }
 
 // DirectoryUser is the limited view of a user that the share dialog gets.
