@@ -33,8 +33,7 @@ beforeEach(async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = input instanceof Request ? input.url : String(input)
     if (url.endsWith('/api/v1/permissions/mine')) return Promise.resolve(mine(allPermissions))
-    if (url.includes('/api/v1/semantic/models'))
-      return Promise.resolve(jsonResponse([]))
+    if (url.includes('/api/v1/semantic/models')) return Promise.resolve(jsonResponse([]))
     return Promise.resolve(
       jsonResponse({ version: '1.2.3', commit: 'abcdef1234567890', buildTime: 'unknown' }),
     )
