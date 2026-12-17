@@ -33,7 +33,9 @@ func semanticDimensionColumns(query json.RawMessage) (cols map[string]bool, ok b
 			Grain string `json:"grain"`
 		} `json:"dimensions"`
 	}
-	if json.Unmarshal(query, &q) != nil || q.Kind == "sql" || len(q.SQL) > 0 {
+	// The columns of a combined query are those of its operands, which merge
+	// keys can name directly.
+	if json.Unmarshal(query, &q) != nil || q.Kind == "sql" || q.Kind == KindCombine || len(q.SQL) > 0 {
 		return nil, false
 	}
 	cols = map[string]bool{}

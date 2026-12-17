@@ -13,6 +13,7 @@ import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 
 import type { Drill } from './hierarchies'
 import { adHocSql } from './sql-variables'
+import { effectiveQuery } from './combine'
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
 import {
   applicableFilters,
@@ -145,9 +146,25 @@ export function useCanQuery() {
 const FIVE_MINUTES = 5 * 60_000
 
 export function resultKey(q: DocQuery) {
+  if (q.kind === 'combine') return ['document', 'combine', q.op, q.left, q.right] as const
   return q.kind === 'sql'
     ? ([...SQL_KEY, q.dataSourceId, q.sql] as const)
     : ([...SEMANTIC_KEY, semanticBody(q)] as const)
+}
+
+/**
+ * The query whose prompts and page filters a stored query is asked with: for
+ * a combined query, a stand-in for its saved operands; otherwise the query.
+ */
+export function askingQuery(
+  query: Record<string, unknown>,
+  saved: SavedDocument | undefined,
+): Record<string, unknown> {
+  if (query.kind !== 'combine') return query
+  return effectiveQuery(query, (id) => {
+    const json = saved?.queries.get(id)
+    return json ? (JSON.parse(json) as Record<string, unknown>) : undefined
+  })
 }
 
 /** What every run of a stored query depends on, read once per component. */
@@ -181,8 +198,10 @@ function runOptions(
   sectionId?: string,
 ) {
   const { ps, pf, saved, canQuery } = env
-  const run = stored ? promptRun(stored.query, ps) : undefined
-  const page = stored ? pageRun(stored.query, pf, sectionId) : undefined
+  // A combined query asks what its operands ask: the server runs each with the same answers.
+  const asking = stored ? askingQuery(stored.query, saved) : undefined
+  const run = asking ? promptRun(asking, ps) : undefined
+  const page = asking ? pageRun(asking, pf, sectionId) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
   // An edited statement with `{{variables}}` is written out with the answers (or the defaults).
@@ -201,10 +220,10 @@ function runOptions(
           ? undefined
           : { ...query, sql: adHoc }
         : query
-  const runnable = resolved !== undefined && isRunnable(resolved)
+  let runnable = resolved !== undefined && isRunnable(resolved)
   // Unchanged since the last save, or the caller cannot run anything else. A query that
   // asks prompts runs by the saved prompts, so they must be unchanged too.
-  const usesPrompts = (run?.payload.length ?? 0) > 0 || queryPromptIds(stored?.query ?? {}).size > 0
+  const usesPrompts = (run?.payload.length ?? 0) > 0 || queryPromptIds(asking ?? {}).size > 0
   const useSaved =
     saved !== undefined &&
     stored !== undefined &&
@@ -213,6 +232,8 @@ function runOptions(
     // The same holds for page filters: the server filters by the saved ones.
     (!page?.applies || saved.pageFilters.get(pf.reportId) === JSON.stringify(pf.filters)) &&
     (saved.queries.get(stored.id) === JSON.stringify(stored.query) || !canQuery)
+  // A combined query is only ever run by the server, from the saved document.
+  if (resolved?.kind === 'combine' && !useSaved) runnable = false
   const needsModels = resolved?.kind !== 'sql' && canQuery
   // A drill is built by the server from the saved query and hierarchies: it never runs ad hoc.
   const drillKey = drill ? `|drill:${JSON.stringify(drill)}` : ''
@@ -240,6 +261,8 @@ function runOptions(
         )) as VizResult
         return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
       }
+      if (resolved.kind === 'combine')
+        throw new Error('a combined query runs from the saved document')
       if (resolved.kind === 'sql') {
         return runSql({
           dataSourceId: resolved.dataSourceId,

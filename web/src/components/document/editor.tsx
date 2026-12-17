@@ -138,6 +138,7 @@ import {
   NO_PAGE_FILTERS,
   pageRun,
   PageFiltersContext,
+  askingQuery,
   promptRun,
   PromptsContext,
   refreshAll,
@@ -414,7 +415,8 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     const stored = findQuery(definition, qid)
     const q = stored && parseQuery(stored.query)
     if (!q || !isRunnable(q)) return undefined
-    const asked = promptRun(stored.query, promptState).asked
+    const asking = askingQuery(stored.query, saved)
+    const asked = promptRun(asking, promptState).asked
     const resolved =
       q.kind === 'semantic'
         ? applyPageFilters(
@@ -427,7 +429,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       queryClient.getQueryData<QueryResult>(resultKey(resolved)) ??
       (saved
         ? queryClient.getQueryData<QueryResult>(
-            savedResultKey(saved, qid, asked + pageRun(stored.query, pageState).asked),
+            savedResultKey(saved, qid, asked + pageRun(asking, pageState).asked),
           )
         : undefined)
     )

@@ -455,7 +455,7 @@ export function suggestMerges(
 
 /** The result column names of a stored semantic query's dimensions; undefined for a SQL query (known only when it runs). */
 export function semanticDimensions(query: Record<string, unknown>): Set<string> | undefined {
-  if (query.kind === 'sql' || query.sql !== undefined) return undefined
+  if (query.kind === 'sql' || query.kind === 'combine' || query.sql !== undefined) return undefined
   const dims = Array.isArray(query.dimensions) ? (query.dimensions as unknown[]) : []
   const out = new Set<string>()
   for (const d of dims) {
