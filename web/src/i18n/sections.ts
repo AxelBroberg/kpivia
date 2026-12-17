@@ -7,6 +7,7 @@ import type { brandingEn } from './locales/branding.en'
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
 import type { formatEn } from './locales/format.en'
+import type { governanceEn } from './locales/governance.en'
 import type { gridEn } from './locales/grid.en'
 import type { reportsEn } from './locales/reports.en'
 import type { samlEn } from './locales/saml.en'
@@ -26,6 +27,7 @@ import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from '.
 export interface SectionSources {
   branding: typeof brandingEn
   documents: typeof documentsEn
+  governance: typeof governanceEn
   grid: typeof gridEn
   saml: typeof samlEn
   scim: typeof scimEn
@@ -55,6 +57,13 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/documents.de')).documentsDe,
     fr: async () => (await import('./locales/documents.fr')).documentsFr,
     nl: async () => (await import('./locales/documents.nl')).documentsNl,
+  },
+  governance: {
+    en: async () => (await import('./locales/governance.en')).governanceEn,
+    sv: async () => (await import('./locales/governance.sv')).governanceSv,
+    de: async () => (await import('./locales/governance.de')).governanceDe,
+    fr: async () => (await import('./locales/governance.fr')).governanceFr,
+    nl: async () => (await import('./locales/governance.nl')).governanceNl,
   },
   grid: {
     en: async () => (await import('./locales/grid.en')).gridEn,

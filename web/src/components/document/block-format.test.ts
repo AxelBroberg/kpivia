@@ -106,3 +106,11 @@ describe('block format', () => {
     expect(STACKING_KINDS.has('line')).toBe(false)
   })
 })
+
+describe('numberFontSize', () => {
+  it('shrinks longer numbers within 12 to 24 px', async () => {
+    const { numberFontSize } = await import('./block-format')
+    expect(numberFontSize('9')).toContain('24px')
+    expect(numberFontSize('54,374,961')).toBe('clamp(12px, calc(100cqw / 7.50), 24px)')
+  })
+})

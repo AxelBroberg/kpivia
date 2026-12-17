@@ -215,3 +215,33 @@ func validatePageFilters(d *documentDefinition) error {
 	}
 	return nil
 }
+
+// DocumentFilterFields lists the semantic fields (`model.field`) whose
+// distinct values a viewer of the document may be offered: the fields of its
+// list-of-values prompts and of the page filters that have an input control.
+// Any other field is not the document's to reveal.
+func DocumentFilterFields(definition json.RawMessage) []string {
+	var d struct {
+		Prompts []DocumentPrompt `json:"prompts"`
+		Reports []struct {
+			PageFilters []DocumentPageFilter `json:"pageFilters"`
+		} `json:"reports"`
+	}
+	if json.Unmarshal(definition, &d) != nil {
+		return nil
+	}
+	var out []string
+	for _, p := range d.Prompts {
+		if p.Values != nil && p.Values.Kind == "field" && p.Values.Model != "" && p.Values.Field != "" {
+			out = append(out, p.Values.Model+"."+p.Values.Field)
+		}
+	}
+	for _, r := range d.Reports {
+		for _, f := range r.PageFilters {
+			if f.Control == "dropdown" || f.Control == "multiselect" {
+				out = append(out, f.Field)
+			}
+		}
+	}
+	return out
+}

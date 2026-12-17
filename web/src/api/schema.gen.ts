@@ -2086,6 +2086,72 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/governance/usage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Usage analytics
+     * @description Sign-ins, queries per day, the most active people and content nobody
+     *     has changed for a long time, over the last `days` days. Computed on
+     *     demand from existing records.
+     */
+    get: operations['getUsageReport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/governance/access-review': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Access review report
+     * @description Every account with its status, last sign-in, second factor, roles,
+     *     groups and resource grants, and flags for a reviewer to look at
+     *     (never signed in, inactive, no role, disabled but still privileged,
+     *     administrator without a second factor). Supports periodic review of
+     *     access rights (ISO 27001 A.5.18).
+     */
+    get: operations['getAccessReview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/governance/access-review.csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download the access review as CSV
+     * @description The same report as a CSV file. Every download is audited (`governance.access_review.export`).
+     */
+    get: operations['exportAccessReview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/audit/verification': {
     parameters: {
       query?: never
@@ -2509,6 +2575,39 @@ export interface paths {
      *     can put it in front of viewers. Every execution is audited.
      */
     post: operations['runDashboardCard']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/offline': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /**
+     * Whether this device may keep offline snapshots of a dashboard
+     * @description The decision about encrypted offline snapshots (ADR-0036), worked out
+     *     for the caller. `allowed` is true only when the instance switch
+     *     (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
+     *     dashboard and, if the caller's row or column policies (ADR-0007)
+     *     restrict data the dashboard shows, the administrator also allowed
+     *     restricted dashboards. Clients store nothing unless `allowed`.
+     */
+    get: operations['getDashboardOffline']
+    /**
+     * Turn offline snapshots of a dashboard on or off
+     * @description Administrators only. Off by default. The change is audited
+     *     (`dashboard.offline.update`). Turning it off does not reach devices
+     *     that are offline; their copies expire after the retention period.
+     */
+    put: operations['setDashboardOffline']
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -3176,6 +3275,37 @@ export interface paths {
      *     caller like other queries and every execution is audited.
      */
     post: operations['runDocumentQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/field-values': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the values of a field a document offers in a filter or prompt
+     * @description The distinct values (at most 1000, sorted) of a semantic field that
+     *     the saved document offers as a list: the field of one of its
+     *     list-of-values prompts, or of one of its page filters that has a
+     *     dropdown or multiselect control. It lets a viewer who may read the
+     *     document fill such a control without the `query.builder`
+     *     permission (ADR-0029). Any other field is refused with 404, so this
+     *     cannot be used to browse the data. The values are read as the caller:
+     *     a view grant on the document and on the model's data source, and the
+     *     row and column policies of ADR-0007, apply. The result has the shape
+     *     of `QueryResult` with one column.
+     */
+    get: operations['listDocumentFieldValues']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -7688,6 +7818,113 @@ export interface components {
        */
       nextAfter?: number
     }
+    UsageReport: {
+      /** Format: date-time */
+      since: string
+      /** Format: date-time */
+      until: string
+      days: number
+      staleDays: number
+      users: components['schemas']['UsageUsers']
+      /** @description Queries per UTC day, oldest first; days without queries are included. */
+      daily: components['schemas']['UsageDay'][]
+      /** Format: int64 */
+      totalQueries: number
+      /** Format: int64 */
+      totalFailures: number
+      /** Format: int64 */
+      distinctQueriers: number
+      topQueriers: components['schemas']['UsageQuerier'][]
+      content: components['schemas']['UsageContentKind'][]
+      /** @description The oldest stale items, at most 50. */
+      staleItems: components['schemas']['UsageStaleItem'][]
+      /** Format: int64 */
+      staleItemsTotal: number
+    }
+    UsageUsers: {
+      /** Format: int64 */
+      total: number
+      /** Format: int64 */
+      active: number
+      /** Format: int64 */
+      disabled: number
+      /** Format: int64 */
+      invited: number
+      /** Format: int64 */
+      serviceAccounts: number
+      /**
+       * Format: int64
+       * @description People who signed in during the period.
+       */
+      activeInPeriod: number
+      /** Format: int64 */
+      neverSignedIn: number
+    }
+    UsageDay: {
+      /** Format: date */
+      day: string
+      /** Format: int64 */
+      queries: number
+      /** Format: int64 */
+      failures: number
+    }
+    UsageQuerier: {
+      /** @description User or service account ID, or `anonymous`. */
+      principal: string
+      displayName: string
+      /** Format: int64 */
+      queries: number
+    }
+    UsageContentKind: {
+      kind: string
+      /** Format: int64 */
+      count: number
+      /** Format: int64 */
+      stale: number
+    }
+    UsageStaleItem: {
+      /** Format: uuid */
+      id: string
+      kind: string
+      name: string
+      /** Format: date-time */
+      updatedAt: string
+      updatedBy: string
+    }
+    AccessReview: {
+      /** Format: date-time */
+      generatedAt: string
+      inactiveDays: number
+      /** @description Accounts with at least one flag. */
+      flagged: number
+      entries: components['schemas']['AccessReviewEntry'][]
+    }
+    AccessReviewEntry: {
+      /** Format: uuid */
+      userId: string
+      email: string
+      displayName: string
+      /** @enum {string} */
+      kind: 'user' | 'service_account'
+      /** @enum {string} */
+      status: 'invited' | 'active' | 'disabled'
+      /** Format: date-time */
+      lastLoginAt: string | null
+      mfa: boolean
+      /** @description Roles assigned directly. */
+      roles: string[]
+      groups: string[]
+      /** @description Roles granted through groups. */
+      groupRoles: string[]
+      /**
+       * Format: int64
+       * @description Grants on single resources, direct or through groups.
+       */
+      resourceGrants: number
+      flags: (
+        'never_signed_in' | 'inactive' | 'no_roles' | 'disabled_with_access' | 'admin_without_mfa'
+      )[]
+    }
     AuditVerification: {
       ok: boolean
       /** Format: int64 */
@@ -7998,6 +8235,22 @@ export interface components {
       query: components['schemas']['SemanticQuery']
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
+    }
+    DashboardOffline: {
+      /** @description An administrator turned offline snapshots on for this dashboard. */
+      enabled: boolean
+      /** @description Snapshots are also allowed where policies restrict the viewer's data. */
+      allowRestricted: boolean
+      /** @description A row or column policy restricts what the caller sees on this dashboard. */
+      restricted: boolean
+      /** @description This device may keep an encrypted snapshot for the caller. */
+      allowed: boolean
+      /** @description How long a device may keep a snapshot. */
+      retentionSeconds: number
+    }
+    DashboardOfflineUpdate: {
+      enabled: boolean
+      allowRestricted: boolean
     }
     /** @description Only what the viewer chose and how to run; it never carries a query. */
     RunDashboardCardRequest: {
@@ -9124,6 +9377,8 @@ export interface components {
     }
   }
   parameters: {
+    /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+    InactiveDays: number
     SsoProviderId: string
     AlertId: string
     FollowId: string
@@ -12496,6 +12751,89 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  getUsageReport: {
+    parameters: {
+      query?: {
+        /** @description Length of the period in days, ending today (UTC). */
+        days?: number
+        /** @description Content not changed for this many days counts as stale. */
+        staleDays?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsageReport']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccessReview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportAccessReview: {
+    parameters: {
+      query?: {
+        /** @description Active accounts that have not signed in for this many days are flagged inactive. */
+        inactiveDays?: components['parameters']['InactiveDays']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/csv': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   verifyAuditLog: {
     parameters: {
       query?: never
@@ -13293,6 +13631,65 @@ export interface operations {
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The decision. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardOfflineUpdate']
+      }
+    }
+    responses: {
+      /** @description The decision after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
@@ -14430,6 +14827,38 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentFieldValues: {
+    parameters: {
+      query: {
+        /** @description The semantic field as `model.field`. */
+        field: string
+      }
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The distinct values. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
       default: components['responses']['Problem']

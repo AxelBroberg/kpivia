@@ -16,6 +16,8 @@ func testFS() fstest.MapFS {
 	return fstest.MapFS{
 		"index.html":             {Data: []byte("<!doctype html><title>app</title>")},
 		"favicon.svg":            {Data: []byte("<svg/>")},
+		"manifest.webmanifest":   {Data: []byte("{}")},
+		"sw.js":                  {Data: []byte("self.skipWaiting()")},
 		"assets/index-abc12.js":  {Data: []byte("console.log(1)")},
 		"assets/index-abc12.css": {Data: []byte("body{}")},
 	}
@@ -39,6 +41,8 @@ func TestHandler(t *testing.T) {
 		{"hashed asset immutable", http.MethodGet, "/assets/index-abc12.js", 200, "console.log", "public, max-age=31536000, immutable", "text/javascript"},
 		{"hashed css", http.MethodGet, "/assets/index-abc12.css", 200, "body{}", "public, max-age=31536000, immutable", "text/css"},
 		{"root file revalidated", http.MethodGet, "/favicon.svg", 200, "<svg/>", "no-cache", "image/svg+xml"},
+		{"web app manifest", http.MethodGet, "/manifest.webmanifest", 200, "{}", "no-cache", "application/manifest+json"},
+		{"service worker always revalidated", http.MethodGet, "/sw.js", 200, "self.skipWaiting", "no-cache", "text/javascript"},
 		{"missing asset is 404", http.MethodGet, "/assets/index-old99.js", 404, "", "", ""},
 		{"missing file with ext is 404", http.MethodGet, "/favicon.ico", 404, "", "", ""},
 		{"traversal is contained", http.MethodGet, "/../../etc/passwd", 200, "<title>app</title>", "no-cache", "text/html"},

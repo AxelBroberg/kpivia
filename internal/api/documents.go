@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -460,4 +461,57 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 		meta = s.columnMeta(ctx)
 	}
 	return documentResult{jsonResult{x: x, ctx: ctx, meta: meta}}, nil
+}
+
+// documentFieldValues writes the values of a document field as a QueryResult.
+type documentFieldValues struct{ jsonResult }
+
+func (r documentFieldValues) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+	return r.VisitRunQueryResponse(w)
+}
+
+// maxFieldValues bounds the list a prompt or page filter control is offered.
+const maxFieldValues = 1000
+
+// ListDocumentFieldValues implements gen.StrictServerInterface. A viewer
+// fills a dropdown of the document without the query builder permission, so
+// the field must be one the document itself offers as a list; the values are
+// read as the caller, under their data source access and data policies.
+func (s *Server) ListDocumentFieldValues(ctx context.Context, req gen.ListDocumentFieldValuesRequestObject) (gen.ListDocumentFieldValuesResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	// GetItem needs view access to the document.
+	item, err := svc.GetItem(ctx, content.KindDocument, req.DocumentId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	field := req.Params.Field
+	if !slices.Contains(content.DocumentFilterFields(item.Definition), field) {
+		return nil, clientError(http.StatusNotFound, "The document does not offer values for that field.")
+	}
+	limit := int64(maxFieldValues)
+	distinct := true
+	r, err := s.semanticRequest(ctx, gen.SemanticQuery{
+		Dimensions: &[]struct {
+			Field string                 `json:"field"`
+			Grain *gen.SemanticTimeGrain `json:"grain,omitempty"`
+		}{{Field: field}},
+		Distinct: &distinct,
+		Limit:    &limit,
+		Sort: &[]struct {
+			Desc  *bool                  `json:"desc,omitempty"`
+			Field string                 `json:"field"`
+			Grain *gen.SemanticTimeGrain `json:"grain,omitempty"`
+		}{{Field: field}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
+	if err != nil {
+		return nil, queryError(err)
+	}
+	return documentFieldValues{jsonResult{x: x, ctx: ctx}}, nil
 }

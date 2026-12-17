@@ -9,7 +9,10 @@
 //
 //   KPIVIA_URL=http://127.0.0.1:8080 KPIVIA_EMAIL=... KPIVIA_PASSWORD=... \
 //   node scripts/user-guide/functions.mjs
-import { writeFileSync } from "node:fs";
+//
+// Without a server, KPIVIA_FUNCTIONS_JSON=<file> reads the same list from a file
+// ({"functions": [...]}); the list is grid.Functions() of the Go package.
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -18,16 +21,21 @@ const base = process.env.KPIVIA_URL ?? "http://127.0.0.1:8080";
 const email = process.env.KPIVIA_EMAIL ?? "alex@example.com";
 const password = process.env.KPIVIA_PASSWORD ?? "demo-shop-explorers-2026";
 
-const login = await fetch(`${base}/api/v1/auth/login`, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ email, password }),
-});
-if (!login.ok) throw new Error(`sign-in failed: ${login.status}`);
-const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-const res = await fetch(`${base}/api/v1/grid/functions`, { headers: { cookie } });
-if (!res.ok) throw new Error(`functions: ${res.status}`);
-const { functions } = await res.json();
+let functions;
+if (process.env.KPIVIA_FUNCTIONS_JSON) {
+  ({ functions } = JSON.parse(readFileSync(process.env.KPIVIA_FUNCTIONS_JSON, "utf8")));
+} else {
+  const login = await fetch(`${base}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!login.ok) throw new Error(`sign-in failed: ${login.status}`);
+  const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const res = await fetch(`${base}/api/v1/grid/functions`, { headers: { cookie } });
+  if (!res.ok) throw new Error(`functions: ${res.status}`);
+  ({ functions } = await res.json());
+}
 
 const { localizeDocs } = await import(pathToFileURL(join(root, "web", "src", "grid", "function-help-sv.ts")).href);
 const sv = new Map(

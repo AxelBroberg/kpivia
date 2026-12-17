@@ -61,6 +61,8 @@ tags:
     description: Roles, permissions and groups.
   - name: audit
     description: The tamper-evident audit log.
+  - name: governance
+    description: Usage analytics, stale content and access review reports.
   - name: branding
     description: White-labelling - product name, colours, font, logo and email text.
   - name: semantic
@@ -3424,6 +3426,102 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/governance/usage:
+    get:
+      operationId: getUsageReport
+      summary: Usage analytics
+      description: |
+        Sign-ins, queries per day, the most active people and content nobody
+        has changed for a long time, over the last `days` days. Computed on
+        demand from existing records.
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - name: days
+          in: query
+          description: Length of the period in days, ending today (UTC).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+        - name: staleDays
+          in: query
+          description: Content not changed for this many days counts as stale.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3650
+            default: 180
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/governance/access-review:
+    get:
+      operationId: getAccessReview
+      summary: Access review report
+      description: |
+        Every account with its status, last sign-in, second factor, roles,
+        groups and resource grants, and flags for a reviewer to look at
+        (never signed in, inactive, no role, disabled but still privileged,
+        administrator without a second factor). Supports periodic review of
+        access rights (ISO 27001 A.5.18).
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - $ref: "#/components/parameters/InactiveDays"
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/governance/access-review.csv:
+    get:
+      operationId: exportAccessReview
+      summary: Download the access review as CSV
+      description: The same report as a CSV file. Every download is audited (`governance.access_review.export`).
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - $ref: "#/components/parameters/InactiveDays"
+      responses:
+        "200":
+          description: The file.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/audit/verification:
     get:
       operationId: verifyAuditLog
@@ -4259,6 +4357,72 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
         "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/offline:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: getDashboardOffline
+      summary: Whether this device may keep offline snapshots of a dashboard
+      description: |
+        The decision about encrypted offline snapshots (ADR-0036), worked out
+        for the caller. `allowed` is true only when the instance switch
+        (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
+        dashboard and, if the caller's row or column policies (ADR-0007)
+        restrict data the dashboard shows, the administrator also allowed
+        restricted dashboards. Clients store nothing unless `allowed`.
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      responses:
+        "200":
+          description: The decision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOffline"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setDashboardOffline
+      summary: Turn offline snapshots of a dashboard on or off
+      description: |
+        Administrators only. Off by default. The change is audited
+        (`dashboard.offline.update`). Turning it off does not reach devices
+        that are offline; their copies expire after the retention period.
+      tags: [dashboards]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardOfflineUpdate"
+      responses:
+        "200":
+          description: The decision after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOffline"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -5481,6 +5645,55 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/field-values:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: listDocumentFieldValues
+      summary: List the values of a field a document offers in a filter or prompt
+      description: |
+        The distinct values (at most 1000, sorted) of a semantic field that
+        the saved document offers as a list: the field of one of its
+        list-of-values prompts, or of one of its page filters that has a
+        dropdown or multiselect control. It lets a viewer who may read the
+        document fill such a control without the `query.builder`
+        permission (ADR-0029). Any other field is refused with 404, so this
+        cannot be used to browse the data. The values are read as the caller:
+        a view grant on the document and on the model's data source, and the
+        row and column policies of ADR-0007, apply. The result has the shape
+        of `QueryResult` with one column.
+      tags: [documents]
+      x-kpivia-permission: content.read
+      parameters:
+        - name: field
+          in: query
+          required: true
+          description: The semantic field as `model.field`.
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 200
+      responses:
+        "200":
+          description: The distinct values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
@@ -9225,6 +9438,15 @@ paths:
           $ref: "#/components/responses/Problem"
 components:
   parameters:
+    InactiveDays:
+      name: inactiveDays
+      in: query
+      description: Active accounts that have not signed in for this many days are flagged inactive.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 3650
+        default: 90
     SsoProviderId:
       name: providerId
       in: path
@@ -13914,6 +14136,110 @@ components:
           format: int64
           description: Sequence number to pass as `after` for the next page; absent on the last page.
       required: [events]
+    UsageReport:
+      type: object
+      properties:
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        days: {type: integer}
+        staleDays: {type: integer}
+        users:
+          $ref: "#/components/schemas/UsageUsers"
+        daily:
+          type: array
+          description: Queries per UTC day, oldest first; days without queries are included.
+          items:
+            $ref: "#/components/schemas/UsageDay"
+        totalQueries: {type: integer, format: int64}
+        totalFailures: {type: integer, format: int64}
+        distinctQueriers: {type: integer, format: int64}
+        topQueriers:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageQuerier"
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageContentKind"
+        staleItems:
+          type: array
+          description: The oldest stale items, at most 50.
+          items:
+            $ref: "#/components/schemas/UsageStaleItem"
+        staleItemsTotal: {type: integer, format: int64}
+      required: [since, until, days, staleDays, users, daily, totalQueries, totalFailures, distinctQueriers, topQueriers, content, staleItems, staleItemsTotal]
+    UsageUsers:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        active: {type: integer, format: int64}
+        disabled: {type: integer, format: int64}
+        invited: {type: integer, format: int64}
+        serviceAccounts: {type: integer, format: int64}
+        activeInPeriod: {type: integer, format: int64, description: People who signed in during the period.}
+        neverSignedIn: {type: integer, format: int64}
+      required: [total, active, disabled, invited, serviceAccounts, activeInPeriod, neverSignedIn]
+    UsageDay:
+      type: object
+      properties:
+        day: {type: string, format: date}
+        queries: {type: integer, format: int64}
+        failures: {type: integer, format: int64}
+      required: [day, queries, failures]
+    UsageQuerier:
+      type: object
+      properties:
+        principal: {type: string, description: "User or service account ID, or `anonymous`."}
+        displayName: {type: string}
+        queries: {type: integer, format: int64}
+      required: [principal, displayName, queries]
+    UsageContentKind:
+      type: object
+      properties:
+        kind: {type: string}
+        count: {type: integer, format: int64}
+        stale: {type: integer, format: int64}
+      required: [kind, count, stale]
+    UsageStaleItem:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        name: {type: string}
+        updatedAt: {type: string, format: date-time}
+        updatedBy: {type: string}
+      required: [id, kind, name, updatedAt, updatedBy]
+    AccessReview:
+      type: object
+      properties:
+        generatedAt: {type: string, format: date-time}
+        inactiveDays: {type: integer}
+        flagged: {type: integer, description: Accounts with at least one flag.}
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessReviewEntry"
+      required: [generatedAt, inactiveDays, flagged, entries]
+    AccessReviewEntry:
+      type: object
+      properties:
+        userId: {type: string, format: uuid}
+        email: {type: string}
+        displayName: {type: string}
+        kind: {type: string, enum: [user, service_account]}
+        status: {type: string, enum: [invited, active, disabled]}
+        lastLoginAt: {type: [string, "null"], format: date-time}
+        mfa: {type: boolean}
+        roles: {type: array, items: {type: string}, description: Roles assigned directly.}
+        groups: {type: array, items: {type: string}}
+        groupRoles: {type: array, items: {type: string}, description: Roles granted through groups.}
+        resourceGrants: {type: integer, format: int64, description: "Grants on single resources, direct or through groups."}
+        flags:
+          type: array
+          items:
+            type: string
+            enum: [never_signed_in, inactive, no_roles, disabled_with_access, admin_without_mfa]
+      required: [userId, email, displayName, kind, status, lastLoginAt, mfa, roles, groups, groupRoles, resourceGrants, flags]
     AuditVerification:
       type: object
       properties:
@@ -14429,6 +14755,33 @@ components:
         draft:
           $ref: "#/components/schemas/SemanticModelDefinition"
       required: [query, dialect]
+    DashboardOffline:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: An administrator turned offline snapshots on for this dashboard.
+        allowRestricted:
+          type: boolean
+          description: Snapshots are also allowed where policies restrict the viewer's data.
+        restricted:
+          type: boolean
+          description: A row or column policy restricts what the caller sees on this dashboard.
+        allowed:
+          type: boolean
+          description: This device may keep an encrypted snapshot for the caller.
+        retentionSeconds:
+          type: integer
+          description: How long a device may keep a snapshot.
+      required: [enabled, allowRestricted, restricted, allowed, retentionSeconds]
+    DashboardOfflineUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        allowRestricted:
+          type: boolean
+      required: [enabled, allowRestricted]
     RunDashboardCardRequest:
       type: object
       description: Only what the viewer chose and how to run; it never carries a query.

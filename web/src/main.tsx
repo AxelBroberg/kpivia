@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { i18nReady } from './i18n'
 import { applyInstanceDefault } from './i18n/instance-default'
 import { AppProviders } from './app-providers'
+import { registerServiceWorker } from './lib/pwa'
 import { createAppRouter, createQueryClient } from './router'
 
 const queryClient = createQueryClient()
@@ -32,3 +33,4 @@ createRoot(rootElement).render(
 )
 
 void applyInstanceDefault()
+registerServiceWorker()
