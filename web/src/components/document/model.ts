@@ -22,6 +22,7 @@ import {
   MAX_MERGE_KEYS,
   type MergeKey,
 } from './merge'
+import type { DocumentHierarchy } from './hierarchies'
 import type { DocumentPrompt } from './prompts'
 import {
   addVariable,
@@ -146,6 +147,8 @@ export interface DocumentDefinition {
   prompts?: DocumentPrompt[]
   /** Merged dimensions (ADR-0029); see merge.ts. */
   mergeKeys?: MergeKey[]
+  /** Drill hierarchies (ADR-0029); see hierarchies.ts. */
+  hierarchies?: DocumentHierarchy[]
   controls?: {
     id: string
     label: string

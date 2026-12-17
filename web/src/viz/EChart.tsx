@@ -12,6 +12,14 @@ export interface EChartProps {
   /** Canvas suits large data; SVG suits print, export and tests. */
   renderer?: 'canvas' | 'svg'
   className?: string
+  /** Called when a mark (a bar, point or slice) is clicked or tapped. */
+  onMarkClick?: (mark: MarkClick) => void
+}
+
+/** The mark that was clicked: its category or name, and its position in the data. */
+export interface MarkClick {
+  name: string
+  dataIndex: number
 }
 
 let canvasSupport: boolean | undefined
@@ -32,9 +40,19 @@ function canvasWorks(): boolean {
 }
 
 /** Mounts one ECharts instance, keeps it sized to its box and disposes it on unmount. */
-export default function EChart({ option, height, renderer = 'canvas', className }: EChartProps) {
+export default function EChart({
+  option,
+  height,
+  renderer = 'canvas',
+  className,
+  onMarkClick,
+}: EChartProps) {
   const ref = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
+  const onMark = useRef(onMarkClick)
+  useEffect(() => {
+    onMark.current = onMarkClick
+  })
 
   useEffect(() => {
     const el = ref.current
@@ -45,6 +63,13 @@ export default function EChart({ option, height, renderer = 'canvas', className 
       height,
     })
     chart.current = instance
+    instance.on('click', (p: unknown) => {
+      const e = p as { name?: unknown; dataIndex?: unknown }
+      onMark.current?.({
+        name: typeof e.name === 'string' || typeof e.name === 'number' ? String(e.name) : '',
+        dataIndex: typeof e.dataIndex === 'number' ? e.dataIndex : -1,
+      })
+    })
     const observer =
       typeof ResizeObserver === 'undefined'
         ? null

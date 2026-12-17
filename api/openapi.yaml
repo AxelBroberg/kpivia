@@ -10742,6 +10742,16 @@ components:
             its filters.
           items:
             $ref: "#/components/schemas/DocumentPrompt"
+        hierarchies:
+          type: array
+          maxItems: 20
+          description: |
+            Drill hierarchies: ordered lists of dimensions, coarsest first
+            (for example Region, Country, City). A viewer drills a block down
+            a hierarchy by running its stored query with a `drill` (see
+            RunDocumentQueryRequest); the document itself is not changed.
+          items:
+            $ref: "#/components/schemas/DocumentHierarchy"
         controls:
           type: array
           maxItems: 50
@@ -13987,6 +13997,48 @@ components:
               value:
                 type: number
             required: [id, value]
+    DocumentHierarchy:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        levels:
+          type: array
+          minItems: 2
+          maxItems: 10
+          description: Semantic dimensions written `model.field`, coarsest first; distinct, without grains.
+          items:
+            type: string
+            minLength: 3
+            maxLength: 200
+      required: [id, name, levels]
+    DocumentDrill:
+      type: object
+      description: |
+        A drill down a hierarchy of the document. The stored query must group
+        by exactly one level of the hierarchy, say level `i`. The run adds an
+        equality filter for each value, level `i` to `i + n - 1` in order, and
+        groups by level `i + n` in place of level `i`, where `n` is the number
+        of values. Nothing else about the query changes; the request cannot
+        add other filters or fields. Refused (400) for an unknown hierarchy, a
+        query that does not group by exactly one of its levels, a missing next
+        level, or a value that is not text, a number or true or false. Not
+        available for SQL queries.
+      properties:
+        hierarchyId:
+          type: string
+        values:
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+      required: [hierarchyId, values]
     RunDocumentQueryRequest:
       type: object
       description: |
@@ -14014,6 +14066,8 @@ components:
                 items:
                   $ref: "#/components/schemas/SemanticValue"
             required: [id, values]
+        drill:
+          $ref: "#/components/schemas/DocumentDrill"
         queryId:
           type: string
           format: uuid
