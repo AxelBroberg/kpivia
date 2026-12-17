@@ -39,6 +39,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   // first-run setup (no users yet) or to the sign-in page, which returns here.
   beforeLoad: async ({ context, location }) => {
     if (isPublicPath(location.pathname)) return
+    // A paused query never answers, so a device that knows it is offline goes straight to its saved copies.
+    if (!navigator.onLine && offlineSupported()) {
+      redirect({ to: '/offline', search: {}, throw: true })
+    }
     let session
     try {
       session = await context.queryClient.query({ ...sessionQueryOptions, staleTime: 'static' })

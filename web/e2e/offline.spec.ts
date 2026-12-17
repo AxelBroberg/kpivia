@@ -52,6 +52,13 @@ async function rawDatabase(page: Page): Promise<string | null> {
 async function saveSnapshot(page: Page) {
   await page.goto(`/dashboards/${ids.kpiDashboard}`)
   await page.getByRole('main').waitFor()
+  // The worker must control the page and have the shell cached before going offline.
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await (await caches.open('kpivia-shell-v1')).keys()).length > 20),
+    )
+    .toBe(true)
   await expect
     .poll(async () => (await rawDatabase(page))?.includes('"iv"') ?? false, { timeout: 15_000 })
     .toBe(true)
@@ -82,7 +89,7 @@ test('a dashboard is kept encrypted and opens offline from the saved copy', asyn
 test('signing out deletes the saved copies and the key', async ({ page }) => {
   await mockApi(page)
   await saveSnapshot(page)
-  await page.getByRole('button', { name: /User menu/ }).click()
+  await page.getByRole('button', { name: /Account/ }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login/)
   await expect
