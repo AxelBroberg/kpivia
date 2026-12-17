@@ -4,7 +4,9 @@
 package content
 
 import (
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -173,5 +175,26 @@ func TestValidatePageFilterValuesQuery(t *testing.T) {
 		if err := ValidateDocument([]byte(doc)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: %v, want ErrInvalid", name, err)
 		}
+	}
+}
+
+func TestDocumentFilterFields(t *testing.T) {
+	def := json.RawMessage(`{
+	  "prompts":[
+	    {"id":"p1","values":{"kind":"field","model":"orders","field":"region"}},
+	    {"id":"p2","values":{"kind":"static","items":[]}},
+	    {"id":"p3"}],
+	  "reports":[{"id":"r","pageFilters":[
+	    {"id":"a","field":"orders.category","control":"dropdown"},
+	    {"id":"b","field":"orders.channel","control":"multiselect"},
+	    {"id":"c","field":"orders.secret"},
+	    {"id":"d","field":"orders.day","control":"daterange"}]}]}`)
+	got := DocumentFilterFields(def)
+	want := []string{"orders.region", "orders.category", "orders.channel"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if DocumentFilterFields(json.RawMessage(`not json`)) != nil {
+		t.Fatal("an unreadable definition offers no fields")
 	}
 }
