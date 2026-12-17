@@ -1,0 +1,43 @@
+# AI query assistant
+
+The assistant turns a question such as "top 5 products by revenue in 2025" into a semantic query that you can run, edit and save like any other. It is **off by default**: nothing is sent anywhere until an administrator enables it. See [ADR-0030](../adr/0030-ai-query-assistant.md) for the design.
+
+## Enable it
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KPIVIA_AI_ENABLED` | `false` | Turns the assistant on. |
+| `KPIVIA_AI_URL` | | Base URL of an OpenAI-compatible API, up to but not including `/chat/completions`. |
+| `KPIVIA_AI_MODEL` | | Model name sent to the provider. |
+| `KPIVIA_AI_API_KEY` / `_FILE` | | Bearer token, if the provider needs one. |
+| `KPIVIA_AI_TIMEOUT` | `60s` | How long to wait for an answer. |
+
+Self-hosted example (Ollama, nothing leaves your network):
+
+```
+KPIVIA_AI_ENABLED=true
+KPIVIA_AI_URL=http://ollama:11434/v1
+KPIVIA_AI_MODEL=llama3.1:8b
+```
+
+An API provider needs `https`. Plain `http` is accepted only for `localhost`, private addresses and single-label hostnames. The server will not start with another URL.
+
+## What is sent
+
+The question the person typed, and the names, labels, descriptions and types of the fields they may query. **Never data rows or values from your databases.** Fields tagged as personal data, hidden and deprecated fields, and models on data sources the person cannot view are not described. Because the question is free text, tell people not to type personal data into it, or use a self-hosted model.
+
+## Audit
+
+Every question writes an `ai.prompt` event before it is sent and an `ai.response` event with the model's reply when it arrives (see [audit](audit.md)). If the audit log is unavailable the question is refused.
+
+## Safety
+
+The model's reply is checked against the field catalogue and rebuilt as a plain semantic query; anything else is rejected. The assistant never writes SQL and cannot read more than the person already could: the query runs through the normal endpoints with data source grants and row and column policies.
+
+## API
+
+`GET /api/v1/ai/status` and `POST /api/v1/ai/question` (needs `query.builder`). Responses to a question: `404` assistant disabled, `422` the question cannot be answered or the reply was invalid, `502` the provider failed.
+
+## Choosing a model
+
+`go test ./internal/ai -run TestBenchmarkLiveModel -v` with `KPIVIA_AI_EVAL_URL`, `KPIVIA_AI_EVAL_MODEL` and optionally `KPIVIA_AI_EVAL_API_KEY` set scores a model on the benchmark questions in `internal/ai/testdata/benchmark.json` and fails below 80%.

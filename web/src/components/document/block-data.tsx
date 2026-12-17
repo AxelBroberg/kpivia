@@ -17,6 +17,7 @@ import { columnLabel, getColumn, isMeasure, isNumericType, toNumber } from '@/vi
 import type { Cell, QueryResult, ResultColumn } from '@/viz/types'
 
 import { formatOf, type BlockFormat } from './block-format'
+import { borderClasses, crossLayout, zoneStyle } from './cross-style'
 import { chartFormat, settingsFor, vizFor } from './block-viz'
 import { isObjectDrag, type DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
@@ -121,7 +122,7 @@ export function BlockData({
   )
   const storedList = ids.map((id) => findQuery(definition, id))
   const present = storedList.filter((s): s is StoredQuery => s !== undefined)
-  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill)
+  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill, block.sectionId)
   const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const shaped = useMemo(() => {
@@ -249,6 +250,7 @@ export function BlockData({
     const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
     return (
       <Visualization
+        theme="light"
         result={project(data, cols)}
         type={map.type}
         settings={settings}
@@ -393,7 +395,7 @@ function NumberValue({
   const style = createCellStyler(
     { columns: [col], data: [[total]], rowCount: 1, truncated: false },
     format.conditional ?? [],
-    getVizPalette(),
+    getVizPalette('light'),
   )(0, col.name)
   const own = format.columnStyle?.[col.name]
   return (
@@ -442,6 +444,28 @@ function CrossTable({
       measure && rows.length + columns.length > 0 ? pivot(result, rows, columns, measure) : null,
     [result, rows, columns, measure],
   )
+  // Conditional rules colour the measure cells with the same evaluation as vertical tables.
+  const styleAt = useMemo(() => {
+    const rules = (format.conditional ?? [])
+      .filter((r) => r.column === measure)
+      .map((r) => (r.kind === 'threshold' ? { ...r, wholeRow: false } : r))
+    if (!table || !measure || rules.length === 0) return undefined
+    const values: Cell[] = []
+    table.rowKeys.forEach((_, r) => {
+      table.colKeys.forEach((__, c) => values.push(table.cell(r, c)))
+    })
+    const styler = createCellStyler(
+      {
+        columns: [getColumn(result, measure)],
+        data: [values],
+        rowCount: values.length,
+        truncated: false,
+      },
+      rules,
+      getVizPalette(),
+    )
+    return (r: number, c: number) => styler(r * table.colKeys.length + c, measure)
+  }, [format.conditional, table, measure, result])
   if (!table || !measure) {
     return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needCross')}</p>
   }
@@ -459,30 +483,57 @@ function CrossTable({
   const colFmt = keyFmt(columns)
   const label = (key: (string | number | boolean | null)[], f: ReturnType<typeof keyFmt>) =>
     key.map((k, i) => f[i]?.(k) ?? String(k)).join(' / ')
+  const cs = format.crossStyle
+  const layout = crossLayout(cs, columns.length > 0)
+  const head = zoneStyle(cs, 'header', 'right')
+  const headLeft = zoneStyle(cs, 'header', 'left')
+  const rowLabel = zoneStyle(cs, 'rowLabel', 'left')
+  const body = zoneStyle(cs, 'body', 'right')
+  const total = zoneStyle(cs, 'total', 'right')
+  const sep = layout.separators ? 'border-b' : ''
+  const lines = (last: boolean) => borderClasses(layout, last)
+  const shown = table.rowKeys.slice(0, MAX_ROWS)
   return (
     <div className="h-full overflow-auto p-1">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-xs" data-testid="cross-table">
         <thead>
           <tr>
-            <th scope="col" className="border-b px-2 py-1 text-left font-semibold">
+            <th
+              scope="col"
+              className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
+              style={headLeft.css}
+            >
               {rows.map((r) => columnLabel(getColumn(result, r))).join(' / ')}
             </th>
             {table.colKeys.map((k, c) => (
-              <th key={c} scope="col" className="border-b px-2 py-1 text-right font-semibold">
+              <th
+                key={c}
+                scope="col"
+                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
+                style={head.css}
+              >
                 {columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure))}
               </th>
             ))}
-            {columns.length > 0 && (
-              <th scope="col" className="border-b px-2 py-1 text-right font-semibold">
+            {layout.rowTotals && (
+              <th
+                scope="col"
+                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
+                style={head.css}
+              >
                 {t('documents.blockData.total')}
               </th>
             )}
           </tr>
         </thead>
         <tbody>
-          {table.rowKeys.slice(0, MAX_ROWS).map((k, r) => (
+          {shown.map((k, r) => (
             <tr key={r} className="odd:bg-muted/30">
-              <th scope="row" className="px-2 py-1 text-left font-medium">
+              <th
+                scope="row"
+                className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
+                style={rowLabel.css}
+              >
                 {rows.length > 0 ? (
                   drillField !== undefined &&
                   onDrillPick &&
@@ -503,19 +554,72 @@ function CrossTable({
                   ''
                 )}
               </th>
-              {table.colKeys.map((_, c) => (
-                <td key={c} className="px-2 py-1 text-right tabular-nums">
-                  {fmt(table.cell(r, c))}
-                </td>
-              ))}
-              {columns.length > 0 && (
-                <td className="px-2 py-1 text-right font-medium tabular-nums">
+              {table.colKeys.map((_, c) => {
+                const st = styleAt?.(r, c)
+                return (
+                  <td
+                    key={c}
+                    className={cn(
+                      lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                      'px-2 py-1 tabular-nums',
+                      body.className,
+                    )}
+                    style={{ ...body.css, ...cellCss(st) }}
+                  >
+                    {st?.status && <StatusMark status={st.status} />}
+                    {fmt(table.cell(r, c))}
+                  </td>
+                )
+              })}
+              {layout.rowTotals && (
+                <td
+                  className={cn(lines(true), 'px-2 py-1 font-medium tabular-nums', total.className)}
+                  style={total.css}
+                >
                   {fmt(table.rowTotal(r))}
                 </td>
               )}
             </tr>
           ))}
         </tbody>
+        {layout.columnTotals && (
+          <tfoot>
+            <tr className={layout.separators ? 'border-t-2' : undefined}>
+              <th
+                scope="row"
+                className={cn(lines(false), 'px-2 py-1 font-semibold', rowLabel.className)}
+                style={rowLabel.css}
+              >
+                {t('documents.blockData.total')}
+              </th>
+              {table.colKeys.map((_, c) => (
+                <td
+                  key={c}
+                  className={cn(
+                    lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                    'px-2 py-1 font-semibold tabular-nums',
+                    total.className,
+                  )}
+                  style={total.css}
+                >
+                  {fmt(table.colTotal(c))}
+                </td>
+              ))}
+              {layout.rowTotals && (
+                <td
+                  className={cn(
+                    lines(true),
+                    'px-2 py-1 font-semibold tabular-nums',
+                    total.className,
+                  )}
+                  style={total.css}
+                >
+                  {fmt(table.grandTotal)}
+                </td>
+              )}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   )
@@ -628,7 +732,7 @@ function FieldTable({
   const styles = format.columnStyle ?? {}
   const striped = format.striped !== false
   const styler = useMemo(
-    () => createCellStyler(result, format.conditional ?? [], getVizPalette()),
+    () => createCellStyler(result, format.conditional ?? [], getVizPalette('light')),
     [result, format.conditional],
   )
   const hidden = (c: ResultColumn) => styles[c.name]?.hidden === true

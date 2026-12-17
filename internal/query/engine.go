@@ -89,6 +89,10 @@ type Engine struct {
 	mu      sync.Mutex
 	slots   map[string]chan struct{}
 	running map[uuid.UUID]*Execution
+	// flights are the cacheable statements running now, so an identical
+	// request (twelve tiles asking the same thing) waits for the first
+	// one's cached result instead of querying the source again.
+	flights map[cache.Key]chan struct{}
 }
 
 // New returns an engine. db may be nil to disable the history.
@@ -111,6 +115,7 @@ func New(src Sources, db *pgxpool.Pool, rec audit.Recorder, logger *slog.Logger,
 	return &Engine{
 		sources: src, db: db, audit: rec, opts: opts, logger: logger,
 		slots: map[string]chan struct{}{}, running: map[uuid.UUID]*Execution{},
+		flights: map[cache.Key]chan struct{}{},
 	}
 }
 
@@ -199,6 +204,10 @@ type Execution struct {
 	// Route is set when an extract answered the query.
 	Route *Route
 	tee   *teeStream // nil: the result is not stored
+	// flight is the key this execution answers for waiting identical
+	// requests until it ends; the zero value when there is none.
+	flight    cache.Key
+	hasFlight bool
 
 	closeOnce sync.Once
 	closeErr  error
@@ -221,11 +230,25 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 	}
 	started := time.Now()
 	key, cacheable := e.cacheKey(p, req)
+	leader := false
 	if cacheable && req.Cache == CacheUse {
 		if ent, ok := e.opts.Cache.Get(ctx, key); ok {
 			return e.serveCached(p, req, started, ent)
 		}
+		var ent *cache.Entry
+		leader, ent = e.joinFlight(ctx, key)
+		if ent != nil {
+			return e.serveCached(p, req, started, ent)
+		}
 	}
+	// The flight ends with the execution; until it is handed over, any
+	// early return ends it here.
+	handedOver := false
+	defer func() {
+		if leader && !handedOver {
+			e.endFlight(key)
+		}
+	}()
 	releaseSlot, err := e.acquire(ctx, p.Key)
 	if err != nil {
 		e.finish(context.WithoutCancel(ctx), p, req, started, statusOf(err), 0, false, false, err)
@@ -233,6 +256,9 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 	}
 	qctx, cancel := context.WithCancelCause(ctx)
 	x := &Execution{ID: req.ID, StartedAt: started, engine: e, principal: p, req: req, cancel: cancel}
+	if leader {
+		x.flight, x.hasFlight = key, true
+	}
 	if err := e.register(x); err != nil {
 		cancel(nil)
 		releaseSlot()
@@ -279,7 +305,47 @@ func (e *Engine) Run(ctx context.Context, p Principal, req Request) (*Execution,
 		releaseSrc()
 		releaseSlot()
 	}
+	handedOver = true
 	return x, nil
+}
+
+// joinFlight is called after a cache miss. It returns leader when nobody
+// else runs the statement (the caller now does, and must end the flight).
+// Otherwise it waits for the running one, up to the queue timeout, and
+// returns the cached result it produced if there is one; if not, the
+// caller runs the statement itself, without leading.
+func (e *Engine) joinFlight(ctx context.Context, key cache.Key) (leader bool, ent *cache.Entry) {
+	e.mu.Lock()
+	ch, running := e.flights[key]
+	if !running {
+		e.flights[key] = make(chan struct{})
+	}
+	e.mu.Unlock()
+	if !running {
+		return true, nil
+	}
+	t := time.NewTimer(e.opts.QueueTimeout)
+	defer t.Stop()
+	select {
+	case <-ch:
+	case <-t.C:
+		return false, nil
+	case <-ctx.Done():
+		return false, nil
+	}
+	ent, _ = e.opts.Cache.Get(ctx, key)
+	return false, ent
+}
+
+// endFlight wakes the requests waiting for the statement.
+func (e *Engine) endFlight(key cache.Key) {
+	e.mu.Lock()
+	ch := e.flights[key]
+	delete(e.flights, key)
+	e.mu.Unlock()
+	if ch != nil {
+		close(ch)
+	}
 }
 
 func (e *Engine) validate(req Request) error {
@@ -393,6 +459,9 @@ func (x *Execution) Close(ctx context.Context) error {
 		}
 		if x.tee != nil {
 			x.engine.store(context.WithoutCancel(ctx), x, err == nil && closeErr == nil)
+		}
+		if x.hasFlight {
+			x.engine.endFlight(x.flight)
 		}
 		x.engine.finish(context.WithoutCancel(ctx), x.principal, x.req, x.StartedAt,
 			x.status(err), x.rows, x.Stream.Truncated(), x.Cached, err)

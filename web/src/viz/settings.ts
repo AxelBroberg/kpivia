@@ -154,6 +154,8 @@ export interface VizSettings {
   striped?: boolean
   density?: 'compact' | 'comfortable'
   totalsRow?: boolean
+  /** Cross table: lines between cells, totals and per-zone formatting. */
+  crossStyle?: CrossStyle
 
   /** Colour per series, keyed by series name or measure column; hex such as #257de0. */
   seriesColors?: Record<string, string>
@@ -161,4 +163,28 @@ export interface VizSettings {
   valueAxis?: AxisStyle
   categoryAxis?: AxisStyle
   legendPosition?: 'top' | 'bottom' | 'right'
+}
+
+/** The parts of a cross table that carry their own formatting. */
+export const CROSS_ZONES = ['header', 'rowLabel', 'body', 'total'] as const
+export type CrossZone = (typeof CROSS_ZONES)[number]
+
+/** Formatting of one zone of a cross table; colours are hex such as #257de0. */
+export interface CrossZoneStyle {
+  bold?: boolean
+  italic?: boolean
+  align?: 'left' | 'center' | 'right'
+  fill?: string
+  color?: string
+}
+
+/** Rules for a cross table, as in a report tool's cross table formatting. */
+export interface CrossStyle {
+  /** Lines between body cells: none, horizontal only, vertical only, or a full grid. */
+  borders?: 'none' | 'horizontal' | 'vertical' | 'grid'
+  /** Totals: a column of row totals, a row of column totals, both or none. Default row. */
+  totals?: 'none' | 'row' | 'column' | 'both'
+  /** A line under the header and above the totals row. Default true. */
+  separators?: boolean
+  zones?: Partial<Record<CrossZone, CrossZoneStyle>>
 }

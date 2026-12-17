@@ -19,7 +19,7 @@ const flags = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = config.basePath.replace(/\/?$/, '/');
 const articlePages = ['product', 'security', 'compare'];
-const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms'];
+const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms', 'accessibility', 'trademark', 'imprint'];
 const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
 
 // Strict CSP: no inline script/style, no third-party origins, no framing.
@@ -65,7 +65,7 @@ ${body}
 </main>
 <footer class="wrap foot">
 <span>${esc(t.meta.tagline)}</span>
-<nav aria-label="${esc(t.footer.legal)}">${link('privacy', t.footer.privacy)}${link('cookies', t.footer.cookies)}${link('terms', t.footer.terms)}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
+<nav aria-label="${esc(t.footer.legal)}">${link('privacy', t.footer.privacy)}${link('cookies', t.footer.cookies)}${link('terms', t.footer.terms)}${link('imprint', t.footer.imprint)}${link('accessibility', t.footer.accessibility)}${link('trademark', t.footer.trademark)}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
 </footer>
 <script src="${base}site.js" defer></script>
 ${cf ? `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${cf}"}'></script>\n` : ''}</body>
@@ -193,7 +193,7 @@ for (const k of articlePages) {
     return `<article class="legal">${pageHead(articleIdx[k], a.title, a.lead)}<p class="notice">${esc(t.articles.notice)}</p>${a.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}${src(h)}</p></section>`).join('')}${extra}${ctaField(t)}</article>`;
   };
 }
-for (const k of ['privacy', 'cookies', 'terms']) {
+for (const k of ['privacy', 'cookies', 'terms', 'accessibility', 'trademark', 'imprint']) {
   render[k] = (t) => {
     const l = t.legal[k];
     return `<article class="legal">${pageHead('§', l.title, '')}<p class="notice">${esc(t.legal.draft)}</p>${l.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}</p></section>`).join('')}</article>`;
