@@ -53,6 +53,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/webui"
+	"github.com/AxelBroberg/kpivia/internal/workspace"
 )
 
 // App is a configured Kpivia server.
@@ -124,6 +125,9 @@ type App struct {
 	// SCIM provisions people and groups for an identity provider; nil
 	// without a database.
 	SCIM *scim.Service
+	// Workspaces manages workspaces and confines requests to them; nil
+	// without a database.
+	Workspaces *workspace.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -324,6 +328,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	a.Auth = authSvc
 	a.SCIM = a.newSCIM()
+	a.Workspaces = workspace.New(a.DB, a.Audit, a.actor, a.Config.Workspaces.Enabled)
 	a.Input = a.newInput()
 	if a.AI, err = a.newAI(); err != nil {
 		_ = tel.Shutdown(context.Background())
@@ -429,6 +434,7 @@ func (a *App) routes() (http.Handler, error) {
 		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
+		Workspaces:            a.Workspaces,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
@@ -449,6 +455,7 @@ func (a *App) routes() (http.Handler, error) {
 	if !a.Config.Roles.Web {
 		h = healthOnly(mux)
 	}
+	h = a.workspaceMiddleware(h)
 	h = audit.Middleware(a.authMiddleware(authz.Middleware(telemetry.RouteMiddleware(h))))
 	return httpserver.TrustedProxies(a.Config.HTTP.TrustedProxies)(h), nil
 }
@@ -562,4 +569,21 @@ func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.L
 		Interval: cfg.Interval,
 		Personal: cfg.Personal,
 	}, sinks...), nil
+}
+
+// workspaceMiddleware confines signed-in requests to their user's workspace
+// when workspaces are enabled. Holders of workspaces.manage (platform
+// administrators) are not confined. It runs inside the authz middleware so
+// the permission check shares its per-request cache.
+func (a *App) workspaceMiddleware(next http.Handler) http.Handler {
+	if a.Workspaces == nil || a.Authz == nil || !a.Workspaces.Enabled() {
+		return next
+	}
+	return a.Workspaces.Middleware(
+		func(ctx context.Context) (uuid.UUID, bool) {
+			u, ok := auth.CurrentUser(ctx)
+			return u.ID, ok
+		},
+		func(ctx context.Context) (bool, error) { return a.Authz.Has(ctx, authz.WorkspacesManage) },
+	)(next)
 }

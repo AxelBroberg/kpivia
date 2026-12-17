@@ -5,6 +5,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Activity,
   ArrowRight,
+  Building2,
   KeyRound,
   LogIn,
   type LucideIcon,
@@ -21,7 +22,7 @@ import { PageHeader } from '@/components/shell/page'
 import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin')({
-  loader: () => ensureSections('saml', 'scim'),
+  loader: () => ensureSections('saml', 'scim', 'workspaces'),
   component: AdminPage,
 })
 
@@ -36,6 +37,7 @@ interface Area {
     | '/admin/saml'
     | '/admin/scim'
     | '/admin/status'
+    | '/admin/workspaces'
   icon: LucideIcon
   title:
     | 'users.title'
@@ -47,6 +49,7 @@ interface Area {
     | 'saml.admin.title'
     | 'scim.title'
     | 'status.title'
+    | 'workspaces.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
@@ -57,6 +60,7 @@ interface Area {
     | 'adminHome.saml'
     | 'adminHome.scim'
     | 'adminHome.status'
+    | 'workspaces.tileBody'
 }
 
 const areas: Area[] = [
@@ -74,6 +78,12 @@ const areas: Area[] = [
   { to: '/admin/saml', icon: LogIn, title: 'saml.admin.title', body: 'adminHome.saml' },
   { to: '/admin/scim', icon: RefreshCw, title: 'scim.title', body: 'adminHome.scim' },
   { to: '/admin/status', icon: Activity, title: 'status.title', body: 'adminHome.status' },
+  {
+    to: '/admin/workspaces',
+    icon: Building2,
+    title: 'workspaces.title',
+    body: 'workspaces.tileBody',
+  },
 ]
 
 function AdminPage() {

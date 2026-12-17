@@ -9,6 +9,7 @@ import type { formatEn } from './locales/format.en'
 import type { gridEn } from './locales/grid.en'
 import type { reportsEn } from './locales/reports.en'
 import type { samlEn } from './locales/saml.en'
+import type { workspacesEn } from './locales/workspaces.en'
 import type { schedulesEn } from './locales/schedules.en'
 import type { scimEn } from './locales/scim.en'
 import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from './locales/registry'
@@ -30,6 +31,7 @@ export interface SectionSources {
   schedules: typeof schedulesEn
   reports: typeof reportsEn
   format: typeof formatEn
+  workspaces: typeof workspacesEn
 }
 export type SectionName = keyof SectionSources
 /** A complete translation of a section (English-complete locales). */
@@ -81,6 +83,13 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/reports.de')).reportsDe,
     fr: async () => (await import('./locales/reports.fr')).reportsFr,
     nl: async () => (await import('./locales/reports.nl')).reportsNl,
+  },
+  workspaces: {
+    en: async () => (await import('./locales/workspaces.en')).workspacesEn,
+    sv: async () => (await import('./locales/workspaces.sv')).workspacesSv,
+    de: async () => (await import('./locales/workspaces.de')).workspacesDe,
+    fr: async () => (await import('./locales/workspaces.fr')).workspacesFr,
+    nl: async () => (await import('./locales/workspaces.nl')).workspacesNl,
   },
   format: {
     en: async () => (await import('./locales/format.en')).formatEn,
