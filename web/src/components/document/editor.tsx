@@ -43,18 +43,22 @@ import {
 } from './history'
 import {
   addBlock,
+  addDocumentVariable,
   addReport,
   addSection,
+  assignedFields,
   assignObject,
   autoAssign,
   bringToFront,
   documentTree,
   duplicateBlock,
+  editVariable,
   findBlock,
   findQuery,
   findReport,
   findSection,
   isRunnable,
+  MAX_VARIABLES,
   moveBlock,
   moveInStack,
   moveToSection,
@@ -92,6 +96,7 @@ import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
 import { Ribbon, type RibbonActions } from './ribbon'
+import { FxBar, FX_INPUT_ID } from './fx-bar'
 import { PromptDialog } from './prompt-dialog'
 import {
   answersFromSearch,
@@ -117,10 +122,21 @@ import {
   type PromptState,
 } from './use-results'
 import { useWide } from './use-wide'
+import {
+  findVariable,
+  isVariableItem,
+  itemVariables,
+  nameProblem,
+  variableIdOf,
+  type Variable,
+} from './variables'
 
 // The builder and the SQL editor are large: they load when the query panel first opens.
 const QueryPanel = lazy(() => import('./query-panel').then((m) => ({ default: m.QueryPanel })))
 const MergeDialog = lazy(() => import('./merge-dialog').then((m) => ({ default: m.MergeDialog })))
+const VariablesDialog = lazy(() =>
+  import('./variables-dialog').then((m) => ({ default: m.VariablesDialog })),
+)
 const PromptsManager = lazy(() =>
   import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
 )
@@ -131,6 +147,7 @@ type SheetName = 'properties' | 'objects' | null
 const toolbarButton = 'min-h-11 min-w-11'
 const NO_PROMPT_LIST: DocumentPrompt[] = []
 const NO_KEYS: MergeKey[] = []
+const NO_VARIABLES: Variable[] = []
 
 export function DocumentEditor({ document: doc }: { document: Document }) {
   // Saved queries run through the document's own endpoint (viewers need only read access).
@@ -190,6 +207,9 @@ function EditorBody({ document: doc }: { document: Document }) {
   const [asking, setAsking] = useState(prompts.length > 0 && !initial.confirmed)
   const [managing, setManaging] = useState(false)
   const [merging, setMerging] = useState(false)
+  // The variables dialog (open on this variable id, or on a new one with ''), and the calculated column of the formula bar.
+  const [varsOpen, setVarsOpen] = useState<string | undefined>()
+  const [fxTarget, setFxTarget] = useState<string | undefined>()
   const promptState = useMemo<PromptState>(
     () => ({
       prompts,
@@ -255,6 +275,7 @@ function EditorBody({ document: doc }: { document: Document }) {
   const select = useCallback((id: string | undefined) => {
     setBlockId(id)
     setSectionId(undefined)
+    setFxTarget(undefined)
   }, [])
 
   /** The cached result of a stored query: an edited one has its own, an unchanged one the saved run's. */
@@ -275,10 +296,12 @@ function EditorBody({ document: doc }: { document: Document }) {
     return col ? (isMeasure(col) ? 'measure' : 'dimension') : undefined
   })
   const mergeKeys = definition.mergeKeys ?? NO_KEYS
+  const variables = definition.variables ?? NO_VARIABLES
   const queryName = (id: string) => findQuery(definition, id)?.name ?? id
   /** The label of an assignment item: a merged dimension's name, a column's label (with its query when it is another one's). */
   const labelOf = (item: string) => {
     const primary = block?.queryId ?? selectedQuery?.id
+    if (isVariableItem(item)) return findVariable(variables, variableIdOf(item))?.name ?? item
     const ref = parseItem(item, primary)
     if (ref.kind === 'merged') return ref.name
     const own =
@@ -317,12 +340,22 @@ function EditorBody({ document: doc }: { document: Document }) {
   const dropObject = (p: DragPayload, at: Point, inSection?: string) => {
     const ref = refOf(p, undefined)
     if (!ref) return
-    const kind = 'merged' in ref ? 'dimension' : classify(ref.queryId, ref.field)
+    const kind =
+      'merged' in ref
+        ? 'dimension'
+        : 'variable' in ref
+          ? 'measure'
+          : classify(ref.queryId, ref.field)
     const spec: BlockSpec =
       kind === 'measure' ? { type: 'cell', kind: 'number' } : { type: 'table', kind: 'vertical' }
     const r = addBlock(definition, activeReportId, spec, at, inSection)
     if (!r.id) return
-    apply(assignObject(r.definition, activeReportId, r.id, ref, { classify }).definition)
+    apply(
+      assignObject(r.definition, activeReportId, r.id, ref, {
+        classify,
+        queryId: selectedQuery?.id,
+      }).definition,
+    )
     select(r.id)
   }
   const openQueries = () => {
@@ -333,7 +366,9 @@ function EditorBody({ document: doc }: { document: Document }) {
   const refOf = (p: DragPayload, onBlock: DocumentBlock | undefined): ObjectRef | undefined => {
     if (p.type === 'object') return { queryId: p.queryId, field: p.field }
     if (p.type === 'merged') return { merged: p.name }
+    if (p.type === 'variable') return { variable: p.id }
     if ((p.type === 'slot' || p.type === 'column') && onBlock?.queryId) {
+      if (isVariableItem(p.field)) return { variable: variableIdOf(p.field) }
       const ref = parseItem(p.field, onBlock.queryId)
       if (ref.kind === 'merged') return { merged: ref.name }
       return { queryId: ref.queryId ?? onBlock.queryId, field: ref.field }
@@ -356,7 +391,11 @@ function EditorBody({ document: doc }: { document: Document }) {
   const putInBlock = (id: string, p: DragPayload, opts: { slot?: SlotId; index?: number } = {}) => {
     const ref = refOf(p, findBlock(definition, activeReportId, id))
     if (!ref) return
-    const r = assignObject(definition, activeReportId, id, ref, { ...opts, classify })
+    const r = assignObject(definition, activeReportId, id, ref, {
+      ...opts,
+      classify,
+      queryId: selectedQuery?.id,
+    })
     if (r.refused) refuse(r.refused)
     else apply(r.definition)
   }
@@ -367,6 +406,37 @@ function EditorBody({ document: doc }: { document: Document }) {
       return
     }
     putInBlock(block.id, { type: 'object', queryId: selectedQuery.id, field: o.name })
+  }
+  const addVariableToBlock = (id: string) => {
+    if (!block || !takesData(block)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(block.id, { type: 'variable', id })
+  }
+  /** The formula bar's "add": a new variable named after the block, put in the selected block. */
+  const createCalculation = (formula: string) => {
+    if (!block) return
+    let n = variables.length + 1
+    while (nameProblem(t('documents.variables.defaultName', { n }), variables)) n++
+    const added = addDocumentVariable(
+      definition,
+      t('documents.variables.defaultName', { n }),
+      formula,
+    )
+    if (!added.id) {
+      toast.info(t('documents.variables.limit', { max: MAX_VARIABLES }))
+      return
+    }
+    const r = assignObject(
+      added.definition,
+      activeReportId,
+      block.id,
+      { variable: added.id },
+      { classify, queryId: selectedQuery?.id },
+    )
+    apply(r.definition)
+    setFxTarget(added.id)
   }
   const addMerged = (name: string) => {
     if (!block || !takesData(block)) {
@@ -545,6 +615,17 @@ function EditorBody({ document: doc }: { document: Document }) {
       ),
     )
   }
+  // Tables, charts and number cells take calculated columns: the formula bar edits those.
+  const calcBlock = block !== undefined && takesData(block)
+  const blockVariables = block ? itemVariables(assignedFields(block), variables) : []
+  const fxColumn = blockVariables.find((v) => v.id === fxTarget)
+  const fxResult = block?.queryId ? cachedResult(block.queryId) : queryResult.data
+  const focusFx = (id: string) => {
+    setFxTarget(id)
+    setTimeout(() => {
+      globalThis.document.getElementById(FX_INPUT_ID)?.focus()
+    }, 50)
+  }
 
   const inspector = (
     <Inspector
@@ -608,6 +689,8 @@ function EditorBody({ document: doc }: { document: Document }) {
         apply(removeSection(definition, activeReportId, id))
         setSectionId(undefined)
       }}
+      variables={variables}
+      onEditVariable={focusFx}
     />
   )
 
@@ -634,6 +717,15 @@ function EditorBody({ document: doc }: { document: Document }) {
       onAddMerged={addMerged}
       onMerge={definition.queries.length > 1 && !readOnly ? openMerge : undefined}
       onEditQueries={canQuery ? openQueries : undefined}
+      variables={variables}
+      onAddVariable={addVariableToBlock}
+      onManageVariables={
+        readOnly
+          ? undefined
+          : () => {
+              setVarsOpen('')
+            }
+      }
     />
   )
 
@@ -761,24 +853,47 @@ function EditorBody({ document: doc }: { document: Document }) {
             <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
               fx
             </span>
-            <Input
-              aria-label={t('documents.editor.fx')}
-              className="h-11 min-w-48 flex-1 font-mono"
-              disabled={!fxEnabled}
-              placeholder={
-                block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
-              }
-              value={fxValue}
-              onFocus={() => {
-                setHistory(checkpoint)
-              }}
-              onChange={(e) => {
-                onFx(e.target.value)
-              }}
-              onBlur={() => {
-                setHistory(dropIdleCheckpoint)
-              }}
-            />
+            {calcBlock ? (
+              <FxBar
+                key={block.id}
+                columns={blockVariables}
+                variables={variables}
+                result={fxResult}
+                targetId={fxColumn?.id}
+                onTarget={setFxTarget}
+                onEdit={(id, formula) => {
+                  setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
+                }}
+                onCreate={createCalculation}
+                disabled={readOnly}
+                onFocus={() => {
+                  setHistory(checkpoint)
+                }}
+                onBlur={() => {
+                  setHistory(dropIdleCheckpoint)
+                }}
+                placeholder={t('documents.fx.placeholder')}
+              />
+            ) : (
+              <Input
+                aria-label={t('documents.editor.fx')}
+                className="h-11 min-w-48 flex-1 font-mono"
+                disabled={!fxEnabled}
+                placeholder={
+                  block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
+                }
+                value={fxValue}
+                onFocus={() => {
+                  setHistory(checkpoint)
+                }}
+                onChange={(e) => {
+                  onFx(e.target.value)
+                }}
+                onBlur={() => {
+                  setHistory(dropIdleCheckpoint)
+                }}
+              />
+            )}
             <Button variant="outline" className={toolbarButton} disabled>
               <ListFilter aria-hidden="true" />
               {t('documents.editor.filterPage')}
@@ -998,6 +1113,19 @@ function EditorBody({ document: doc }: { document: Document }) {
                 onCommit={apply}
                 onClose={() => {
                   setMerging(false)
+                }}
+              />
+            </Suspense>
+          )}
+          {varsOpen !== undefined && (
+            <Suspense fallback={null}>
+              <VariablesDialog
+                definition={definition}
+                result={queryResult.data}
+                initialId={varsOpen || undefined}
+                onCommit={apply}
+                onClose={() => {
+                  setVarsOpen(undefined)
                 }}
               />
             </Suspense>

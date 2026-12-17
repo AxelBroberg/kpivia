@@ -15,6 +15,8 @@ export type DragPayload =
   | { type: 'object'; queryId: string; field: string }
   /** A merged dimension of the document (see merge.ts). */
   | { type: 'merged'; name: string }
+  /** A document variable (see variables.ts), used as a calculated column. */
+  | { type: 'variable'; id: string }
   | { type: 'column'; blockId: string; field: string }
   | { type: 'slot'; blockId: string; slot: string; field: string }
   | { type: 'tree'; blockId: string }
@@ -22,7 +24,8 @@ export type DragPayload =
   | { type: 'field'; field: string; from?: 'tree' | 'result' }
 
 /** An object of a query or a merged dimension: what the data panel hands out. */
-export const isObjectDrag = (p: DragPayload) => p.type === 'object' || p.type === 'merged'
+export const isObjectDrag = (p: DragPayload) =>
+  p.type === 'object' || p.type === 'merged' || p.type === 'variable'
 
 export interface Point {
   x: number

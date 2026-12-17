@@ -199,6 +199,7 @@ func ValidateDocument(definition json.RawMessage) error {
 		return bad("has at most %d variables", MaxDocumentVariables)
 	}
 	vars := map[string]bool{}
+	varNames := map[string]bool{}
 	for _, v := range d.Variables {
 		if !documentIDPattern.MatchString(v.ID) || vars[v.ID] {
 			return idErr
@@ -207,6 +208,15 @@ func ValidateDocument(definition json.RawMessage) error {
 		if v.Name == "" || len(v.Name) > 200 || len(v.Formula) > maxDocumentFormula {
 			return bad("variables need a name and a formula of at most %d characters", maxDocumentFormula)
 		}
+		// Formulas refer to a variable as [Name], so a name must be usable there and unique.
+		if strings.ContainsAny(v.Name, "[]") || strings.TrimSpace(v.Name) != v.Name {
+			return bad("variable names must not contain brackets or start or end with spaces")
+		}
+		lower := strings.ToLower(v.Name)
+		if varNames[lower] {
+			return bad("variable names must be unique")
+		}
+		varNames[lower] = true
 	}
 	if len(d.Reports) > MaxDocumentReports {
 		return bad("has at most %d reports", MaxDocumentReports)
@@ -301,7 +311,7 @@ func ValidateDocument(definition json.RawMessage) error {
 					return bad("block %s: ranking needs a measure, n between 1 and %d, and an order of top or bottom", b.ID, MaxBlockRank)
 				}
 			}
-			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames); err != nil {
+			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames, vars); err != nil {
 				return bad("block %s: %v", b.ID, err)
 			}
 			for _, o := range []json.RawMessage{b.Assignment, b.Format} {

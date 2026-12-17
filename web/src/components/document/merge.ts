@@ -72,6 +72,8 @@ export const fieldIn = (key: MergeKey | undefined, queryId: string) =>
 /** Says dimension or measure for items too: a merged dimension is a dimension. */
 export function withItems(raw: Classify): Classify {
   return (q, f) => {
+    // A calculated column (variable) is a number unless it says otherwise.
+    if (f.startsWith('v:')) return 'measure'
     const ref = parseItem(f, q)
     if (ref.kind === 'merged') return 'dimension'
     return raw(ref.queryId ?? q, ref.field)

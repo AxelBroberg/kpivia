@@ -15,6 +15,9 @@ import (
 const (
 	mergedItemPrefix = "m:"
 	queryItemPrefix  = "q:"
+	// variableItemPrefix marks "v:<variableId>", a calculated column defined
+	// by one of the document's variables.
+	variableItemPrefix = "v:"
 )
 
 // semanticDimensionColumns returns the result column names of the
@@ -87,9 +90,9 @@ func validateMergeKeys(d *documentDefinition, queries map[string]bool) error {
 	return nil
 }
 
-// checkAssignmentRefs checks that the "m:" and "q:" items of a block's data
-// assignment name a merged dimension or query of the document.
-func checkAssignmentRefs(assignment json.RawMessage, queries, merged map[string]bool) error {
+// checkAssignmentRefs checks that the "m:", "q:" and "v:" items of a block's
+// data assignment name a merged dimension, query or variable of the document.
+func checkAssignmentRefs(assignment json.RawMessage, queries, merged, variables map[string]bool) error {
 	if len(assignment) == 0 || string(assignment) == "null" {
 		return nil
 	}
@@ -105,6 +108,9 @@ func checkAssignmentRefs(assignment json.RawMessage, queries, merged map[string]
 		for _, it := range items {
 			if name, ok := strings.CutPrefix(it, mergedItemPrefix); ok && !merged[name] {
 				return fmt.Errorf("refers to an unknown merged dimension")
+			}
+			if id, ok := strings.CutPrefix(it, variableItemPrefix); ok && !variables[id] {
+				return fmt.Errorf("refers to an unknown variable")
 			}
 			if rest, ok := strings.CutPrefix(it, queryItemPrefix); ok {
 				id, _, found := strings.Cut(rest, ":")
