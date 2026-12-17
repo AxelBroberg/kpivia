@@ -101,7 +101,6 @@ describe('ask a question', () => {
   })
 
   it('fills in the query from the answer and says where the question goes', async () => {
-    let asked = ''
     setup({ enabled: true, provider: 'ollama:11434/llama3' }, () =>
       jsonResponse({
         query: {
@@ -118,10 +117,9 @@ describe('ask a question', () => {
     expect(within(form).getByText(/sent to ollama:11434\/llama3/)).toBeTruthy()
     const box = within(form).getByRole('textbox')
     await user.type(box, 'revenue by status')
-    asked = (box as HTMLInputElement).value
     await user.click(within(form).getByRole('button', { name: 'Ask' }))
     expect(await within(form).findByText('Revenue per status.')).toBeTruthy()
-    expect(asked).toBe('revenue by status')
+    expect((box as HTMLInputElement).value).toBe('revenue by status')
     // The designer now holds the generated query.
     expect((await within(dialog).findAllByText('Revenue')).length).toBeGreaterThan(0)
   })
