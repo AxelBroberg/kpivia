@@ -34,6 +34,7 @@ type msgs struct {
 	alertOK         string
 	alertOKText     string // %s name, %s previous state
 	alertValue      string // %s value
+	cond            condMsgs
 }
 
 var allMsgs = map[string]msgs{
