@@ -143,6 +143,7 @@ type printBlock struct {
 	W          float64                    `json:"w"`
 	H          float64                    `json:"h"`
 	Assignment map[string]json.RawMessage `json:"assignment"`
+	Format     json.RawMessage            `json:"format"`
 	Sorts      []struct {
 		Field string `json:"field"`
 		Dir   string `json:"dir"`
@@ -152,6 +153,13 @@ type printBlock struct {
 		N       int    `json:"n"`
 		Order   string `json:"order"`
 	} `json:"ranking"`
+}
+
+// blockFormat is the block's format; one that cannot be read prints with the
+// defaults, as the print engine never refuses a saved document.
+func (b printBlock) blockFormat() blockFormat {
+	f, _ := parseBlockFormat(b.Format)
+	return f
 }
 
 // slot is the column names assigned to a slot of a block.
@@ -580,13 +588,13 @@ func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[st
 	}
 	switch b.Type {
 	case "cell":
-		return pd.cellBands(b, res, left, width)
+		return pd.cellBands(b, res, left, width, b.blockFormat())
 	case "chart":
 		if bands, ok := chartBands(b, res, rows, left, width); ok {
 			return bands, nil
 		}
 		items := append(append(b.slot("category"), b.slot("series")...), b.slot("values")...)
-		bands, notes := tableBands(res, rows, items, left, width)
+		bands, notes := tableBands(res, rows, items, left, width, b.blockFormat())
 		return bands, append([]string{fmt.Sprintf("This %s chart is printed as a table.", b.Kind)}, notes...)
 	default: // table
 		var items []string
@@ -595,7 +603,7 @@ func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[st
 		} else {
 			items = b.slot("fields")
 		}
-		bands, notes := tableBands(res, rows, items, left, width)
+		bands, notes := tableBands(res, rows, items, left, width, b.blockFormat())
 		if b.Kind != "vertical" {
 			notes = append([]string{fmt.Sprintf("This %s table is printed as a list.", b.Kind)}, notes...)
 		}
@@ -603,7 +611,7 @@ func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[st
 	}
 }
 
-func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width float64) ([]map[string]any, []string) {
+func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width float64, bf blockFormat) ([]map[string]any, []string) {
 	switch b.Kind {
 	case "number":
 		vals, skipped := plainItems(b.slot("values"))
@@ -619,6 +627,13 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 			el["format"] = col.Format
 		} else {
 			el["format"] = "#,##0.##"
+		}
+		// The block's own number format wins over the model's.
+		if p := bf.Format[col.Name].printPattern(); p != "" {
+			el["format"] = p
+		}
+		if a := bf.ColumnStyle[col.Name].Align; a != "" {
+			el["align"] = a
 		}
 		return []map[string]any{{"id": "value", "type": "reportHeader", "height": printRowH + 2, "elements": []any{el}}}, nil
 	default:
@@ -636,10 +651,13 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 
 // tableBands is a list of the columns named by items: titles, then a row per
 // result row.
-func tableBands(res PrintResult, rows []map[string]any, items []string, left, width float64) ([]map[string]any, []string) {
+func tableBands(res PrintResult, rows []map[string]any, items []string, left, width float64, bf blockFormat) ([]map[string]any, []string) {
 	plain, skipped := plainItems(items)
 	var cols []PrintColumn
 	for _, name := range plain {
+		if bf.ColumnStyle[name].Hidden {
+			continue
+		}
 		if c, ok := res.column(name); ok {
 			cols = append(cols, c)
 		} else {
@@ -672,7 +690,16 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 					pattern = "#,##0"
 				}
 			}
+			if p := bf.Format[c.Name].printPattern(); p != "" {
+				pattern = p
+			}
 			el["format"] = pattern
+		}
+		if a := bf.ColumnStyle[c.Name].Align; a != "" {
+			align = a
+		}
+		if bf.ColumnStyle[c.Name].Bold {
+			el["bold"] = true
 		}
 		el["align"] = align
 		detail = append(detail, el)

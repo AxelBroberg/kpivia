@@ -9,6 +9,7 @@
 
 import type { SemanticQuery } from '@/lib/query-builder'
 
+import { cleanFormat, type BlockFormat } from './block-format'
 import { moveItem, type Point } from './dnd'
 import {
   findKey,
@@ -421,6 +422,24 @@ export function turnInto(
       delete next.formula
     }
     return next
+  })
+}
+
+/**
+ * Replaces the block's format (ADR-0029); `undefined` or an empty format
+ * clears it. Unknown keys are dropped and the server's limits applied.
+ */
+export function setBlockFormat(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  format: BlockFormat | undefined,
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const next = cleanFormat(format)
+    if (JSON.stringify(next) === JSON.stringify(b.format)) return b
+    const rest = omit(b, ['format'])
+    return next ? { ...rest, format: next } : rest
   })
 }
 

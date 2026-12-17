@@ -6018,7 +6018,7 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description Shared format model (viz FormatOptions). */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }

@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package content
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+//nolint:misspell // the shared format model's JSON uses `color` and `center`
+const goodBlockFormat = `{"format":{"revenue":{"style":"currency","currency":"SEK","decimals":0,"prefix":"~","suffix":"","dateGranularity":"month"}},
+"columnStyle":{"revenue":{"align":"right","width":120,"bold":true,"wrap":false,"hidden":false}},
+"striped":false,"density":"comfortable","totalsRow":true,
+"conditional":[{"kind":"threshold","column":"revenue","operator":"between","value":1,"value2":9,"status":"good"},
+ {"kind":"threshold","column":"region","operator":"=","value":"North","color":"#257de0","wholeRow":true},
+ {"kind":"scale","column":"revenue","scale":"diverging","min":0,"max":10,"mid":5},{"kind":"bar","column":"revenue"}],
+"seriesColors":{"revenue":"#257de0"},"valueAxis":{"title":"Sales","min":0,"max":100,"log":false,"grid":false},
+"categoryAxis":{"title":"Region"},"legendPosition":"bottom","showLegend":true,"showValues":true,"stack":"percent"}`
+
+//nolint:misspell // the shared format model's JSON uses `color` and `center`
+func TestValidateBlockFormat(t *testing.T) {
+	doc := func(format string) string {
+		return strings.Replace(goodDocument, `"format":{"format":{"revenue":{"decimals":2}}}`, `"format":`+format, 1)
+	}
+	if err := ValidateDocument([]byte(doc(goodBlockFormat))); err != nil {
+		t.Fatalf("valid format rejected: %v", err)
+	}
+	for _, ok := range []string{`null`, `{}`} {
+		if err := ValidateDocument([]byte(doc(ok))); err != nil {
+			t.Errorf("%s rejected: %v", ok, err)
+		}
+	}
+	long := strings.Repeat("a", 201)
+	cases := map[string]string{
+		"unknown key":      `{"colour":"red"}`,
+		"old flat shape":   `{"decimals":2}`,
+		"not an object":    `[]`,
+		"style":            `{"format":{"a":{"style":"bitcoin"}}}`,
+		"currency":         `{"format":{"a":{"currency":"sek"}}}`,
+		"decimals":         `{"format":{"a":{"decimals":11}}}`,
+		"negative decimal": `{"format":{"a":{"decimals":-1}}}`,
+		"decimals type":    `{"format":{"a":{"decimals":"2"}}}`,
+		"affix":            `{"format":{"a":{"prefix":"` + strings.Repeat("x", 17) + `"}}}`,
+		"granularity":      `{"format":{"a":{"dateGranularity":"decade"}}}`,
+		"pattern":          `{"format":{"a":{"pattern":"` + strings.Repeat("0", 101) + `"}}}`,
+		"empty column":     `{"format":{"":{"decimals":1}}}`,
+		"long column":      `{"columnStyle":{"` + long + `":{}}}`,
+		"align":            `{"columnStyle":{"a":{"align":"justify"}}}`,
+		"width":            `{"columnStyle":{"a":{"width":0}}}`,
+		"width large":      `{"columnStyle":{"a":{"width":5000}}}`,
+		"density":          `{"density":"tight"}`,
+		"rule kind":        `{"conditional":[{"kind":"icon","column":"a"}]}`,
+		"rule column":      `{"conditional":[{"kind":"bar","column":""}]}`,
+		"rule operator":    `{"conditional":[{"kind":"threshold","column":"a","operator":"~"}]}`,
+		"rule status":      `{"conditional":[{"kind":"threshold","column":"a","operator":">","value":1,"status":"fine"}]}`,
+		"rule colour":      `{"conditional":[{"kind":"threshold","column":"a","operator":">","value":1,"color":"red"}]}`,
+		"rule value":       `{"conditional":[{"kind":"threshold","column":"a","operator":">","value":{"x":1}}]}`,
+		"rule scale":       `{"conditional":[{"kind":"scale","column":"a","scale":"rainbow"}]}`,
+		"too many rules":   `{"conditional":[` + strings.TrimSuffix(strings.Repeat(`{"kind":"bar","column":"a"},`, MaxBlockRules+1), ",") + `]}`,
+		"series colour":    `{"seriesColors":{"a":"blue"}}`,
+		"axis title":       `{"valueAxis":{"title":"` + long + `"}}`,
+		"legend":           `{"legendPosition":"left"}`,
+		"stack":            `{"stack":"heap"}`,
+		"too big":          `{"seriesColors":{"a":"#000000"},"valueAxis":{"title":"` + strings.Repeat("a", MaxBlockFormatSize) + `"}}`,
+	}
+	for name, f := range cases {
+		err := ValidateDocument([]byte(doc(f)))
+		if !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: want ErrInvalid, got %v", name, err)
+		}
+	}
+}
+
+func TestBlockFormatPrintPattern(t *testing.T) {
+	two, zero := 2, 0
+	cases := []struct {
+		name string
+		in   blockFormatOptions
+		want string
+	}{
+		{"auto", blockFormatOptions{}, ""},
+		{"decimals", blockFormatOptions{Decimals: &two}, "#,##0.00"},
+		{"integer", blockFormatOptions{Decimals: &zero}, "#,##0"},
+		{"percent", blockFormatOptions{Style: "percent", Decimals: &zero}, "#,##0%"},
+		{"percent whole", blockFormatOptions{Style: "percent", PercentIsWhole: true, Decimals: &two}, `#,##0.00"%"`},
+		{"currency", blockFormatOptions{Style: "currency", Currency: "SEK", Decimals: &zero}, `#,##0" SEK"`},
+		{"currency default decimals", blockFormatOptions{Style: "currency"}, `#,##0.00" USD"`},
+		{"affixes", blockFormatOptions{Prefix: "~", Suffix: " st"}, `"~"#,##0.##" st"`},
+		{"pattern wins", blockFormatOptions{Pattern: "0.0", Style: "percent"}, "0.0"},
+		{"compact has none", blockFormatOptions{Style: "compact"}, ""},
+	}
+	for _, c := range cases {
+		if got := c.in.printPattern(); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+//nolint:misspell // the shared format model's JSON uses `color` and `center`
+func TestPrintAppliesBlockFormats(t *testing.T) {
+	def := strings.Replace(printDocument, `"assignment":{"fields":["region","product","revenue","v:x"]},`,
+		`"assignment":{"fields":["region","product","revenue","v:x"]},"format":{"format":{"revenue":{"style":"currency","currency":"SEK","decimals":0}},"columnStyle":{"product":{"hidden":true},"revenue":{"align":"center"}}},`, 1)
+	if def == printDocument {
+		t.Fatal("fixture was not changed")
+	}
+	_, pages := layoutPrint(t, def, printResults())
+	first := pageText(pages[0])
+	if !strings.Contains(first, "SEK") {
+		t.Errorf("revenue is not printed with the block's format: %s", first)
+	}
+	// The table's header row lists region then revenue; "product" is only a title of the chart tables.
+	if !strings.Contains(first, "region|Revenue|") {
+		t.Errorf("a hidden column is printed in the table: %s", first)
+	}
+}
