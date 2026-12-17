@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { myPermissionsQueryOptions } from '@/api/access'
 import { createDocument, documentsQueryOptions } from '@/api/documents'
 import { Field, FormError } from '@/components/auth/fields'
 import { emptyDocument } from '@/components/document/model'
@@ -35,6 +36,7 @@ export const Route = createFileRoute('/documents')({
 function DocumentsPage() {
   const { t } = useTranslation()
   const list = useQuery(documentsQueryOptions)
+  const canCreate = useQuery(myPermissionsQueryOptions).data?.includes('content.create') === true
   const [creating, setCreating] = useState(false)
 
   return (
@@ -43,14 +45,16 @@ function DocumentsPage() {
         title={t('documents.title')}
         description={t('documents.description')}
         actions={
-          <Button
-            onClick={() => {
-              setCreating(true)
-            }}
-          >
-            <Plus aria-hidden="true" />
-            {t('documents.create')}
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setCreating(true)
+              }}
+            >
+              <Plus aria-hidden="true" />
+              {t('documents.create')}
+            </Button>
+          ) : undefined
         }
       />
       {list.isPending ? (

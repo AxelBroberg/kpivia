@@ -20,13 +20,23 @@ const sections = [
   ['/no-such-page', 'Page not found'],
 ] as const
 
+const allPermissions = ['datasources.read', 'settings.manage', 'query.builder']
+
+function mine(keys: string[]) {
+  return jsonResponse({ permissions: keys.map((key) => ({ key, description: key })) })
+}
+
 beforeEach(async () => {
   localStorage.clear()
   document.documentElement.className = ''
   await changeLanguage('en')
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    jsonResponse({ version: '1.2.3', commit: 'abcdef1234567890', buildTime: 'unknown' }),
-  )
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.endsWith('/api/v1/permissions/mine')) return Promise.resolve(mine(allPermissions))
+    return Promise.resolve(
+      jsonResponse({ version: '1.2.3', commit: 'abcdef1234567890', buildTime: 'unknown' }),
+    )
+  })
 })
 
 describe('app shell', () => {
@@ -142,5 +152,24 @@ describe('app shell', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Instrumentpaneler' }),
     ).toBeVisible()
+  })
+})
+
+describe('navigation by permission', () => {
+  it('hides management sections the caller cannot use', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.endsWith('/api/v1/permissions/mine')) {
+        return Promise.resolve(mine(['content.read', 'input.read']))
+      }
+      return Promise.resolve(jsonResponse({ version: '1', commit: 'a', buildTime: 'x' }))
+    })
+    await renderApp('/no-such-page')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(await within(nav).findByRole('link', { name: 'Input tables' })).toBeVisible()
+    for (const name of ['Admin', 'Data sources', 'Extracts', 'Models']) {
+      expect(within(nav).queryByRole('link', { name })).toBeNull()
+    }
+    expect(within(nav).getByRole('link', { name: 'Documents' })).toBeVisible()
   })
 })
