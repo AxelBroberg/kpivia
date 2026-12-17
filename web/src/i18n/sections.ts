@@ -9,6 +9,7 @@ import type { DeepPartial, Translations } from './locales/en'
 import type { formatEn } from './locales/format.en'
 import type { governanceEn } from './locales/governance.en'
 import type { gridEn } from './locales/grid.en'
+import type { privacyEn } from './locales/privacy.en'
 import type { reportsEn } from './locales/reports.en'
 import type { samlEn } from './locales/saml.en'
 import type { schedulesEn } from './locales/schedules.en'
@@ -32,6 +33,7 @@ export interface SectionSources {
   saml: typeof samlEn
   scim: typeof scimEn
   schedules: typeof schedulesEn
+  privacy: typeof privacyEn
   reports: typeof reportsEn
   format: typeof formatEn
 }
@@ -92,6 +94,13 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/schedules.de')).schedulesDe,
     fr: async () => (await import('./locales/schedules.fr')).schedulesFr,
     nl: async () => (await import('./locales/schedules.nl')).schedulesNl,
+  },
+  privacy: {
+    en: async () => (await import('./locales/privacy.en')).privacyEn,
+    sv: async () => (await import('./locales/privacy.sv')).privacySv,
+    de: async () => (await import('./locales/privacy.de')).privacyDe,
+    fr: async () => (await import('./locales/privacy.fr')).privacyFr,
+    nl: async () => (await import('./locales/privacy.nl')).privacyNl,
   },
   reports: {
     en: async () => (await import('./locales/reports.en')).reportsEn,

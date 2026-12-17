@@ -7,14 +7,14 @@ Kpivia is run by the customer, who is the controller. The software has no teleme
 | 5(1)(c) | Data minimisation | Stores only what the product needs; audit personal data is stored apart from the event (`audit_event_personal`); PII-flagged columns | Implemented |
 | 5(1)(e) | Storage limitation | Extract retention (idle days per extract, `KPIVIA_EXTRACTS_MAX_AGE`), audit retention (`KPIVIA_AUDIT_RETENTION_DAYS`, default 365, minimum 30), pseudonymisation after `KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS` (default 180), result-cache TTL and size limits, session timeouts | Implemented |
 | 5(1)(f), 32 | Integrity and confidentiality | See [iso27001.md](iso27001.md) A.8.x rows: encryption, access control, audit chain | Implemented |
-| 12 to 15, 20 | Access and portability | Per-user data export | Planned |
-| 17 | Erasure | Erasure at the source reaches extracts through the erasure hook (runbook below); user disabling (ends sessions) and removal; audit entries are pseudonymised, not deleted, to keep the chain verifiable (legal obligation / legitimate interest to be recorded by the controller) | Partial |
+| 12 to 15, 20 | Access and portability | Per-user data export as JSON, for administrators and for people themselves ([privacy.md](../operations/privacy.md)) | Implemented |
+| 17 | Erasure | Erasing a person deletes their account and dependent data, query history and input table personal columns, and pseudonymises their audit events so the chain stays verifiable ([privacy.md](../operations/privacy.md)); erasure at the source reaches extracts through the erasure hook (runbook below) | Implemented |
 | 25 | Data protection by design and default | Secure defaults (telemetry off, public links off, cookies `Secure`), PII flags in the catalogue, masking policies | Implemented |
 | 28 | Processor contracts | None needed for Kpivia itself; applies to hosting and optional integrations | Operator |
-| 30 | Records of processing | [ropa-template.md](ropa-template.md) lists what Kpivia stores | Implemented (template) |
+| 30 | Records of processing | Personal data inventory in the admin area, a RoPA draft generated from it, and [ropa-template.md](ropa-template.md) | Implemented (template) |
 | 32 | Security of processing | [hardening.md](hardening.md) and this pack | Implemented |
 | 33, 34 | Breach notification | Audit log, SIEM export and verification support detection and scoping; 72-hour notification is yours | Operator |
-| 35 | DPIA | [dpia-template.md](dpia-template.md) | Implemented (template) |
+| 35 | DPIA | DPIA draft generated from the inventory and [dpia-template.md](dpia-template.md) | Implemented (template) |
 | 44 to 49 | International transfers | Self-hosted; no transfers unless you choose a hosting region or integration outside the EEA | Operator |
 
 ## Personal data Kpivia stores
@@ -42,7 +42,7 @@ Personal data inside your data sources is not copied except in the result cache,
    {"dataSourceId": "<id>", "schema": "public", "table": "customers"}
    ```
 
-   Leave `schema` and `table` out to cover every extract of the data source. Extracts of semantic models are always included. The GDPR toolkit (#57) calls the same hook (`extract.Service.Erase`).
+   Leave `schema` and `table` out to cover every extract of the data source. Extracts of semantic models are always included. Erasing a person's Kpivia account does not call it: it concerns data in your sources, not the account.
 3. From that moment the affected extracts do not serve (queries run on the source) and a full refresh is queued. When it has replaced the data, the previous generations are destroyed at once: the key first, then the file. The audit log shows `extract.erase.request` and `extract.erase.complete` for each extract. A refresh that fails keeps the extract out of service until a later one succeeds.
 4. To remove everything immediately without waiting for a refresh, use `POST /api/v1/extracts/{extractId}/purge`: it destroys all generations and pauses the extract. Resume it to build a new copy.
 5. **Backups.** Encrypted files in a volume snapshot are unreadable once the key is gone, which is why PostgreSQL (holding the wrapped keys) and the extracts volume must be restored together; after any restore, run step 2 again for erasures that happened after the backup. In `volume` encryption mode the files are not encrypted by Kpivia, so snapshots keep the data until they expire.
