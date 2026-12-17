@@ -66,7 +66,7 @@ func (a *App) newSchedule() error {
 		}),
 		Delivery:     delivery.NewRouter(mailer, egress),
 		Materialiser: uploadsMaterialiser{a.Uploads},
-		Crypto:       a.Crypto, Audit: a.Audit, Logger: a.Logger, PublicURL: c.PublicURL,
+		Crypto:       a.Crypto, Audit: a.Audit, Logger: a.Logger, PublicURL: c.PublicURL, DefaultLanguage: c.DefaultLanguage,
 		MaxAttachmentBytes:  int64(c.Delivery.MaxAttachmentMB) << 20,
 		AllowSendAsOwner:    c.Schedule.SendAsOwner,
 		EmailEnabled:        mailer != nil,
