@@ -181,7 +181,7 @@ export function DocumentCanvas({
         aria-label={t('documents.editor.canvas')}
         data-testid="document-page"
         className={cn(
-          'relative flex flex-col bg-white shadow-sm ring-1 ring-border',
+          'paper relative flex flex-col bg-white text-foreground shadow-sm ring-1 ring-border',
           dropRing(drop),
         )}
         style={{ width, minHeight: size.h }}
