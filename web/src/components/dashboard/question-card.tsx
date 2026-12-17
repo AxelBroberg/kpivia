@@ -5,6 +5,7 @@ import { type UseQueryOptions, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/api/client'
+import { type PublicLinkRef, publicCardRunOptions } from '@/api/public-links'
 import {
   type CardRef,
   type QuestionRun,
@@ -32,6 +33,7 @@ export function QuestionCardBody({
   parameterValues = {},
   stored = false,
   card,
+  publicLink,
   onCrossFilter,
 }: {
   questionId: string
@@ -46,21 +48,25 @@ export function QuestionCardBody({
   parameterValues?: ParameterValues
   /** Run the stored question through its own endpoint (no filters apply). */
   stored?: boolean
+  /** The card of a publicly linked dashboard: the server runs it as the link's creator. */
+  publicLink?: PublicLinkRef
   /** Called with the dimension and the clicked mark; set on read-only dashboards. */
   onCrossFilter?: (source: CrossFilterSource, mark: string) => void
 }) {
   const { t } = useTranslation()
   const run = useQuery<QuestionRun>(
-    (stored
-      ? questionViewOptions(questionId)
-      : questionRunOptions(
-          questionId,
-          filters,
-          values,
-          parameters,
-          parameterValues,
-          card,
-        )) as UseQueryOptions<QuestionRun>,
+    (publicLink && card
+      ? publicCardRunOptions(publicLink, card.cardId, filters, values, parameters, parameterValues)
+      : stored
+        ? questionViewOptions(questionId)
+        : questionRunOptions(
+            questionId,
+            filters,
+            values,
+            parameters,
+            parameterValues,
+            card,
+          )) as UseQueryOptions<QuestionRun>,
   )
 
   if (run.isPending) {

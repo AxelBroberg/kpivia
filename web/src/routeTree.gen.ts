@@ -53,6 +53,7 @@ import { Route as EmbedHomeRouteImport } from './routes/embed.home'
 import { Route as ExploreBuilderRouteImport } from './routes/explore_.builder'
 import { Route as ExploreSqlRouteImport } from './routes/explore_.sql'
 import { Route as ModelsModelIdRouteImport } from './routes/models_.$modelId'
+import { Route as PSecretRouteImport } from './routes/p.$secret'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
 import { Route as ReportsReportIdRouteImport } from './routes/reports_.$reportId'
 import { Route as EmbedDashboardsDashboardIdRouteImport } from './routes/embed.dashboards.$dashboardId'
@@ -279,6 +280,11 @@ const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   path: '/models/$modelId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PSecretRoute = PSecretRouteImport.update({
+  id: '/p/$secret',
+  path: '/p/$secret',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   id: '/questions/$questionId',
   path: '/questions/$questionId',
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
+  '/p/$secret': typeof PSecretRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/reports/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
@@ -403,6 +410,7 @@ export interface FileRoutesByTo {
   '/explore/builder': typeof ExploreBuilderRoute
   '/explore/sql': typeof ExploreSqlRoute
   '/models/$modelId': typeof ModelsModelIdRoute
+  '/p/$secret': typeof PSecretRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/reports/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
@@ -455,6 +463,7 @@ export interface FileRoutesById {
   '/explore_/builder': typeof ExploreBuilderRoute
   '/explore_/sql': typeof ExploreSqlRoute
   '/models_/$modelId': typeof ModelsModelIdRoute
+  '/p/$secret': typeof PSecretRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/reports_/$reportId': typeof ReportsReportIdRoute
   '/embed/dashboards/$dashboardId': typeof EmbedDashboardsDashboardIdRoute
@@ -508,6 +517,7 @@ export interface FileRouteTypes {
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
+    | '/p/$secret'
     | '/questions/$questionId'
     | '/reports/$reportId'
     | '/embed/dashboards/$dashboardId'
@@ -559,6 +569,7 @@ export interface FileRouteTypes {
     | '/explore/builder'
     | '/explore/sql'
     | '/models/$modelId'
+    | '/p/$secret'
     | '/questions/$questionId'
     | '/reports/$reportId'
     | '/embed/dashboards/$dashboardId'
@@ -610,6 +621,7 @@ export interface FileRouteTypes {
     | '/explore_/builder'
     | '/explore_/sql'
     | '/models_/$modelId'
+    | '/p/$secret'
     | '/questions/$questionId'
     | '/reports_/$reportId'
     | '/embed/dashboards/$dashboardId'
@@ -661,6 +673,7 @@ export interface RootRouteChildren {
   ExploreBuilderRoute: typeof ExploreBuilderRoute
   ExploreSqlRoute: typeof ExploreSqlRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
+  PSecretRoute: typeof PSecretRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
   ReportsReportIdRoute: typeof ReportsReportIdRoute
 }
@@ -975,6 +988,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModelsModelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$secret': {
+      id: '/p/$secret'
+      path: '/p/$secret'
+      fullPath: '/p/$secret'
+      preLoaderRoute: typeof PSecretRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/questions/$questionId': {
       id: '/questions/$questionId'
       path: '/questions/$questionId'
@@ -1073,6 +1093,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreBuilderRoute: ExploreBuilderRoute,
   ExploreSqlRoute: ExploreSqlRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
+  PSecretRoute: PSecretRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
   ReportsReportIdRoute: ReportsReportIdRoute,
 }

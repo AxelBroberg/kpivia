@@ -50,6 +50,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/webui"
 )
@@ -92,6 +93,8 @@ type App struct {
 	// Content manages collections and saved questions; nil without a
 	// database.
 	Content *content.Service
+	// Sharing manages public dashboard links; nil without a database.
+	Sharing *sharing.Service
 	// Schedule runs report subscriptions; nil without a database or
 	// encryption keys.
 	Schedule *schedule.Service
@@ -282,6 +285,10 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Content = content.New(content.Deps{
 			DB: a.DB, Checker: a.Authz, Scoper: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
 		})
+		a.Sharing = sharing.New(sharing.Deps{
+			DB: a.DB, Audit: a.Audit,
+			Config: sharing.Config{Enabled: cfg.PublicLinks.Enabled, MaxLifetime: cfg.PublicLinks.MaxLifetime},
+		})
 	}
 
 	if err := a.newExtracts(); err != nil {
@@ -410,6 +417,7 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:             a.principal,
 		AuthzService:          a.AuthzService,
 		Content:               a.Content,
+		Sharing:               a.Sharing,
 		Schedule:              a.Schedule,
 		Extracts:              a.ExtractDefs,
 		Input:                 a.Input,

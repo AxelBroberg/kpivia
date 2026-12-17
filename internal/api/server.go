@@ -40,6 +40,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 )
 
@@ -107,6 +108,8 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Sharing manages public dashboard links; nil without a database.
+	Sharing *sharing.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 	// SSO manages OIDC identity providers and signs people in with them; nil

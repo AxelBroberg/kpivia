@@ -6947,6 +6947,77 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// PublicDashboard defines model for PublicDashboard.
+type PublicDashboard struct {
+	Cards       *[]PublicDashboardCard `json:"cards,omitempty"`
+	DashboardId *openapi_types.UUID    `json:"dashboardId,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition       *DashboardDefinition `json:"definition,omitempty"`
+	ExpiresAt        *time.Time           `json:"expiresAt,omitempty"`
+	Name             *string              `json:"name,omitempty"`
+	RequiresPassword bool                 `json:"requiresPassword"`
+}
+
+// PublicDashboardCard How the question of a card is drawn, since a viewer of a public link cannot read the question itself.
+type PublicDashboardCard struct {
+	CardId        string          `json:"cardId"`
+	Visualisation *map[string]any `json:"visualisation,omitempty"`
+}
+
+// PublicLink defines model for PublicLink.
+type PublicLink struct {
+	CreatedAt   time.Time          `json:"createdAt"`
+	CreatedBy   openapi_types.UUID `json:"createdBy"`
+	ExpiresAt   time.Time          `json:"expiresAt"`
+	HasPassword bool               `json:"hasPassword"`
+	Id          openapi_types.UUID `json:"id"`
+	LastUsedAt  *time.Time         `json:"lastUsedAt"`
+
+	// Prefix First characters of the secret, to recognise the link.
+	Prefix    string     `json:"prefix"`
+	RevokedAt *time.Time `json:"revokedAt"`
+	UseCount  int64      `json:"useCount"`
+}
+
+// PublicLinkCreate defines model for PublicLinkCreate.
+type PublicLinkCreate struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Password Optional; 8 to 128 characters.
+	Password *string `json:"password,omitempty"`
+}
+
+// PublicLinkCreated defines model for PublicLinkCreated.
+type PublicLinkCreated struct {
+	Link PublicLink `json:"link"`
+
+	// Secret Shown once. The link is `<server>/p/<secret>`.
+	Secret string `json:"secret"`
+}
+
+// PublicLinkList defines model for PublicLinkList.
+type PublicLinkList struct {
+	// Enabled Whether the instance allows public links.
+	Enabled          bool         `json:"enabled"`
+	Links            []PublicLink `json:"links"`
+	MaxLifetimeHours int          `json:"maxLifetimeHours"`
+}
+
+// PublicLinkUnlock defines model for PublicLinkUnlock.
+type PublicLinkUnlock struct {
+	Password string `json:"password"`
+}
+
+// PublicLinkUnlocked defines model for PublicLinkUnlocked.
+type PublicLinkUnlocked struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Token     string    `json:"token"`
+}
+
 // QueryCacheStats defines model for QueryCacheStats.
 type QueryCacheStats struct {
 	DiskBytes      int64 `json:"diskBytes"`
@@ -8686,6 +8757,12 @@ type ModelId = openapi_types.UUID
 // PasskeyId defines model for PasskeyId.
 type PasskeyId = openapi_types.UUID
 
+// PublicLinkSecret defines model for PublicLinkSecret.
+type PublicLinkSecret = string
+
+// PublicLinkUnlockHeader defines model for PublicLinkUnlockHeader.
+type PublicLinkUnlockHeader = string
+
 // QuestionId defines model for QuestionId.
 type QuestionId = openapi_types.UUID
 
@@ -8909,6 +8986,18 @@ type PreviewLineageChangeJSONBody struct {
 	ModelId openapi_types.UUID      `json:"modelId"`
 }
 
+// GetPublicDashboardParams defines parameters for GetPublicDashboard.
+type GetPublicDashboardParams struct {
+	// XPublicLinkUnlock The unlock token of a password-protected public link.
+	XPublicLinkUnlock *PublicLinkUnlockHeader `json:"X-Public-Link-Unlock,omitempty"`
+}
+
+// RunPublicDashboardCardParams defines parameters for RunPublicDashboardCard.
+type RunPublicDashboardCardParams struct {
+	// XPublicLinkUnlock The unlock token of a password-protected public link.
+	XPublicLinkUnlock *PublicLinkUnlockHeader `json:"X-Public-Link-Unlock,omitempty"`
+}
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -9096,6 +9185,9 @@ type RunDashboardCardJSONRequestBody = RunDashboardCardRequest
 // MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
 type MoveDashboardJSONRequestBody = ContentMove
 
+// CreatePublicLinkJSONRequestBody defines body for CreatePublicLink for application/json ContentType.
+type CreatePublicLinkJSONRequestBody = PublicLinkCreate
+
 // RestoreDashboardVersionJSONRequestBody defines body for RestoreDashboardVersion for application/json ContentType.
 type RestoreDashboardVersionJSONRequestBody = VersionRestore
 
@@ -9230,6 +9322,12 @@ type UpdateInputRowJSONRequestBody = InputRowInput
 
 // PreviewLineageChangeJSONRequestBody defines body for PreviewLineageChange for application/json ContentType.
 type PreviewLineageChangeJSONRequestBody PreviewLineageChangeJSONBody
+
+// RunPublicDashboardCardJSONRequestBody defines body for RunPublicDashboardCard for application/json ContentType.
+type RunPublicDashboardCardJSONRequestBody = RunDashboardCardRequest
+
+// UnlockPublicLinkJSONRequestBody defines body for UnlockPublicLink for application/json ContentType.
+type UnlockPublicLinkJSONRequestBody = PublicLinkUnlock
 
 // RunQueryJSONRequestBody defines body for RunQuery for application/json ContentType.
 type RunQueryJSONRequestBody = QueryRequest
@@ -9949,6 +10047,15 @@ type ServerInterface interface {
 	// MoveDashboard Move a dashboard to another collection
 	// (POST /api/v1/dashboards/{dashboardId}/move)
 	MoveDashboard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListPublicLinks List the public links of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/public-links)
+	ListPublicLinks(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// CreatePublicLink Create a public link to a dashboard
+	// (POST /api/v1/dashboards/{dashboardId}/public-links)
+	CreatePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// RevokePublicLink Revoke a public link
+	// (DELETE /api/v1/dashboards/{dashboardId}/public-links/{linkId})
+	RevokePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, linkId openapi_types.UUID)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
@@ -10288,6 +10395,15 @@ type ServerInterface interface {
 	// ListMyPermissions List the caller's permissions
 	// (GET /api/v1/permissions/mine)
 	ListMyPermissions(w http.ResponseWriter, r *http.Request)
+	// GetPublicDashboard Open a public link
+	// (GET /api/v1/public/links/{secret})
+	GetPublicDashboard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, params GetPublicDashboardParams)
+	// RunPublicDashboardCard Run a card of a publicly linked dashboard
+	// (POST /api/v1/public/links/{secret}/cards/{cardId}/run)
+	RunPublicDashboardCard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, cardId string, params RunPublicDashboardCardParams)
+	// UnlockPublicLink Unlock a password-protected public link
+	// (POST /api/v1/public/links/{secret}/unlock)
+	UnlockPublicLink(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
@@ -12512,6 +12628,93 @@ func (siw *ServerInterfaceWrapper) MoveDashboard(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveDashboard(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPublicLinks operation middleware
+func (siw *ServerInterfaceWrapper) ListPublicLinks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPublicLinks(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePublicLink operation middleware
+func (siw *ServerInterfaceWrapper) CreatePublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePublicLink(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokePublicLink operation middleware
+func (siw *ServerInterfaceWrapper) RevokePublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "linkId" -------------
+	var linkId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "linkId", r.PathValue("linkId"), &linkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "linkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokePublicLink(w, r, dashboardId, linkId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15546,6 +15749,141 @@ func (siw *ServerInterfaceWrapper) ListMyPermissions(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetPublicDashboard operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicDashboardParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Public-Link-Unlock" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Public-Link-Unlock")]; found {
+		var XPublicLinkUnlock PublicLinkUnlockHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Public-Link-Unlock", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Public-Link-Unlock", valueList[0], &XPublicLinkUnlock, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Public-Link-Unlock", Err: err})
+			return
+		}
+
+		params.XPublicLinkUnlock = &XPublicLinkUnlock
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicDashboard(w, r, secret, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunPublicDashboardCard operation middleware
+func (siw *ServerInterfaceWrapper) RunPublicDashboardCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "cardId" -------------
+	var cardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "cardId", r.PathValue("cardId"), &cardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RunPublicDashboardCardParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Public-Link-Unlock" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Public-Link-Unlock")]; found {
+		var XPublicLinkUnlock PublicLinkUnlockHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Public-Link-Unlock", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Public-Link-Unlock", valueList[0], &XPublicLinkUnlock, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Public-Link-Unlock", Err: err})
+			return
+		}
+
+		params.XPublicLinkUnlock = &XPublicLinkUnlock
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunPublicDashboardCard(w, r, secret, cardId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockPublicLink operation middleware
+func (siw *ServerInterfaceWrapper) UnlockPublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockPublicLink(w, r, secret)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RunQuery operation middleware
 func (siw *ServerInterfaceWrapper) RunQuery(w http.ResponseWriter, r *http.Request) {
 
@@ -18422,6 +18760,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/diff", wrapper.DiffDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links", wrapper.ListPublicLinks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links", wrapper.CreatePublicLink)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links/{linkId}", wrapper.RevokePublicLink)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/links/{secret}", wrapper.GetPublicDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/links/{secret}/unlock", wrapper.UnlockPublicLink)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/links/{secret}/cards/{cardId}/run", wrapper.RunPublicDashboardCard)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/analyses", wrapper.CreateAnalysis)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.DeleteAnalysis)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.GetAnalysis)
@@ -25433,6 +25777,321 @@ type MoveDashboarddefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveDashboarddefaultApplicationProblemPlusJSONResponse) VisitMoveDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinksRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListPublicLinksResponseObject interface {
+	VisitListPublicLinksResponse(w http.ResponseWriter) error
+}
+
+type ListPublicLinks200JSONResponse PublicLinkList
+
+func (response ListPublicLinks200JSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicLinks400ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks401ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks403ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks404ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinksdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListPublicLinksdefaultApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLinkRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *CreatePublicLinkJSONRequestBody
+}
+
+type CreatePublicLinkResponseObject interface {
+	VisitCreatePublicLinkResponse(w http.ResponseWriter) error
+}
+
+type CreatePublicLink201JSONResponse PublicLinkCreated
+
+func (response CreatePublicLink201JSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicLink400ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink401ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink403ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink404ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink409ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink422ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreatePublicLinkdefaultApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLinkRequestObject struct {
+	DashboardId DashboardId        `json:"dashboardId"`
+	LinkId      openapi_types.UUID `json:"linkId"`
+}
+
+type RevokePublicLinkResponseObject interface {
+	VisitRevokePublicLinkResponse(w http.ResponseWriter) error
+}
+
+type RevokePublicLink204Response struct {
+}
+
+func (response RevokePublicLink204Response) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokePublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RevokePublicLink400ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink401ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink403ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink403ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink404ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RevokePublicLinkdefaultApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -36826,6 +37485,288 @@ func (response ListMyPermissionsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetPublicDashboardRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	Params GetPublicDashboardParams
+}
+
+type GetPublicDashboardResponseObject interface {
+	VisitGetPublicDashboardResponse(w http.ResponseWriter) error
+}
+
+type GetPublicDashboard200JSONResponse PublicDashboard
+
+func (response GetPublicDashboard200JSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicDashboard404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicDashboard404ApplicationProblemPlusJSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetPublicDashboarddefaultApplicationProblemPlusJSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCardRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	CardId string           `json:"cardId"`
+	Params RunPublicDashboardCardParams
+	Body   *RunPublicDashboardCardJSONRequestBody
+}
+
+type RunPublicDashboardCardResponseObject interface {
+	VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error
+}
+
+type RunPublicDashboardCard200JSONResponse QueryResult
+
+func (response RunPublicDashboardCard200JSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunPublicDashboardCard400ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard401ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard404ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard422ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard429ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard504ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunPublicDashboardCarddefaultApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLinkRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	Body   *UnlockPublicLinkJSONRequestBody
+}
+
+type UnlockPublicLinkResponseObject interface {
+	VisitUnlockPublicLinkResponse(w http.ResponseWriter) error
+}
+
+type UnlockPublicLink200JSONResponse PublicLinkUnlocked
+
+func (response UnlockPublicLink200JSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockPublicLink400ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink401ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink404ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink429ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink429ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UnlockPublicLinkdefaultApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RunQueryRequestObject struct {
 	Params RunQueryParams
 	Body   *RunQueryJSONRequestBody
@@ -47209,6 +48150,15 @@ type StrictServerInterface interface {
 	// MoveDashboard Move a dashboard to another collection
 	// (POST /api/v1/dashboards/{dashboardId}/move)
 	MoveDashboard(ctx context.Context, request MoveDashboardRequestObject) (MoveDashboardResponseObject, error)
+	// ListPublicLinks List the public links of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/public-links)
+	ListPublicLinks(ctx context.Context, request ListPublicLinksRequestObject) (ListPublicLinksResponseObject, error)
+	// CreatePublicLink Create a public link to a dashboard
+	// (POST /api/v1/dashboards/{dashboardId}/public-links)
+	CreatePublicLink(ctx context.Context, request CreatePublicLinkRequestObject) (CreatePublicLinkResponseObject, error)
+	// RevokePublicLink Revoke a public link
+	// (DELETE /api/v1/dashboards/{dashboardId}/public-links/{linkId})
+	RevokePublicLink(ctx context.Context, request RevokePublicLinkRequestObject) (RevokePublicLinkResponseObject, error)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(ctx context.Context, request ListDashboardVersionsRequestObject) (ListDashboardVersionsResponseObject, error)
@@ -47548,6 +48498,15 @@ type StrictServerInterface interface {
 	// ListMyPermissions List the caller's permissions
 	// (GET /api/v1/permissions/mine)
 	ListMyPermissions(ctx context.Context, request ListMyPermissionsRequestObject) (ListMyPermissionsResponseObject, error)
+	// GetPublicDashboard Open a public link
+	// (GET /api/v1/public/links/{secret})
+	GetPublicDashboard(ctx context.Context, request GetPublicDashboardRequestObject) (GetPublicDashboardResponseObject, error)
+	// RunPublicDashboardCard Run a card of a publicly linked dashboard
+	// (POST /api/v1/public/links/{secret}/cards/{cardId}/run)
+	RunPublicDashboardCard(ctx context.Context, request RunPublicDashboardCardRequestObject) (RunPublicDashboardCardResponseObject, error)
+	// UnlockPublicLink Unlock a password-protected public link
+	// (POST /api/v1/public/links/{secret}/unlock)
+	UnlockPublicLink(ctx context.Context, request UnlockPublicLinkRequestObject) (UnlockPublicLinkResponseObject, error)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
@@ -50164,6 +51123,92 @@ func (sh *strictHandler) MoveDashboard(w http.ResponseWriter, r *http.Request, d
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveDashboardResponseObject); ok {
 		if err := validResponse.VisitMoveDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPublicLinks operation middleware
+func (sh *strictHandler) ListPublicLinks(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListPublicLinksRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPublicLinks(ctx, request.(ListPublicLinksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPublicLinks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPublicLinksResponseObject); ok {
+		if err := validResponse.VisitListPublicLinksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePublicLink operation middleware
+func (sh *strictHandler) CreatePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request CreatePublicLinkRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body CreatePublicLinkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePublicLink(ctx, request.(CreatePublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePublicLinkResponseObject); ok {
+		if err := validResponse.VisitCreatePublicLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokePublicLink operation middleware
+func (sh *strictHandler) RevokePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, linkId openapi_types.UUID) {
+	var request RevokePublicLinkRequestObject
+
+	request.DashboardId = dashboardId
+	request.LinkId = linkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokePublicLink(ctx, request.(RevokePublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokePublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokePublicLinkResponseObject); ok {
+		if err := validResponse.VisitRevokePublicLinkResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -53391,6 +54436,104 @@ func (sh *strictHandler) ListMyPermissions(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListMyPermissionsResponseObject); ok {
 		if err := validResponse.VisitListMyPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicDashboard operation middleware
+func (sh *strictHandler) GetPublicDashboard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, params GetPublicDashboardParams) {
+	var request GetPublicDashboardRequestObject
+
+	request.Secret = secret
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPublicDashboard(ctx, request.(GetPublicDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicDashboardResponseObject); ok {
+		if err := validResponse.VisitGetPublicDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunPublicDashboardCard operation middleware
+func (sh *strictHandler) RunPublicDashboardCard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, cardId string, params RunPublicDashboardCardParams) {
+	var request RunPublicDashboardCardRequestObject
+
+	request.Secret = secret
+	request.CardId = cardId
+	request.Params = params
+
+	var body RunPublicDashboardCardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunPublicDashboardCard(ctx, request.(RunPublicDashboardCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunPublicDashboardCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunPublicDashboardCardResponseObject); ok {
+		if err := validResponse.VisitRunPublicDashboardCardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockPublicLink operation middleware
+func (sh *strictHandler) UnlockPublicLink(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret) {
+	var request UnlockPublicLinkRequestObject
+
+	request.Secret = secret
+
+	var body UnlockPublicLinkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlockPublicLink(ctx, request.(UnlockPublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockPublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockPublicLinkResponseObject); ok {
+		if err := validResponse.VisitUnlockPublicLinkResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
