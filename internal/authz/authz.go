@@ -37,6 +37,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz/queries"
+	"github.com/AxelBroberg/kpivia/internal/platform/database"
 )
 
 // Errors returned by checks. Handlers map ErrUnauthenticated to 401 and
@@ -198,7 +199,7 @@ func (a *Authorizer) Require(ctx context.Context, p Permission) error {
 	if err != nil {
 		return err
 	}
-	if !g.perms[p] || !s.scoped(p) {
+	if !g.perms[p] || !s.scoped(p) || instanceWide(ctx, p) {
 		return a.deny(ctx, s, "permission", string(p), "")
 	}
 	return nil
@@ -290,7 +291,18 @@ func (a *Authorizer) Has(ctx context.Context, p Permission) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return g.perms[p] && s.scoped(p), nil
+	return g.perms[p] && s.scoped(p) && !instanceWide(ctx, p), nil
+}
+
+// instanceWide reports whether p changes settings shared by every workspace
+// and ctx is confined to one workspace. Confined callers never hold such
+// permissions; platform administrators are not confined and keep them.
+func instanceWide(ctx context.Context, p Permission) bool {
+	if p != SettingsManage {
+		return false
+	}
+	_, confined := database.WorkspaceFrom(ctx)
+	return confined
 }
 
 // PrivilegedPermissions are the permissions that make a user "privileged"

@@ -7,6 +7,7 @@ import type { TextStyle } from '@/components/dashboard/text-style-css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
+  CloudOff,
   Expand,
   FileText,
   LayoutDashboard,
@@ -25,6 +26,7 @@ import { api, ApiError, unwrap } from '@/api/client'
 import { myPermissionsQueryOptions } from '@/api/access'
 import { contentListOptions, dashboardOptions, type Dashboard } from '@/api/dashboards'
 import { useErrorMessage } from '@/components/auth/hooks'
+import { OfflineSettingsDialog } from '@/components/dashboard/offline-settings-dialog'
 import { ShareDashboardDialog } from '@/components/share/share-dialog'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
 import { FilterBar } from '@/components/dashboard/filter-bar'
@@ -120,6 +122,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
   const [textEdit, setTextEdit] = useState<string>()
   const [picking, setPicking] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [offlineOpen, setOfflineOpen] = useState(false)
   const [editingFilters, setEditingFilters] = useState(false)
   const [editingParams, setEditingParams] = useState(false)
   const [pickingInput, setPickingInput] = useState<'input_form' | 'input_table'>()
@@ -433,6 +436,16 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                       </span>
                     </span>
                   </DropdownMenuItem>
+                  {permissions.data?.includes('settings.manage') === true && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setOfflineOpen(true)
+                      }}
+                    >
+                      <CloudOff aria-hidden="true" />
+                      {t('dashboards.offline.menu')}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -594,6 +607,14 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
               addCard(d, activeTab, { type: pickingInput, inputTableId: id, title: name }),
             )
             setPickingInput(undefined)
+          }}
+        />
+      )}
+      {offlineOpen && (
+        <OfflineSettingsDialog
+          dashboardId={dashboard.id}
+          onClose={() => {
+            setOfflineOpen(false)
           }}
         />
       )}

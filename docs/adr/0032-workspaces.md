@@ -25,7 +25,7 @@ Agencies, holding companies and shared-service teams want one Kpivia installatio
 
 ## Consequences
 
-- Isolation holds for the tables listed above. Tables that hang off them (versions, grants, input rows, runs) are reached through their parent and are not yet directly filtered; extending the list is a migration and a line in the test.
+- Isolation holds for the tables listed above and, since the follow-up migration, for the tables that hang off them (versions, recipients, runs, input rows, tokens, role assignments) and the audit log. Dependents take the workspace from their parent through `BEFORE INSERT` triggers, because background jobs write without a workspace, and follow a parent that moves through `AFTER UPDATE` triggers. The audit log has no foreign key to `workspaces`, so history outlives a deleted workspace. Authentication secrets, roles and resource grants are not partitioned.
 - Unique constraints (for example user email, which sign-in needs to be global) stay instance-wide, so two workspaces cannot both have a user with the same email.
-- Tenant administrators need a custom role that does not hold instance-wide permissions such as `settings.manage` or `audit.read`: audit events and instance settings are not partitioned by workspace yet.
+- Instance settings are shared. `settings.manage` is denied centrally to any caller confined to a workspace, so only platform administrators change SSO, MFA policy or branding. Per-workspace branding and settings are not provided.
 - A user belongs to one workspace. Moving a person does not move their groups or content.

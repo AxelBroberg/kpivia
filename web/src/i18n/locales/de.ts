@@ -1542,6 +1542,19 @@ export const de: PartialResources = {
     },
   },
   dashboards: {
+    offline: {
+      menu: 'Offline-Kopien…',
+      title: 'Offline-Kopien',
+      description:
+        'Geräte dürfen verschlüsselte Kopien der Daten dieses Dashboards offline vorhalten. Kopien werden beim Abmelden und nach der für diese Installation festgelegten Aufbewahrungsdauer gelöscht.',
+      enable: 'Offline-Kopien erlauben',
+      enableHint: 'Standardmäßig aus. Erfordert KPIVIA_OFFLINE_SNAPSHOTS auf dem Server.',
+      restricted: 'Auch erlauben, wo Datenrichtlinien die Betrachtenden einschränken',
+      restrictedHint:
+        'Standardmäßig aus. Eine Kopie enthält dann Daten, die Zeilen- oder Spaltenrichtlinien für diese Person begrenzen.',
+      save: 'Speichern',
+      saved: 'Offline-Einstellungen gespeichert.',
+    },
     title: 'Dashboards',
     description: 'Ordnen Sie Diagramme und Text zu teilbaren Ansichten an.',
     create: 'Neues Dashboard',

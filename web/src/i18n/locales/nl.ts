@@ -1524,6 +1524,19 @@ export const nl: PartialResources = {
     },
   },
   dashboards: {
+    offline: {
+      menu: 'Offlinekopieën…',
+      title: 'Offlinekopieën',
+      description:
+        'Laat apparaten versleutelde kopieën van de gegevens van dit dashboard offline bewaren. Kopieën worden verwijderd bij afmelden en na de bewaartermijn van deze installatie.',
+      enable: 'Offlinekopieën toestaan',
+      enableHint: 'Standaard uit. Vereist KPIVIA_OFFLINE_SNAPSHOTS op de server.',
+      restricted: 'Ook toestaan waar gegevensbeleid de kijker beperkt',
+      restrictedHint:
+        'Standaard uit. Een kopie bevat dan gegevens die rij- of kolombeleid voor die kijker beperkt.',
+      save: 'Opslaan',
+      saved: 'Offlinegegevens opgeslagen.',
+    },
     title: 'Dashboards',
     description: 'Rangschik grafieken en tekst in deelbare weergaven.',
     create: 'Nieuw dashboard',

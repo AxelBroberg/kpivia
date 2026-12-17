@@ -479,6 +479,8 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     error: 'Die Abfrage konnte nicht ausgeführt werden.',
     add: '{{name}} hinzufügen',
     selectBlock: 'Wählen Sie zuerst einen Tabellen-, Diagramm- oder Zahlenblock aus.',
+    added: 'Zum Block hinzugefügt.',
+    alreadyThere: 'Bereits im Block.',
     dragHint:
       'Ziehen Sie ein Objekt auf die Seite, einen Block oder einen Platzhalter, oder tippen Sie darauf, um es dem ausgewählten Block hinzuzufügen.',
   },

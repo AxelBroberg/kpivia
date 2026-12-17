@@ -17,6 +17,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/platform/database"
 	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
 
@@ -451,5 +452,28 @@ func TestIntegrationFilter(t *testing.T) {
 	must(t, err)
 	if len(got) != 3 {
 		t.Errorf("admin = %v", got)
+	}
+}
+
+// Instance-wide settings are not for callers confined to a workspace, even
+// when they hold an Admin role; unconfined platform admins keep them.
+func TestIntegrationConfinedCallerLacksSettingsManage(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	id, ctx := e.user(t)
+	must(t, e.svc.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(id)))
+
+	if err := e.authz.Require(ctx, authz.SettingsManage); err != nil {
+		t.Fatalf("unconfined admin: %v", err)
+	}
+	confined := database.WithWorkspace(ctx, uuid.Must(uuid.NewV7()))
+	if err := e.authz.Require(confined, authz.SettingsManage); !errors.Is(err, authz.ErrDenied) {
+		t.Errorf("confined admin: %v, want denied", err)
+	}
+	if ok, err := e.authz.Has(confined, authz.SettingsManage); err != nil || ok {
+		t.Errorf("confined Has = %v, %v; want false", ok, err)
+	}
+	if err := e.authz.Require(confined, authz.UsersManage); err != nil {
+		t.Errorf("confined admin keeps other permissions: %v", err)
 	}
 }
