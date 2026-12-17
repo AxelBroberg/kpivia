@@ -34,7 +34,7 @@ import {
   type DocumentSection,
   type PageLayout,
 } from './model'
-import { sectionValues, type SortDir } from './shape'
+import { fitScale, sectionValues, type SortDir } from './shape'
 import { useQueryResult, useQueryResults } from './use-results'
 
 interface CanvasProps {
@@ -141,7 +141,13 @@ export function DocumentCanvas({
     onGestureEnd()
   }
   // The page fills the available area and grows past it with its blocks.
-  const width = Math.max(size.w, ...report.blocks.map((b) => b.x + b.w + 64))
+  const need = Math.max(...report.blocks.map((b) => b.x + b.w + 64), 0)
+  const width = Math.max(size.w, need)
+  // Reading has no gestures, so a page wider than the screen is scaled to fit it instead of
+  // scrolling sideways; designing keeps full size so touch targets stay usable.
+  const scale = fitScale(readOnly, need, size.w)
+  const pageRef = useRef<HTMLDivElement | null>(null)
+  const pageHeight = usePageHeight(pageRef, scale !== 1)
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
     accepts: (p) => p.type === 'spec' || isObjectDrag(p),
@@ -176,72 +182,94 @@ export function DocumentCanvas({
       }}
     >
       <div
-        ref={dropRef}
-        role="group"
-        aria-label={t('documents.editor.canvas')}
-        data-testid="document-page"
-        className={cn(
-          'paper relative flex flex-col bg-white text-foreground shadow-sm ring-1 ring-border',
-          dropRing(drop),
-        )}
-        style={{ width, minHeight: size.h }}
-        onPointerDown={(e) => {
-          if (e.target === e.currentTarget) onSelect(undefined)
-        }}
+        style={
+          scale === 1
+            ? undefined
+            : {
+                width: width * scale,
+                height: pageHeight === undefined ? undefined : pageHeight * scale,
+              }
+        }
       >
-        {report.blocks.length === 0 && sections.length === 0 && (
-          <EmptyPage hasQueries={hasQueries} readOnly={readOnly} onOpenQueries={onOpenQueries} />
-        )}
-        {/* The page header: blocks outside any section. */}
         <div
-          data-testid="page-header"
-          className="relative shrink-0"
-          style={{ height: sections.length > 0 || !readOnly ? layout.headerHeight : 0 }}
+          ref={(el) => {
+            pageRef.current = el
+            dropRef(el)
+          }}
+          role="group"
+          aria-label={t('documents.editor.canvas')}
+          data-testid="document-page"
+          className={cn(
+            'paper relative flex flex-col bg-white text-foreground shadow-sm ring-1 ring-border',
+            dropRing(drop),
+          )}
+          style={{
+            width,
+            minHeight: size.h,
+            ...(scale === 1 ? {} : { transform: `scale(${scale})`, transformOrigin: 'top left' }),
+          }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) onSelect(undefined)
           }}
         >
-          {free.map((b) => (
-            <BlockView
-              key={b.id}
-              block={b}
-              selected={b.id === selectedId}
+          {report.blocks.length === 0 && sections.length === 0 && (
+            <EmptyPage hasQueries={hasQueries} readOnly={readOnly} onOpenQueries={onOpenQueries} />
+          )}
+          {/* The page header: blocks outside any section. */}
+          <div
+            data-testid="page-header"
+            className="relative shrink-0"
+            style={{ height: sections.length > 0 || !readOnly ? layout.headerHeight : 0 }}
+            onPointerDown={(e) => {
+              if (e.target === e.currentTarget) onSelect(undefined)
+            }}
+          >
+            {free.map((b) => (
+              <BlockView
+                key={b.id}
+                block={b}
+                selected={b.id === selectedId}
+                readOnly={readOnly}
+                {...blockProps}
+              />
+            ))}
+          </div>
+          {!readOnly && (
+            <SectionStrip
+              hasQueries={hasQueries}
+              isDimension={isDimension}
+              onDrop={onDropSection}
+            />
+          )}
+          {sections.map((section) => (
+            <SectionBand
+              key={section.id}
+              section={section}
+              definition={definition}
+              report={report}
+              selectedId={selectedId}
+              selected={section.id === selectedSectionId}
               readOnly={readOnly}
-              {...blockProps}
+              previewAll={previewAll.has(section.id)}
+              onTogglePreview={() => {
+                setPreviewAll((cur) => {
+                  const next = new Set(cur)
+                  if (!next.delete(section.id)) next.add(section.id)
+                  return next
+                })
+              }}
+              onCount={(n) => {
+                setCounts((cur) => (cur[section.id] === n ? cur : { ...cur, [section.id]: n }))
+              }}
+              onSelectSection={onSelectSection}
+              onDropSpec={onDropSpec}
+              onDropObject={onDropObject}
+              onSetDimension={onSetSectionDimension}
+              isDimension={isDimension}
+              blockProps={blockProps}
             />
           ))}
         </div>
-        {!readOnly && (
-          <SectionStrip hasQueries={hasQueries} isDimension={isDimension} onDrop={onDropSection} />
-        )}
-        {sections.map((section) => (
-          <SectionBand
-            key={section.id}
-            section={section}
-            definition={definition}
-            report={report}
-            selectedId={selectedId}
-            selected={section.id === selectedSectionId}
-            readOnly={readOnly}
-            previewAll={previewAll.has(section.id)}
-            onTogglePreview={() => {
-              setPreviewAll((cur) => {
-                const next = new Set(cur)
-                if (!next.delete(section.id)) next.add(section.id)
-                return next
-              })
-            }}
-            onCount={(n) => {
-              setCounts((cur) => (cur[section.id] === n ? cur : { ...cur, [section.id]: n }))
-            }}
-            onSelectSection={onSelectSection}
-            onDropSpec={onDropSpec}
-            onDropObject={onDropObject}
-            onSetDimension={onSetSectionDimension}
-            isDimension={isDimension}
-            blockProps={blockProps}
-          />
-        ))}
       </div>
     </div>
   )
@@ -483,6 +511,26 @@ function SectionBand({
       })}
     </section>
   )
+}
+
+/** The unscaled height of the page; undefined until measured. */
+function usePageHeight(ref: React.RefObject<HTMLElement | null>, active: boolean) {
+  const [h, setH] = useState<number | undefined>()
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !active) return
+    const measure = () => {
+      setH(el.offsetHeight)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+    }
+  }, [ref, active])
+  return h
 }
 
 /** The size of an element's content box, kept up to date. */
