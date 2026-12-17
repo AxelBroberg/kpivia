@@ -518,6 +518,12 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	}
 	rows = shapeRows(rows, b)
 	bands, notes := pd.blockBands(b, res, rows)
+	if b.Type == "table" && b.Kind == "cross" {
+		width, left := pd.blockBox(b)
+		if cp, ok := crossPrintOf(b, res, rows, left, width); ok {
+			rows, bands, notes = cp.rows, cp.bands, nil
+		}
+	}
 	// The engine allows one reportFooter: the notes and the space below the block share it.
 	footer := []any{}
 	y := 0.0
@@ -624,15 +630,20 @@ const (
 	pxToMM     = 25.4 / 96
 )
 
-// blockBands makes the bands of the subreport of a block and the notes to
-// print below it.
-func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
-	width := pd.width
-	left := 0.0
+// blockBox is the width and left edge in mm of a block on the page.
+func (pd *PrintDocument) blockBox(b printBlock) (width, left float64) {
+	width = pd.width
 	if b.W > 0 {
 		width = min(pd.width, max(b.W*pxToMM, 20))
 		left = min(max(b.X*pxToMM, 0), pd.width-width)
 	}
+	return width, left
+}
+
+// blockBands makes the bands of the subreport of a block and the notes to
+// print below it.
+func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
+	width, left := pd.blockBox(b)
 	switch b.Type {
 	case "cell":
 		return pd.cellBands(b, res, left, width, b.blockFormat())
@@ -670,8 +681,8 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 			return nil, []string{"This number is not printed: the query has no such column."}
 		}
 		el := map[string]any{"type": "summary", "fn": "sum", "field": col.Name, "scope": "report", "x": left, "y": 0, "w": width, "h": printRowH + 2, "size": 14, "bold": true}
-		if col.Format != "" {
-			el["format"] = col.Format
+		if p := modelPattern(col.Format); p != "" {
+			el["format"] = p
 		} else {
 			el["format"] = "#,##0.##"
 		}
@@ -730,7 +741,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": printRowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
 		if numericType(c.Type) {
 			align = "right"
-			pattern := c.Format
+			pattern := modelPattern(c.Format)
 			if pattern == "" {
 				pattern = "#,##0.##"
 				if c.Type == "integer" {
@@ -763,6 +774,28 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": printRowH, "elements": detail})
 	}
 	return bands, notes
+}
+
+// modelPattern turns the format a semantic model gives a field into a number
+// pattern of the print engine. Models name formats by keyword (currency,
+// percent, ...) as well as by pattern; a keyword the engine cannot read as a
+// pattern would print the raw number, so it is mapped, and anything without a
+// digit placeholder is ignored.
+func modelPattern(f string) string {
+	switch strings.ToLower(strings.TrimSpace(f)) {
+	case "":
+		return ""
+	case "currency", "money":
+		return "#,##0.00"
+	case "percent", "percentage", "pct":
+		return "0.0%"
+	case "integer", "int", "number", "decimal", "float", "compact":
+		return "#,##0.##"
+	}
+	if strings.ContainsAny(f, "0#") {
+		return f
+	}
+	return ""
 }
 
 func numericType(t string) bool { return t == "integer" || t == "decimal" || t == "float" }

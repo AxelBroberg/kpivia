@@ -2,7 +2,7 @@
 
 Den här guiden är till för dig som använder Kpivia varje dag för att titta på siffror, besvara frågor och dela det du hittar. Du behöver inte kunna SQL eller drifta servrar. Om du installerar eller administrerar Kpivia börjar du i stället med [administrationssidorna](../../operations/authentication.md) (på engelska).
 
-[English](../index.md)
+[English](../index.md) · [Deutsch](../de/index.md) · [Français](../fr/index.md) · [Nederlands](../nl/index.md)
 
 ## Börja här
 

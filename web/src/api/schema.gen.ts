@@ -2584,6 +2584,39 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/dashboards/{dashboardId}/offline': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /**
+     * Whether this device may keep offline snapshots of a dashboard
+     * @description The decision about encrypted offline snapshots (ADR-0036), worked out
+     *     for the caller. `allowed` is true only when the instance switch
+     *     (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
+     *     dashboard and, if the caller's row or column policies (ADR-0007)
+     *     restrict data the dashboard shows, the administrator also allowed
+     *     restricted dashboards. Clients store nothing unless `allowed`.
+     */
+    get: operations['getDashboardOffline']
+    /**
+     * Turn offline snapshots of a dashboard on or off
+     * @description Administrators only. Off by default. The change is audited
+     *     (`dashboard.offline.update`). Turning it off does not reach devices
+     *     that are offline; their copies expire after the retention period.
+     */
+    put: operations['setDashboardOffline']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/dashboards/{dashboardId}/move': {
     parameters: {
       query?: never
@@ -3245,6 +3278,37 @@ export interface paths {
      *     caller like other queries and every execution is audited.
      */
     post: operations['runDocumentQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/field-values': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the values of a field a document offers in a filter or prompt
+     * @description The distinct values (at most 1000, sorted) of a semantic field that
+     *     the saved document offers as a list: the field of one of its
+     *     list-of-values prompts, or of one of its page filters that has a
+     *     dropdown or multiselect control. It lets a viewer who may read the
+     *     document fill such a control without the `query.builder`
+     *     permission (ADR-0029). Any other field is refused with 404, so this
+     *     cannot be used to browse the data. The values are read as the caller:
+     *     a view grant on the document and on the model's data source, and the
+     *     row and column policies of ADR-0007, apply. The result has the shape
+     *     of `QueryResult` with one column.
+     */
+    get: operations['listDocumentFieldValues']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -8083,6 +8147,22 @@ export interface components {
       query: components['schemas']['SemanticQuery']
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
+    }
+    DashboardOffline: {
+      /** @description An administrator turned offline snapshots on for this dashboard. */
+      enabled: boolean
+      /** @description Snapshots are also allowed where policies restrict the viewer's data. */
+      allowRestricted: boolean
+      /** @description A row or column policy restricts what the caller sees on this dashboard. */
+      restricted: boolean
+      /** @description This device may keep an encrypted snapshot for the caller. */
+      allowed: boolean
+      /** @description How long a device may keep a snapshot. */
+      retentionSeconds: number
+    }
+    DashboardOfflineUpdate: {
+      enabled: boolean
+      allowRestricted: boolean
     }
     /** @description Only what the viewer chose and how to run; it never carries a query. */
     RunDashboardCardRequest: {
@@ -13519,6 +13599,65 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  getDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The decision. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardOfflineUpdate']
+      }
+    }
+    responses: {
+      /** @description The decision after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   moveDashboard: {
     parameters: {
       query?: never
@@ -14653,6 +14792,38 @@ export interface operations {
       404: components['responses']['Problem']
       409: components['responses']['Problem']
       422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentFieldValues: {
+    parameters: {
+      query: {
+        /** @description The semantic field as `model.field`. */
+        field: string
+      }
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The distinct values. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
       default: components['responses']['Problem']
