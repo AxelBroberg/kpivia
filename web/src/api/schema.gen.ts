@@ -1992,6 +1992,75 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/workspaces': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List workspaces
+     * @description Workspaces divide an instance into tenants whose users and content are
+     *     isolated by row-level security. `enabled` is false until
+     *     `KPIVIA_WORKSPACES_ENABLED` is set; until then everything lives in the
+     *     default workspace.
+     */
+    get: operations['listWorkspaces']
+    put?: never
+    /** Create a workspace */
+    post: operations['createWorkspace']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/workspaces/{workspaceId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete an empty workspace
+     * @description Refused with 409 while the workspace still holds users or content, and for the default workspace.
+     */
+    delete: operations['deleteWorkspace']
+    options?: never
+    head?: never
+    /** Rename a workspace */
+    patch: operations['renameWorkspace']
+    trace?: never
+  }
+  '/api/v1/users/{userId}/workspace': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Move a user to a workspace
+     * @description The person's groups and content stay where they are; they only see the target workspace from now on.
+     */
+    put: operations['setUserWorkspace']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/users/{userId}/attributes': {
     parameters: {
       query?: never
@@ -2737,6 +2806,145 @@ export interface paths {
      */
     put: operations['setDashboardAccess']
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/public-links': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /**
+     * List the public links of a dashboard
+     * @description Shows whether the instance allows public links (`KPIVIA_PUBLIC_LINKS_ENABLED`,
+     *     off by default) and the links made so far, expired and revoked ones
+     *     included. The secret of a link is never shown again after it was
+     *     created. Needs `manage` on the dashboard.
+     */
+    get: operations['listPublicLinks']
+    put?: never
+    /**
+     * Create a public link to a dashboard
+     * @description Anyone who holds the link sees the dashboard with the data that the
+     *     creator may see, and nothing else. A link always expires (at most
+     *     `maxLifetimeHours` ahead), can have a password and can be revoked.
+     *     The link stops working if the creator loses access to the dashboard
+     *     or is disabled. The secret is returned once. Answers 409 while the
+     *     instance has public links turned off. Needs `manage` on the dashboard.
+     */
+    post: operations['createPublicLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/public-links/{linkId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        linkId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Revoke a public link
+     * @description The link stops working at once. Allowed while public links are turned off. Needs `manage` on the dashboard.
+     */
+    delete: operations['revokePublicLink']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/links/{secret}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The unlock token of a password-protected public link. */
+        'X-Public-Link-Unlock'?: components['parameters']['PublicLinkUnlockHeader']
+      }
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+      }
+      cookie?: never
+    }
+    /**
+     * Open a public link
+     * @description Needs no sign-in: the secret in the path is the credential. Returns
+     *     the dashboard, or only `requiresPassword` while a password-protected
+     *     link has not been unlocked. An unknown, expired or revoked link, and
+     *     every link while the instance has public links turned off, answer the
+     *     same 404.
+     */
+    get: operations['getPublicDashboard']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/links/{secret}/unlock': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unlock a password-protected public link
+     * @description Exchanges the password for an unlock token that opens the link for an
+     *     hour, sent in the `X-Public-Link-Unlock` header. Ten wrong passwords
+     *     lock the link for fifteen minutes (429).
+     */
+    post: operations['unlockPublicLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/links/{secret}/cards/{cardId}/run': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The unlock token of a password-protected public link. */
+        'X-Public-Link-Unlock'?: components['parameters']['PublicLinkUnlockHeader']
+      }
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+        cardId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a card of a publicly linked dashboard
+     * @description Like `runDashboardCard`, for the dashboard of the link only and with
+     *     the access of the person who created the link, narrowed to reading
+     *     content. Filter and parameter values are checked as there. A link
+     *     without a valid unlock token answers 401 while it needs a password.
+     */
+    post: operations['runPublicDashboardCard']
     delete?: never
     options?: never
     head?: never
@@ -6126,6 +6334,67 @@ export interface components {
       w: number
       h: number
     }
+    PublicLink: {
+      /** Format: uuid */
+      id: string
+      /** @description First characters of the secret, to recognise the link. */
+      prefix: string
+      hasPassword: boolean
+      /** Format: uuid */
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: string
+      /** Format: date-time */
+      revokedAt?: string | null
+      /** Format: int64 */
+      useCount: number
+      /** Format: date-time */
+      lastUsedAt?: string | null
+    }
+    PublicLinkList: {
+      /** @description Whether the instance allows public links. */
+      enabled: boolean
+      maxLifetimeHours: number
+      links: components['schemas']['PublicLink'][]
+    }
+    PublicLinkCreate: {
+      /** Format: date-time */
+      expiresAt: string
+      /** @description Optional; 8 to 128 characters. */
+      password?: string
+    }
+    PublicLinkCreated: {
+      link: components['schemas']['PublicLink']
+      /** @description Shown once. The link is `<server>/p/<secret>`. */
+      secret: string
+    }
+    PublicLinkUnlock: {
+      password: string
+    }
+    PublicLinkUnlocked: {
+      token: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    /** @description How the question of a card is drawn, since a viewer of a public link cannot read the question itself. */
+    PublicDashboardCard: {
+      cardId: string
+      visualisation?: {
+        [key: string]: unknown
+      }
+    }
+    PublicDashboard: {
+      requiresPassword: boolean
+      /** Format: uuid */
+      dashboardId?: string
+      name?: string
+      definition?: components['schemas']['DashboardDefinition']
+      cards?: components['schemas']['PublicDashboardCard'][]
+      /** Format: date-time */
+      expiresAt?: string
+    }
     Dashboard: components['schemas']['ContentItem'] & {
       definition: components['schemas']['DashboardDefinition']
     }
@@ -7996,6 +8265,31 @@ export interface components {
       /** Format: int64 */
       memberCount: number
     }
+    Workspace: {
+      /** Format: uuid */
+      id: string
+      name: string
+      slug: string
+      users: number
+      /** Format: date-time */
+      createdAt: string
+    }
+    WorkspaceList: {
+      /** @description Whether requests are confined to the caller's workspace. */
+      enabled: boolean
+      workspaces: components['schemas']['Workspace'][]
+    }
+    WorkspaceInput: {
+      name: string
+      slug: string
+    }
+    WorkspaceRename: {
+      name: string
+    }
+    WorkspaceAssignment: {
+      /** Format: uuid */
+      workspaceId: string
+    }
     GroupInput: {
       name: string
       description?: string
@@ -9624,6 +9918,9 @@ export interface components {
     CollectionId: string
     QuestionId: string
     DashboardId: string
+    PublicLinkSecret: string
+    /** @description The unlock token of a password-protected public link. */
+    PublicLinkUnlockHeader: string
     AnalysisId: string
     ReportId: string
     DocumentId: string
@@ -9632,6 +9929,7 @@ export interface components {
     VersionNumber: number
     /** @description Stable key of the role, for example `admin`. */
     RoleKey: string
+    WorkspaceId: string
     GroupId: string
     UserId: string
     PasskeyId: string
@@ -12812,6 +13110,143 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  listWorkspaces: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The workspaces and whether isolation is on. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkspaceList']
+        }
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceInput']
+      }
+    }
+    responses: {
+      /** @description The workspace was created. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Workspace']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The workspace was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  renameWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        workspaceId: components['parameters']['WorkspaceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceRename']
+      }
+    }
+    responses: {
+      /** @description The workspace was renamed. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setUserWorkspace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: components['parameters']['UserId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceAssignment']
+      }
+    }
+    responses: {
+      /** @description The user was moved. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   getUserAttributes: {
     parameters: {
       query?: never
@@ -14132,6 +14567,187 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listPublicLinks: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The policy and the links. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicLinkList']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  createPublicLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublicLinkCreate']
+      }
+    }
+    responses: {
+      /** @description The link and its secret. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicLinkCreated']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  revokePublicLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        linkId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The link was revoked. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getPublicDashboard: {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The unlock token of a password-protected public link. */
+        'X-Public-Link-Unlock'?: components['parameters']['PublicLinkUnlockHeader']
+      }
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The dashboard, or the need for a password. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicDashboard']
+        }
+      }
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  unlockPublicLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublicLinkUnlock']
+      }
+    }
+    responses: {
+      /** @description The unlock token. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicLinkUnlocked']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      404: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runPublicDashboardCard: {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The unlock token of a password-protected public link. */
+        'X-Public-Link-Unlock'?: components['parameters']['PublicLinkUnlockHeader']
+      }
+      path: {
+        secret: components['parameters']['PublicLinkSecret']
+        cardId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunDashboardCardRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

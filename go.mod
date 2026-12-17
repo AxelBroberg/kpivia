@@ -11,6 +11,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.0
 	github.com/aws/aws-sdk-go-v2/config v1.34.1
 	github.com/aws/aws-sdk-go-v2/service/kms v1.65.1
+	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.1
 	github.com/beevik/etree v1.8.1
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/crewjam/saml v0.6.3

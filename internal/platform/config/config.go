@@ -52,6 +52,8 @@
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
 //	KPIVIA_EMBED_MICROSOFT_SCOPE      access_as_user    delegated scope an Entra ID token must carry for the embed exchange
+//	KPIVIA_PUBLIC_LINKS_ENABLED       false             let people with the share permission create public dashboard links; false also stops existing links
+//	KPIVIA_PUBLIC_LINKS_MAX_LIFETIME  720h              longest a public link may stay valid (1h to 8760h); every link expires
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -72,6 +74,7 @@
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
 //	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
+//	KPIVIA_SECRET_STORES              (unset)           JSON array of external secret stores that data source credentials may reference as secretref:<store>:<name>[#field]
 //	KPIVIA_DATASOURCE_EGRESS_DENY     (unset)           comma-separated CIDRs data sources may not reach (link-local and metadata always denied)
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
@@ -111,6 +114,7 @@
 //	KPIVIA_AUDIT_EXPORT_OTLP          false             send audit events as OTLP logs to OTEL_EXPORTER_OTLP_{LOGS_}*
 //	KPIVIA_AUDIT_EXPORT_PERSONAL      true              include actor names, client IPs and user agents in exports
 //	KPIVIA_AUDIT_EXPORT_INTERVAL      5s                how often exporters poll for new audit events
+//	KPIVIA_WORKSPACES_ENABLED         false             divide the instance into workspaces whose users and content are isolated by row-level security
 //	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
 //	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
 //	KPIVIA_ROLES                      web,worker        what this process does: web (HTTP API and UI), worker (background jobs), or both
@@ -168,6 +172,7 @@ type Config struct {
 	Auth           Auth
 	SMTP           SMTP
 	Audit          Audit
+	Workspaces     Workspaces
 	Roles          Roles
 	Jobs           Jobs
 	DataSource     DataSource
@@ -176,10 +181,21 @@ type Config struct {
 	Schedule       Schedule
 	Lineage        Lineage
 	Embed          Embed
+	PublicLinks    PublicLinks
 	QueryCache     QueryCache
 	Extracts       Extracts
 	Offline        Offline
 	AI             AI
+}
+
+// PublicLinks configures links that show one dashboard to anyone who holds
+// them (ADR-0032). Off by default.
+type PublicLinks struct {
+	// Enabled lets people with the share permission create public links.
+	// When false no link can be created and every existing one stops working.
+	Enabled bool
+	// MaxLifetime is the longest a link may stay valid; every link expires.
+	MaxLifetime time.Duration
 }
 
 // Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
@@ -364,10 +380,23 @@ type DataSource struct {
 	// Link-local and cloud metadata addresses are always forbidden.
 	EgressAllow []string
 	EgressDeny  []string
+	// SecretStores is a JSON array of external secret stores (Vault KV, AWS
+	// Secrets Manager, Azure Key Vault, GCP Secret Manager) from which data
+	// source credentials written as secretref:<store>:<name>[#field] are read
+	// at connect time; see internal/crypto/kms. It holds addresses and file
+	// paths, no secrets.
+	SecretStores string
 	// UploadMaxMB bounds an uploaded file.
 	UploadMaxMB int
 	// UploadTimeout bounds how long one upload request may take to send.
 	UploadTimeout time.Duration
+}
+
+// Workspaces configures optional multi-tenancy (internal/workspace).
+type Workspaces struct {
+	// Enabled confines each signed-in user to their workspace with row-level
+	// security and allows workspaces to be managed.
+	Enabled bool
 }
 
 // Audit configures retention of the audit log.
@@ -579,7 +608,8 @@ func Default() Config {
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
 		},
-		Embed: Embed{MicrosoftScope: "access_as_user"},
+		Embed:       Embed{MicrosoftScope: "access_as_user"},
+		PublicLinks: PublicLinks{MaxLifetime: 30 * 24 * time.Hour},
 		HTTP: HTTP{
 			// Loopback by default: exposing the server is an explicit choice.
 			// Container images set KPIVIA_HTTP_ADDR=:8080.
@@ -711,6 +741,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
 	p.list("EMBED_MICROSOFT_AUDIENCES", &cfg.Embed.MicrosoftAudiences)
 	p.string("EMBED_MICROSOFT_SCOPE", &cfg.Embed.MicrosoftScope)
+	p.bool("PUBLIC_LINKS_ENABLED", &cfg.PublicLinks.Enabled)
+	p.duration("PUBLIC_LINKS_MAX_LIFETIME", &cfg.PublicLinks.MaxLifetime)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -732,6 +764,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
+	p.string("SECRET_STORES", &cfg.DataSource.SecretStores)
 	p.bool("SCHEDULE_SEND_AS_OWNER", &cfg.Schedule.SendAsOwner)
 	p.list("SCHEDULE_ALLOWED_EMAIL_DOMAINS", &cfg.Schedule.AllowedEmailDomains)
 	for i, d := range cfg.Schedule.AllowedEmailDomains {
@@ -774,6 +807,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.bool("AUDIT_EXPORT_OTLP", &cfg.AuditExport.OTLP)
 	p.bool("AUDIT_EXPORT_PERSONAL", &cfg.AuditExport.Personal)
 	p.duration("AUDIT_EXPORT_INTERVAL", &cfg.AuditExport.Interval)
+	p.bool("WORKSPACES_ENABLED", &cfg.Workspaces.Enabled)
 	p.int("AUDIT_RETENTION_DAYS", &cfg.Audit.RetentionDays)
 	p.int("AUDIT_PSEUDONYMISE_AFTER_DAYS", &cfg.Audit.PseudonymiseAfterDays)
 	if v, ok := p.get("ROLES"); ok {
@@ -989,6 +1023,9 @@ func (c Config) Validate() error {
 	}
 	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
 		add("EMBED_FRAME_ANCESTORS", "%v", err)
+	}
+	if l := c.PublicLinks.MaxLifetime; l < time.Hour || l > 365*24*time.Hour {
+		add("PUBLIC_LINKS_MAX_LIFETIME", "must be between 1h and 8760h, got %s", l)
 	}
 	if len(c.Embed.MicrosoftAudiences) > 10 {
 		add("EMBED_MICROSOFT_AUDIENCES", "at most 10 audiences")

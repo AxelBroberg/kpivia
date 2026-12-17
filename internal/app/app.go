@@ -54,8 +54,10 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/webui"
+	"github.com/AxelBroberg/kpivia/internal/workspace"
 )
 
 // App is a configured Kpivia server.
@@ -96,6 +98,8 @@ type App struct {
 	// Content manages collections and saved questions; nil without a
 	// database.
 	Content *content.Service
+	// Sharing manages public dashboard links; nil without a database.
+	Sharing *sharing.Service
 	// Schedule runs report subscriptions; nil without a database or
 	// encryption keys.
 	Schedule *schedule.Service
@@ -127,6 +131,9 @@ type App struct {
 	// SCIM provisions people and groups for an identity provider; nil
 	// without a database.
 	SCIM *scim.Service
+	// Workspaces manages workspaces and confines requests to them; nil
+	// without a database.
+	Workspaces *workspace.Service
 	// Privacy supports GDPR requests; nil without a database.
 	Privacy *privacy.Service
 	// Governance computes usage and access review reports; nil without a
@@ -299,6 +306,10 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Content = content.New(content.Deps{
 			DB: a.DB, Checker: a.Authz, Scoper: a.Authz, Grants: a.AuthzService, Audit: a.Audit, Actor: a.actor,
 		})
+		a.Sharing = sharing.New(sharing.Deps{
+			DB: a.DB, Audit: a.Audit,
+			Config: sharing.Config{Enabled: cfg.PublicLinks.Enabled, MaxLifetime: cfg.PublicLinks.MaxLifetime},
+		})
 	}
 
 	if err := a.newExtracts(); err != nil {
@@ -338,6 +349,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	a.Auth = authSvc
 	a.SCIM = a.newSCIM()
+	a.Workspaces = workspace.New(a.DB, a.Audit, a.actor, a.Config.Workspaces.Enabled)
 	a.Input = a.newInput()
 	if a.AI, err = a.newAI(); err != nil {
 		_ = tel.Shutdown(context.Background())
@@ -433,6 +445,7 @@ func (a *App) routes() (http.Handler, error) {
 		Principal:             a.principal,
 		AuthzService:          a.AuthzService,
 		Content:               a.Content,
+		Sharing:               a.Sharing,
 		Schedule:              a.Schedule,
 		AI:                    a.AI,
 		Extracts:              a.ExtractDefs,
@@ -445,6 +458,7 @@ func (a *App) routes() (http.Handler, error) {
 		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
+		Workspaces:            a.Workspaces,
 		Privacy:               a.Privacy,
 		Governance:            a.Governance,
 		Branding:              a.Branding,
@@ -468,6 +482,7 @@ func (a *App) routes() (http.Handler, error) {
 	if !a.Config.Roles.Web {
 		h = healthOnly(mux)
 	}
+	h = a.workspaceMiddleware(h)
 	h = audit.Middleware(a.authMiddleware(authz.Middleware(telemetry.RouteMiddleware(h))))
 	return httpserver.TrustedProxies(a.Config.HTTP.TrustedProxies)(h), nil
 }
@@ -581,6 +596,23 @@ func newAuditExporter(cfg config.AuditExport, pool *pgxpool.Pool, logger *slog.L
 		Interval: cfg.Interval,
 		Personal: cfg.Personal,
 	}, sinks...), nil
+}
+
+// workspaceMiddleware confines signed-in requests to their user's workspace
+// when workspaces are enabled. Holders of workspaces.manage (platform
+// administrators) are not confined. It runs inside the authz middleware so
+// the permission check shares its per-request cache.
+func (a *App) workspaceMiddleware(next http.Handler) http.Handler {
+	if a.Workspaces == nil || a.Authz == nil || !a.Workspaces.Enabled() {
+		return next
+	}
+	return a.Workspaces.Middleware(
+		func(ctx context.Context) (uuid.UUID, bool) {
+			u, ok := auth.CurrentUser(ctx)
+			return u.ID, ok
+		},
+		func(ctx context.Context) (bool, error) { return a.Authz.Has(ctx, authz.WorkspacesManage) },
+	)(next)
 }
 
 // retentionSettings lists how long data lives, for the privacy inventory.

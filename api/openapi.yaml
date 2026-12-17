@@ -59,6 +59,8 @@ tags:
     description: Running SQL against data sources, cancellation and history.
   - name: access
     description: Roles, permissions and groups.
+  - name: public
+    description: Public dashboard links, opened without signing in.
   - name: audit
     description: The tamper-evident audit log.
   - name: governance
@@ -3229,6 +3231,136 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: List workspaces
+      description: |
+        Workspaces divide an instance into tenants whose users and content are
+        isolated by row-level security. `enabled` is false until
+        `KPIVIA_WORKSPACES_ENABLED` is set; until then everything lives in the
+        default workspace.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      responses:
+        "200":
+          description: The workspaces and whether isolation is on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: The workspace was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/workspaces/{workspaceId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    patch:
+      operationId: renameWorkspace
+      summary: Rename a workspace
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceRename"
+      responses:
+        "204":
+          description: The workspace was renamed.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteWorkspace
+      summary: Delete an empty workspace
+      description: Refused with 409 while the workspace still holds users or content, and for the default workspace.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      responses:
+        "204":
+          description: The workspace was deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/workspace:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    put:
+      operationId: setUserWorkspace
+      summary: Move a user to a workspace
+      description: The person's groups and content stay where they are; they only see the target workspace from now on.
+      tags: [access]
+      x-kpivia-permission: workspaces.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceAssignment"
+      responses:
+        "204":
+          description: The user was moved.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/users/{userId}/attributes:
     parameters:
       - $ref: "#/components/parameters/UserId"
@@ -4644,6 +4776,211 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/public-links:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    get:
+      operationId: listPublicLinks
+      summary: List the public links of a dashboard
+      description: |
+        Shows whether the instance allows public links (`KPIVIA_PUBLIC_LINKS_ENABLED`,
+        off by default) and the links made so far, expired and revoked ones
+        included. The secret of a link is never shown again after it was
+        created. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "200":
+          description: The policy and the links.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createPublicLink
+      summary: Create a public link to a dashboard
+      description: |
+        Anyone who holds the link sees the dashboard with the data that the
+        creator may see, and nothing else. A link always expires (at most
+        `maxLifetimeHours` ahead), can have a password and can be revoked.
+        The link stops working if the creator loses access to the dashboard
+        or is disabled. The secret is returned once. Answers 409 while the
+        instance has public links turned off. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkCreate"
+      responses:
+        "201":
+          description: The link and its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkCreated"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/public-links/{linkId}:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revokePublicLink
+      summary: Revoke a public link
+      description: The link stops working at once. Allowed while public links are turned off. Needs `manage` on the dashboard.
+      tags: [access]
+      x-kpivia-permission: content.share
+      responses:
+        "204":
+          description: The link was revoked.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/public/links/{secret}:
+    parameters:
+      - $ref: "#/components/parameters/PublicLinkSecret"
+      - $ref: "#/components/parameters/PublicLinkUnlockHeader"
+    get:
+      operationId: getPublicDashboard
+      summary: Open a public link
+      description: |
+        Needs no sign-in: the secret in the path is the credential. Returns
+        the dashboard, or only `requiresPassword` while a password-protected
+        link has not been unlocked. An unknown, expired or revoked link, and
+        every link while the instance has public links turned off, answer the
+        same 404.
+      tags: [public]
+      x-kpivia-permission: public
+      responses:
+        "200":
+          description: The dashboard, or the need for a password.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDashboard"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/public/links/{secret}/unlock:
+    parameters:
+      - $ref: "#/components/parameters/PublicLinkSecret"
+    post:
+      operationId: unlockPublicLink
+      summary: Unlock a password-protected public link
+      description: |
+        Exchanges the password for an unlock token that opens the link for an
+        hour, sent in the `X-Public-Link-Unlock` header. Ten wrong passwords
+        lock the link for fifteen minutes (429).
+      tags: [public]
+      x-kpivia-permission: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkUnlock"
+      responses:
+        "200":
+          description: The unlock token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkUnlocked"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/public/links/{secret}/cards/{cardId}/run:
+    parameters:
+      - $ref: "#/components/parameters/PublicLinkSecret"
+      - $ref: "#/components/parameters/PublicLinkUnlockHeader"
+      - name: cardId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+    post:
+      operationId: runPublicDashboardCard
+      summary: Run a card of a publicly linked dashboard
+      description: |
+        Like `runDashboardCard`, for the dashboard of the link only and with
+        the access of the person who created the link, narrowed to reading
+        content. Filter and parameter values are checked as there. A link
+        without a valid unlock token answers 401 while it needs a password.
+      tags: [public]
+      x-kpivia-permission: public
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDashboardCardRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -9787,6 +10124,22 @@ components:
       schema:
         type: string
         format: uuid
+    PublicLinkSecret:
+      name: secret
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+    PublicLinkUnlockHeader:
+      name: X-Public-Link-Unlock
+      in: header
+      required: false
+      description: The unlock token of a password-protected public link.
+      schema:
+        type: string
+        maxLength: 200
     AnalysisId:
       name: analysisId
       in: path
@@ -9837,6 +10190,13 @@ components:
       schema:
         type: string
         pattern: "^[a-z][a-z0-9_]{1,62}$"
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     GroupId:
       name: groupId
       in: path
@@ -11117,6 +11477,115 @@ components:
           minimum: 1
           maximum: 100
       required: [id, tab, type, x, y, w, h]
+    PublicLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        prefix:
+          type: string
+          description: First characters of the secret, to recognise the link.
+        hasPassword:
+          type: boolean
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: [string, "null"]
+          format: date-time
+        useCount:
+          type: integer
+          format: int64
+        lastUsedAt:
+          type: [string, "null"]
+          format: date-time
+      required: [id, prefix, hasPassword, createdBy, createdAt, expiresAt, useCount]
+    PublicLinkList:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Whether the instance allows public links.
+        maxLifetimeHours:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicLink"
+      required: [enabled, maxLifetimeHours, links]
+    PublicLinkCreate:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+        password:
+          type: string
+          maxLength: 128
+          description: Optional; 8 to 128 characters.
+      required: [expiresAt]
+    PublicLinkCreated:
+      type: object
+      properties:
+        link:
+          $ref: "#/components/schemas/PublicLink"
+        secret:
+          type: string
+          description: Shown once. The link is `<server>/p/<secret>`.
+      required: [link, secret]
+    PublicLinkUnlock:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 512
+      required: [password]
+    PublicLinkUnlocked:
+      type: object
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required: [token, expiresAt]
+    PublicDashboardCard:
+      type: object
+      description: How the question of a card is drawn, since a viewer of a public link cannot read the question itself.
+      properties:
+        cardId:
+          type: string
+        visualisation:
+          type: object
+          additionalProperties: true
+      required: [cardId]
+    PublicDashboard:
+      type: object
+      properties:
+        requiresPassword:
+          type: boolean
+        dashboardId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        definition:
+          $ref: "#/components/schemas/DashboardDefinition"
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicDashboardCard"
+        expiresAt:
+          type: string
+          format: date-time
+      required: [requiresPassword]
     Dashboard:
       allOf:
         - $ref: "#/components/schemas/ContentItem"
@@ -14392,6 +14861,59 @@ components:
           type: integer
           format: int64
       required: [id, name, description, memberCount]
+    Workspace:
+      type: object
+      required: [id, name, slug, users, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        users:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    WorkspaceList:
+      type: object
+      required: [enabled, workspaces]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether requests are confined to the caller's workspace.
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workspace"
+    WorkspaceInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+    WorkspaceRename:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    WorkspaceAssignment:
+      type: object
+      required: [workspaceId]
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
     GroupInput:
       type: object
       properties:

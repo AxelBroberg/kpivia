@@ -11,6 +11,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/crypto/kms"
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/athena"
 	"github.com/AxelBroberg/kpivia/internal/datasource/connectors/bigquery"
@@ -60,6 +61,13 @@ func newDataSources(a *App) (*sources.Service, error) {
 	}
 	if a.Crypto != nil {
 		deps.Cipher = a.Crypto
+	}
+	if a.Config.DataSource.SecretStores != "" {
+		stores, err := kms.LoadSecretStores(context.Background(), a.Config.DataSource.SecretStores)
+		if err != nil {
+			return nil, err
+		}
+		deps.Secrets = stores
 	}
 	return sources.New(deps), nil
 }

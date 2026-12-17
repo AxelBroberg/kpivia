@@ -7409,6 +7409,77 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// PublicDashboard defines model for PublicDashboard.
+type PublicDashboard struct {
+	Cards       *[]PublicDashboardCard `json:"cards,omitempty"`
+	DashboardId *openapi_types.UUID    `json:"dashboardId,omitempty"`
+
+	// Definition A grid of cards on tabs; never data. The grid has 12 columns. A
+	// `question` card shows a saved question (the viewer's own data
+	// permissions apply when it runs); a `text` card holds Markdown that is
+	// rendered without raw HTML. Up to 20 tabs and 200 cards, 256 KiB.
+	Definition       *DashboardDefinition `json:"definition,omitempty"`
+	ExpiresAt        *time.Time           `json:"expiresAt,omitempty"`
+	Name             *string              `json:"name,omitempty"`
+	RequiresPassword bool                 `json:"requiresPassword"`
+}
+
+// PublicDashboardCard How the question of a card is drawn, since a viewer of a public link cannot read the question itself.
+type PublicDashboardCard struct {
+	CardId        string          `json:"cardId"`
+	Visualisation *map[string]any `json:"visualisation,omitempty"`
+}
+
+// PublicLink defines model for PublicLink.
+type PublicLink struct {
+	CreatedAt   time.Time          `json:"createdAt"`
+	CreatedBy   openapi_types.UUID `json:"createdBy"`
+	ExpiresAt   time.Time          `json:"expiresAt"`
+	HasPassword bool               `json:"hasPassword"`
+	Id          openapi_types.UUID `json:"id"`
+	LastUsedAt  *time.Time         `json:"lastUsedAt"`
+
+	// Prefix First characters of the secret, to recognise the link.
+	Prefix    string     `json:"prefix"`
+	RevokedAt *time.Time `json:"revokedAt"`
+	UseCount  int64      `json:"useCount"`
+}
+
+// PublicLinkCreate defines model for PublicLinkCreate.
+type PublicLinkCreate struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Password Optional; 8 to 128 characters.
+	Password *string `json:"password,omitempty"`
+}
+
+// PublicLinkCreated defines model for PublicLinkCreated.
+type PublicLinkCreated struct {
+	Link PublicLink `json:"link"`
+
+	// Secret Shown once. The link is `<server>/p/<secret>`.
+	Secret string `json:"secret"`
+}
+
+// PublicLinkList defines model for PublicLinkList.
+type PublicLinkList struct {
+	// Enabled Whether the instance allows public links.
+	Enabled          bool         `json:"enabled"`
+	Links            []PublicLink `json:"links"`
+	MaxLifetimeHours int          `json:"maxLifetimeHours"`
+}
+
+// PublicLinkUnlock defines model for PublicLinkUnlock.
+type PublicLinkUnlock struct {
+	Password string `json:"password"`
+}
+
+// PublicLinkUnlocked defines model for PublicLinkUnlocked.
+type PublicLinkUnlocked struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Token     string    `json:"token"`
+}
+
 // QueryCacheStats defines model for QueryCacheStats.
 type QueryCacheStats struct {
 	DiskBytes      int64 `json:"diskBytes"`
@@ -9177,6 +9248,38 @@ type VersionSummary struct {
 // WebAuthnOptions Options for navigator.credentials.get() or create(), as produced by the WebAuthn library (`publicKey` member).
 type WebAuthnOptions map[string]any
 
+// Workspace defines model for Workspace.
+type Workspace struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Slug      string             `json:"slug"`
+	Users     int                `json:"users"`
+}
+
+// WorkspaceAssignment defines model for WorkspaceAssignment.
+type WorkspaceAssignment struct {
+	WorkspaceId openapi_types.UUID `json:"workspaceId"`
+}
+
+// WorkspaceInput defines model for WorkspaceInput.
+type WorkspaceInput struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+// WorkspaceList defines model for WorkspaceList.
+type WorkspaceList struct {
+	// Enabled Whether requests are confined to the caller's workspace.
+	Enabled    bool        `json:"enabled"`
+	Workspaces []Workspace `json:"workspaces"`
+}
+
+// WorkspaceRename defines model for WorkspaceRename.
+type WorkspaceRename struct {
+	Name string `json:"name"`
+}
+
 // AlertId defines model for AlertId.
 type AlertId = openapi_types.UUID
 
@@ -9228,6 +9331,12 @@ type ModelId = openapi_types.UUID
 // PasskeyId defines model for PasskeyId.
 type PasskeyId = openapi_types.UUID
 
+// PublicLinkSecret defines model for PublicLinkSecret.
+type PublicLinkSecret = string
+
+// PublicLinkUnlockHeader defines model for PublicLinkUnlockHeader.
+type PublicLinkUnlockHeader = string
+
 // QuestionId defines model for QuestionId.
 type QuestionId = openapi_types.UUID
 
@@ -9260,6 +9369,9 @@ type UserId = openapi_types.UUID
 
 // VersionNumber defines model for VersionNumber.
 type VersionNumber = int
+
+// WorkspaceId defines model for WorkspaceId.
+type WorkspaceId = openapi_types.UUID
 
 // SessionCreated defines model for SessionCreated.
 type SessionCreated = Session
@@ -9504,6 +9616,18 @@ type PreviewLineageChangeJSONBody struct {
 // GetPrivacyTemplateParamsTemplate defines parameters for GetPrivacyTemplate.
 type GetPrivacyTemplateParamsTemplate string
 
+// GetPublicDashboardParams defines parameters for GetPublicDashboard.
+type GetPublicDashboardParams struct {
+	// XPublicLinkUnlock The unlock token of a password-protected public link.
+	XPublicLinkUnlock *PublicLinkUnlockHeader `json:"X-Public-Link-Unlock,omitempty"`
+}
+
+// RunPublicDashboardCardParams defines parameters for RunPublicDashboardCard.
+type RunPublicDashboardCardParams struct {
+	// XPublicLinkUnlock The unlock token of a password-protected public link.
+	XPublicLinkUnlock *PublicLinkUnlockHeader `json:"X-Public-Link-Unlock,omitempty"`
+}
+
 // RunQueryParams defines parameters for RunQuery.
 type RunQueryParams struct {
 	// Stream Stream the result as server-sent events.
@@ -9700,6 +9824,9 @@ type MoveDashboardJSONRequestBody = ContentMove
 // SetDashboardOfflineJSONRequestBody defines body for SetDashboardOffline for application/json ContentType.
 type SetDashboardOfflineJSONRequestBody = DashboardOfflineUpdate
 
+// CreatePublicLinkJSONRequestBody defines body for CreatePublicLink for application/json ContentType.
+type CreatePublicLinkJSONRequestBody = PublicLinkCreate
+
 // RestoreDashboardVersionJSONRequestBody defines body for RestoreDashboardVersion for application/json ContentType.
 type RestoreDashboardVersionJSONRequestBody = VersionRestore
 
@@ -9838,6 +9965,12 @@ type UpdateInputRowJSONRequestBody = InputRowInput
 // PreviewLineageChangeJSONRequestBody defines body for PreviewLineageChange for application/json ContentType.
 type PreviewLineageChangeJSONRequestBody PreviewLineageChangeJSONBody
 
+// RunPublicDashboardCardJSONRequestBody defines body for RunPublicDashboardCard for application/json ContentType.
+type RunPublicDashboardCardJSONRequestBody = RunDashboardCardRequest
+
+// UnlockPublicLinkJSONRequestBody defines body for UnlockPublicLink for application/json ContentType.
+type UnlockPublicLinkJSONRequestBody = PublicLinkUnlock
+
 // RunQueryJSONRequestBody defines body for RunQuery for application/json ContentType.
 type RunQueryJSONRequestBody = QueryRequest
 
@@ -9972,6 +10105,15 @@ type SetUserAttributesJSONRequestBody = UserAttributes
 
 // EraseUserJSONRequestBody defines body for EraseUser for application/json ContentType.
 type EraseUserJSONRequestBody = ErasureRequest
+
+// SetUserWorkspaceJSONRequestBody defines body for SetUserWorkspace for application/json ContentType.
+type SetUserWorkspaceJSONRequestBody = WorkspaceAssignment
+
+// CreateWorkspaceJSONRequestBody defines body for CreateWorkspace for application/json ContentType.
+type CreateWorkspaceJSONRequestBody = WorkspaceInput
+
+// RenameWorkspaceJSONRequestBody defines body for RenameWorkspace for application/json ContentType.
+type RenameWorkspaceJSONRequestBody = WorkspaceRename
 
 // Getter for additional properties for DashboardDefinition. Returns the specified
 // element and whether it was found
@@ -10651,6 +10793,15 @@ type ServerInterface interface {
 	// SetDashboardOffline Turn offline snapshots of a dashboard on or off
 	// (PUT /api/v1/dashboards/{dashboardId}/offline)
 	SetDashboardOffline(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// ListPublicLinks List the public links of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/public-links)
+	ListPublicLinks(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// CreatePublicLink Create a public link to a dashboard
+	// (POST /api/v1/dashboards/{dashboardId}/public-links)
+	CreatePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// RevokePublicLink Revoke a public link
+	// (DELETE /api/v1/dashboards/{dashboardId}/public-links/{linkId})
+	RevokePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, linkId openapi_types.UUID)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
@@ -11011,6 +11162,15 @@ type ServerInterface interface {
 	// GetPrivacyTemplate Download a RoPA or DPIA draft
 	// (GET /api/v1/privacy/templates/{template})
 	GetPrivacyTemplate(w http.ResponseWriter, r *http.Request, template GetPrivacyTemplateParamsTemplate)
+	// GetPublicDashboard Open a public link
+	// (GET /api/v1/public/links/{secret})
+	GetPublicDashboard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, params GetPublicDashboardParams)
+	// RunPublicDashboardCard Run a card of a publicly linked dashboard
+	// (POST /api/v1/public/links/{secret}/cards/{cardId}/run)
+	RunPublicDashboardCard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, cardId string, params RunPublicDashboardCardParams)
+	// UnlockPublicLink Unlock a password-protected public link
+	// (POST /api/v1/public/links/{secret}/unlock)
+	UnlockPublicLink(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
@@ -11335,9 +11495,24 @@ type ServerInterface interface {
 	// RevokeUserSessions Sign a user out everywhere
 	// (DELETE /api/v1/users/{userId}/sessions)
 	RevokeUserSessions(w http.ResponseWriter, r *http.Request, userId UserId)
+	// SetUserWorkspace Move a user to a workspace
+	// (PUT /api/v1/users/{userId}/workspace)
+	SetUserWorkspace(w http.ResponseWriter, r *http.Request, userId UserId)
 	// GetVersion Server version
 	// (GET /api/v1/version)
 	GetVersion(w http.ResponseWriter, r *http.Request)
+	// ListWorkspaces List workspaces
+	// (GET /api/v1/workspaces)
+	ListWorkspaces(w http.ResponseWriter, r *http.Request)
+	// CreateWorkspace Create a workspace
+	// (POST /api/v1/workspaces)
+	CreateWorkspace(w http.ResponseWriter, r *http.Request)
+	// DeleteWorkspace Delete an empty workspace
+	// (DELETE /api/v1/workspaces/{workspaceId})
+	DeleteWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
+	// RenameWorkspace Rename a workspace
+	// (PATCH /api/v1/workspaces/{workspaceId})
+	RenameWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
 	// GetHealthz Liveness probe
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
@@ -13424,6 +13599,93 @@ func (siw *ServerInterfaceWrapper) SetDashboardOffline(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetDashboardOffline(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPublicLinks operation middleware
+func (siw *ServerInterfaceWrapper) ListPublicLinks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPublicLinks(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePublicLink operation middleware
+func (siw *ServerInterfaceWrapper) CreatePublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePublicLink(w, r, dashboardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokePublicLink operation middleware
+func (siw *ServerInterfaceWrapper) RevokePublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "linkId" -------------
+	var linkId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "linkId", r.PathValue("linkId"), &linkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "linkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokePublicLink(w, r, dashboardId, linkId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16713,6 +16975,141 @@ func (siw *ServerInterfaceWrapper) GetPrivacyTemplate(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetPublicDashboard operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicDashboardParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Public-Link-Unlock" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Public-Link-Unlock")]; found {
+		var XPublicLinkUnlock PublicLinkUnlockHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Public-Link-Unlock", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Public-Link-Unlock", valueList[0], &XPublicLinkUnlock, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Public-Link-Unlock", Err: err})
+			return
+		}
+
+		params.XPublicLinkUnlock = &XPublicLinkUnlock
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicDashboard(w, r, secret, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunPublicDashboardCard operation middleware
+func (siw *ServerInterfaceWrapper) RunPublicDashboardCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "cardId" -------------
+	var cardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "cardId", r.PathValue("cardId"), &cardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RunPublicDashboardCardParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Public-Link-Unlock" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Public-Link-Unlock")]; found {
+		var XPublicLinkUnlock PublicLinkUnlockHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Public-Link-Unlock", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Public-Link-Unlock", valueList[0], &XPublicLinkUnlock, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Public-Link-Unlock", Err: err})
+			return
+		}
+
+		params.XPublicLinkUnlock = &XPublicLinkUnlock
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunPublicDashboardCard(w, r, secret, cardId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockPublicLink operation middleware
+func (siw *ServerInterfaceWrapper) UnlockPublicLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "secret" -------------
+	var secret PublicLinkSecret
+
+	err = runtime.BindStyledParameterWithOptions("simple", "secret", r.PathValue("secret"), &secret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "secret", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockPublicLink(w, r, secret)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RunQuery operation middleware
 func (siw *ServerInterfaceWrapper) RunQuery(w http.ResponseWriter, r *http.Request) {
 
@@ -19321,11 +19718,117 @@ func (siw *ServerInterfaceWrapper) RevokeUserSessions(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// SetUserWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) SetUserWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetUserWorkspace(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetVersion operation middleware
 func (siw *ServerInterfaceWrapper) GetVersion(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetVersion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkspaces operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkspaces(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWorkspace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceId" -------------
+	var workspaceId WorkspaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", r.PathValue("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteWorkspace(w, r, workspaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) RenameWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceId" -------------
+	var workspaceId WorkspaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", r.PathValue("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameWorkspace(w, r, workspaceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19605,6 +20108,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/groups", wrapper.ListGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/groups", wrapper.CreateGroup)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/groups/{groupId}", wrapper.DeleteGroup)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/workspaces", wrapper.ListWorkspaces)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/workspaces", wrapper.CreateWorkspace)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/workspaces/{workspaceId}", wrapper.DeleteWorkspace)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/workspaces/{workspaceId}", wrapper.RenameWorkspace)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/users/{userId}/workspace", wrapper.SetUserWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/users/{userId}/attributes", wrapper.GetUserAttributes)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/users/{userId}/attributes", wrapper.SetUserAttributes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/groups/{groupId}/members", wrapper.ListGroupMembers)
@@ -19651,6 +20159,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/diff", wrapper.DiffDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.ListDashboardAccess)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/access", wrapper.SetDashboardAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links", wrapper.ListPublicLinks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links", wrapper.CreatePublicLink)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/public-links/{linkId}", wrapper.RevokePublicLink)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/links/{secret}", wrapper.GetPublicDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/links/{secret}/unlock", wrapper.UnlockPublicLink)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/links/{secret}/cards/{cardId}/run", wrapper.RunPublicDashboardCard)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/analyses", wrapper.CreateAnalysis)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.DeleteAnalysis)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/analyses/{analysisId}", wrapper.GetAnalysis)
@@ -27664,6 +28178,321 @@ type SetDashboardOfflinedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SetDashboardOfflinedefaultApplicationProblemPlusJSONResponse) VisitSetDashboardOfflineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinksRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+}
+
+type ListPublicLinksResponseObject interface {
+	VisitListPublicLinksResponse(w http.ResponseWriter) error
+}
+
+type ListPublicLinks200JSONResponse PublicLinkList
+
+func (response ListPublicLinks200JSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicLinks400ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks401ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks403ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinks404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPublicLinks404ApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicLinksdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListPublicLinksdefaultApplicationProblemPlusJSONResponse) VisitListPublicLinksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLinkRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	Body        *CreatePublicLinkJSONRequestBody
+}
+
+type CreatePublicLinkResponseObject interface {
+	VisitCreatePublicLinkResponse(w http.ResponseWriter) error
+}
+
+type CreatePublicLink201JSONResponse PublicLinkCreated
+
+func (response CreatePublicLink201JSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicLink400ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink401ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink403ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink404ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink409ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLink422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePublicLink422ApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreatePublicLinkdefaultApplicationProblemPlusJSONResponse) VisitCreatePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLinkRequestObject struct {
+	DashboardId DashboardId        `json:"dashboardId"`
+	LinkId      openapi_types.UUID `json:"linkId"`
+}
+
+type RevokePublicLinkResponseObject interface {
+	VisitRevokePublicLinkResponse(w http.ResponseWriter) error
+}
+
+type RevokePublicLink204Response struct {
+}
+
+func (response RevokePublicLink204Response) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokePublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RevokePublicLink400ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink401ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink403ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink403ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokePublicLink404ApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokePublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RevokePublicLinkdefaultApplicationProblemPlusJSONResponse) VisitRevokePublicLinkResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -39736,6 +40565,288 @@ func (response GetPrivacyTemplatedefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type GetPublicDashboardRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	Params GetPublicDashboardParams
+}
+
+type GetPublicDashboardResponseObject interface {
+	VisitGetPublicDashboardResponse(w http.ResponseWriter) error
+}
+
+type GetPublicDashboard200JSONResponse PublicDashboard
+
+func (response GetPublicDashboard200JSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicDashboard404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicDashboard404ApplicationProblemPlusJSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicDashboarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetPublicDashboarddefaultApplicationProblemPlusJSONResponse) VisitGetPublicDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCardRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	CardId string           `json:"cardId"`
+	Params RunPublicDashboardCardParams
+	Body   *RunPublicDashboardCardJSONRequestBody
+}
+
+type RunPublicDashboardCardResponseObject interface {
+	VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error
+}
+
+type RunPublicDashboardCard200JSONResponse QueryResult
+
+func (response RunPublicDashboardCard200JSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunPublicDashboardCard400ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard401ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard404ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard422ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard429ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCard504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunPublicDashboardCard504ApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunPublicDashboardCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunPublicDashboardCarddefaultApplicationProblemPlusJSONResponse) VisitRunPublicDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLinkRequestObject struct {
+	Secret PublicLinkSecret `json:"secret"`
+	Body   *UnlockPublicLinkJSONRequestBody
+}
+
+type UnlockPublicLinkResponseObject interface {
+	VisitUnlockPublicLinkResponse(w http.ResponseWriter) error
+}
+
+type UnlockPublicLink200JSONResponse PublicLinkUnlocked
+
+func (response UnlockPublicLink200JSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockPublicLink400ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink401ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink401ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink404ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink404ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLink429ApplicationProblemPlusJSONResponse Problem
+
+func (response UnlockPublicLink429ApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockPublicLinkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UnlockPublicLinkdefaultApplicationProblemPlusJSONResponse) VisitUnlockPublicLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RunQueryRequestObject struct {
 	Params RunQueryParams
 	Body   *RunQueryJSONRequestBody
@@ -49970,6 +51081,112 @@ func (response RevokeUserSessionsdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type SetUserWorkspaceRequestObject struct {
+	UserId UserId `json:"userId"`
+	Body   *SetUserWorkspaceJSONRequestBody
+}
+
+type SetUserWorkspaceResponseObject interface {
+	VisitSetUserWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type SetUserWorkspace204Response struct {
+}
+
+func (response SetUserWorkspace204Response) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetUserWorkspace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserWorkspace400ApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserWorkspace401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserWorkspace401ApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserWorkspace403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserWorkspace403ApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserWorkspace404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserWorkspace404ApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserWorkspace409ApplicationProblemPlusJSONResponse Problem
+
+func (response SetUserWorkspace409ApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetUserWorkspacedefaultApplicationProblemPlusJSONResponse) VisitSetUserWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetVersionRequestObject struct {
 }
 
@@ -49997,6 +51214,368 @@ type GetVersiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetVersiondefaultApplicationProblemPlusJSONResponse) VisitGetVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspacesRequestObject struct {
+}
+
+type ListWorkspacesResponseObject interface {
+	VisitListWorkspacesResponse(w http.ResponseWriter) error
+}
+
+type ListWorkspaces200JSONResponse WorkspaceList
+
+func (response ListWorkspaces200JSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspaces401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListWorkspaces401ApplicationProblemPlusJSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspaces403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListWorkspaces403ApplicationProblemPlusJSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspacesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListWorkspacesdefaultApplicationProblemPlusJSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspaceRequestObject struct {
+	Body *CreateWorkspaceJSONRequestBody
+}
+
+type CreateWorkspaceResponseObject interface {
+	VisitCreateWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type CreateWorkspace201JSONResponse Workspace
+
+func (response CreateWorkspace201JSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateWorkspace400ApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspace401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateWorkspace401ApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspace403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateWorkspace403ApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspace409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateWorkspace409ApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateWorkspacedefaultApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspaceRequestObject struct {
+	WorkspaceId WorkspaceId `json:"workspaceId"`
+}
+
+type DeleteWorkspaceResponseObject interface {
+	VisitDeleteWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type DeleteWorkspace204Response struct {
+}
+
+func (response DeleteWorkspace204Response) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteWorkspace401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteWorkspace401ApplicationProblemPlusJSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteWorkspace403ApplicationProblemPlusJSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteWorkspace404ApplicationProblemPlusJSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteWorkspace409ApplicationProblemPlusJSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteWorkspacedefaultApplicationProblemPlusJSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspaceRequestObject struct {
+	WorkspaceId WorkspaceId `json:"workspaceId"`
+	Body        *RenameWorkspaceJSONRequestBody
+}
+
+type RenameWorkspaceResponseObject interface {
+	VisitRenameWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type RenameWorkspace204Response struct {
+}
+
+func (response RenameWorkspace204Response) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RenameWorkspace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenameWorkspace400ApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspace401ApplicationProblemPlusJSONResponse Problem
+
+func (response RenameWorkspace401ApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspace403ApplicationProblemPlusJSONResponse Problem
+
+func (response RenameWorkspace403ApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspace404ApplicationProblemPlusJSONResponse Problem
+
+func (response RenameWorkspace404ApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspace409ApplicationProblemPlusJSONResponse Problem
+
+func (response RenameWorkspace409ApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenameWorkspacedefaultApplicationProblemPlusJSONResponse) VisitRenameWorkspaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -50370,6 +51949,15 @@ type StrictServerInterface interface {
 	// SetDashboardOffline Turn offline snapshots of a dashboard on or off
 	// (PUT /api/v1/dashboards/{dashboardId}/offline)
 	SetDashboardOffline(ctx context.Context, request SetDashboardOfflineRequestObject) (SetDashboardOfflineResponseObject, error)
+	// ListPublicLinks List the public links of a dashboard
+	// (GET /api/v1/dashboards/{dashboardId}/public-links)
+	ListPublicLinks(ctx context.Context, request ListPublicLinksRequestObject) (ListPublicLinksResponseObject, error)
+	// CreatePublicLink Create a public link to a dashboard
+	// (POST /api/v1/dashboards/{dashboardId}/public-links)
+	CreatePublicLink(ctx context.Context, request CreatePublicLinkRequestObject) (CreatePublicLinkResponseObject, error)
+	// RevokePublicLink Revoke a public link
+	// (DELETE /api/v1/dashboards/{dashboardId}/public-links/{linkId})
+	RevokePublicLink(ctx context.Context, request RevokePublicLinkRequestObject) (RevokePublicLinkResponseObject, error)
 	// ListDashboardVersions List the version history of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/versions)
 	ListDashboardVersions(ctx context.Context, request ListDashboardVersionsRequestObject) (ListDashboardVersionsResponseObject, error)
@@ -50730,6 +52318,15 @@ type StrictServerInterface interface {
 	// GetPrivacyTemplate Download a RoPA or DPIA draft
 	// (GET /api/v1/privacy/templates/{template})
 	GetPrivacyTemplate(ctx context.Context, request GetPrivacyTemplateRequestObject) (GetPrivacyTemplateResponseObject, error)
+	// GetPublicDashboard Open a public link
+	// (GET /api/v1/public/links/{secret})
+	GetPublicDashboard(ctx context.Context, request GetPublicDashboardRequestObject) (GetPublicDashboardResponseObject, error)
+	// RunPublicDashboardCard Run a card of a publicly linked dashboard
+	// (POST /api/v1/public/links/{secret}/cards/{cardId}/run)
+	RunPublicDashboardCard(ctx context.Context, request RunPublicDashboardCardRequestObject) (RunPublicDashboardCardResponseObject, error)
+	// UnlockPublicLink Unlock a password-protected public link
+	// (POST /api/v1/public/links/{secret}/unlock)
+	UnlockPublicLink(ctx context.Context, request UnlockPublicLinkRequestObject) (UnlockPublicLinkResponseObject, error)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
@@ -51054,9 +52651,24 @@ type StrictServerInterface interface {
 	// RevokeUserSessions Sign a user out everywhere
 	// (DELETE /api/v1/users/{userId}/sessions)
 	RevokeUserSessions(ctx context.Context, request RevokeUserSessionsRequestObject) (RevokeUserSessionsResponseObject, error)
+	// SetUserWorkspace Move a user to a workspace
+	// (PUT /api/v1/users/{userId}/workspace)
+	SetUserWorkspace(ctx context.Context, request SetUserWorkspaceRequestObject) (SetUserWorkspaceResponseObject, error)
 	// GetVersion Server version
 	// (GET /api/v1/version)
 	GetVersion(ctx context.Context, request GetVersionRequestObject) (GetVersionResponseObject, error)
+	// ListWorkspaces List workspaces
+	// (GET /api/v1/workspaces)
+	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
+	// CreateWorkspace Create a workspace
+	// (POST /api/v1/workspaces)
+	CreateWorkspace(ctx context.Context, request CreateWorkspaceRequestObject) (CreateWorkspaceResponseObject, error)
+	// DeleteWorkspace Delete an empty workspace
+	// (DELETE /api/v1/workspaces/{workspaceId})
+	DeleteWorkspace(ctx context.Context, request DeleteWorkspaceRequestObject) (DeleteWorkspaceResponseObject, error)
+	// RenameWorkspace Rename a workspace
+	// (PATCH /api/v1/workspaces/{workspaceId})
+	RenameWorkspace(ctx context.Context, request RenameWorkspaceRequestObject) (RenameWorkspaceResponseObject, error)
 	// GetHealthz Liveness probe
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -53621,6 +55233,92 @@ func (sh *strictHandler) SetDashboardOffline(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetDashboardOfflineResponseObject); ok {
 		if err := validResponse.VisitSetDashboardOfflineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPublicLinks operation middleware
+func (sh *strictHandler) ListPublicLinks(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request ListPublicLinksRequestObject
+
+	request.DashboardId = dashboardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPublicLinks(ctx, request.(ListPublicLinksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPublicLinks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPublicLinksResponseObject); ok {
+		if err := validResponse.VisitListPublicLinksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePublicLink operation middleware
+func (sh *strictHandler) CreatePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId) {
+	var request CreatePublicLinkRequestObject
+
+	request.DashboardId = dashboardId
+
+	var body CreatePublicLinkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePublicLink(ctx, request.(CreatePublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePublicLinkResponseObject); ok {
+		if err := validResponse.VisitCreatePublicLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokePublicLink operation middleware
+func (sh *strictHandler) RevokePublicLink(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, linkId openapi_types.UUID) {
+	var request RevokePublicLinkRequestObject
+
+	request.DashboardId = dashboardId
+	request.LinkId = linkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokePublicLink(ctx, request.(RevokePublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokePublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokePublicLinkResponseObject); ok {
+		if err := validResponse.VisitRevokePublicLinkResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -57044,6 +58742,104 @@ func (sh *strictHandler) GetPrivacyTemplate(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// GetPublicDashboard operation middleware
+func (sh *strictHandler) GetPublicDashboard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, params GetPublicDashboardParams) {
+	var request GetPublicDashboardRequestObject
+
+	request.Secret = secret
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPublicDashboard(ctx, request.(GetPublicDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicDashboardResponseObject); ok {
+		if err := validResponse.VisitGetPublicDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunPublicDashboardCard operation middleware
+func (sh *strictHandler) RunPublicDashboardCard(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret, cardId string, params RunPublicDashboardCardParams) {
+	var request RunPublicDashboardCardRequestObject
+
+	request.Secret = secret
+	request.CardId = cardId
+	request.Params = params
+
+	var body RunPublicDashboardCardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunPublicDashboardCard(ctx, request.(RunPublicDashboardCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunPublicDashboardCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunPublicDashboardCardResponseObject); ok {
+		if err := validResponse.VisitRunPublicDashboardCardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockPublicLink operation middleware
+func (sh *strictHandler) UnlockPublicLink(w http.ResponseWriter, r *http.Request, secret PublicLinkSecret) {
+	var request UnlockPublicLinkRequestObject
+
+	request.Secret = secret
+
+	var body UnlockPublicLinkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlockPublicLink(ctx, request.(UnlockPublicLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockPublicLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockPublicLinkResponseObject); ok {
+		if err := validResponse.VisitUnlockPublicLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RunQuery operation middleware
 func (sh *strictHandler) RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams) {
 	var request RunQueryRequestObject
@@ -60109,6 +61905,39 @@ func (sh *strictHandler) RevokeUserSessions(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// SetUserWorkspace operation middleware
+func (sh *strictHandler) SetUserWorkspace(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request SetUserWorkspaceRequestObject
+
+	request.UserId = userId
+
+	var body SetUserWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetUserWorkspace(ctx, request.(SetUserWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetUserWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetUserWorkspaceResponseObject); ok {
+		if err := validResponse.VisitSetUserWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetVersion operation middleware
 func (sh *strictHandler) GetVersion(w http.ResponseWriter, r *http.Request) {
 	var request GetVersionRequestObject
@@ -60126,6 +61955,120 @@ func (sh *strictHandler) GetVersion(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetVersionResponseObject); ok {
 		if err := validResponse.VisitGetVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListWorkspaces operation middleware
+func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+	var request ListWorkspacesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListWorkspaces(ctx, request.(ListWorkspacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWorkspaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListWorkspacesResponseObject); ok {
+		if err := validResponse.VisitListWorkspacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateWorkspace operation middleware
+func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
+	var request CreateWorkspaceRequestObject
+
+	var body CreateWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateWorkspace(ctx, request.(CreateWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateWorkspaceResponseObject); ok {
+		if err := validResponse.VisitCreateWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteWorkspace operation middleware
+func (sh *strictHandler) DeleteWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	var request DeleteWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteWorkspace(ctx, request.(DeleteWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteWorkspaceResponseObject); ok {
+		if err := validResponse.VisitDeleteWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameWorkspace operation middleware
+func (sh *strictHandler) RenameWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	var request RenameWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	var body RenameWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameWorkspace(ctx, request.(RenameWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameWorkspaceResponseObject); ok {
+		if err := validResponse.VisitRenameWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

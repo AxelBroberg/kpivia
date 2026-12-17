@@ -78,6 +78,19 @@ export const en = {
     testMailSend: 'Send test email',
     testSent: 'Test email sent to {{to}}',
   },
+  offline: {
+    title: 'Saved dashboards',
+    description:
+      'Dashboards your administrator allows this device to keep. They show the data as it was when saved.',
+    none: 'Nothing saved on this device',
+    noneBody:
+      'Open a dashboard while you are online. If your administrator has turned on offline copies for it, a copy is kept here for a limited time and removed when you sign out.',
+    savedAt: 'Saved {{time}}',
+    copyNote: 'Offline copy saved {{time}}. Filters are not available.',
+    cardMissing: 'No copy of this card was saved.',
+    all: 'All saved dashboards',
+    reconnect: 'Try to reconnect',
+  },
   shell: {
     skipToContent: 'Skip to content',
     mainNavigation: 'Main',
@@ -1425,6 +1438,43 @@ export const en = {
     deleteDescription: 'The service account and all its tokens are deleted. This cannot be undone.',
     deleted: '{{name}} was deleted.',
     cancel: 'Cancel',
+  },
+  publicLinks: {
+    title: 'Public link',
+    intro:
+      'Anyone with the link can see this dashboard, with the data you can see, without signing in. Links expire and you can revoke them at any time.',
+    disabled:
+      'Public links are turned off on this server. An administrator can turn them on with KPIVIA_PUBLIC_LINKS_ENABLED.',
+    none: 'No public links yet.',
+    expires: 'Expires',
+    expiresIn: 'Valid for',
+    days_one: '{{count}} day',
+    days_other: '{{count}} days',
+    password: 'Password (optional)',
+    passwordHint: '8 to 128 characters. Share it separately from the link.',
+    create: 'Create link',
+    created: 'Link created',
+    createdHint: 'Copy it now: the link is not shown again.',
+    copy: 'Copy link',
+    copied: 'Link copied',
+    revoke: 'Revoke link {{prefix}}',
+    revoked: 'Revoked',
+    expired: 'Expired',
+    withPassword: 'Password',
+    uses_one: 'Opened once',
+    uses_other: 'Opened {{count}} times',
+    denied: 'You need manage access to the dashboard to create public links.',
+    page: {
+      passwordTitle: 'This dashboard needs a password',
+      passwordLabel: 'Password',
+      open: 'Open dashboard',
+      wrong: 'The password is not correct.',
+      locked: 'Too many wrong passwords. Try again in a few minutes.',
+      notFound: 'This link does not work',
+      notFoundBody:
+        'It may have expired, been revoked or turned off. Ask the person who shared it for a new one.',
+      expiresAt: 'This link expires {{date}}.',
+    },
   },
   dashboards: {
     title: 'Dashboards',

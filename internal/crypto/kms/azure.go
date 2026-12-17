@@ -39,7 +39,16 @@ func newAzure(e Entry) (*azureKV, error) {
 	if err := requireHTTPS(e.VaultURL, "vault_url"); err != nil {
 		return nil, err
 	}
-	a := &azureKV{id: e.ID, vault: strings.TrimRight(e.VaultURL, "/"), key: e.Key}
+	tokens, err := azureTokens(e)
+	if err != nil {
+		return nil, err
+	}
+	return &azureKV{id: e.ID, vault: strings.TrimRight(e.VaultURL, "/"), key: e.Key, tokens: tokens}, nil
+}
+
+// azureTokens returns the token source for Key Vault: a client secret when
+// client_secret_file is set, otherwise the host's managed identity.
+func azureTokens(e Entry) (*tokenCache, error) {
 	login := "https://login.microsoftonline.com"
 	imds := "http://169.254.169.254"
 	if e.Endpoint != "" {
@@ -67,8 +76,7 @@ func newAzure(e Entry) (*azureKV, error) {
 			return getToken(ctx, imds+"/metadata/identity/oauth2/token?"+q.Encode(), map[string]string{"Metadata": "true"})
 		}
 	}
-	a.tokens = &tokenCache{fetch: fetch}
-	return a, nil
+	return &tokenCache{fetch: fetch}, nil
 }
 
 func (a *azureKV) ActiveKeyID() string { return a.id }

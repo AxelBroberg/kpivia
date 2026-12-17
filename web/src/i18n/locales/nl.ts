@@ -82,6 +82,19 @@ export const nl: PartialResources = {
     testMailSend: 'Testmail versturen',
     testSent: 'Testmail verstuurd naar {{to}}',
   },
+  offline: {
+    title: 'Opgeslagen dashboards',
+    description:
+      'Dashboards die uw beheerder dit apparaat laat bewaren. Ze tonen de gegevens zoals bij het opslaan.',
+    none: 'Er is niets opgeslagen op dit apparaat',
+    noneBody:
+      'Open een dashboard terwijl u online bent. Heeft uw beheerder offlinekopieën ingeschakeld, dan wordt hier tijdelijk een kopie bewaard en bij afmelden verwijderd.',
+    savedAt: 'Opgeslagen {{time}}',
+    copyNote: 'Offlinekopie opgeslagen {{time}}. Filters zijn niet beschikbaar.',
+    cardMissing: 'Van deze kaart is geen kopie opgeslagen.',
+    all: 'Alle opgeslagen dashboards',
+    reconnect: 'Opnieuw verbinden',
+  },
   shell: {
     skipToContent: 'Naar de inhoud',
     mainNavigation: 'Hoofdmenu',
@@ -1472,6 +1485,43 @@ export const nl: PartialResources = {
       'Het serviceaccount en alle tokens worden verwijderd. Dit kan niet ongedaan worden gemaakt.',
     deleted: '{{name}} is verwijderd.',
     cancel: 'Annuleren',
+  },
+  publicLinks: {
+    title: 'Openbare link',
+    intro:
+      'Iedereen met de link ziet dit dashboard zonder in te loggen, met de gegevens die u zelf ziet. Links verlopen en kunt u op elk moment intrekken.',
+    disabled:
+      'Openbare links zijn uitgeschakeld op deze server. Een beheerder kan ze inschakelen met KPIVIA_PUBLIC_LINKS_ENABLED.',
+    none: 'Nog geen openbare links.',
+    expires: 'Verloopt',
+    expiresIn: 'Geldig voor',
+    days_one: '{{count}} dag',
+    days_other: '{{count}} dagen',
+    password: 'Wachtwoord (optioneel)',
+    passwordHint: '8 tot 128 tekens. Deel het apart van de link.',
+    create: 'Link maken',
+    created: 'Link gemaakt',
+    createdHint: 'Kopieer hem nu: de link wordt niet opnieuw getoond.',
+    copy: 'Link kopiëren',
+    copied: 'Link gekopieerd',
+    revoke: 'Link {{prefix}} intrekken',
+    revoked: 'Ingetrokken',
+    expired: 'Verlopen',
+    withPassword: 'Wachtwoord',
+    uses_one: 'Eén keer geopend',
+    uses_other: '{{count}} keer geopend',
+    denied: 'U hebt beheerrechten op het dashboard nodig om openbare links te maken.',
+    page: {
+      passwordTitle: 'Dit dashboard vraagt om een wachtwoord',
+      passwordLabel: 'Wachtwoord',
+      open: 'Dashboard openen',
+      wrong: 'Het wachtwoord is niet juist.',
+      locked: 'Te veel foute wachtwoorden. Probeer het over enkele minuten opnieuw.',
+      notFound: 'Deze link werkt niet',
+      notFoundBody:
+        'Hij is mogelijk verlopen, ingetrokken of uitgeschakeld. Vraag degene die hem deelde om een nieuwe.',
+      expiresAt: 'Deze link verloopt op {{date}}.',
+    },
   },
   dashboards: {
     title: 'Dashboards',

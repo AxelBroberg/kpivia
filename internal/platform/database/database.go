@@ -102,6 +102,7 @@ func PoolConfig(cfg config.Database, opts ...Option) (*pgxpool.Config, error) {
 	if cfg.StatementTimeout > 0 {
 		pc.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.StatementTimeout.Milliseconds(), 10)
 	}
+	installWorkspaceHooks(pc)
 	if o.tracerProvider != nil {
 		pc.ConnConfig.Tracer = otelpgx.NewTracer(
 			otelpgx.WithTracerProvider(o.tracerProvider),

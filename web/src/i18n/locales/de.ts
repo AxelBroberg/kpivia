@@ -82,6 +82,19 @@ export const de: PartialResources = {
     testMailSend: 'Test-E-Mail senden',
     testSent: 'Test-E-Mail an {{to}} gesendet',
   },
+  offline: {
+    title: 'Gespeicherte Dashboards',
+    description:
+      'Dashboards, die Ihre Administration diesem Gerät zu speichern erlaubt. Sie zeigen die Daten, wie sie beim Speichern waren.',
+    none: 'Auf diesem Gerät ist nichts gespeichert',
+    noneBody:
+      'Öffnen Sie ein Dashboard, solange Sie online sind. Hat Ihre Administration Offline-Kopien dafür aktiviert, wird hier befristet eine Kopie gehalten und beim Abmelden gelöscht.',
+    savedAt: 'Gespeichert {{time}}',
+    copyNote: 'Offline-Kopie gespeichert {{time}}. Filter sind nicht verfügbar.',
+    cardMissing: 'Für diese Karte wurde keine Kopie gespeichert.',
+    all: 'Alle gespeicherten Dashboards',
+    reconnect: 'Erneut verbinden',
+  },
   shell: {
     skipToContent: 'Zum Inhalt springen',
     mainNavigation: 'Hauptmenü',
@@ -1490,6 +1503,43 @@ export const de: PartialResources = {
       'Das Servicekonto und alle seine Token werden gelöscht. Das kann nicht rückgängig gemacht werden.',
     deleted: '{{name}} wurde gelöscht.',
     cancel: 'Abbrechen',
+  },
+  publicLinks: {
+    title: 'Öffentlicher Link',
+    intro:
+      'Jeder mit dem Link sieht dieses Dashboard ohne Anmeldung, mit den Daten, die Sie selbst sehen. Links laufen ab und lassen sich jederzeit widerrufen.',
+    disabled:
+      'Öffentliche Links sind auf diesem Server abgeschaltet. Ein Administrator kann sie mit KPIVIA_PUBLIC_LINKS_ENABLED einschalten.',
+    none: 'Noch keine öffentlichen Links.',
+    expires: 'Läuft ab',
+    expiresIn: 'Gültig für',
+    days_one: '{{count}} Tag',
+    days_other: '{{count}} Tage',
+    password: 'Passwort (optional)',
+    passwordHint: '8 bis 128 Zeichen. Geben Sie es getrennt vom Link weiter.',
+    create: 'Link erstellen',
+    created: 'Link erstellt',
+    createdHint: 'Kopieren Sie ihn jetzt: Der Link wird nicht erneut angezeigt.',
+    copy: 'Link kopieren',
+    copied: 'Link kopiert',
+    revoke: 'Link {{prefix}} widerrufen',
+    revoked: 'Widerrufen',
+    expired: 'Abgelaufen',
+    withPassword: 'Passwort',
+    uses_one: 'Einmal geöffnet',
+    uses_other: '{{count}} Mal geöffnet',
+    denied: 'Zum Erstellen öffentlicher Links brauchen Sie Verwaltungsrechte am Dashboard.',
+    page: {
+      passwordTitle: 'Dieses Dashboard erfordert ein Passwort',
+      passwordLabel: 'Passwort',
+      open: 'Dashboard öffnen',
+      wrong: 'Das Passwort ist nicht korrekt.',
+      locked: 'Zu viele falsche Passwörter. Versuchen Sie es in einigen Minuten erneut.',
+      notFound: 'Dieser Link funktioniert nicht',
+      notFoundBody:
+        'Er ist möglicherweise abgelaufen, widerrufen oder abgeschaltet worden. Bitten Sie die Person, die ihn geteilt hat, um einen neuen.',
+      expiresAt: 'Dieser Link läuft ab am {{date}}.',
+    },
   },
   dashboards: {
     title: 'Dashboards',

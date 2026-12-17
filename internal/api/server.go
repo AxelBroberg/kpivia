@@ -44,7 +44,9 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
+	"github.com/AxelBroberg/kpivia/internal/workspace"
 )
 
 // Deps are the collaborators the API handlers need.
@@ -117,6 +119,8 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Sharing manages public dashboard links; nil without a database.
+	Sharing *sharing.Service
 	// Privacy supports GDPR requests; nil without a database.
 	Privacy *privacy.Service
 	// Governance computes usage and access review reports; nil without a
@@ -131,6 +135,8 @@ type Deps struct {
 	SSO *sso.Service
 	// SCIM administers SCIM provisioning; nil without a database.
 	SCIM *scim.Service
+	// Workspaces manages workspaces; nil without a database.
+	Workspaces *workspace.Service
 	// Semantic stores semantic models and data policies; nil disables
 	// those operations.
 	Semantic *store.Store
