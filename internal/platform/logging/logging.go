@@ -13,6 +13,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 )
@@ -45,4 +46,15 @@ func FromContext(ctx context.Context) *slog.Logger {
 		return l
 	}
 	return slog.Default()
+}
+
+// ErrorText returns err's text with line breaks removed, for log attributes
+// where the error may echo request data: a value with a newline could
+// otherwise forge a log line (CWE-117).
+func ErrorText(err error) string {
+	if err == nil {
+		return ""
+	}
+	s := strings.ReplaceAll(err.Error(), "\n", " ")
+	return strings.ReplaceAll(s, "\r", " ")
 }
