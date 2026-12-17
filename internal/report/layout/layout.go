@@ -41,6 +41,9 @@ const (
 	KindText Kind = "text"
 	KindLine Kind = "line"
 	KindBox  Kind = "box"
+	// KindWedge is a pie slice (or a donut segment when Inner > 0) inside the
+	// W x H box: it spans Start to End degrees clockwise from 12 o'clock.
+	KindWedge Kind = "wedge"
 )
 
 // Item is a positioned primitive on a page.
@@ -64,7 +67,12 @@ type Item struct {
 	Border       string  `json:"border,omitempty"`
 	BorderColour string  `json:"borderColour,omitempty"`
 	BorderWidth  float64 `json:"borderWidth,omitempty"`
-	pageNumbers  bool
+	// Start, End (degrees) and Inner (0..1, share of the radius left empty)
+	// describe a wedge.
+	Start       float64 `json:"start,omitempty"`
+	End         float64 `json:"end,omitempty"`
+	Inner       float64 `json:"inner,omitempty"`
+	pageNumbers bool
 }
 
 // Page is one laid-out page. Width and Height include the margins.
@@ -100,6 +108,10 @@ type element struct {
 	// BorderColour and BorderWidth (mm) style the border.
 	BorderColour string  `json:"borderColour"`
 	BorderWidth  float64 `json:"borderWidth"`
+	// Wedge: see Item.
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+	Inner float64 `json:"inner"`
 	// Rules restyle the element when their condition holds; the first
 	// matching rule wins.
 	Rules     []styleRule `json:"rules"`
@@ -592,6 +604,10 @@ func (e *engine) draw(b band, s scope, y float64) {
 			it.BorderColour = hexColour(el.BorderColour)
 		case "box":
 			it.Kind = KindBox
+			it.BorderColour = hexColour(el.BorderColour)
+		case "wedge":
+			it.Kind = KindWedge
+			it.Start, it.End, it.Inner = el.Start, el.End, min(max(el.Inner, 0), 0.95)
 			it.BorderColour = hexColour(el.BorderColour)
 		case "subreport":
 			continue
