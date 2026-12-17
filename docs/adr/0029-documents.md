@@ -26,7 +26,7 @@ cells, adds formulas and filters, and optionally prints the result.
   - **reports**, one to many (shown as tabs). Each has a layout, `canvas`
     (free-form) or `print`, and holds blocks (tables, charts, cells), sections
     that group by a dimension, and report-level filters.
-  - **variables**: named formulas that blocks and other formulas can use.
+  - **variables**: named formulas that blocks and other formulas can use (see "Variables and formulas").
   - **input controls**: page filters and prompts mapped to query fields.
 - **Print layout** reuses the paginated report definition of ADR-0028
   unchanged, embedded as the report's `print` object. The layout engine and
@@ -78,11 +78,12 @@ cells, adds formulas and filters, and optionally prints the result.
 ## Explore parity
 
 Explore is retired only when every row below is "done". Status after sorting,
-sections and saved-question import (issue #368, `Refs #368`):
+sections, saved-question import and variables (issue #368, `Refs #368`):
 
 | Explore capability | In the document editor | Status |
 | --- | --- | --- |
 | Visual query builder (metrics, group by, filters, sort, limit) | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder` | done |
+| Variables and formulas (calculated columns, aggregates) | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas") | done |
 | Drill into a value | Drill hierarchies (below): tap a value in a table or chart, drill down to the next level, drill up from the path above the block | done (#368) |
 | SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench` | done |
 | Result table with row limit, truncation, cached and error states | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh) | done |
@@ -206,6 +207,53 @@ additive part of schemaVersion 1 (no migration).
 Not done: the list of values of a prompt does not depend on other prompts, a
 `query` list cannot itself use prompts, and the choices of a `field` list are
 capped at 1000 distinct values.
+
+## Variables and formulas
+
+A variable is a named formula of the document that a block shows as a
+calculated column (WebI "variable"). Additive part of schemaVersion 1.
+
+- **Definition.** `variables` (at most 100) holds `{id, name, formula}`. The Go
+  validator (`internal/content/document.go`) checks the id pattern and
+  uniqueness, a name of 1 to 200 characters without `[` or `]`, with no
+  leading or trailing space and unique ignoring case (formulas refer to a
+  variable as `[Name]`), and a formula of at most 2000 characters. A formula
+  is not parsed on the server: like block data it is only meaningful when run.
+- **Items.** A block holds a variable as the assignment item `v:<id>`, next to
+  plain, `m:` and `q:` items. The validator checks that a `v:` item names a
+  variable of the document. A variable counts as a measure when placing it in
+  a slot. Deleting a variable removes its items, sorts and rankings from every
+  block.
+- **Evaluation** (`web/src/components/document/variables.ts`, pure and tested).
+  After a block's rows are fetched, joined and filtered by its section, each
+  used variable is evaluated over those rows with the spreadsheet formula
+  engine (`@/grid/formula`: tokenizer, parser and closures, no `eval` or
+  `Function`, so the strict CSP holds). `[Revenue] / [Units]` works per row
+  (columns by name or label, a variable by name, so variables can build on
+  each other; cycles are reported). `SUM`, `AVG`, `MIN`, `MAX` and `COUNT`
+  fold the whole result and give the same value on every row; a variable
+  whose formula is one such call is an aggregate: a vertical table also shows
+  it in a footer row and a number cell shows it once instead of summing the
+  rows. The calculated column is named `v:<id>` and labelled with the
+  variable's name, so sorts, ranking and charts work on it like on any column.
+  Sorting and ranking run after evaluation.
+- **Errors.** An invalid formula, an unknown column or a cycle is shown in the
+  editor and above the block (`role="alert"`) and the column is empty; nothing
+  throws. The formula bar and the dialog check a formula before it is stored.
+- **Authoring.** The data panel has a Variables section (tap a variable to add
+  it to the selected block, drag it to a table, chart, slot or the page; the
+  slot menus list variables too). "Variables…" opens a dialog (44 px targets)
+  to create, rename, edit and delete, with one-tap column and aggregate
+  inserts. The fx bar below the ribbon edits the formula of a calculated
+  column of the selected table, chart or number cell, or writes a new one
+  ("Add column"); the pencil button of a calculated column in the properties
+  panel jumps to it. Renaming a variable rewrites `[Old]` references in other
+  variable formulas.
+- **Not covered.** Variables are evaluated per block, not across the document;
+  `BY`-style grouped formulas run over the block's rows only; a variable is
+  always a measure for slots (a text result fits a table but not a chart
+  category); formula cells (`kind: formula`) still hold text and are not
+  evaluated; formulas are not checked on the server beyond length.
 
 ## Merged dimensions
 

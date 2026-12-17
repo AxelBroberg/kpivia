@@ -57,6 +57,9 @@ func TestValidateDocument(t *testing.T) {
 		"dup control":        rep(`"controls":[{"id":"c1"`, `"controls":[{"id":"c1","label":"x","type":"t"},{"id":"c1"`),
 		"variable formula":   rep(`"formula":"SUM([amount])"`, `"formula":"`+strings.Repeat("a", 2001)+`"`),
 		"dup variable":       rep(`"variables":[{"id":"v1","name":"Total","formula":"SUM([amount])"}`, `"variables":[{"id":"v1","name":"a","formula":""},{"id":"v1","name":"b","formula":""}`),
+		"variable bracket":   rep(`"name":"Total"`, `"name":"To[tal"`),
+		"dup variable name":  rep(`"variables":[{"id":"v1","name":"Total","formula":"SUM([amount])"}`, `"variables":[{"id":"v1","name":"Total","formula":""},{"id":"v2","name":"total","formula":""}`),
+		"assign variable":    rep(`"assignment":{"rows":["region"]}`, `"assignment":{"rows":["v:nope"]}`),
 		"layout":             rep(`"layout":"canvas"`, `"layout":"grid"`),
 		"dup report":         rep(`"id":"r2"`, `"id":"r1"`),
 		"section dim":        rep(`"dimension":"region"`, `"dimension":""`),
@@ -128,7 +131,7 @@ func mergeN(n int) string {
 }
 
 func TestValidateDocumentMergedItems(t *testing.T) {
-	ok := strings.Replace(goodDocument, `"assignment":{"rows":["region"]}`, `"assignment":{"rows":["m:Region"],"values":["q:q2:budget"]}`, 1)
+	ok := strings.Replace(goodDocument, `"assignment":{"rows":["region"]}`, `"assignment":{"rows":["m:Region"],"values":["q:q2:budget","v:v1"]}`, 1)
 	ok = strings.Replace(ok, `"dimension":"region"`, `"dimension":"m:Region"`, 1)
 	if err := ValidateDocument([]byte(ok)); err != nil {
 		t.Fatalf("merged items rejected: %v", err)

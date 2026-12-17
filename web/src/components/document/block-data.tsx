@@ -36,6 +36,9 @@ import { readSlots } from './slots'
 import type { Drill, DrillValue } from './hierarchies'
 import { markValue } from './mark-value'
 import { PromptsContext, promptRun, useQueryResults } from './use-results'
+import { isVariableItem, variableIdOf, withVariables, type Variable } from './variables'
+
+const NO_VARIABLES: Variable[] = []
 
 const MAX_ROWS = 500
 
@@ -77,11 +80,20 @@ export function BlockData({
   const { t, i18n } = useTranslation()
   const ps = useContext(PromptsContext)
   // The queries the block takes data from: its own, and more when it merges dimensions.
-  const items = assignedFields(block)
+  // Calculated columns (`v:<id>` items) are added after the rows are fetched, joined and filtered.
+  const allItems = assignedFields(block)
+  const items = allItems.filter((i) => !isVariableItem(i))
+  const used = allItems.filter(isVariableItem).map(variableIdOf)
+  const variables = definition.variables ?? NO_VARIABLES
   const keys = definition.mergeKeys
   const joined = needsJoin(items, block.queryId)
   const ids = useMemo(
-    () => (block.queryId ? involvedQueries(items, block.queryId, keys) : []),
+    () =>
+      block.queryId
+        ? items.length === 0
+          ? [block.queryId]
+          : involvedQueries(items, block.queryId, keys)
+        : [],
     // `items` is derived from the block's assignment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [block.queryId, block.assignment, keys],
@@ -91,7 +103,7 @@ export function BlockData({
   const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill)
   const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
-  const data = useMemo(() => {
+  const shaped = useMemo(() => {
     if (results.data.some((r) => r === undefined) || present.length === 0) return undefined
     const sources = present.flatMap((s, i) => {
       const result = results.data[i]
@@ -113,9 +125,14 @@ export function BlockData({
           : undefined,
       })
     }
-    return block.type === 'cell' ? rows : shapeResult(rows, block)
+    const calc = withVariables(rows, variables, used)
+    return {
+      result: block.type === 'cell' ? calc.result : shapeResult(calc.result, block),
+      errors: calc.errors,
+      aggregates: calc.aggregates,
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.data, sectionValue, block, keys, joined])
+  }, [results.data, sectionValue, block, keys, joined, variables])
   if (waiting) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
@@ -130,85 +147,115 @@ export function BlockData({
       </p>
     )
   }
-  if (!data) {
+  if (!shaped) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
         {t('documents.blockData.loading')}
       </p>
     )
   }
+  const { errors, aggregates } = shaped
+  const data = shaped.result
   const slots = readSlots(block, classifyIn(data))
   const known = (names: string[] | undefined) =>
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
   const locale = i18n.language
-
-  if (block.type === 'cell') {
-    return <NumberValue result={data} field={known(slots.values)[0]} locale={locale} />
-  }
-  if (block.type === 'table') {
-    if (block.kind === 'cross') {
+  const content = (): React.ReactNode => {
+    if (block.type === 'cell') {
       return (
-        <CrossTable
+        <NumberValue
           result={data}
-          rows={known(slots.rows)}
-          columns={known(slots.columns)}
-          measure={known(slots.values)[0]}
+          field={known(slots.values)[0]}
           locale={locale}
+          drillField={drillField}
+          onDrillPick={onDrillPick}
+          drillPending={drillPending}
+          aggregate={aggregates.has(variableIdOf(known(slots.values)[0] ?? ''))}
+        />
+      )
+    }
+    if (block.type === 'table') {
+      if (block.kind === 'cross') {
+        return (
+          <CrossTable
+            result={data}
+            rows={known(slots.rows)}
+            columns={known(slots.columns)}
+            measure={known(slots.values)[0]}
+            locale={locale}
+          />
+        )
+      }
+      return (
+        <FieldTable
+          result={data}
+          fields={known(slots.fields)}
+          layout={
+            block.kind === 'horizontal' ? 'horizontal' : block.kind === 'form' ? 'form' : 'vertical'
+          }
+          blockId={block.id}
+          readOnly={readOnly}
+          locale={locale}
+          onInsert={onInsert}
+          sorts={block.sorts}
+          onSort={onSort}
+          aggregates={aggregates}
           drillField={drillField}
           onDrillPick={onDrillPick}
           drillPending={drillPending}
         />
       )
     }
+    const map = vizFor(block)
+    const values = known(slots.values)
+    if (!map || values.length === 0) {
+      return (
+        <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needValues')}</p>
+      )
+    }
+    const settings = settingsFor(block, {
+      category: known(slots.category),
+      series: known(slots.series),
+      values,
+    })
+    const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
     return (
-      <FieldTable
-        result={data}
-        fields={known(slots.fields)}
-        layout={
-          block.kind === 'horizontal' ? 'horizontal' : block.kind === 'form' ? 'form' : 'vertical'
+      <Visualization
+        result={project(data, cols)}
+        type={map.type}
+        settings={settings}
+        height={Math.max(block.h - 16 - topInset, 40)}
+        tableToggle={false}
+        className="h-full overflow-auto p-1"
+        onMarkClick={
+          onDrillPick && drillField && known(slots.category).includes(drillField)
+            ? (mark) => {
+                const v = markValue(data, drillField, mark, locale)
+                if (v !== undefined) onDrillPick(v.value, v.label)
+              }
+            : undefined
         }
-        blockId={block.id}
-        readOnly={readOnly}
-        locale={locale}
-        onInsert={onInsert}
-        sorts={block.sorts}
-        onSort={onSort}
-        drillField={drillField}
-        onDrillPick={onDrillPick}
-        drillPending={drillPending}
       />
     )
   }
-  const map = vizFor(block)
-  const values = known(slots.values)
-  if (!map || values.length === 0) {
-    return (
-      <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needValues')}</p>
-    )
-  }
-  const settings = settingsFor(block, {
-    category: known(slots.category),
-    series: known(slots.series),
-    values,
-  })
-  const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
+  if (errors.size === 0) return content()
   return (
-    <Visualization
-      result={project(data, cols)}
-      type={map.type}
-      settings={settings}
-      height={Math.max(block.h - 16 - topInset, 40)}
-      tableToggle={false}
-      className="h-full overflow-auto p-1"
-      onMarkClick={
-        onDrillPick && drillField && known(slots.category).includes(drillField)
-          ? (mark) => {
-              const v = markValue(data, drillField, mark, locale)
-              if (v !== undefined) onDrillPick(v.value, v.label)
-            }
-          : undefined
-      }
-    />
+    <div className="flex h-full flex-col">
+      <ul
+        role="alert"
+        className="shrink-0 bg-destructive/10 px-2 py-1 text-[11px] text-destructive"
+      >
+        {[...errors].map(([id, e]) => (
+          <li key={id}>
+            {t('documents.variables.blockError', {
+              name: variables.find((v) => v.id === id)?.name ?? id,
+              message: e.message,
+            })}
+          </li>
+        ))}
+      </ul>
+      <div className="min-h-0 flex-1">{content()}</div>
+    </div>
   )
 }
 
@@ -249,10 +296,13 @@ function NumberValue({
   result,
   field,
   locale,
+  aggregate,
 }: {
   result: QueryResult
   field: string | undefined
   locale: string
+  /** The column is one aggregate of the result: its value is the same on every row. */
+  aggregate?: boolean
 }) {
   const { t } = useTranslation()
   if (!field) {
@@ -262,7 +312,9 @@ function NumberValue({
   }
   const col = getColumn(result, field)
   const values = result.data[result.columns.indexOf(col)] ?? []
-  const total = values.reduce<number>((sum, v) => sum + (toNumber(v) ?? 0), 0)
+  const total = aggregate
+    ? (toNumber(values[0] ?? null) ?? 0)
+    : values.reduce<number>((sum, v) => sum + (toNumber(v) ?? 0), 0)
   const text = createFormatter(col, locale)(total)
   return (
     <div className="flex h-full flex-col justify-center px-3">
@@ -460,6 +512,7 @@ function FieldTable({
   drillField,
   onDrillPick,
   drillPending,
+  aggregates,
 }: {
   result: QueryResult
   fields: string[]
@@ -473,6 +526,8 @@ function FieldTable({
   drillField?: string | undefined
   onDrillPick?: ((value: DrillValue, label: string) => void) | undefined
   drillPending?: DrillValue | undefined
+  /** Variables that are one aggregate of the result; a vertical table shows them in a footer. */
+  aggregates?: ReadonlySet<string>
 }) {
   const { t } = useTranslation()
   const cols = fields.map((f) => getColumn(result, f))
@@ -501,6 +556,10 @@ function FieldTable({
     )
   }
   const rowCount = Math.min(result.rowCount, MAX_ROWS)
+  const isAggregateColumn = (name: string) =>
+    isVariableItem(name) && (aggregates?.has(variableIdOf(name)) ?? false)
+  const footer =
+    layout === 'vertical' && rowCount > 0 && cols.some((c) => isAggregateColumn(c.name))
   const header = (c: ResultColumn, i: number, axis: 'x' | 'y') => (
     <FieldHeader
       key={c.name}
@@ -537,6 +596,17 @@ function FieldTable({
                 </tr>
               ))}
             </tbody>
+            {footer && (
+              <tfoot>
+                <tr className="border-t font-semibold">
+                  {cols.map((c, ci) => (
+                    <td key={c.name} className="px-2 py-1 text-right tabular-nums">
+                      {isAggregateColumn(c.name) ? cell(ci, 0) : ''}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            )}
           </>
         )}
         {layout === 'horizontal' && (

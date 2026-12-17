@@ -136,7 +136,11 @@ describe('documents', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Turn into' }), 'table:cross')
     expect(within(tree).getByRole('button', { name: 'Cross table (b1)' })).toBeInTheDocument()
-    expect(fx).toBeDisabled()
+    // A table takes calculated columns: the bar now writes those instead of cell text.
+    expect(screen.getByRole('textbox', { name: 'Formula' })).toHaveAttribute(
+      'placeholder',
+      expect.stringContaining('Write a formula'),
+    )
   })
 
   it('moves and resizes with the pointer and nudges with arrow keys', async () => {
