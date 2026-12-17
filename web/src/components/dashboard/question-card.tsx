@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useEffect } from 'react'
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -15,6 +16,7 @@ import type { DashboardFilter, FilterValues } from '@/components/dashboard/filte
 import type { DashboardParameter, ParameterValues } from '@/components/dashboard/parameters'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isDefaultView, useOfflineRecorder } from './offline-context'
 import { Visualization } from '@/viz'
 
 /** The body of a question card: runs the question as the viewer and draws it. */
@@ -55,6 +57,15 @@ export function QuestionCardBody({
           card,
         )) as UseQueryOptions<QuestionRun>,
   )
+
+  // Hand the result to the offline copy (when allowed, for the default view only).
+  const recorder = useOfflineRecorder()
+  const data = run.data
+  const keep =
+    card && recorder && data && isDefaultView(filters, values, parameters, parameterValues)
+  useEffect(() => {
+    if (keep) recorder.record(card.cardId, data)
+  }, [keep, recorder, card, data])
 
   if (run.isPending) {
     return <Skeleton className="h-full w-full" aria-label={t('dashboards.cardLoading')} />

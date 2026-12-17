@@ -25,6 +25,8 @@ export const PUBLIC_PATHS = [
   '/forgot-password',
   '/reset-password',
   '/digests/preferences',
+  // Saved dashboards read without a connection (ADR-0030).
+  '/offline',
   // Embedded pages get their identity from the host (ADR-0022).
   '/embed',
 ] as const

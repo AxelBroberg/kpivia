@@ -14,6 +14,7 @@ import { ArrowLeft, SearchX } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ApiError } from '@/api/client'
 import {
   sessionQueryOptions,
   setupStatusQueryOptions,
@@ -26,6 +27,7 @@ import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/sonner'
+import { offlineSupported } from '@/lib/offline/idb'
 import { isPublicPath } from '@/lib/safe-redirect'
 
 export interface RouterContext {
@@ -37,7 +39,16 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   // first-run setup (no users yet) or to the sign-in page, which returns here.
   beforeLoad: async ({ context, location }) => {
     if (isPublicPath(location.pathname)) return
-    const session = await context.queryClient.query({ ...sessionQueryOptions, staleTime: 'static' })
+    let session
+    try {
+      session = await context.queryClient.query({ ...sessionQueryOptions, staleTime: 'static' })
+    } catch (error) {
+      // No connection (not an answer from the server): saved dashboards still open.
+      if (!(error instanceof ApiError) && offlineSupported()) {
+        redirect({ to: '/offline', search: {}, throw: true })
+      }
+      throw error
+    }
     if (session) {
       // The MFA policy requires this user to enrol: nothing else works yet.
       if (session.mfaEnrolmentRequired && location.pathname !== '/account/security') {

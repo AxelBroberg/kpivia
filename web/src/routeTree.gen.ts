@@ -28,6 +28,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LineageRouteImport } from './routes/lineage'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelsRouteImport } from './routes/models'
+import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchedulesRouteImport } from './routes/schedules'
@@ -152,6 +153,11 @@ const LoginRoute = LoginRouteImport.update({
 const ModelsRoute = ModelsRouteImport.update({
   id: '/models',
   path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfflineRoute = OfflineRouteImport.update({
+  id: '/offline',
+  path: '/offline',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/offline': typeof OfflineRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/offline': typeof OfflineRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/lineage': typeof LineageRoute
   '/login': typeof LoginRoute
   '/models': typeof ModelsRoute
+  '/offline': typeof OfflineRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schedules': typeof SchedulesRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/offline'
     | '/reports'
     | '/reset-password'
     | '/schedules'
@@ -534,6 +544,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/offline'
     | '/reports'
     | '/reset-password'
     | '/schedules'
@@ -585,6 +596,7 @@ export interface FileRouteTypes {
     | '/lineage'
     | '/login'
     | '/models'
+    | '/offline'
     | '/reports'
     | '/reset-password'
     | '/schedules'
@@ -637,6 +649,7 @@ export interface RootRouteChildren {
   LineageRoute: typeof LineageRoute
   LoginRoute: typeof LoginRoute
   ModelsRoute: typeof ModelsRoute
+  OfflineRoute: typeof OfflineRoute
   ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchedulesRoute: typeof SchedulesRoute
@@ -798,6 +811,13 @@ declare module '@tanstack/react-router' {
       path: '/models'
       fullPath: '/models'
       preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offline': {
+      id: '/offline'
+      path: '/offline'
+      fullPath: '/offline'
+      preLoaderRoute: typeof OfflineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -1049,6 +1069,7 @@ const rootRouteChildren: RootRouteChildren = {
   LineageRoute: LineageRoute,
   LoginRoute: LoginRoute,
   ModelsRoute: ModelsRoute,
+  OfflineRoute: OfflineRoute,
   ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchedulesRoute: SchedulesRoute,

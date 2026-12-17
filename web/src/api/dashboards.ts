@@ -64,6 +64,22 @@ export const dashboardOptions = (id: string) =>
       ),
   })
 
+export type DashboardOffline = components['schemas']['DashboardOffline']
+
+/** Whether this device may keep an encrypted offline snapshot of a dashboard (ADR-0030). */
+export const dashboardOfflineOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['dashboard-offline', id],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/api/v1/dashboards/{dashboardId}/offline', {
+          params: { path: { dashboardId: id } },
+          signal,
+        }),
+      ),
+    staleTime: 5 * 60_000,
+  })
+
 export const questionOptions = (id: string) =>
   queryOptions({
     queryKey: ['question', id],
