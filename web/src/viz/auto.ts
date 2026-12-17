@@ -69,9 +69,13 @@ export function suggestVisualizations(result: QueryResult): Suggestion[] {
   }
 
   // A single row of numbers is a headline figure.
-  if (result.rowCount === 1 && measures.length >= 1 && !temporal.length) {
+  if (result.rowCount === 1 && measures.length === 1 && !temporal.length) {
     add('kpi', 95, { measures: [m[0] ?? ''] }, 'One row with a number.')
     add('gauge', 30, { measures: [m[0] ?? ''] }, 'One number on a scale.')
+  } else if (result.rowCount === 1 && measures.length > 1 && !temporal.length) {
+    // A headline card shows one figure: with several numbers, show them all.
+    add('table', 95, {}, 'One row with several numbers.')
+    add('kpi', 30, { measures: [m[0] ?? ''] }, 'The first number as a headline figure.')
   }
 
   const [m0] = m
