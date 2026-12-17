@@ -64,7 +64,7 @@ func (s *Server) dashboardOffline(ctx context.Context, id uuid.UUID) (gen.Dashbo
 	}, nil
 }
 
-// offlineAllowed is the whole rule of ADR-0030: the instance switch, the
+// offlineAllowed is the whole rule of ADR-0036: the instance switch, the
 // administrator's opt-in, and for restricted data the explicit extra opt-in.
 func offlineAllowed(instance bool, set content.OfflineSettings, restricted bool) bool {
 	return instance && set.Enabled && (!restricted || set.AllowRestricted)

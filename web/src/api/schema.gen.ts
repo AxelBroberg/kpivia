@@ -2471,7 +2471,7 @@ export interface paths {
     }
     /**
      * Whether this device may keep offline snapshots of a dashboard
-     * @description The decision about encrypted offline snapshots (ADR-0030), worked out
+     * @description The decision about encrypted offline snapshots (ADR-0036), worked out
      *     for the caller. `allowed` is true only when the instance switch
      *     (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
      *     dashboard and, if the caller's row or column policies (ADR-0007)

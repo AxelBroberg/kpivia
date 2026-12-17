@@ -46,7 +46,7 @@
 //	KPIVIA_DOCS_URL                   https://kpivia.com/docs/user-guide/  base URL of the user guide that in-app help links point to (pages are <url>/<page>, Swedish under <url>/sv/); "off" hides the help links. Only a link: the server and browser fetch nothing from it
 //	KPIVIA_UPDATE_CHECK               true              once a day, ask GitHub for the latest Kpivia release and show admins a notice when a newer one exists; sends one unauthenticated GET and no instance data; false disables it (air-gapped or privacy setups)
 //	KPIVIA_UPDATE_CHECK_URL           https://api.github.com/repos/AxelBroberg/kpivia/releases/latest  GitHub-compatible "latest release" endpoint, for mirrors
-//	KPIVIA_OFFLINE_SNAPSHOTS         false             allow admins to enable encrypted offline snapshots per dashboard (ADR-0030); false hides the feature and nothing is stored on devices
+//	KPIVIA_OFFLINE_SNAPSHOTS         false             allow admins to enable encrypted offline snapshots per dashboard (ADR-0036); false hides the feature and nothing is stored on devices
 //	KPIVIA_OFFLINE_SNAPSHOT_RETENTION 24h              how long a device may keep an offline snapshot, at most 168h (7 days)
 //	KPIVIA_HTTP_TRUSTED_PROXIES       (unset)           comma-separated CIDRs whose X-Forwarded-For is trusted for the client IP
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
@@ -237,7 +237,7 @@ type QueryCache struct {
 	MaxEntryMB int
 }
 
-// Offline configures offline dashboard snapshots (ADR-0030).
+// Offline configures offline dashboard snapshots (ADR-0036).
 type Offline struct {
 	// Snapshots lets admins enable offline snapshots per dashboard.
 	Snapshots bool

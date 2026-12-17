@@ -61,7 +61,7 @@ type Deps struct {
 	// Roles describes what this process does, such as "web,worker".
 	Roles string
 	// OfflineSnapshots is the instance switch for encrypted offline dashboard
-	// snapshots (ADR-0030); OfflineRetention is how long a device keeps one.
+	// snapshots (ADR-0036); OfflineRetention is how long a device keeps one.
 	OfflineSnapshots bool
 	OfflineRetention time.Duration
 	// UpdateCheck is true when the daily release check is on.

@@ -1,4 +1,4 @@
--- Offline dashboard snapshots (issue #169, ADR-0030). A snapshot puts the
+-- Offline dashboard snapshots (issue #169, ADR-0036). A snapshot puts the
 -- rendered data of a dashboard on a user's device, so it is off for every
 -- dashboard until an administrator turns it on here. The table holds only the
 -- decision, never data.
@@ -14,7 +14,7 @@ CREATE TABLE dashboard_offline_settings (
     updated_at       timestamptz NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE dashboard_offline_settings IS 'Per-dashboard opt-in for encrypted offline snapshots on devices (internal/content, ADR-0030).';
+COMMENT ON TABLE dashboard_offline_settings IS 'Per-dashboard opt-in for encrypted offline snapshots on devices (internal/content, ADR-0036).';
 
 -- +goose Down
 DROP TABLE dashboard_offline_settings;

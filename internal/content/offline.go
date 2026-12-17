@@ -15,7 +15,7 @@ import (
 )
 
 // OfflineSettings is an administrator's decision about offline snapshots of
-// one dashboard (ADR-0030). The zero value is the default: off.
+// one dashboard (ADR-0036). The zero value is the default: off.
 type OfflineSettings struct {
 	Enabled bool
 	// AllowRestricted also allows snapshots of data the viewer's row or
