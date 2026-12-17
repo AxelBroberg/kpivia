@@ -517,11 +517,14 @@ func (c *compiler) compile() (string, error) {
 	for _, oc := range c.columns {
 		cols = append(cols, qa+"."+c.qi(oc.Name))
 	}
-	sel := "SELECT "
+	from := "(" + inner + ") " + qa
 	if q.Distinct {
-		sel = "SELECT DISTINCT "
+		// DISTINCT sits in its own derived table: ORDER BY may use
+		// expressions that are not in the select list (SQL Server rejects
+		// that next to SELECT DISTINCT).
+		from = "(SELECT DISTINCT " + strings.Join(cols, ", ") + " FROM " + from + ") " + qa
 	}
-	sql := with + sel + strings.Join(cols, ", ") + " FROM (" + inner + ") " + qa
+	sql := with + "SELECT " + strings.Join(cols, ", ") + " FROM " + from
 	if len(resultFilters) > 0 {
 		var resCond func(rf *QueryFilter) (string, error)
 		resCond = func(rf *QueryFilter) (string, error) {
