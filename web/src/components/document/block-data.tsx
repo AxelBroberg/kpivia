@@ -121,7 +121,7 @@ export function BlockData({
   )
   const storedList = ids.map((id) => findQuery(definition, id))
   const present = storedList.filter((s): s is StoredQuery => s !== undefined)
-  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill)
+  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill, block.sectionId)
   const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const shaped = useMemo(() => {

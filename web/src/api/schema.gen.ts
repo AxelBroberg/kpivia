@@ -5881,6 +5881,18 @@ export interface components {
        * @enum {string}
        */
       control?: 'dropdown' | 'multiselect' | 'daterange' | 'text'
+      /**
+       * @description Where the filter applies. Absent or `report` (the default): every
+       *     block of the tab. An object with `sectionId`: only the blocks
+       *     inside that section, which must be a section of the same report.
+       *     A run applies a section-scoped filter only when it names that
+       *     section in `sectionId`.
+       */
+      scope?:
+        | 'report'
+        | {
+            sectionId: string
+          }
     }
     /**
      * @description A prompt of a document. `default` is one value, or a list of 1 to 1000
@@ -7867,6 +7879,8 @@ export interface components {
     /**
      * @description Which report tab to print and the viewer's answers to the document's
      *     prompts and the tab's page filters; it never carries a query or a layout.
+     *     A page filter scoped to a section is applied by the server to the
+     *     blocks of that section only.
      */
     ExportDocumentRequest: {
       /** @description ID of a report (tab) of the stored document. */
@@ -7915,6 +7929,13 @@ export interface components {
        *     filter applies.
        */
       reportId?: string
+      /**
+       * @description The section of `reportId` that the block asking for this run is
+       *     in. The page filters scoped to that section are applied as well
+       *     as those of the whole tab; without it only the latter. It needs
+       *     `reportId` and must be a section of that report (400 otherwise).
+       */
+      sectionId?: string
       /**
        * @description Answers to the page filters of the report named by `reportId`,
        *     by filter ID. Only a filter that has a `control` can be

@@ -523,10 +523,18 @@ export function removeSection(
   for (const b of report?.blocks ?? []) {
     if (b.sectionId === sectionId) next = moveToSection(next, reportId, b.id, undefined)
   }
-  return updateReport(next, reportId, (r) => ({
-    ...r,
-    sections: (r.sections ?? []).filter((s) => s.id !== sectionId),
-  }))
+  return updateReport(next, reportId, (r) => {
+    const { pageFilters, ...rest } = r
+    // A page filter scoped to the section goes with it: the server refuses a scope naming no section.
+    const kept = (pageFilters ?? []).filter(
+      (f) => typeof f.scope !== 'object' || f.scope.sectionId !== sectionId,
+    )
+    return {
+      ...rest,
+      sections: (r.sections ?? []).filter((s) => s.id !== sectionId),
+      ...(kept.length > 0 ? { pageFilters: kept } : {}),
+    }
+  })
 }
 
 export function toggleSectionBreak(
