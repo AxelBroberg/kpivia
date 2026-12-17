@@ -11,6 +11,7 @@ import { runSql } from '@/api/sql'
 import { withModelFormats } from '@/viz/model-format'
 import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 
+import type { Drill } from './hierarchies'
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
 import {
   applyPrompts,
@@ -44,6 +45,8 @@ export interface SavedDocument {
   queries: ReadonlyMap<string, string>
   /** The saved prompts, as JSON: the server substitutes answers by these. */
   prompts: string
+  /** The saved hierarchies, as JSON: the server drills by these. */
+  hierarchies: string
 }
 
 export const SavedDocumentContext = createContext<SavedDocument | undefined>(undefined)
@@ -53,12 +56,14 @@ export function savedDocument(
   version: number,
   queries: readonly { id: string; query: unknown }[],
   prompts: readonly unknown[] = [],
+  hierarchies: readonly unknown[] = [],
 ): SavedDocument {
   return {
     id,
     version,
     queries: new Map(queries.map((q) => [q.id, JSON.stringify(q.query)])),
     prompts: JSON.stringify(prompts),
+    hierarchies: JSON.stringify(hierarchies),
   }
 }
 
@@ -124,7 +129,7 @@ function useRunEnv(pausedNow?: boolean, promptState?: PromptState) {
 type RunEnv = ReturnType<typeof useRunEnv>
 
 /** The query options (key, run and when) of one stored query. */
-function runOptions(env: RunEnv, stored: StoredQuery | undefined) {
+function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill) {
   const { ps, saved, canQuery } = env
   const run = stored ? promptRun(stored.query, ps) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
@@ -141,10 +146,12 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined) {
     (!usesPrompts || saved.prompts === JSON.stringify(ps.prompts)) &&
     (saved.queries.get(stored.id) === JSON.stringify(stored.query) || !canQuery)
   const needsModels = resolved?.kind !== 'sql' && canQuery
+  // A drill is built by the server from the saved query and hierarchies: it never runs ad hoc.
+  const drillKey = drill ? `|drill:${JSON.stringify(drill)}` : ''
   const key =
     resolved && runnable
       ? useSaved
-        ? savedResultKey(saved, stored.id, run?.asked)
+        ? savedResultKey(saved, stored.id, (run?.asked ?? '') + drillKey)
         : resultKey(resolved)
       : (['document', 'idle'] as const)
   return {
@@ -158,6 +165,7 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined) {
           stored.id,
           signal,
           run?.payload,
+          drill,
         )) as VizResult
         return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
       }
@@ -175,6 +183,7 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined) {
       !env.paused &&
       !run?.waiting &&
       runnable &&
+      (!drill || useSaved) &&
       !env.permsPending &&
       (!needsModels || !env.modelsPending),
     retry: false,
@@ -200,10 +209,10 @@ export function useQueryResult(
 }
 
 /** The results of several stored queries (a block that merges queries), in the order given. */
-export function useQueryResults(stored: readonly (StoredQuery | undefined)[]) {
+export function useQueryResults(stored: readonly (StoredQuery | undefined)[], drill?: Drill) {
   const env = useRunEnv()
   return useQueries({
-    queries: stored.map((s) => runOptions(env, s)),
+    queries: stored.map((s) => runOptions(env, s, drill)),
     combine: (results) => ({
       data: results.map((r) => r.data),
       isError: results.some((r) => r.isError),

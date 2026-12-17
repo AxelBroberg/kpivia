@@ -37,7 +37,7 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if _, err := sqlExec(filepath.Join(dir, "shop.db"), "CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (7)"); err != nil {
+	if _, err := sqlExec(filepath.Join(dir, "shop.db"), "CREATE TABLE t (x INTEGER, y INTEGER); INSERT INTO t VALUES (7, 70)"); err != nil {
 		t.Fatal(err)
 	}
 	cfg := config.Default()
@@ -143,7 +143,7 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	}
 
 	// Prompts: the viewer's answers become typed filters of a stored semantic query.
-	model := `{"name":"t","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
+	model := `{"name":"t","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"},{"name":"y","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
 	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", model); code != http.StatusCreated {
 		t.Fatalf("create model: %d %v", code, m)
 	}
@@ -198,6 +198,67 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	}
 	if code, _ := ask("qq", `{"prompts":[{"id":"zz","values":[1]}]}`); code != http.StatusBadRequest {
 		t.Errorf("SQL with unknown prompt = %d, want 400", code)
+	}
+	// Drill: down a stored hierarchy only, as a stored query with equality filters.
+	drillDoc := `{"name":"Drill","definition":{"schemaVersion":1,
+"hierarchies":[{"id":"h","name":"XY","levels":["t.x","t.y"]},{"id":"g","name":"Other","levels":["t.y","t.x"]}],
+"queries":[{"id":"qd","name":"By x","query":{"kind":"semantic","measures":["t.total"],"dimensions":[{"field":"t.x"}]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],"reports":[]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", drillDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create drill document: %d %v", code, m)
+	}
+	ddoc := m["id"].(string)
+	drun := "/api/v1/documents/" + ddoc + "/queries/%s/run"
+	dr := func(user uuid.UUID, q, body string) (int, string) {
+		code, m := do(user, http.MethodPost, fmt.Sprintf(drun, q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// Not shared: nothing, drill or not.
+	if code, _ := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("drill without document access = %d, want 403 or 404", code)
+	}
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+ddoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share drill document = %d", code)
+	}
+	// A viewer drills with only the right to read the document: x=7 grouped by y.
+	code, got := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`)
+	if code != http.StatusOK || !strings.Contains(got, "70") {
+		t.Errorf("viewer drill = %d %s, want 200 with y 70", code, got)
+	}
+	// The filter really applies: no row has x = 8.
+	if code, got := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[8]}}`); code != http.StatusOK || strings.Contains(got, "70") {
+		t.Errorf("drill on another value = %d %s, want no 70", code, got)
+	}
+	// Anyone without a view grant on the data source still gets nothing.
+	if code, _ := dr(stranger, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("stranger drill = %d, want 403 or 404", code)
+	}
+	for name, body := range map[string]string{
+		"unknown hierarchy": `{"drill":{"hierarchyId":"zz","values":[7]}}`,
+		"query not in it":   `{"drill":{"hierarchyId":"g","values":[7]}}`,
+		"too deep":          `{"drill":{"hierarchyId":"h","values":[7,8]}}`,
+		"no values":         `{"drill":{"hierarchyId":"h","values":[]}}`,
+		"object value":      `{"drill":{"hierarchyId":"h","values":[{"field":"t.y"}]}}`,
+		"extra filter":      `{"drill":{"hierarchyId":"h","values":[7],"filters":[{"field":"t.y","op":"eq","values":[1]}]}}`,
+	} {
+		code, got := dr(viewer, "qd", body)
+		// Unknown fields are ignored like everywhere in the body, so "extra filter" runs as a plain drill.
+		want := http.StatusBadRequest
+		if name == "extra filter" {
+			want = http.StatusOK
+		}
+		if code != want || (name == "extra filter" && !strings.Contains(got, "70")) {
+			t.Errorf("drill %s = %d %s, want %d", name, code, got, want)
+		}
+	}
+	if code, _ := dr(viewer, "qq", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusBadRequest {
+		t.Errorf("drill of a statement = %d, want 400", code)
+	}
+	// Hierarchies are validated when saved.
+	badH := strings.Replace(drillDoc, `"levels":["t.x","t.y"]`, `"levels":["t.x"]`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badH); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("one-level hierarchy saved = %d, want 400 or 422", code)
 	}
 	// A definition whose filter names no prompt is refused when saved.
 	bad := strings.Replace(promptDoc, `"prompt":"pm"`, `"prompt":"nope"`, 1)

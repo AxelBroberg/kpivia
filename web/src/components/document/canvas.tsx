@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { createFormatter } from '@/viz/format'
 import type { Cell } from '@/viz/types'
 
-import { BlockData } from './block-data'
+import { DrillBlock } from './drill-block'
 import { showsData } from './block-viz'
 import { isObjectDrag, type DragPayload, type Point } from './dnd'
 import { findKey, mergedValues, parseItem } from './merge'
@@ -676,7 +676,7 @@ function BlockView({
       style={{ left: block.x, top: block.y, width: block.w, height: block.h, zIndex: block.z ?? 0 }}
     >
       {withData ? (
-        <BlockData
+        <DrillBlock
           definition={definition}
           block={block}
           readOnly={readOnly}

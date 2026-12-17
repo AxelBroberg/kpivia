@@ -83,7 +83,7 @@ sections and saved-question import (issue #368, `Refs #368`):
 | Explore capability | In the document editor | Status |
 | --- | --- | --- |
 | Visual query builder (metrics, group by, filters, sort, limit) | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder` | done |
-| Drill into a value | Not in the query panel: blocks show the result and sections group it; drilling is the one Explore feature the panel does not carry | gap (small) |
+| Drill into a value | Drill hierarchies (below): tap a value in a table or chart, drill down to the next level, drill up from the path above the block | done (#368) |
 | SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench` | done |
 | Result table with row limit, truncation, cached and error states | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh) | done |
 | Chart type switch, number formats | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel | done in panel; per-block formats next PR |
@@ -272,8 +272,48 @@ field}]}`: a unique name and at most one column per query, from at least two
 - **Combined queries** (union, intersection, minus), **subqueries** and
   **filters on the result of another query** are not supported.
 - **Scope of analysis** (extra detail kept for drill down without a new query):
-  none; drilling means running another query.
+  none; a drill runs the stored query again with one more filter, see "Drill" below.
 - **Merged dimensions**: done, see "Merged dimensions" below. Not covered: merging on
   several columns of one query, a merged dimension over different data types, and
   server-side joins (the join is done in the client, capped at 10,000 rows per query).
 - **Sample preview size** is a view setting and is not stored.
+
+## Drill
+
+Drill is Web Intelligence style: the author defines hierarchies, the viewer
+moves down and up through them on a block.
+
+- **Hierarchies** are stored additively in the definition (`schemaVersion`
+  stays 1): `hierarchies[{id, name, levels}]`, at most 20, each with 2 to 10
+  distinct `model.field` levels, coarsest first (Region, Country, City). The
+  validator checks ids, unique names, level count and shape; whether a level is
+  a dimension is checked when a drill runs. The "Hierarchies" ribbon dialog
+  edits them from the Dimensions list: a tap on Add, Up and Down buttons or
+  dragging, all controls 44 px. It edits a draft and saves only when every
+  hierarchy has two levels.
+- **Drill state is the viewer's, per block, in memory.** Tapping a value of the
+  level shown (a table cell, a cross table row label, a chart category mark)
+  opens a bar above the block: "Drill down to <level>". The bar then shows the
+  path as a breadcrumb (tap a crumb to go back to it), Drill up and Reset. The
+  block's columns follow the level shown. Nothing is saved in the document.
+- **The server still runs only stored queries.** The run request may carry
+  `drill: {hierarchyId, values}`. The server finds the hierarchy in the saved
+  document and the one level it groups by in the stored query, adds an equality
+  filter per value (level i, i+1, ...) and groups by the level after the last
+  value instead. The client names no field, operator or query, so a drill can
+  only add equality filters and swap a dimension for the next level of a
+  hierarchy of the document. The change is applied after prompt substitution
+  and before the semantic compile, so the viewer's row and column policies and
+  data source access apply as for any stored query. Values are text, finite
+  numbers or booleans (at most 9, text up to 1000 characters). Refused with 400:
+  unknown hierarchy, a query that groups by none or more than one level, no
+  level below, a level already grouped, a bad value, a SQL query.
+  `content.read` on the document is enough; there is an authorisation test.
+- **Limits.** A block drills only when the document is saved and the query and
+  hierarchies are unchanged (the server runs what is saved), when it has one
+  query (no merged dimensions) and is not in a section. Levels are plain
+  dimensions: a time grain cannot be filtered with equality, so Year, Quarter,
+  Month needs those as dimensions of the model, not grains of one field. The
+  first hierarchy the query meets is used. Chart marks are pointer and touch
+  only; a table of the same query is the keyboard route. The result is capped
+  by the query's own row limit.

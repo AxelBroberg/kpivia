@@ -15,6 +15,7 @@ import type { VizSettings, VizType } from './settings'
 import { useFormatRegion } from '@/lib/format-region'
 import { withLabels } from './result'
 import type { QueryResult } from './types'
+import type { MarkClick } from './EChart'
 import type { Visualization as VizImpl, VizContext } from './visualization'
 
 const EChart = lazy(() => import('./EChart'))
@@ -34,6 +35,8 @@ export interface VisualizationProps {
   /** Offer a "show as table" toggle (on by default). */
   tableToggle?: boolean
   className?: string
+  /** Called when a mark of an ECharts chart is clicked or tapped. */
+  onMarkClick?: (mark: MarkClick) => void
 }
 
 function subscribeTheme(cb: () => void) {
@@ -66,6 +69,7 @@ export function Visualization({
   renderer = 'canvas',
   tableToggle = true,
   className,
+  onMarkClick,
 }: VisualizationProps) {
   const region = useFormatRegion()
   const appTheme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => 'light' as const)
@@ -144,7 +148,15 @@ export function Visualization({
       const C = impl.Component
       return <C ctx={ctx} height={height} />
     }
-    return <EChartsBody impl={impl} ctx={ctx} height={height} renderer={renderer} />
+    return (
+      <EChartsBody
+        impl={impl}
+        ctx={ctx}
+        height={height}
+        renderer={renderer}
+        onMarkClick={onMarkClick}
+      />
+    )
   })()
 
   const canToggle = tableToggle && picked.type !== 'table' && picked.type !== 'pivot'
@@ -192,11 +204,13 @@ function EChartsBody({
   ctx,
   height,
   renderer,
+  onMarkClick,
 }: {
   impl: Extract<VizImpl, { kind: 'echarts' }>
   ctx: VizContext
   height: number
   renderer: 'canvas' | 'svg'
+  onMarkClick?: ((mark: MarkClick) => void) | undefined
 }) {
   const built = useMemo(() => {
     try {
@@ -212,7 +226,9 @@ function EChartsBody({
       </Empty>
     )
   }
-  return <EChart option={built.option} height={height} renderer={renderer} />
+  return (
+    <EChart option={built.option} height={height} renderer={renderer} onMarkClick={onMarkClick} />
+  )
 }
 
 function Empty({

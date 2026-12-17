@@ -59,8 +59,9 @@ type documentDefinition struct {
 		Name   string             `json:"name"`
 		Fields []documentFieldRef `json:"fields"`
 	} `json:"mergeKeys"`
-	Prompts  []DocumentPrompt `json:"prompts"`
-	Controls []struct {
+	Prompts     []DocumentPrompt    `json:"prompts"`
+	Hierarchies []DocumentHierarchy `json:"hierarchies"`
+	Controls    []struct {
 		ID       string             `json:"id"`
 		Label    string             `json:"label"`
 		Type     string             `json:"type"`
@@ -166,6 +167,9 @@ func ValidateDocument(definition json.RawMessage) error {
 		if err := validateQueryPromptRefs(q.Query, prompts); err != nil {
 			return err
 		}
+	}
+	if err := validateHierarchies(&d); err != nil {
+		return err
 	}
 	checkRefs := func(refs []documentFieldRef) bool {
 		for _, r := range refs {

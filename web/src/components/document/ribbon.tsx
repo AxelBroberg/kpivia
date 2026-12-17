@@ -18,6 +18,7 @@ import {
   Grid3x3,
   ArrowDownWideNarrow,
   CircleHelp,
+  Layers,
   Hash,
   Replace,
   Rows3,
@@ -125,6 +126,8 @@ export interface RibbonActions {
   back: () => void
   /** Opens the prompts of the document. */
   prompts?: () => void
+  /** Opens the drill hierarchies of the document. */
+  hierarchies?: () => void
 }
 
 interface RibbonProps {
@@ -284,6 +287,17 @@ export function Ribbon({
             title={t('documents.prompts.manageBody')}
             disabled={disabled}
             onClick={actions.prompts}
+          />
+        </Group>
+      )}
+      {actions.hierarchies && (
+        <Group label={t('documents.hierarchies.ribbon')}>
+          <RibbonButton
+            icon={Layers}
+            label={t('documents.hierarchies.open')}
+            title={t('documents.hierarchies.intro')}
+            disabled={disabled}
+            onClick={actions.hierarchies}
           />
         </Group>
       )}

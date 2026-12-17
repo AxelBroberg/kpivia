@@ -5020,6 +5020,12 @@ type DocumentDefinition struct {
 		Type     string              `json:"type"`
 	} `json:"controls,omitempty"`
 
+	// Hierarchies Drill hierarchies: ordered lists of dimensions, coarsest first
+	// (for example Region, Country, City). A viewer drills a block down
+	// a hierarchy by running its stored query with a `drill` (see
+	// RunDocumentQueryRequest); the document itself is not changed.
+	Hierarchies *[]DocumentHierarchy `json:"hierarchies,omitempty"`
+
 	// MergeKeys Merged dimensions: one dimension that joins the results of two or
 	// more queries on a field each. A block can then combine a merged
 	// dimension with measures of different queries; the result is joined
@@ -5124,10 +5130,33 @@ type DocumentDefinitionReportsSectionsSort string
 // DocumentDefinitionSchemaVersion defines model for DocumentDefinition.SchemaVersion.
 type DocumentDefinitionSchemaVersion int
 
+// DocumentDrill A drill down a hierarchy of the document. The stored query must group
+// by exactly one level of the hierarchy, say level `i`. The run adds an
+// equality filter for each value, level `i` to `i + n - 1` in order, and
+// groups by level `i + n` in place of level `i`, where `n` is the number
+// of values. Nothing else about the query changes; the request cannot
+// add other filters or fields. Refused (400) for an unknown hierarchy, a
+// query that does not group by exactly one of its levels, a missing next
+// level, or a value that is not text, a number or true or false. Not
+// available for SQL queries.
+type DocumentDrill struct {
+	HierarchyId string          `json:"hierarchyId"`
+	Values      []SemanticValue `json:"values"`
+}
+
 // DocumentFieldRef defines model for DocumentFieldRef.
 type DocumentFieldRef struct {
 	Field   string `json:"field"`
 	QueryId string `json:"queryId"`
+}
+
+// DocumentHierarchy defines model for DocumentHierarchy.
+type DocumentHierarchy struct {
+	Id string `json:"id"`
+
+	// Levels Semantic dimensions written `model.field`, coarsest first; distinct, without grains.
+	Levels []string `json:"levels"`
+	Name   string   `json:"name"`
 }
 
 // DocumentPrompt A prompt of a document. `default` is one value, or a list of 1 to 1000
@@ -7242,6 +7271,17 @@ type RunDashboardCardRequestCache string
 // document's prompts; it never carries a query.
 type RunDocumentQueryRequest struct {
 	Cache *RunDocumentQueryRequestCache `json:"cache,omitempty"`
+
+	// Drill A drill down a hierarchy of the document. The stored query must group
+	// by exactly one level of the hierarchy, say level `i`. The run adds an
+	// equality filter for each value, level `i` to `i + n - 1` in order, and
+	// groups by level `i + n` in place of level `i`, where `n` is the number
+	// of values. Nothing else about the query changes; the request cannot
+	// add other filters or fields. Refused (400) for an unknown hierarchy, a
+	// query that does not group by exactly one of its levels, a missing next
+	// level, or a value that is not text, a number or true or false. Not
+	// available for SQL queries.
+	Drill *DocumentDrill `json:"drill,omitempty"`
 
 	// Prompts Answers to prompts of the document, by prompt ID. Each value is
 	// checked against the prompt's type and `multi` (1 to 1000 values,
