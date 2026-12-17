@@ -397,6 +397,8 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   /** One undoable change; also reselects after an edit that creates a block. */
   const apply = useCallback((next: DocumentDefinition) => {
     setHistory((h) => commit(h, next))
+    // A field added or dropped from the Data objects sheet: let the page show it.
+    setSheet((s) => (s === 'objects' ? null : s))
   }, [])
   const select = useCallback((id: string | undefined) => {
     setBlockId(id)
@@ -557,7 +559,6 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
         return
       }
       toast.success(t('documents.objects.added'))
-      if (!wide) setSheet(null)
     }
     apply(r.definition)
   }
