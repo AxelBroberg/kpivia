@@ -4,7 +4,7 @@
 export default {
   lang: 'en', label: 'English', other: 'sv',
   meta: { tagline: 'Self-hosted business intelligence you fully control' },
-  nav: { features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact', menu: 'Menu', language: 'Language' },
+  nav: { product: 'Product', security: 'Security', compare: 'Compare', features: 'Features', pricing: 'Pricing', demo: 'Demo', contact: 'Contact', menu: 'Menu', language: 'Language' },
   skip: 'Skip to content',
   draftBanner: 'Working draft: product name, domain, company and prices are not final.',
   home: {
@@ -127,6 +127,45 @@ export default {
         ['Liability and governing law', 'The website is provided as is. The software is provided under the AGPL-3.0-only without warranty and without liability, as set out in sections 15 and 16 of that licence. Nothing here limits liability that cannot be limited by law, or any mandatory consumer rights. Swedish law applies and Swedish courts have jurisdiction, subject to mandatory rules that give you other rights.'],
       ],
     },
+  },
+  articles: {
+    product: {
+      title: 'Product',
+      lead: 'What Kpivia does today. Items marked planned are not built yet.',
+      sections: [
+        ['Semantic layer', 'Describe tables, dimensions and measures once. Every chart, dashboard and export is compiled from the same definitions, so a KPI means the same thing everywhere.'],
+        ['Dashboards and charts', 'Interactive dashboards with filters, KPI tiles, gauges and a chart library that works in light and dark mode, plus print-ready paginated reports.'],
+        ['Scheduling and alerts', 'Send dashboards and reports on a schedule, and get alerted when a number crosses a threshold.'],
+        ['SQL editor and spreadsheet analysis', 'Write SQL when you need it, or work in a spreadsheet-style grid with formulas, groups and pivots.'],
+        ['Embedding and Microsoft 365', 'Show dashboards inside SharePoint pages and Microsoft Teams tabs. Viewers sign in with Microsoft Entra ID and see only what their own Kpivia account allows.'],
+        ['AI assistant (planned)', 'An optional assistant that turns questions into queries is on the roadmap. It is not built, and it will be off unless you configure a model provider.'],
+      ],
+    },
+    security: {
+      title: 'Security and trust',
+      lead: 'How Kpivia protects your data, and what stays your responsibility as the operator. This is not a certification.',
+      sections: [
+        ['Your data stays with you', 'Kpivia is self-hosted. It sends no telemetry unless you configure it, and needs PostgreSQL as its only dependency.'],
+        ['Sign-in and access', 'Local accounts, MFA, passkeys, OIDC and SAML single sign-on, SCIM provisioning, role-based access and permissions on collections.'],
+        ['Encryption', 'Stored secrets such as data source credentials are encrypted at rest with envelope encryption.'],
+        ['Audit log', 'Security-relevant actions go into a tamper-evident, hash-chained audit log that you can verify and export.'],
+        ['Secure development', 'Dependencies are scanned, builds publish an SBOM, and the code is analysed with CodeQL. Vulnerabilities are handled as described in the security policy in the repository.'],
+        ['Compliance support', 'The compliance pack maps product features to GDPR, ISO/IEC 27001, NIS2 and the Cyber Resilience Act, with a hardening guide. It shows what the product supports and what you must do yourself.'],
+      ],
+      link: 'Read the compliance pack',
+    },
+    compare: {
+      title: 'Compare',
+      lead: 'How Kpivia relates to other tools. Statements are limited to facts we could point to a public source for; the sources are linked. Check them before you decide, because vendors change plans.',
+      sections: [
+        ['Metabase', 'Open source core (AGPL) that you can self-host. Single sign-on with SAML, SCIM and some governance features need a paid plan. Compare on the home page.'],
+        ['Apache Superset', 'Open source (Apache-2.0) and self-hostable. It is a SQL and chart exploration tool built on datasets. We have not assessed it feature by feature.'],
+        ['Microsoft Power BI', 'A Microsoft product with per-user licensing and a cloud service. An on-premises report server exists with its own licensing conditions. It is not open source.'],
+        ['Tableau', 'A commercial product from Salesforce with per-user licensing, available as a cloud service or self-managed server. It is not open source.'],
+      ],
+      sources: 'Source',
+    },
+    notice: 'Working draft, not a binding offer.',
   },
   footer: { legal: 'Legal', privacy: 'Privacy', cookies: 'Cookies', terms: 'Terms', source: 'Source code', lang: 'Svenska' },
 };
