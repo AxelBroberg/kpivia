@@ -4,7 +4,7 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 
 ## Use Kpivia
 
-- [User guide](user-guide/index.md) for everyday users: signing in, connecting data and asking your first question. [Svenska](user-guide/sv/index.md).
+- [User guide](user-guide/index.md) for everyday users: signing in, connecting data and asking your first question. [Svenska](user-guide/sv/index.md), [Deutsch](user-guide/de/index.md), [Français](user-guide/fr/index.md), [Nederlands](user-guide/nl/index.md).
 
 ## Install and run
 

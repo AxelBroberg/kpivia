@@ -17,7 +17,9 @@ const images = (file) =>
   [...readFileSync(file, "utf8").matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
 
 const used = new Set();
-for (const [lang, dir] of [["en", guide], ["sv", join(guide, "sv")]]) {
+// de, fr and nl reuse the English screenshots until localised ones are generated.
+const translations = ["sv", "de", "fr", "nl"];
+for (const [lang, dir] of [["en", guide], ...translations.map((l) => [l, join(guide, l)])]) {
   for (const page of pages(dir)) {
     const file = join(dir, page);
     for (const src of images(file)) {
@@ -26,12 +28,15 @@ for (const [lang, dir] of [["en", guide], ["sv", join(guide, "sv")]]) {
       if (!existsSync(target) || statSync(target).size === 0) {
         problems.push(`${relative(guide, file)}: missing screenshot ${src}`);
       }
-      if (!src.includes(`images/${lang}/`)) problems.push(`${relative(guide, file)}: ${src} is not from images/${lang}/`);
+      const shot = ["de", "fr", "nl"].includes(lang) ? "en" : lang;
+      if (!src.includes(`images/${shot}/`)) problems.push(`${relative(guide, file)}: ${src} is not from images/${shot}/`);
     }
   }
 }
 for (const page of pages(guide)) {
-  if (!existsSync(join(guide, "sv", page))) problems.push(`sv/${page}: missing Swedish translation`);
+  for (const l of translations) {
+    if (!existsSync(join(guide, l, page))) problems.push(`${l}/${page}: missing translation`);
+  }
 }
 for (const lang of ["en", "sv"]) {
   const dir = join(guide, "images", lang);
@@ -42,7 +47,11 @@ for (const lang of ["en", "sv"]) {
 }
 // Both languages must show the same screens.
 const names = (dir) => pages(dir).flatMap((p) => images(join(dir, p)).map((s) => s.split("/").pop())).sort().join();
-if (names(guide) !== names(join(guide, "sv"))) problems.push("en and sv pages use different screenshot sets");
+for (const l of ["sv", "de", "fr", "nl"]) {
+  if (l === "sv") {
+    if (names(guide) !== names(join(guide, "sv"))) problems.push("en and sv pages use different screenshot sets");
+  } else if (names(guide) !== names(join(guide, l))) problems.push(`en and ${l} pages use different screenshot sets`);
+}
 
 if (problems.length) {
   console.error(problems.join("\n"));

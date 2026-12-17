@@ -1,6 +1,6 @@
 # User guide tooling
 
-The end-user guide is in `docs/user-guide/` (English) and `docs/user-guide/sv/` (Swedish), published with the rest of the docs site. This folder holds what keeps it accurate: demo data, a screenshot generator and a check for missing images.
+The end-user guide is in `docs/user-guide/` (English) and `docs/user-guide/sv/` (Swedish) and `de/`, `fr/`, `nl/` (German, French, Dutch; these still use the English screenshots), published with the rest of the docs site. This folder holds what keeps it accurate: demo data, a screenshot generator and a check for missing images.
 
 ## Writing a page
 
