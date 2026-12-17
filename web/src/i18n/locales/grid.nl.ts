@@ -6,6 +6,27 @@
 import type { PartialSectionResources } from '../sections'
 
 export const gridNl: PartialSectionResources<'grid'> = {
+  save: {
+    save: 'Opslaan',
+    open: 'Openen',
+    title: 'Deze analyse opslaan',
+    body: 'Slaat de stappen op, nooit de resultaten. Elke keer opslaan voegt een versie toe en wie de analyse opent, ziet alleen gegevens die hij of zij mag zien.',
+    name: 'Naam',
+    asNew: 'Opslaan als nieuwe analyse',
+    saved: 'Analyse opgeslagen.',
+    openTitle: 'Een analyse openen',
+    openBody: 'Uw opgeslagen analyses en analyses die met u zijn gedeeld.',
+    none: 'Nog geen opgeslagen analyses.',
+  },
+  data: {
+    hint: 'Kies de metrieken en dimensies om mee te beginnen. Groepeer, filter en reken daarna in het raster.',
+    measures: 'Metrieken',
+    dimensions: 'Dimensies',
+    open: 'Openen in het raster',
+    none: 'Nog geen modellen. Maak eerst een semantisch model, of probeer de voorbeeldgegevens.',
+    sample: 'De voorbeeldorders proberen',
+    change: 'Gegevens wijzigen',
+  },
   title: 'Analyseraster',
   description:
     'Verken gegevens zoals in een spreadsheet: formules, groepen, drempels en draaitabellen, stap voor stap.',
@@ -34,6 +55,11 @@ export const gridNl: PartialSectionResources<'grid'> = {
     pivot: 'Draaitabel',
     formula: 'Formule',
   },
+  formatDialog: {
+    title: '{{name}} opmaken',
+    hint: 'Wijzigt hoe de getallen in dit raster eruitzien. De notatie wordt met de analyse opgeslagen.',
+    done: 'Klaar',
+  },
   menu: {
     sortAsc: 'Oplopend sorteren',
     sortDesc: 'Aflopend sorteren',
@@ -45,6 +71,7 @@ export const gridNl: PartialSectionResources<'grid'> = {
     topn: 'Top of bottom N…',
     quick: 'Snelle berekening',
     hide: 'Kolom verbergen',
+    format: 'Getalnotatie…',
     formula: 'Formulekolom toevoegen',
   },
   quick: {
@@ -99,16 +126,21 @@ export const gridNl: PartialSectionResources<'grid'> = {
     filter: 'Rijen behouden waar {{expression}}',
     keepGroups: 'Groepen van {{by}} behouden waar {{condition}}',
     select: '{{count}} kolommen tonen',
+    pivotBy: 'Draai {{values}} om per {{rows}} en {{columns}}',
     pivot: 'Draaitabelweergave',
     formula: '{{name}} = {{formula}} toevoegen',
     bucket: '{{column}} indelen in {{name}}',
     summarize: '{{aggregates}} per {{by}}',
     summarizeAll: '{{aggregates}}',
     topn: '{{dir}} {{n}} naar {{column}}',
-    pivotBy: 'Draai {{values}} om per {{rows}} en {{columns}}',
     topnBy: '{{dir}} {{n}} naar {{column}} in elke {{by}}',
   },
-  dir: { asc: 'oplopend', desc: 'aflopend', top: 'Top', bottom: 'Bottom' },
+  dir: {
+    asc: 'oplopend',
+    desc: 'aflopend',
+    top: 'Top',
+    bottom: 'Bottom',
+  },
   op: {
     '=': 'is',
     '!=': 'is niet',
@@ -204,6 +236,12 @@ export const gridNl: PartialSectionResources<'grid'> = {
     lumpBy: 'Groeperen op',
     within: 'Binnen elke',
     withinNone: 'Hele tabel',
+    quickTitle: 'Snelle berekening',
+    quickDesc:
+      'Voegt een berekende kolom toe. Lopende berekeningen en berekeningen met de vorige rij moeten weten op welke volgorde de rijen staan.',
+    orderBy: 'Rijen ordenen op',
+    orderByHint: 'Bijvoorbeeld een datum, zodat het lopende totaal de tijd volgt.',
+    perGroup: 'Opnieuw beginnen bij elke',
     pivotTitle: 'Draaitabel',
     pivotDesc: 'Rijen omlaag, kolommen opzij en een samenvatting in het midden.',
     pivotRows: 'Rijen',
