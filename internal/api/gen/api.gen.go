@@ -6961,7 +6961,10 @@ type PermissionList struct {
 // PreferencesRequest defines model for PreferencesRequest.
 type PreferencesRequest struct {
 	// FormatRegion One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
-	FormatRegion string `json:"formatRegion"`
+	FormatRegion *string `json:"formatRegion,omitempty"`
+
+	// Language The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user.
+	Language *string `json:"language,omitempty"`
 }
 
 // Principal defines model for Principal.
@@ -8629,7 +8632,12 @@ type User struct {
 	HasPassword bool               `json:"hasPassword"`
 	Id          openapi_types.UUID `json:"id"`
 	Kind        UserKind           `json:"kind"`
-	LastLoginAt *time.Time         `json:"lastLoginAt,omitempty"`
+
+	// Language The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+	//
+	// Example: sv
+	Language    *string    `json:"language,omitempty"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 
 	// MfaEnabled Whether the user has a second factor. Only set in user lists and when reading one user.
 	MfaEnabled *bool      `json:"mfaEnabled,omitempty"`
