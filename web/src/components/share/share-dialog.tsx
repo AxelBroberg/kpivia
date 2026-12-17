@@ -312,7 +312,7 @@ function ShareDialog({
             })}
           </ul>
         </div>
-        <PublicLinksSection dashboardId={dashboardId} />
+        {kind === 'dashboard' ? <PublicLinksSection dashboardId={id} /> : null}
         <DialogFooter>
           <Button onClick={onClose}>{t('dashboards.shareDone')}</Button>
         </DialogFooter>
