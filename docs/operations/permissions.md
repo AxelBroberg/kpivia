@@ -18,6 +18,8 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 | `workspaces.manage` manage workspaces and see across all of them | | | | ✓ | |
 | `users.read` list users, groups and roles | | | | ✓ | ✓ |
 | `audit.read` read and export the audit log | | | | ✓ | ✓ |
+| `privacy.manage` personal data inventory, data export and erasure (GDPR) | | | | ✓ | |
+| `governance.read` usage analytics and access review report | | | | ✓ | ✓ |
 
 Built-in roles take their permissions from the code, so a permission added in a new version reaches them on upgrade. Built-in roles cannot be edited or deleted; create **custom roles** with any combination of permissions instead. The Auditor role supports separation of duties: it can read the audit log and the user list but change nothing.
 

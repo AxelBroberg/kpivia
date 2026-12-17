@@ -173,7 +173,7 @@ func (r *Refresher) Run(ctx context.Context, id uuid.UUID) error {
 		_ = r.requeue(fctx, id)
 		return ctx.Err()
 	default:
-		log.WarnContext(ctx, "extract refresh failed", "extract", id.String(), "error", err)
+		log.WarnContext(ctx, "extract refresh failed", "extract", id.String(), "error", logging.ErrorText(err))
 		recordRefresh(fctx, "failed", began, r.deps.Now(), 0, 0)
 		return r.finishFailed(fctx, def, err)
 	}

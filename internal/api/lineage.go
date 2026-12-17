@@ -420,7 +420,7 @@ func (s *Server) notifyOwners(ctx context.Context, modelID uuid.UUID, modelName 
 	}
 	in, err := s.lineageInputsAll(ctx)
 	if err != nil {
-		logging.FromContext(ctx).WarnContext(ctx, "lineage: load for owner notice", "error", err)
+		logging.FromContext(ctx).WarnContext(ctx, "lineage: load for owner notice", "error", logging.ErrorText(err))
 		return
 	}
 	p := lineage.Build(in).PreviewChanges(changes)

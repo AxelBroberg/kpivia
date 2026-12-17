@@ -36,6 +36,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
+	"github.com/AxelBroberg/kpivia/internal/governance"
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
@@ -46,6 +47,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
+	"github.com/AxelBroberg/kpivia/internal/privacy"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -129,6 +131,11 @@ type App struct {
 	// Workspaces manages workspaces and confines requests to them; nil
 	// without a database.
 	Workspaces *workspace.Service
+	// Privacy supports GDPR requests; nil without a database.
+	Privacy *privacy.Service
+	// Governance computes usage and access review reports; nil without a
+	// database.
+	Governance *governance.Service
 	// Branding holds the white-label settings; nil without a database.
 	Branding *branding.Service
 	// Semantic stores semantic models and data policies; nil without a
@@ -257,6 +264,9 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
+		a.Privacy = privacy.New(a.DB, a.Audit, a.auditActor, privacy.WithRetention(a.retentionSettings()),
+			privacy.WithEraser(privacy.Eraser{Name: "inputRows", Run: a.eraseInputTables}))
+		a.Governance = governance.New(a.DB, a.Audit, a.auditActor)
 		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
 	}
 
@@ -441,6 +451,8 @@ func (a *App) routes() (http.Handler, error) {
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
 		Workspaces:            a.Workspaces,
+		Privacy:               a.Privacy,
+		Governance:            a.Governance,
 		Branding:              a.Branding,
 	}
 	if a.Authz != nil {
@@ -593,6 +605,45 @@ func (a *App) workspaceMiddleware(next http.Handler) http.Handler {
 		},
 		func(ctx context.Context) (bool, error) { return a.Authz.Has(ctx, authz.WorkspacesManage) },
 	)(next)
+}
+
+// retentionSettings lists how long data lives, for the privacy inventory.
+func (a *App) retentionSettings() []privacy.RetentionSetting {
+	c := a.Config
+	days := func(n int, forever string) string {
+		if n == 0 {
+			return forever
+		}
+		return fmt.Sprintf("%d days", n)
+	}
+	return []privacy.RetentionSetting{
+		{Name: "Audit events are deleted after", Value: days(c.Audit.RetentionDays, "kept forever"), Setting: "KPIVIA_AUDIT_RETENTION_DAYS"},
+		{Name: "Personal data of audit events is removed after", Value: days(c.Audit.PseudonymiseAfterDays, "never"), Setting: "KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS"},
+		{Name: "Sessions end after inactivity of", Value: c.Auth.SessionIdleTimeout.String(), Setting: "KPIVIA_AUTH_SESSION_IDLE_TIMEOUT"},
+		{Name: "Sessions end after at most", Value: c.Auth.SessionMaxAge.String(), Setting: "KPIVIA_AUTH_SESSION_MAX_AGE"},
+		{Name: "API tokens without an expiry last", Value: c.Auth.TokenDefaultLifetime.String(), Setting: "KPIVIA_AUTH_TOKEN_DEFAULT_LIFETIME"},
+	}
+}
+
+// eraseInputTables erases a person's personal columns in every input table the
+// caller manages (GDPR erasure). It returns the number of rows changed.
+func (a *App) eraseInputTables(ctx context.Context, person uuid.UUID) (int64, error) {
+	if a.Input == nil {
+		return 0, nil
+	}
+	tables, err := a.Input.ListTables(ctx)
+	if err != nil {
+		return 0, err
+	}
+	var rows int64
+	for _, t := range tables {
+		res, err := a.Input.Erase(ctx, t.ID, input.ErasureInput{PersonID: &person})
+		if err != nil {
+			return rows, fmt.Errorf("input table %s: %w", t.Slug, err)
+		}
+		rows += int64(res.Rows)
+	}
+	return rows, nil
 }
 
 // brandedMail applies the instance branding to every email m sends.

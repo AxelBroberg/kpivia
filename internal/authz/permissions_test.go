@@ -31,12 +31,12 @@ func TestBuiltInRoles(t *testing.T) {
 	}
 	// Separation of duties: the auditor reads, never changes.
 	for _, p := range builtIn[RoleAuditor] {
-		if p != AuditRead && p != UsersRead {
+		if p != AuditRead && p != UsersRead && p != GovernanceRead {
 			t.Errorf("auditor holds %s", p)
 		}
 	}
 	for _, role := range []string{RoleViewer, RoleAnalyst, RoleEditor} {
-		for _, p := range []Permission{AuditRead, UsersManage, RolesManage, SettingsManage, DataSourcesManage} {
+		for _, p := range []Permission{AuditRead, GovernanceRead, UsersManage, RolesManage, SettingsManage, DataSourcesManage} {
 			if slices.Contains(builtIn[role], p) {
 				t.Errorf("%s must not hold %s", role, p)
 			}

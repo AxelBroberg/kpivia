@@ -1,6 +1,6 @@
 # Kpivia website (www)
 
-Static, dependency-free marketing site in English and Swedish. Part of epic #187.
+Static, dependency-free marketing site in English, Swedish, German, French and Dutch (`content/<lang>.mjs`; the German, French and Dutch texts are machine drafts awaiting native-speaker review). Part of epic #187.
 
 - `npm run build` writes `dist/`; `npm run check` also validates links, hreflang and CSP rules; `npm run preview` serves `dist/` on :4173.
 - `config.mjs`: product name, URLs, demo link, prices. **All of these are undecided placeholders.** Prices stay hidden (`showPlaceholderPrices: false`) until confirmed.

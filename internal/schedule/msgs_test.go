@@ -41,3 +41,24 @@ func TestMsgsAreWellFormed(t *testing.T) {
 		}
 	}
 }
+
+func TestExplainVerdictEnglishMatchesDetector(t *testing.T) {
+	cond, err := ParseCondition([]byte(`{"kind":"anomaly","column":"revenue","timeColumn":"day"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tab := range []*Table{series(60, 0), series(60, 400), series(8, 400)} {
+		out, err := cond.Evaluate(tab, nil)
+		if err != nil || out.Verdict == nil {
+			t.Fatalf("%+v %v", out, err)
+		}
+		if got := allMsgs["en"].explainVerdict(*out.Verdict); got != out.Detail {
+			t.Errorf("english explanation %q differs from the detector's %q", got, out.Detail)
+		}
+		for lang, m := range allMsgs {
+			if got := m.explainVerdict(*out.Verdict); got == "" || strings.Contains(got, "%!") {
+				t.Errorf("%s: %q", lang, got)
+			}
+		}
+	}
+}

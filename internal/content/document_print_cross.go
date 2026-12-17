@@ -181,6 +181,10 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		if layout.columnTotals {
 			// The totals row is the last row; it takes the totals zone.
 			rule := map[string]any{"if": "[_total] = 1", "bold": true}
+			if layout.separators {
+				// A line above the totals row.
+				rule["border"], rule["borderColour"] = "t", "#94a3b8"
+			}
 			if z := style.zone("total"); z != nil {
 				if z.Italic {
 					rule["italic"] = true

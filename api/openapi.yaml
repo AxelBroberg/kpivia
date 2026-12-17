@@ -61,8 +61,12 @@ tags:
     description: Roles, permissions and groups.
   - name: audit
     description: The tamper-evident audit log.
+  - name: governance
+    description: Usage analytics, stale content and access review reports.
   - name: branding
     description: White-labelling - product name, colours, font, logo and email text.
+  - name: privacy
+    description: GDPR tools - personal data inventory, data export, erasure, RoPA and DPIA drafts.
   - name: semantic
     description: Semantic models, query compilation and data policies.
   - name: ai
@@ -3546,6 +3550,102 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/governance/usage:
+    get:
+      operationId: getUsageReport
+      summary: Usage analytics
+      description: |
+        Sign-ins, queries per day, the most active people and content nobody
+        has changed for a long time, over the last `days` days. Computed on
+        demand from existing records.
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - name: days
+          in: query
+          description: Length of the period in days, ending today (UTC).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+        - name: staleDays
+          in: query
+          description: Content not changed for this many days counts as stale.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3650
+            default: 180
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/governance/access-review:
+    get:
+      operationId: getAccessReview
+      summary: Access review report
+      description: |
+        Every account with its status, last sign-in, second factor, roles,
+        groups and resource grants, and flags for a reviewer to look at
+        (never signed in, inactive, no role, disabled but still privileged,
+        administrator without a second factor). Supports periodic review of
+        access rights (ISO 27001 A.5.18).
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - $ref: "#/components/parameters/InactiveDays"
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/governance/access-review.csv:
+    get:
+      operationId: exportAccessReview
+      summary: Download the access review as CSV
+      description: The same report as a CSV file. Every download is audited (`governance.access_review.export`).
+      tags: [governance]
+      x-kpivia-permission: governance.read
+      parameters:
+        - $ref: "#/components/parameters/InactiveDays"
+      responses:
+        "200":
+          description: The file.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -9468,8 +9568,176 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/privacy/inventory:
+    get:
+      operationId: getPrivacyInventory
+      summary: Personal data inventory
+      description: |
+        What personal data Kpivia stores, why, for how long, whether the data
+        export includes it and what erasure does, with live record counts and
+        the retention settings in effect. Supports the record of processing
+        activities (GDPR Art. 30).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      responses:
+        "200":
+          description: The inventory.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivacyInventory"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/privacy/templates/{template}:
+    get:
+      operationId: getPrivacyTemplate
+      summary: Download a RoPA or DPIA draft
+      description: |
+        A Markdown draft of the record of processing activities (`ropa`, Art.
+        30) or a data protection impact assessment (`dpia`, Art. 35), filled
+        in from the inventory. Items only the operator can answer say TODO.
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - name: template
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [ropa, dpia]
+      responses:
+        "200":
+          description: The draft.
+          content:
+            text/markdown:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/data-export:
+    get:
+      operationId: exportUserData
+      summary: Export everything held about a person
+      description: |
+        The person's account, sessions, tokens, memberships, content they
+        authored, query history, audit events and delivery recipients as one
+        JSON document (GDPR Art. 15 and 20). Secrets such as password hashes
+        are left out. Audited (`privacy.export`).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The export, as a download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalDataExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/data-export:
+    get:
+      operationId: exportOwnData
+      summary: Export your own data
+      description: |
+        The same export as for any person, for the signed-in user (GDPR Art. 15
+        and 20). Audited (`privacy.export`).
+      tags: [privacy]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The export, as a download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalDataExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/users/{userId}/erasure:
+    post:
+      operationId: eraseUser
+      summary: Erase a person
+      description: |
+        Deletes the account and what depends on it (sessions, tokens, second
+        factors, memberships, grants, subscriptions), the person's query
+        history and recipient entries with their email address, and removes the
+        name, IP address and user agent from their audit events. The events and
+        the audit hash chain stay valid. Content they authored stays. Cannot
+        be undone. Needs a recent password confirmation when two-step
+        verification is set up, the account's email address as confirmation,
+        and is refused for yourself and for the only active administrator.
+        Audited (`privacy.erase`).
+      tags: [privacy]
+      x-kpivia-permission: privacy.manage
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErasureRequest"
+      responses:
+        "200":
+          description: Erased.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErasureResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    InactiveDays:
+      name: inactiveDays
+      in: query
+      description: Active accounts that have not signed in for this many days are flagged inactive.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 3650
+        default: 90
     SsoProviderId:
       name: providerId
       in: path
@@ -9700,6 +9968,59 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    ErasureResult:
+      type: object
+      properties:
+        auditEventsPseudonymised: {type: integer, format: int64}
+        queriesDeleted: {type: integer, format: int64}
+        recipientsDeleted: {type: integer, format: int64}
+      required: [auditEventsPseudonymised, queriesDeleted, recipientsDeleted]
+    ErasureRequest:
+      type: object
+      properties:
+        confirmEmail:
+          type: string
+          maxLength: 254
+          description: The email address of the account, typed to confirm.
+      required: [confirmEmail]
+    PersonalDataExport:
+      type: object
+      description: One person's data. The sections are listed in `docs/operations/privacy.md`.
+      additionalProperties: true
+    PrivacyRetention:
+      type: object
+      properties:
+        name: {type: string}
+        value: {type: string}
+        setting: {type: string, description: The environment variable that changes it.}
+      required: [name, value, setting]
+    PrivacyCategory:
+      type: object
+      properties:
+        key: {type: string}
+        name: {type: string}
+        subjects: {type: string}
+        fields: {type: array, items: {type: string}}
+        where: {type: array, items: {type: string}, description: Tables that hold the data.}
+        purpose: {type: string}
+        legalBasis: {type: string, description: A suggestion; the operator decides.}
+        retention: {type: string}
+        export: {type: boolean, description: Whether the data export includes it.}
+        erasure: {type: string}
+        records: {type: integer, format: int64, description: "Rows counted, or -1 when not counted."}
+      required: [key, name, subjects, fields, where, purpose, legalBasis, retention, export, erasure, records]
+    PrivacyInventory:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivacyCategory"
+        retention:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivacyRetention"
+      required: [categories, retention]
     GridQuery:
       type: object
       description: |
@@ -14209,6 +14530,110 @@ components:
           format: int64
           description: Sequence number to pass as `after` for the next page; absent on the last page.
       required: [events]
+    UsageReport:
+      type: object
+      properties:
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        days: {type: integer}
+        staleDays: {type: integer}
+        users:
+          $ref: "#/components/schemas/UsageUsers"
+        daily:
+          type: array
+          description: Queries per UTC day, oldest first; days without queries are included.
+          items:
+            $ref: "#/components/schemas/UsageDay"
+        totalQueries: {type: integer, format: int64}
+        totalFailures: {type: integer, format: int64}
+        distinctQueriers: {type: integer, format: int64}
+        topQueriers:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageQuerier"
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageContentKind"
+        staleItems:
+          type: array
+          description: The oldest stale items, at most 50.
+          items:
+            $ref: "#/components/schemas/UsageStaleItem"
+        staleItemsTotal: {type: integer, format: int64}
+      required: [since, until, days, staleDays, users, daily, totalQueries, totalFailures, distinctQueriers, topQueriers, content, staleItems, staleItemsTotal]
+    UsageUsers:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        active: {type: integer, format: int64}
+        disabled: {type: integer, format: int64}
+        invited: {type: integer, format: int64}
+        serviceAccounts: {type: integer, format: int64}
+        activeInPeriod: {type: integer, format: int64, description: People who signed in during the period.}
+        neverSignedIn: {type: integer, format: int64}
+      required: [total, active, disabled, invited, serviceAccounts, activeInPeriod, neverSignedIn]
+    UsageDay:
+      type: object
+      properties:
+        day: {type: string, format: date}
+        queries: {type: integer, format: int64}
+        failures: {type: integer, format: int64}
+      required: [day, queries, failures]
+    UsageQuerier:
+      type: object
+      properties:
+        principal: {type: string, description: "User or service account ID, or `anonymous`."}
+        displayName: {type: string}
+        queries: {type: integer, format: int64}
+      required: [principal, displayName, queries]
+    UsageContentKind:
+      type: object
+      properties:
+        kind: {type: string}
+        count: {type: integer, format: int64}
+        stale: {type: integer, format: int64}
+      required: [kind, count, stale]
+    UsageStaleItem:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        name: {type: string}
+        updatedAt: {type: string, format: date-time}
+        updatedBy: {type: string}
+      required: [id, kind, name, updatedAt, updatedBy]
+    AccessReview:
+      type: object
+      properties:
+        generatedAt: {type: string, format: date-time}
+        inactiveDays: {type: integer}
+        flagged: {type: integer, description: Accounts with at least one flag.}
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessReviewEntry"
+      required: [generatedAt, inactiveDays, flagged, entries]
+    AccessReviewEntry:
+      type: object
+      properties:
+        userId: {type: string, format: uuid}
+        email: {type: string}
+        displayName: {type: string}
+        kind: {type: string, enum: [user, service_account]}
+        status: {type: string, enum: [invited, active, disabled]}
+        lastLoginAt: {type: [string, "null"], format: date-time}
+        mfa: {type: boolean}
+        roles: {type: array, items: {type: string}, description: Roles assigned directly.}
+        groups: {type: array, items: {type: string}}
+        groupRoles: {type: array, items: {type: string}, description: Roles granted through groups.}
+        resourceGrants: {type: integer, format: int64, description: "Grants on single resources, direct or through groups."}
+        flags:
+          type: array
+          items:
+            type: string
+            enum: [never_signed_in, inactive, no_roles, disabled_with_access, admin_without_mfa]
+      required: [userId, email, displayName, kind, status, lastLoginAt, mfa, roles, groups, groupRoles, resourceGrants, flags]
     AuditVerification:
       type: object
       properties:
