@@ -4,6 +4,7 @@
 import type { VizSettings, VizType } from '@/viz/settings'
 
 import { assignedFields, findQuery, type DocumentBlock, type DocumentDefinition } from './model'
+import type { BlockFormat } from './block-format'
 import type { Slots } from './slots'
 
 interface Mapping {
@@ -58,3 +59,17 @@ export const showsData = (d: DocumentDefinition, b: DocumentBlock) =>
     assignedFields(b).length > 0 &&
     (b.type === 'table' || vizFor(b) !== undefined || (b.type === 'cell' && b.kind === 'number')),
   )
+
+/** The part of a block's format a chart draws: number formats, colours, axes, legend, labels and stacking. */
+export function chartFormat(f: BlockFormat): VizSettings {
+  const out: VizSettings = {}
+  if (f.format) out.format = f.format
+  if (f.seriesColors) out.seriesColors = f.seriesColors
+  if (f.valueAxis) out.valueAxis = f.valueAxis
+  if (f.categoryAxis) out.categoryAxis = f.categoryAxis
+  if (f.legendPosition) out.legendPosition = f.legendPosition
+  if (f.showLegend !== undefined) out.showLegend = f.showLegend
+  if (f.showValues !== undefined) out.showValues = f.showValues
+  if (f.stack) out.stack = f.stack
+  return out
+}

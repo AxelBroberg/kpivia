@@ -9,12 +9,15 @@ import { Button } from '@/components/ui/button'
 import { downloadCsv, resultToCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
 import { Visualization } from '@/viz/Visualization'
+import { cellCss, createCellStyler, STATUS_ICON } from '@/viz/conditional'
 import { createFormatter } from '@/viz/format'
+import { getVizPalette } from '@/viz/palette'
 import { pivot } from '@/viz/pivot-data'
-import { columnLabel, getColumn, isMeasure, toNumber } from '@/viz/result'
+import { columnLabel, getColumn, isMeasure, isNumericType, toNumber } from '@/viz/result'
 import type { Cell, QueryResult, ResultColumn } from '@/viz/types'
 
-import { settingsFor, vizFor } from './block-viz'
+import { formatOf, type BlockFormat } from './block-format'
+import { chartFormat, settingsFor, vizFor } from './block-viz'
 import { isObjectDrag, type DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
 import {
@@ -44,6 +47,18 @@ import { isVariableItem, variableIdOf, withVariables, type Variable } from './va
 const NO_VARIABLES: Variable[] = []
 
 const MAX_ROWS = 500
+
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
+
+/** A conditional status as icon and text, never colour alone. */
+function StatusMark({ status }: { status: keyof typeof STATUS_ICON }) {
+  return (
+    <span className="mr-1">
+      <span aria-hidden="true">{STATUS_ICON[status]}</span>
+      <span className="sr-only">{status}: </span>
+    </span>
+  )
+}
 
 interface Props {
   definition: DocumentDefinition
@@ -166,6 +181,7 @@ export function BlockData({
   const known = (names: string[] | undefined) =>
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
   const locale = i18n.language
+  const format = formatOf(block)
   const content = (): React.ReactNode => {
     if (block.type === 'cell') {
       return (
@@ -174,6 +190,7 @@ export function BlockData({
           field={known(slots.values)[0]}
           locale={locale}
           aggregate={aggregates.has(variableIdOf(known(slots.values)[0] ?? ''))}
+          format={format}
         />
       )
     }
@@ -186,6 +203,7 @@ export function BlockData({
             columns={known(slots.columns)}
             measure={known(slots.values)[0]}
             locale={locale}
+            format={format}
             drillField={drillField}
             onDrillPick={onDrillPick}
             drillPending={drillPending}
@@ -202,6 +220,7 @@ export function BlockData({
           blockId={block.id}
           readOnly={readOnly}
           locale={locale}
+          format={format}
           onInsert={onInsert}
           sorts={block.sorts}
           onSort={onSort}
@@ -219,11 +238,14 @@ export function BlockData({
         <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needValues')}</p>
       )
     }
-    const settings = settingsFor(block, {
-      category: known(slots.category),
-      series: known(slots.series),
-      values,
-    })
+    const settings = {
+      ...settingsFor(block, {
+        category: known(slots.category),
+        series: known(slots.series),
+        values,
+      }),
+      ...chartFormat(format),
+    }
     const cols = [...new Set([...known(slots.category), ...known(slots.series), ...values])]
     return (
       <Visualization
@@ -345,12 +367,15 @@ function NumberValue({
   field,
   locale,
   aggregate,
+  format,
 }: {
   result: QueryResult
   field: string | undefined
   locale: string
   /** The column is one aggregate of the result: its value is the same on every row. */
   aggregate?: boolean
+  /** The block's format: number format, thresholds, alignment and weight. */
+  format: BlockFormat
 }) {
   const { t } = useTranslation()
   if (!field) {
@@ -363,13 +388,27 @@ function NumberValue({
   const total = aggregate
     ? (toNumber(values[0] ?? null) ?? 0)
     : values.reduce<number>((sum, v) => sum + (toNumber(v) ?? 0), 0)
-  const text = createFormatter(col, locale)(total)
+  const text = createFormatter(col, locale, format.format?.[col.name])(total)
+  // Thresholds colour the value: the total is a one-row result of its own.
+  const style = createCellStyler(
+    { columns: [col], data: [[total]], rowCount: 1, truncated: false },
+    format.conditional ?? [],
+    getVizPalette(),
+  )(0, col.name)
+  const own = format.columnStyle?.[col.name]
   return (
-    <div className="flex h-full flex-col justify-center px-3">
+    <div
+      className={cn('flex h-full flex-col justify-center px-3', own?.align && ALIGN[own.align])}
+      style={cellCss(style)}
+    >
       <span className="truncate text-[10px] font-medium text-muted-foreground uppercase">
         {columnLabel(col)}
       </span>
-      <span className="truncate text-2xl font-semibold" data-testid="number-value">
+      <span
+        className={cn('truncate text-2xl', own?.bold === false ? 'font-normal' : 'font-semibold')}
+        data-testid="number-value"
+      >
+        {style?.status && <StatusMark status={style.status} />}
         {text}
       </span>
     </div>
@@ -382,6 +421,7 @@ function CrossTable({
   columns,
   measure,
   locale,
+  format,
   drillField,
   onDrillPick,
   drillPending,
@@ -391,6 +431,7 @@ function CrossTable({
   columns: string[]
   measure: string | undefined
   locale: string
+  format: BlockFormat
   drillField?: string | undefined
   onDrillPick?: ((value: DrillValue, label: string) => void) | undefined
   drillPending?: DrillValue | undefined
@@ -404,13 +445,13 @@ function CrossTable({
   if (!table || !measure) {
     return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needCross')}</p>
   }
-  const fmt = createFormatter(getColumn(result, measure), locale)
+  const fmt = createFormatter(getColumn(result, measure), locale, format.format?.[measure])
   const keyFmt = (names: string[]) =>
     names.map((n) =>
       createFormatter(
         getColumn(result, n),
         locale,
-        {},
+        format.format?.[n] ?? {},
         result.data[result.columns.findIndex((c) => c.name === n)],
       ),
     )
@@ -554,6 +595,7 @@ function FieldTable({
   blockId,
   readOnly,
   locale,
+  format,
   onInsert,
   sorts,
   onSort,
@@ -568,6 +610,7 @@ function FieldTable({
   blockId: string
   readOnly: boolean
   locale: string
+  format: BlockFormat
   onInsert?: (payload: DragPayload, index: number) => void
   sorts?: readonly SortSpec[]
   onSort?: (field: string, dir: SortDir | undefined) => void
@@ -580,8 +623,19 @@ function FieldTable({
   const { t } = useTranslation()
   const cols = fields.map((f) => getColumn(result, f))
   const formatters = cols.map((c) =>
-    createFormatter(c, locale, {}, result.data[result.columns.indexOf(c)]),
+    createFormatter(c, locale, format.format?.[c.name], result.data[result.columns.indexOf(c)]),
   )
+  const styles = format.columnStyle ?? {}
+  const striped = format.striped !== false
+  const styler = useMemo(
+    () => createCellStyler(result, format.conditional ?? [], getVizPalette()),
+    [result, format.conditional],
+  )
+  const hidden = (c: ResultColumn) => styles[c.name]?.hidden === true
+  const alignOf = (c: ResultColumn, base: boolean) => {
+    const a = styles[c.name]?.align
+    return a ? ALIGN[a] : base ? 'text-right' : undefined
+  }
   const text = (ci: number, r: number) => {
     const col = cols[ci]
     const values = col ? (result.data[result.columns.indexOf(col)] ?? []) : []
@@ -606,8 +660,11 @@ function FieldTable({
   const rowCount = Math.min(result.rowCount, MAX_ROWS)
   const isAggregateColumn = (name: string) =>
     isVariableItem(name) && (aggregates?.has(variableIdOf(name)) ?? false)
+  const firstShown = cols.findIndex((c) => !hidden(c))
   const footer =
-    layout === 'vertical' && rowCount > 0 && cols.some((c) => isAggregateColumn(c.name))
+    layout === 'vertical' &&
+    rowCount > 0 &&
+    (format.totalsRow === true || cols.some((c) => isAggregateColumn(c.name)))
   const header = (c: ResultColumn, i: number, axis: 'x' | 'y') => (
     <FieldHeader
       key={c.name}
@@ -620,38 +677,64 @@ function FieldTable({
       onInsert={onInsert}
       sorts={sorts}
       onSort={layout === 'form' ? undefined : onSort}
+      className={axis === 'x' ? alignOf(c, false) : undefined}
     />
   )
+  // One data cell: the column's style, conditional colours (with the status as text) and the value.
+  const dataCell = (c: ResultColumn, ci: number, r: number, key: React.Key) => {
+    const st = styler(r, c.name)
+    const cs = styles[c.name]
+    return (
+      <td
+        key={key}
+        className={cn(
+          'px-2 py-1',
+          alignOf(c, isMeasure(c)),
+          isMeasure(c) && 'tabular-nums',
+          cs?.bold && 'font-semibold',
+          cs?.wrap && 'break-words whitespace-normal',
+        )}
+        style={{ ...cellCss(st), ...(cs?.width ? { width: cs.width } : undefined) }}
+      >
+        {st?.status && <StatusMark status={st.status} />}
+        {cell(ci, r)}
+      </td>
+    )
+  }
+  const sum = (c: ResultColumn) =>
+    (result.data[result.columns.indexOf(c)] ?? [])
+      .slice(0, result.rowCount)
+      .reduce<number>((acc, v) => acc + (toNumber(v) ?? 0), 0)
+  const totalCell = (c: ResultColumn, ci: number, first: boolean) => {
+    if (isAggregateColumn(c.name)) return cell(ci, 0)
+    if (isNumericType(c.type)) return formatters[ci]?.(sum(c)) ?? ''
+    return first ? t('documents.format.total') : ''
+  }
   return (
     <div className="h-full overflow-auto p-1">
       <table className="w-full border-collapse text-xs">
         {layout === 'vertical' && (
           <>
             <thead>
-              <tr>{cols.map((c, i) => header(c, i, 'x'))}</tr>
+              <tr>{cols.map((c, i) => (hidden(c) ? null : header(c, i, 'x')))}</tr>
             </thead>
             <tbody>
               {Array.from({ length: rowCount }, (_, r) => (
-                <tr key={r} className="odd:bg-muted/30">
-                  {cols.map((c, ci) => (
-                    <td
-                      key={c.name}
-                      className={cn('px-2 py-1', isMeasure(c) && 'text-right tabular-nums')}
-                    >
-                      {cell(ci, r)}
-                    </td>
-                  ))}
+                <tr key={r} className={cn(striped && 'odd:bg-muted/30')}>
+                  {cols.map((c, ci) => (hidden(c) ? null : dataCell(c, ci, r, c.name)))}
                 </tr>
               ))}
             </tbody>
             {footer && (
               <tfoot>
                 <tr className="border-t font-semibold">
-                  {cols.map((c, ci) => (
-                    <td key={c.name} className="px-2 py-1 text-right tabular-nums">
-                      {isAggregateColumn(c.name) ? cell(ci, 0) : ''}
-                    </td>
-                  ))}
+                  {cols.map((c, ci) =>
+                    hidden(c) ? null : (
+                      <td key={c.name} className={cn('px-2 py-1 tabular-nums', alignOf(c, true))}>
+                        {totalCell(c, ci, ci === firstShown)}
+                      </td>
+                    ),
+                  )}
                 </tr>
               </tfoot>
             )}
@@ -659,31 +742,30 @@ function FieldTable({
         )}
         {layout === 'horizontal' && (
           <tbody>
-            {cols.map((c, ci) => (
-              <tr key={c.name} className="odd:bg-muted/30">
-                {header(c, ci, 'y')}
-                {Array.from({ length: Math.min(rowCount, 50) }, (_, r) => (
-                  <td
-                    key={r}
-                    className={cn('px-2 py-1', isMeasure(c) && 'text-right tabular-nums')}
-                  >
-                    {cell(ci, r)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {cols.map((c, ci) =>
+              hidden(c) ? null : (
+                <tr key={c.name} className={cn(striped && 'odd:bg-muted/30')}>
+                  {header(c, ci, 'y')}
+                  {Array.from({ length: Math.min(rowCount, 50) }, (_, r) => dataCell(c, ci, r, r))}
+                </tr>
+              ),
+            )}
           </tbody>
         )}
         {layout === 'form' && (
           <tbody>
-            {cols.map((c, ci) => (
-              <tr key={c.name} className="odd:bg-muted/30">
-                {header(c, ci, 'y')}
-                <td className="px-2 py-1">
-                  {rowCount === 0 ? t('documents.blockData.noRecord') : cell(ci, 0)}
-                </td>
-              </tr>
-            ))}
+            {cols.map((c, ci) =>
+              hidden(c) ? null : (
+                <tr key={c.name} className={cn(striped && 'odd:bg-muted/30')}>
+                  {header(c, ci, 'y')}
+                  {rowCount === 0 ? (
+                    <td className="px-2 py-1">{t('documents.blockData.noRecord')}</td>
+                  ) : (
+                    dataCell(c, ci, 0, 'v')
+                  )}
+                </tr>
+              ),
+            )}
           </tbody>
         )}
       </table>

@@ -20,7 +20,7 @@ const goodDocument = `{"schemaVersion":1,
  "filters":[{"field":"year","op":"eq","value":2026}],
  "sections":[{"id":"s1","dimension":"region","queryId":"q1","break":true,"sort":"asc"}],
  "blocks":[{"id":"b1","type":"table","kind":"vertical","queryId":"q1","x":0,"y":0,"w":400,"h":200,"assignment":{"rows":["region"]}},
- {"id":"b2","type":"chart","kind":"column","queryId":"q1","sectionId":"s1","x":0,"y":210,"w":400,"h":200,"format":{"decimals":2},"z":1,
+ {"id":"b2","type":"chart","kind":"column","queryId":"q1","sectionId":"s1","x":0,"y":210,"w":400,"h":200,"format":{"format":{"revenue":{"decimals":2}}},"z":1,
   "sorts":[{"field":"region","dir":"asc"},{"field":"revenue","dir":"desc"}],"ranking":{"measure":"revenue","n":5,"order":"top"}},
  {"id":"b3","type":"cell","kind":"formula","x":410,"y":0,"w":100,"h":30,"formula":"=1+1","text":"hi"}]},
  {"id":"r2","name":"Invoice","layout":"print","blocks":[],"print":{"schemaVersion":1}}]}`

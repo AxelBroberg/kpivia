@@ -326,6 +326,9 @@ func ValidateDocument(definition json.RawMessage) error {
 			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames, vars); err != nil {
 				return bad("block %s: %v", b.ID, err)
 			}
+			if err := validateBlockFormat(b.Format); err != nil {
+				return bad("block %s: %v", b.ID, err)
+			}
 			for _, o := range []json.RawMessage{b.Assignment, b.Format} {
 				if len(o) == 0 || string(o) == "null" {
 					continue

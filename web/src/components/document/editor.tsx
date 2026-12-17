@@ -77,6 +77,7 @@ import {
   parseQuery,
   renameReport,
   sendToBack,
+  setBlockFormat,
   setFormula,
   setText,
   snap,
@@ -93,6 +94,8 @@ import {
 import { parseItem, withItems, type MergeKey } from './merge'
 import { objectsOf, type DataObject } from './objects'
 import { isMeasure } from '@/viz/result'
+import type { BlockFormat } from './block-format'
+import type { FormatTarget } from './format-section'
 import type { QueryResult } from '@/viz/types'
 import type { Classify, SlotId } from './slots'
 import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
@@ -221,7 +224,7 @@ export function DocumentEditor({
 
 function EditorBody({ document: doc, initialMode }: { document: Document; initialMode?: 'read' }) {
   const saved = useContext(SavedDocumentContext)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const canQuery = useCanQuery()
   const queryClient = useQueryClient()
   const wide = useWide()
@@ -772,6 +775,42 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     }, 50)
   }
 
+  // The Format section works on the columns the block shows, from the block's own query.
+  const formatResult = block?.queryId ? cachedResult(block.queryId) : undefined
+  const formatTarget: FormatTarget | undefined =
+    block && formatResult
+      ? {
+          columns: assignedFields(block).flatMap((f) => {
+            const c = formatResult.columns.find((x) => x.name === f)
+            return c ? [c] : []
+          }),
+          sample: (name) => {
+            const i = formatResult.columns.findIndex((c) => c.name === name)
+            return (formatResult.data[i] ?? []).slice(0, 3)
+          },
+          locale: i18n.language,
+        }
+      : undefined
+  // Typing in a format field is one undo step: edits of one block's format a moment apart replace each other.
+  const lastFormat = useRef<{ id: string; at: number; def: DocumentDefinition } | undefined>(
+    undefined,
+  )
+  const editFormat = (next: BlockFormat | undefined) => {
+    if (!blockId) return
+    const edited = setBlockFormat(definition, activeReportId, blockId, next)
+    const now = Date.now()
+    const last = lastFormat.current
+    // Clearing the format is a step of its own.
+    const burst = next !== undefined && last?.id === blockId && now - last.at < 1500
+    lastFormat.current = { id: blockId, at: now, def: edited }
+    // Only while the present is still that edit: after an undo or another change a new step starts.
+    setHistory((h) =>
+      burst && Object.is(h.present, last.def) && h.past.length > 0
+        ? replace(h, edited)
+        : commit(h, edited),
+    )
+  }
+
   const inspector = (
     <Inspector
       block={block}
@@ -836,6 +875,8 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       }}
       variables={variables}
       onEditVariable={focusFx}
+      formatTarget={formatTarget}
+      onFormat={editFormat}
     />
   )
 

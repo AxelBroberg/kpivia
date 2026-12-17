@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 import { SectionPanel, SortRankPanel } from './analyse-panel'
+import type { BlockFormat } from './block-format'
+import type { FormatTarget } from './format-section'
 import { insertIndex, isObjectDrag, type DragPayload } from './dnd'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
 import { kindLabel, parseSpec, specValue, tl } from './labels'
@@ -41,6 +43,9 @@ import { readSlots, slotsFor, slotTakes, type Classify, type SlotDef, type SlotI
 import { isVariableItem, variableIdOf, variableItem, type Variable } from './variables'
 
 export const TURN_INTO_ID = 'document-turn-into'
+
+// The shared format panels are only needed once a block is formatted: not in the entry chunk.
+const BlockFormatSection = lazy(() => import('./format-section'))
 
 const NO_VARIABLES: readonly Variable[] = []
 
@@ -103,6 +108,10 @@ interface InspectorProps {
   /** The document's variables, for the slot menus; and edit one's formula in the formula bar. */
   variables?: readonly Variable[]
   onEditVariable?: (id: string) => void
+  /** The columns, preview values and locale the selected block's Format section works on. */
+  formatTarget?: FormatTarget
+  /** The block's format was edited (`undefined` clears it). */
+  onFormat?: (next: BlockFormat | undefined) => void
 }
 
 /** Turn into, data assignment, document structure and format, for the selected block. */
@@ -139,6 +148,8 @@ export function Inspector({
   onSectionRemove,
   variables = NO_VARIABLES,
   onEditVariable,
+  formatTarget,
+  onFormat,
 }: InspectorProps) {
   const { t } = useTranslation()
   const applyId = useId()
@@ -303,13 +314,31 @@ export function Inspector({
         )}
       </Section>
       <Section title={t('documents.panel.format')} className="border-b-0">
-        {/* Filled by the shared FormatPanel (web/src/components/format) in a later change. */}
-        <p
-          data-testid="format-slot"
-          className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
-        >
-          {t('documents.panel.formatSlot')}
-        </p>
+        {block && onFormat ? (
+          <Suspense
+            fallback={
+              <p role="status" className="text-sm text-muted-foreground">
+                {t('documents.format.loading')}
+              </p>
+            }
+          >
+            <BlockFormatSection
+              key={block.id}
+              block={block}
+              target={formatTarget}
+              readOnly={readOnly}
+              onFormat={onFormat}
+              onTurnInto={onTurnInto}
+            />
+          </Suspense>
+        ) : (
+          <p
+            data-testid="format-slot"
+            className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
+          >
+            {t('documents.format.none')}
+          </p>
+        )}
       </Section>
     </div>
   )

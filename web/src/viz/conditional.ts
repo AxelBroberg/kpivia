@@ -17,6 +17,21 @@ export interface CellStyle {
   bar?: { from: number; to: number; negative: boolean }
 }
 
+/** The inline style of a styled cell: its colours and data bar. */
+export function cellCss(style: CellStyle | undefined): React.CSSProperties | undefined {
+  if (!style) return undefined
+  const css: React.CSSProperties = {}
+  if (style.background) css.backgroundColor = style.background
+  if (style.color) css.color = style.color
+  if (style.bar) {
+    const c = style.bar.negative ? 'var(--chart-8)' : 'var(--chart-1)'
+    const from = `${(style.bar.from * 100).toFixed(2)}%`
+    const to = `${(style.bar.to * 100).toFixed(2)}%`
+    css.backgroundImage = `linear-gradient(to right, transparent ${from}, color-mix(in oklab, ${c} 28%, transparent) ${from}, color-mix(in oklab, ${c} 28%, transparent) ${to}, transparent ${to})`
+  }
+  return css
+}
+
 export const STATUS_ICON: Record<StatusRole, string> = {
   good: '●',
   warning: '▲',
