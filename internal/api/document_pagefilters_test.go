@@ -28,7 +28,7 @@ func TestResolvePageFilters(t *testing.T) {
 		}
 		return a
 	}
-	got, err := resolvePageFilters(def, "r1", []pageFilterAnswer{ans("region", `"N"`, `"S"`), ans("year", `2020`)})
+	got, err := resolvePageFilters(def, "r1", "", []pageFilterAnswer{ans("region", `"N"`, `"S"`), ans("year", `2020`)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,19 +42,19 @@ func TestResolvePageFilters(t *testing.T) {
 		t.Errorf("conditions = %+v, want %+v", got, want)
 	}
 	// No answer: the author's values; filters with none are left out.
-	got, err = resolvePageFilters(def, "r1", nil)
+	got, err = resolvePageFilters(def, "r1", "", nil)
 	if err != nil || len(got) != 3 || got[0].Field != "sales.year" {
 		t.Errorf("defaults = %+v, %v", got, err)
 	}
 	// An empty answer means the author's value.
-	if got, err = resolvePageFilters(def, "r1", []pageFilterAnswer{ans("year")}); err != nil || got[0].Values[0] != json.Number("2025") {
+	if got, err = resolvePageFilters(def, "r1", "", []pageFilterAnswer{ans("year")}); err != nil || got[0].Values[0] != json.Number("2025") {
 		t.Errorf("empty answer = %+v, %v", got, err)
 	}
 	// No report: nothing applies.
-	if got, err = resolvePageFilters(def, "", nil); err != nil || got != nil {
+	if got, err = resolvePageFilters(def, "", "", nil); err != nil || got != nil {
 		t.Errorf("no report = %+v, %v", got, err)
 	}
-	if got, err = resolvePageFilters(def, "r2", nil); err != nil || len(got) != 0 {
+	if got, err = resolvePageFilters(def, "r2", "", nil); err != nil || len(got) != 0 {
 		t.Errorf("report without filters = %+v, %v", got, err)
 	}
 	fails := map[string]struct {
@@ -77,7 +77,7 @@ func TestResolvePageFilters(t *testing.T) {
 		"object":        {"r1", []pageFilterAnswer{ans("year", `{"a":1}`)}, http.StatusBadRequest},
 	}
 	for name, c := range fails {
-		_, err := resolvePageFilters(def, c.report, c.given)
+		_, err := resolvePageFilters(def, c.report, "", c.given)
 		if err == nil {
 			t.Errorf("%s: no error", name)
 			continue
@@ -88,7 +88,7 @@ func TestResolvePageFilters(t *testing.T) {
 	}
 	// Too many answers.
 	many := make([]pageFilterAnswer, 21)
-	if _, err := resolvePageFilters(def, "r1", many); err == nil {
+	if _, err := resolvePageFilters(def, "r1", "", many); err == nil {
 		t.Error("21 answers accepted")
 	}
 }
@@ -146,5 +146,61 @@ func TestApplyPageFilters(t *testing.T) {
 	}
 	if _, err := applyPageFilters(json.RawMessage(`[]`), conds); err == nil {
 		t.Error("a query that is not an object was accepted")
+	}
+}
+
+const scopedPageDef = `{"schemaVersion":1,"queries":[],"reports":[
+ {"id":"r1","name":"One","layout":"canvas","blocks":[],"sections":[{"id":"s1","dimension":"sales.region"},{"id":"s2","dimension":"sales.region"}],"pageFilters":[
+  {"id":"all","field":"sales.region","op":"eq","type":"text","control":"dropdown","value":["N"]},
+  {"id":"one","field":"sales.year","op":"gte","type":"number","control":"dropdown","value":[2025],"scope":{"sectionId":"s1"}},
+  {"id":"two","field":"sales.units","op":"gte","type":"number","control":"dropdown","value":[5],"scope":{"sectionId":"s2"}}]},
+ {"id":"r2","name":"Two","layout":"canvas","blocks":[],"sections":[{"id":"s3","dimension":"sales.region"}]}]}`
+
+func TestResolvePageFiltersSectionScope(t *testing.T) {
+	def := json.RawMessage(scopedPageDef)
+	fields := func(c []pageCondition) []string {
+		var out []string
+		for _, x := range c {
+			out = append(out, x.Field)
+		}
+		return out
+	}
+	for sec, want := range map[string][]string{
+		"":   {"sales.region"},
+		"s1": {"sales.region", "sales.year"},
+		"s2": {"sales.region", "sales.units"},
+	} {
+		got, err := resolvePageFilters(def, "r1", sec, nil)
+		if err != nil || !reflect.DeepEqual(fields(got), want) {
+			t.Errorf("section %q: %v, %v, want %v", sec, fields(got), err, want)
+		}
+	}
+	// An answer to a filter of another section is checked but not applied.
+	ans := []pageFilterAnswer{{ID: "one", Values: []json.RawMessage{json.RawMessage(`2030`)}}}
+	got, err := resolvePageFilters(def, "r1", "s2", ans)
+	if err != nil || !reflect.DeepEqual(fields(got), []string{"sales.region", "sales.units"}) {
+		t.Errorf("answer for other section: %v, %v", fields(got), err)
+	}
+	got, err = resolvePageFilters(def, "r1", "s1", ans)
+	if err != nil || got[1].Values[0] != json.Number("2030") {
+		t.Errorf("answer for its section: %+v, %v", got, err)
+	}
+	bad := ans[0]
+	bad.Values = []json.RawMessage{json.RawMessage(`"x"`)}
+	if _, err := resolvePageFilters(def, "r1", "s2", []pageFilterAnswer{bad}); err == nil {
+		t.Error("invalid answer for a filter of another section accepted")
+	}
+	// The section must exist in the stored report; it needs a report.
+	for name, c := range map[string]struct{ report, section string }{
+		"unknown section":      {"r1", "zz"},
+		"section of other tab": {"r1", "s3"},
+		"section without tab":  {"", "s1"},
+	} {
+		_, err := resolvePageFilters(def, c.report, c.section, nil)
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		} else if got := problemStatus(t, err); got != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400", name, got)
+		}
 	}
 }

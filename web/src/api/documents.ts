@@ -91,7 +91,12 @@ export async function runDocumentQuery(
   signal?: AbortSignal,
   prompts?: { id: string; values: (string | number | boolean)[] }[],
   drill?: { hierarchyId: string; values: (string | number | boolean)[] },
-  page?: { reportId: string; answers: { id: string; values: (string | number | boolean)[] }[] },
+  page?: {
+    reportId: string
+    answers: { id: string; values: (string | number | boolean)[] }[]
+    /** The section of the block, so that the page filters scoped to it apply. */
+    sectionId?: string
+  },
 ) {
   return unwrap(
     await api.POST('/api/v1/documents/{documentId}/queries/{queryId}/run', {
@@ -105,6 +110,7 @@ export async function runDocumentQuery(
         ...(page
           ? {
               reportId: page.reportId,
+              ...(page.sectionId ? { sectionId: page.sectionId } : {}),
               ...(page.answers.length > 0 ? { pageFilters: page.answers } : {}),
             }
           : {}),

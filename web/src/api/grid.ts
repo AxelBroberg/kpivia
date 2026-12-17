@@ -29,3 +29,10 @@ export const gridFunctionsQueryOptions = queryOptions({
   queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/grid/functions', { signal })),
   staleTime: 10 * 60 * 1000,
 })
+
+export type GridSaveDimensionRequest = components['schemas']['GridSaveDimensionRequest']
+
+/** Adds a group made in the grid to a semantic model as a dimension (audited, versioned). */
+export async function saveGroupAsDimension(body: GridSaveDimensionRequest) {
+  return unwrap(await api.POST('/api/v1/grid/groups/dimension', { body }))
+}

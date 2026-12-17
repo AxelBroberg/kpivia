@@ -4,7 +4,7 @@
 export default {
   lang: 'sv', label: 'Svenska', other: 'en',
   meta: { tagline: 'Egenhostad business intelligence med full kontroll' },
-  nav: { features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt', menu: 'Meny', language: 'Språk' },
+  nav: { product: 'Produkt', security: 'Säkerhet', compare: 'Jämför', features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt', menu: 'Meny', language: 'Språk' },
   skip: 'Hoppa till innehållet',
   draftBanner: 'Arbetsutkast: produktnamn, domän, bolag och priser är inte slutliga.',
   home: {
@@ -55,6 +55,9 @@ export default {
     matrix: 'Vad som ingår', feature: 'Funktion', yes: 'Ingår', no: 'Ingår inte',
     faqTitle: 'Vanliga frågor',
     faq: [
+      ['Är det verkligen öppen källkod?', 'Ja. Community-utgåvan har licensen AGPL-3.0-only. Du får använda, ändra och köra den. Om du erbjuder en ändrad version till andra över ett nätverk kräver AGPL att du gör dina ändringar tillgängliga under samma licens. Intern användning kräver det inte.'],
+      ['Vad händer om en betald licens går ut?', 'Det finns inga betalda planer än, så inget kan gå ut. Principen är att en utgången licens aldrig tar bort funktioner som var gratis tidigare och aldrig raderar dina data.'],
+      ['Vad är gratis?', 'Allt som är byggt i dag: dashboards, SQL-editor, semantiskt lager, scheman, kalkylbladsanalys, single sign-on, granskningslogg och GDPR-verktygen.'],
       ['Är Kpivia gratis?', 'Ja. Community-utgåvan är fri programvara under AGPL-3.0-only och allt som är byggt idag stannar där.'],
       ['Kommer funktioner jag använder idag att låsas?', 'Nej. Levererade funktioner tas inte bort eller låses. Bara funktioner som ännu inte är byggda kan bli en del av betalda planer.'],
       ['Kan jag köpa en plan idag?', 'Inte ännu. Kommersiella planer är pausade. Kontakta oss om du vill bli informerad.'],
@@ -119,6 +122,30 @@ export default {
         ['Om detta ändras', 'Analys eller annan icke nödvändig lagring läggs bara till efter ditt samtycke och listas på den här sidan.'],
       ],
     },
+    accessibility: {
+      title: 'Tillgänglighetsredogörelse',
+      sections: [
+        ['Vårt mål', 'Vi siktar på WCAG 2.2 nivå AA för webbplatsen och produkten. Webbplatsen använder semantisk HTML, tangentbordsnavigering, synlig fokus och följer ditt ljusa eller mörka läge. Produktens vyer har automatiska tillgänglighetstester (axe).'],
+        ['Kända begränsningar', 'Ingen formell granskning har gjorts. Vissa skärmbilder saknar kanske fullständiga textalternativ, och datatunga diagram är svårare att använda med skärmläsare än tabeller.'],
+        ['Rapportera ett problem', 'Skriv till hello@kpivia.com och beskriv sidan och problemet. Om vi inte kan hjälpa dig kan du kontakta Post- och telestyrelsen (PTS).'],
+      ],
+    },
+    trademark: {
+      title: 'Varumärkespolicy',
+      sections: [
+        ['Status', 'Kpivia är ett arbetsnamn och har inte registrerats som varumärke. Namn och logotyp kan ändras.'],
+        ['Användning av namnet', 'Du får säga att du använder eller driver Kpivia och länka till den här webbplatsen. Antyd inte att din produkt, tjänst eller ditt företag är gjort, godkänt eller sponsrat av projektet, och använd inte namnet så att det kan förväxlas med det.'],
+        ['Ändrade versioner', 'AGPL ger dig rätt att ändra koden. Om du distribuerar en ändrad version eller erbjuder den som tjänst, ge den ett annat namn.'],
+      ],
+    },
+    imprint: {
+      title: 'Leverantörsuppgifter',
+      sections: [
+        ['Leverantör', 'Webbplatsen drivs av Erik Axel Broberg, privatperson i Sverige. Inget bolag är registrerat än. Postadress och eventuellt organisations- eller momsnummer läggs till här före kommersiell användning.'],
+        ['Kontakt', 'E-post: hello@kpivia.com.'],
+        ['Ännu inte täckt', 'Kommersiella licensvillkor, EULA, personuppgiftsbiträdesavtal, underbiträdeslista, support och servicenivåer samt återbetalningspolicy är inte publicerade, eftersom inget säljs. De läggs till, efter juridisk granskning, när kommersiella planer startar.'],
+      ],
+    },
     terms: {
       title: 'Webbplatsvillkor',
       sections: [
@@ -128,5 +155,44 @@ export default {
       ],
     },
   },
-  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', source: 'Källkod', lang: 'English' },
+  articles: {
+    product: {
+      title: 'Produkt',
+      lead: 'Vad Kpivia gör i dag. Punkter markerade som planerade är inte byggda än.',
+      sections: [
+        ['Semantiskt lager', 'Beskriv tabeller, dimensioner och mått en gång. Alla diagram, dashboards och exporter kompileras från samma definitioner, så ett nyckeltal betyder samma sak överallt.'],
+        ['Dashboards och diagram', 'Interaktiva dashboards med filter, nyckeltalsrutor, mätare och ett diagrambibliotek som fungerar i ljust och mörkt läge, samt utskriftsklara sidindelade rapporter.'],
+        ['Schemaläggning och larm', 'Skicka dashboards och rapporter enligt schema och få larm när ett tal passerar ett tröskelvärde.'],
+        ['SQL-editor och kalkylbladsanalys', 'Skriv SQL när du behöver, eller arbeta i ett kalkylbladsliknande rutnät med formler, grupper och pivottabeller.'],
+        ['Inbäddning och Microsoft 365', 'Visa dashboards i SharePoint-sidor och Microsoft Teams-flikar. Användare loggar in med Microsoft Entra ID och ser bara det deras eget Kpivia-konto tillåter.'],
+        ['AI-assistent (planerad)', 'En valfri assistent som gör om frågor till sökfrågor finns på färdplanen. Den är inte byggd och blir avstängd om du inte konfigurerar en modelleverantör.'],
+      ],
+    },
+    security: {
+      title: 'Säkerhet och förtroende',
+      lead: 'Hur Kpivia skyddar dina data och vad som förblir ditt ansvar som driftansvarig. Detta är inte en certifiering.',
+      sections: [
+        ['Dina data stannar hos dig', 'Kpivia är egenhostat. Ingen telemetri skickas om du inte konfigurerar det, och PostgreSQL är det enda beroendet.'],
+        ['Inloggning och åtkomst', 'Lokala konton, MFA, passkeys, OIDC- och SAML-inloggning, SCIM-provisionering, rollbaserad åtkomst och behörigheter på samlingar.'],
+        ['Kryptering', 'Lagrade hemligheter, till exempel uppgifter till datakällor, krypteras i vila med envelope-kryptering.'],
+        ['Granskningslogg', 'Säkerhetsrelevanta händelser hamnar i en manipulationssäker, hashkedjad granskningslogg som du kan verifiera och exportera.'],
+        ['Säker utveckling', 'Beroenden skannas, byggen publicerar en SBOM och koden analyseras med CodeQL. Sårbarheter hanteras enligt säkerhetspolicyn i repot.'],
+        ['Stöd för regelefterlevnad', 'Efterlevnadspaketet kopplar produktens funktioner till GDPR, ISO/IEC 27001, NIS2 och Cyber Resilience Act, med en härdningsguide. Det visar vad produkten stödjer och vad du själv måste göra.'],
+      ],
+      link: 'Läs efterlevnadspaketet',
+    },
+    compare: {
+      title: 'Jämför',
+      lead: 'Hur Kpivia förhåller sig till andra verktyg. Påståendena är begränsade till fakta där vi kan peka på en öppen källa; källorna är länkade. Kontrollera dem innan du bestämmer dig, eftersom leverantörer ändrar sina planer.',
+      sections: [
+        ['Metabase', 'Öppen källkod (AGPL) som du kan köra själv. SAML, SCIM och vissa styrningsfunktioner kräver en betald plan. Jämförelse finns på startsidan.'],
+        ['Apache Superset', 'Öppen källkod (Apache-2.0) och går att köra själv. Ett verktyg för SQL och diagram byggt på dataset. Vi har inte bedömt det funktion för funktion.'],
+        ['Microsoft Power BI', 'En Microsoft-produkt med licensiering per användare och en molntjänst. En lokal rapportserver finns med egna licensvillkor. Det är inte öppen källkod.'],
+        ['Tableau', 'En kommersiell produkt från Salesforce med licensiering per användare, som molntjänst eller egen server. Det är inte öppen källkod.'],
+      ],
+      sources: 'Källa',
+    },
+    notice: 'Arbetsutkast, inte ett bindande erbjudande.',
+  },
+  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', accessibility: 'Tillgänglighet', trademark: 'Varumärke', imprint: 'Leverantör', source: 'Källkod', lang: 'English' },
 };

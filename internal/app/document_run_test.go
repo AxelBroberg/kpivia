@@ -315,9 +315,10 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 "queries":[{"id":"qp","name":"Total","query":{"kind":"semantic","measures":["t.total"]}},
  {"id":"qo","name":"Other model","query":{"kind":"semantic","measures":["zz.total"]}},
  {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],
-"reports":[{"id":"r1","name":"One","layout":"canvas","blocks":[],"pageFilters":[
+"reports":[{"id":"r1","name":"One","layout":"canvas","blocks":[],"sections":[{"id":"s1","dimension":"t.y"}],"pageFilters":[
  {"id":"pf1","field":"t.x","op":"gte","type":"number","control":"dropdown","value":[1]},
- {"id":"pf2","field":"t.y","op":"in","type":"number","control":"multiselect"}]},
+ {"id":"pf2","field":"t.y","op":"in","type":"number","control":"multiselect"},
+ {"id":"pf3","field":"t.x","op":"gte","type":"number","control":"dropdown","value":[8],"scope":{"sectionId":"s1"}}]},
  {"id":"r2","name":"Two","layout":"canvas","blocks":[],"pageFilters":[{"id":"fixed","field":"t.x","op":"gte","type":"number","value":[8]}]}]}}`
 	code, m = do(editor, http.MethodPost, "/api/v1/documents", pageDoc)
 	if code != http.StatusCreated {
@@ -354,6 +355,23 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, got := fask(viewer, "qp", `{"reportId":"r2"}`); code != http.StatusOK || got == "[[7]]" {
 		t.Errorf("fixed x >= 8 = %d %s, want no row to add up", code, got)
 	}
+	// A filter scoped to a section applies only to a run that names that section.
+	if code, got := fask(viewer, "qp", `{"reportId":"r1","sectionId":"s1"}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("section filter x >= 8 in its section = %d %s, want no row to add up", code, got)
+	}
+	// Without the section, with another report's section or with an unknown one, it is not applied or refused.
+	if code, got := fask(viewer, "qp", `{"reportId":"r1"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("section filter outside its section = %d %s, want 200 [[7]]", code, got)
+	}
+	for name, body := range map[string]string{
+		"unknown section":     `{"reportId":"r1","sectionId":"zz"}`,
+		"section without tab": `{"sectionId":"s1"}`,
+		"section of no tab":   `{"reportId":"r2","sectionId":"s1"}`,
+	} {
+		if code, _ := fask(viewer, "qp", body); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, code)
+		}
+	}
 	// Queries of another model and statements are left alone.
 	if code, got := fask(viewer, "qq", `{"reportId":"r2"}`); code != http.StatusOK || got != "[[7]]" {
 		t.Errorf("statement with page filters = %d %s, want 200 [[7]]", code, got)
@@ -385,6 +403,11 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	// A filter that names another model's field is only applied to queries of that model.
 	if code, _ := fask(viewer, "qo", `{"reportId":"r1"}`); code == http.StatusInternalServerError {
 		t.Errorf("query of another model = %d, want no server error", code)
+	}
+	// A scope naming a section that the tab does not have is refused when saved.
+	badScope := strings.Replace(pageDoc, `"scope":{"sectionId":"s1"}`, `"scope":{"sectionId":"s9"}`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badScope); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("page filter scoped to an unknown section saved = %d, want 400 or 422", code)
 	}
 	// Definitions are validated when saved: a client cannot store an operator that does not fit.
 	badPF := strings.Replace(pageDoc, `"op":"gte","type":"number","control":"dropdown"`, `"op":"contains","type":"number","control":"dropdown"`, 1)

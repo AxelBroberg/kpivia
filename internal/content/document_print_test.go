@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -27,7 +28,8 @@ const printDocument = `{"schemaVersion":1,
   {"id":"tbl","type":"table","kind":"vertical","queryId":"q1","sectionId":"s1","x":0,"y":0,"w":600,"h":200,"assignment":{"fields":["region","product","revenue","v:x"]},
    "sorts":[{"field":"revenue","dir":"desc"}]},
   {"id":"col","type":"chart","kind":"column","queryId":"q1","sectionId":"s1","x":0,"y":210,"w":500,"h":200,"assignment":{"category":["product"],"values":["revenue"]}},
-  {"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s1","x":0,"y":420,"w":300,"h":200,"assignment":{"category":["product"],"values":["revenue"]}}
+  {"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s1","x":0,"y":420,"w":300,"h":200,"assignment":{"category":["product"],"values":["revenue"]}},
+  {"id":"sc","type":"chart","kind":"scatter","queryId":"q1","sectionId":"s1","x":0,"y":630,"w":300,"h":200,"assignment":{"category":["product"],"values":["revenue"]}}
  ]}]}`
 
 func printResults() map[string]PrintResult {
@@ -130,7 +132,7 @@ func TestPrintSectionsBreakAndBlocks(t *testing.T) {
 			t.Errorf("page %d holds two sections: %s", i+1, txt)
 		}
 	}
-	for _, want := range []string{"South", "West", "This pie chart is printed as a table.", "column(s) are not printed"} {
+	for _, want := range []string{"South", "West", "This scatter chart is printed as a table.", "column(s) are not printed"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("output lacks %q", want)
 		}
@@ -254,5 +256,141 @@ func TestPrintSubreportCannotBeNamedByTheCaller(t *testing.T) {
 	}
 	if err := json.Unmarshal(pd.Definition, &d); err != nil || len(d.Datasets) != 1 {
 		t.Fatalf("datasets: %v %v", d, err)
+	}
+}
+
+func pieDoc(kind, assignment string) string {
+	return `{"schemaVersion":1,"queries":[{"id":"q1","name":"S","query":{"a":1}}],"reports":[{"id":"r1","name":"R","layout":"print",
+"blocks":[{"id":"p","type":"chart","kind":"` + kind + `","queryId":"q1","x":0,"y":0,"w":400,"h":200,"assignment":` + assignment + `}]}]}`
+}
+
+func pieResult(vals ...any) map[string]PrintResult {
+	var rows []map[string]any
+	for i, v := range vals {
+		rows = append(rows, map[string]any{"c": fmt.Sprintf("Cat%d", i), "v": v})
+	}
+	return map[string]PrintResult{"q1": {Columns: []PrintColumn{{Name: "c"}, {Name: "v", Type: "decimal"}}, Rows: rows}}
+}
+
+const pieAssign = `{"category":["c"],"values":["v"]}`
+
+func filledBoxes(p layout.Page) []layout.Item {
+	var out []layout.Item
+	for _, it := range p.Items {
+		if it.Kind == layout.KindBox && it.Fill != "" {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+func TestPrintPieDrawsWedges(t *testing.T) {
+	for _, kind := range []string{"pie", "donut"} {
+		_, pages := layoutPrint(t, pieDoc(kind, pieAssign), pieResult(50.0, 25.0, 0.0, nil, 25.0))
+		txt := pageText(pages[0])
+		if strings.Contains(txt, "printed as a table") {
+			t.Fatalf("%s fell back to a table: %s", kind, txt)
+		}
+		for _, want := range []string{"Cat0", "Cat4", "50.0%", "25.0%", "0.0%"} {
+			if !strings.Contains(txt, want) {
+				t.Errorf("%s: page lacks %q: %s", kind, want, txt)
+			}
+		}
+		// A swatch per slice (5).
+		if n := len(filledBoxes(pages[0])); n != 5 {
+			t.Errorf("%s: filled boxes = %d, want 5 swatches", kind, n)
+		}
+		// Three non-zero wedges tile the circle: 180, 90 and 90 degrees.
+		var w []layout.Item
+		for _, it := range pages[0].Items {
+			if it.Kind == layout.KindWedge {
+				w = append(w, it)
+			}
+		}
+		if len(w) != 3 {
+			t.Fatalf("%s: wedges = %d, want 3", kind, len(w))
+		}
+		want := [][2]float64{{0, 180}, {180, 270}, {270, 360}}
+		for i, it := range w {
+			if math.Abs(it.Start-want[i][0]) > 1e-6 || math.Abs(it.End-want[i][1]) > 1e-6 {
+				t.Errorf("%s: wedge %d spans %v-%v, want %v", kind, i, it.Start, it.End, want[i])
+			}
+			if (kind == "donut") != (it.Inner > 0) {
+				t.Errorf("%s: wedge inner = %v", kind, it.Inner)
+			}
+		}
+	}
+}
+
+func TestPrintPieIsDeterministic(t *testing.T) {
+	render := func() []byte {
+		_, pages := layoutPrint(t, pieDoc("pie", pieAssign), pieResult(3.0, 2.0, 1.0))
+		out, err := pdf.Render(pages, pdf.Meta{Title: "Pie"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if !bytes.Equal(render(), render()) {
+		t.Error("pie PDF output is not deterministic")
+	}
+}
+
+func TestPrintPieFallsBackToTable(t *testing.T) {
+	many := make([]any, MaxPrintPieSlices+1)
+	for i := range many {
+		many[i] = 1.0
+	}
+	exactly := many[:MaxPrintPieSlices]
+	cases := map[string]struct {
+		assign string
+		res    map[string]PrintResult
+	}{
+		"negative":   {pieAssign, pieResult(5.0, -1.0)},
+		"zero total": {pieAssign, pieResult(0.0, 0.0)},
+		"all null":   {pieAssign, pieResult(nil, nil)},
+		"text value": {pieAssign, pieResult(1.0, "x")},
+		"too many":   {pieAssign, pieResult(many...)},
+		"two values": {`{"category":["c"],"values":["v","v"]}`, pieResult(1.0, 2.0)},
+		"series":     {`{"category":["c"],"series":["c"],"values":["v"]}`, pieResult(1.0, 2.0)},
+		"no values":  {`{"category":["c"],"values":[]}`, pieResult(1.0, 2.0)},
+	}
+	for name, c := range cases {
+		_, pages := layoutPrint(t, pieDoc("pie", c.assign), c.res)
+		if txt := pageText(pages[0]); !strings.Contains(txt, "This pie chart is printed as a table.") {
+			t.Errorf("%s: no table note: %s", name, txt)
+		}
+	}
+	// Exactly the limit still draws.
+	_, pages := layoutPrint(t, pieDoc("pie", pieAssign), pieResult(exactly...))
+	if txt := pageText(pages[0]); strings.Contains(txt, "printed as a table") {
+		t.Errorf("12 slices fell back: %s", txt)
+	}
+}
+
+func TestPrintQueryRefsBySection(t *testing.T) {
+	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []PrintQueryRef{{"q2", "s1"}, {"q2", ""}, {"q1", "s1"}}
+	if len(refs) != len(want) {
+		t.Fatalf("refs = %+v, want %+v", refs, want)
+	}
+	for i := range want {
+		if refs[i] != want[i] {
+			t.Errorf("refs[%d] = %+v, want %+v", i, refs[i], want[i])
+		}
+	}
+	// A result run for a section is used by the blocks of that section, else the plain one.
+	results := map[string]PrintResult{"q1": {Rows: []map[string]any{{"a": 1}}}, "q1@s1": {Rows: []map[string]any{{"a": 2}}}}
+	if r, _ := printResult(results, "q1", "s1"); r.Rows[0]["a"] != 2 {
+		t.Error("section result not used")
+	}
+	if r, _ := printResult(results, "q1", ""); r.Rows[0]["a"] != 1 {
+		t.Error("plain result not used")
+	}
+	if r, ok := printResult(map[string]PrintResult{"q1": results["q1"]}, "q1", "s1"); !ok || r.Rows[0]["a"] != 1 {
+		t.Error("fallback to the plain result")
 	}
 }

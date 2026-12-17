@@ -143,6 +143,23 @@ describe('addBlock', () => {
     expect(a?.x).not.toBe(b?.x)
   })
 
+  it('places new blocks where they do not cover an existing one', () => {
+    const d = withBlocks(
+      ['table', 'vertical'],
+      ['cell', 'number'],
+      ['chart', 'pie'],
+      ['table', 'cross'],
+    )
+    const blocks = d.reports[0]?.blocks ?? []
+    for (const a of blocks) {
+      for (const b of blocks) {
+        if (a === b) continue
+        const apart = a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h
+        expect(apart).toBe(true)
+      }
+    }
+  })
+
   it('refuses a kind that does not fit the type, and unknown reports', () => {
     const d = emptyDocument()
     expect(addBlock(d, 'r1', { type: 'chart', kind: 'vertical' }).definition).toBe(d)
