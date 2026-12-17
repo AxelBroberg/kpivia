@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -130,7 +131,7 @@ func TestPrintSectionsBreakAndBlocks(t *testing.T) {
 			t.Errorf("page %d holds two sections: %s", i+1, txt)
 		}
 	}
-	for _, want := range []string{"South", "West", "This pie chart is printed as a table.", "column(s) are not printed"} {
+	for _, want := range []string{"South", "West", "column(s) are not printed"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("output lacks %q", want)
 		}
@@ -148,6 +149,21 @@ func TestPrintSectionsBreakAndBlocks(t *testing.T) {
 	}
 	if boxes < 3 {
 		t.Errorf("column chart drew %d filled boxes, want at least 3 bars", boxes)
+	}
+	// The pie is drawn as one wedge per product, covering the full circle,
+	// not as a table.
+	wedges, sweep := 0, 0.0
+	for _, it := range pages[0].Items {
+		if it.Kind == layout.KindWedge {
+			wedges++
+			sweep += it.End - it.Start
+		}
+	}
+	if wedges != 3 || math.Abs(sweep-360) > 1e-6 {
+		t.Errorf("pie drew %d wedges spanning %v degrees, want 3 spanning 360", wedges, sweep)
+	}
+	if strings.Contains(all, "This pie chart is printed as a table.") || !strings.Contains(first, "Apples (") {
+		t.Errorf("pie should be drawn with a legend, not printed as a table: %s", first)
 	}
 	doc, err := pdf.Render(pages, pdf.Meta{Title: "Sales"})
 	if err != nil || !bytes.HasPrefix(doc, []byte("%PDF-")) {
@@ -254,5 +270,26 @@ func TestPrintSubreportCannotBeNamedByTheCaller(t *testing.T) {
 	}
 	if err := json.Unmarshal(pd.Definition, &d); err != nil || len(d.Datasets) != 1 {
 		t.Fatalf("datasets: %v %v", d, err)
+	}
+}
+
+func TestPrintPieFallsBackToTable(t *testing.T) {
+	res := printResults()
+	q := res["q1"]
+	q.Rows = append([]map[string]any(nil), q.Rows...)
+	q.Rows[0] = map[string]any{"region": "North", "product": "Apples", "revenue": -5.0}
+	res["q1"] = q
+	_, pages := layoutPrint(t, printDocument, res)
+	for _, it := range pages[0].Items {
+		if it.Kind == layout.KindWedge {
+			t.Fatal("a pie with a negative value must print as a table, not wedges")
+		}
+	}
+	all := ""
+	for _, p := range pages {
+		all += pageText(p)
+	}
+	if !strings.Contains(all, "This pie chart is printed as a table.") {
+		t.Error("expected the table fallback note")
 	}
 }

@@ -13,7 +13,7 @@ import (
 // Charts print as vector drawings made of the engine's own primitives (box,
 // line and text elements), so the layout engine and the PDF output need no
 // chart code: column, bar and line charts (area is drawn as a line) with a
-// category and one or more measures. The drawing depends only on the rows,
+// category and one or more measures, and pie charts with one measure. The drawing depends only on the rows,
 // so it is deterministic. Every other chart, one with a series breakout, and
 // one with more than MaxPrintChartPoints categories print as a table.
 
@@ -30,6 +30,8 @@ const (
 func chartBands(b printBlock, res PrintResult, rows []map[string]any, left, width float64) ([]map[string]any, bool) {
 	switch b.Kind {
 	case "column", "bar", "line", "area":
+	case "pie":
+		return pieBands(b, res, rows, left, width)
 	default:
 		return nil, false
 	}
@@ -206,4 +208,61 @@ func trimNumber(v float64) string {
 		return "0"
 	}
 	return s
+}
+
+// pieBands draws a pie chart: one category and one measure, each row a slice
+// sized by its share of the total, with a legend of labels and percentages.
+// Negative or missing values, a zero total, a series breakout or too many
+// slices make the caller print a table.
+func pieBands(b printBlock, res PrintResult, rows []map[string]any, left, width float64) ([]map[string]any, bool) {
+	cats, skipped := plainItems(b.slot("category"))
+	vals, skipped2 := plainItems(b.slot("values"))
+	if len(b.slot("series")) > 0 || len(rows) == 0 || len(rows) > len(chartPalette)*2 ||
+		len(cats) != 1 || len(vals) != 1 || skipped+skipped2 > 0 {
+		return nil, false
+	}
+	if _, ok := res.column(cats[0]); !ok {
+		return nil, false
+	}
+	if _, ok := res.column(vals[0]); !ok {
+		return nil, false
+	}
+	nums := make([]float64, len(rows))
+	total := 0.0
+	for i, r := range rows {
+		f, ok := cellFloat(r[vals[0]])
+		if !ok || f < 0 {
+			if ok || r[vals[0]] != nil {
+				return nil, false
+			}
+			f = 0
+		}
+		nums[i] = f
+		total += f
+	}
+	if total <= 0 {
+		return nil, false
+	}
+	h := chartHeight
+	if b.H > 0 {
+		h = min(max(b.H*pxToMM, 40), 120)
+	}
+	d := h - 10
+	var els []any
+	angle := 0.0
+	for i, f := range nums {
+		sweep := f / total * 360
+		colour := chartPalette[i%len(chartPalette)]
+		if sweep > 0 {
+			els = append(els, map[string]any{"type": "wedge", "x": left + 5, "y": 5, "w": d, "h": d,
+				"start": angle, "end": angle + sweep, "fill": colour, "borderColour": "#ffffff"})
+		}
+		angle += sweep
+		y := 6 + float64(i)*5.5
+		lx := left + 5 + d + 8
+		els = append(els, map[string]any{"type": "box", "x": lx, "y": y + 1.2, "w": 2.6, "h": 2.6, "fill": colour, "borderColour": colour})
+		label := fmt.Sprint(rows[i][cats[0]]) + " (" + trimNumber(f/total*100) + "%)"
+		els = append(els, printText(lx+4, y, max(width-(lx-left)-6, 20), 5, label, 7, "left", false, "", ""))
+	}
+	return []map[string]any{{"id": "chart", "type": "reportHeader", "height": h, "elements": els}}, true
 }
