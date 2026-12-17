@@ -9106,6 +9106,12 @@ type DiffDocumentVersionsParams struct {
 	To   int `form:"to" json:"to"`
 }
 
+// ListDocumentFieldValuesParams defines parameters for ListDocumentFieldValues.
+type ListDocumentFieldValuesParams struct {
+	// Field The semantic field as `model.field`.
+	Field string `form:"field" json:"field"`
+}
+
 // ListExtractsParams defines parameters for ListExtracts.
 type ListExtractsParams struct {
 	DataSourceId *openapi_types.UUID `form:"dataSourceId,omitempty" json:"dataSourceId,omitempty"`
@@ -10460,6 +10466,9 @@ type ServerInterface interface {
 	// ExportDocument Export a report tab of a document as PDF
 	// (POST /api/v1/documents/{documentId}/export)
 	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentFieldValues List the values of a field a document offers in a filter or prompt
+	// (GET /api/v1/documents/{documentId}/field-values)
+	ListDocumentFieldValues(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentFieldValuesParams)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -14492,6 +14501,48 @@ func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ExportDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentFieldValues operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentFieldValues(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDocumentFieldValuesParams
+
+	// ------------- Required query parameter "field" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "field", r.URL.Query(), &params.Field, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "field"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "field", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentFieldValues(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18981,6 +19032,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/field-values", wrapper.ListDocumentFieldValues)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export", wrapper.ExportDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
@@ -31938,6 +31990,132 @@ type ExportDocumentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ExportDocumentdefaultApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValuesRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ListDocumentFieldValuesParams
+}
+
+type ListDocumentFieldValuesResponseObject interface {
+	VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentFieldValues200JSONResponse QueryResult
+
+func (response ListDocumentFieldValues200JSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFieldValues400ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentFieldValues401ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentFieldValues403ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentFieldValues404ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues429ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentFieldValues429ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValues504ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentFieldValues504ApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFieldValuesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDocumentFieldValuesdefaultApplicationProblemPlusJSONResponse) VisitListDocumentFieldValuesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -48838,6 +49016,9 @@ type StrictServerInterface interface {
 	// ExportDocument Export a report tab of a document as PDF
 	// (POST /api/v1/documents/{documentId}/export)
 	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
+	// ListDocumentFieldValues List the values of a field a document offers in a filter or prompt
+	// (GET /api/v1/documents/{documentId}/field-values)
+	ListDocumentFieldValues(ctx context.Context, request ListDocumentFieldValuesRequestObject) (ListDocumentFieldValuesResponseObject, error)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
@@ -53413,6 +53594,33 @@ func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ExportDocumentResponseObject); ok {
 		if err := validResponse.VisitExportDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentFieldValues operation middleware
+func (sh *strictHandler) ListDocumentFieldValues(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentFieldValuesParams) {
+	var request ListDocumentFieldValuesRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentFieldValues(ctx, request.(ListDocumentFieldValuesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentFieldValues")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentFieldValuesResponseObject); ok {
+		if err := validResponse.VisitListDocumentFieldValuesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
