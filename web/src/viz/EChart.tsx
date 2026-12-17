@@ -50,8 +50,10 @@ export default function EChart({
   const ref = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
   const onMark = useRef(onMarkClick)
+  const heightRef = useRef(height)
   useEffect(() => {
     onMark.current = onMarkClick
+    heightRef.current = height
   })
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function EChart({
     // Fall back to SVG where canvas is unavailable.
     const instance = init(el, undefined, {
       renderer: renderer === 'canvas' && !canvasWorks() ? 'svg' : renderer,
-      height,
+      height: heightRef.current,
     })
     chart.current = instance
     instance.on('click', (p: unknown) => {
@@ -82,10 +84,16 @@ export default function EChart({
       instance.dispose()
       chart.current = null
     }
-  }, [renderer, height])
+  }, [renderer])
+
+  // A new height resizes the live chart. Recreating it would dispose the chart
+  // in the middle of the click that caused the change (drill bar appearing).
+  useEffect(() => {
+    chart.current?.resize({ height })
+  }, [height])
 
   useEffect(() => {
-    chart.current?.setOption(option, { notMerge: true, lazyUpdate: true })
+    chart.current?.setOption(option, { notMerge: true })
   }, [option, renderer, height])
 
   return <div ref={ref} className={className} style={{ height, width: '100%' }} />

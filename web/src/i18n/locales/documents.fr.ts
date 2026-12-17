@@ -18,7 +18,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
   saved: 'Document enregistré',
   save: 'Enregistrer',
   share: 'Partager',
-  shareSoon: 'Le partage arrivera avec une prochaine mise à jour.',
+  shareTitle: 'Partager le document',
+  shareDescription:
+    "Donnez accès à des personnes et des groupes. Ils ne voient que les données qu'ils peuvent interroger.",
+  shareDenied: 'Seules les personnes qui gèrent ce document peuvent modifier les accès.',
+  shareLink: 'Lien vers ce document',
+  shareCopy: 'Copier le lien',
+  shareLinkCopied: 'Lien copié',
+  shareLinkFailed: "Le lien n'a pas pu être copié.",
+  shareLinkHint: "Seules les personnes ayant accès peuvent l'ouvrir.",
   updated: 'Mis à jour le {{date}}',
   empty: 'Aucun document pour l’instant',
   emptyBody:

@@ -40,14 +40,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Build image
-        run: docker build --build-arg VERSION=load -t kpivia:load .
+        # Base images pull through mirror.gcr.io (Docker Hub quota).
+        run: docker build $(scripts/ci-build-args.sh) --build-arg VERSION=load -t kpivia:load .
       - name: Start PostgreSQL and Kpivia
         run: |
           set -eu
           docker network create kpivia-load
           docker run -d --name postgres --network kpivia-load \
             -e POSTGRES_USER=kpivia -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB=kpivia \
-            postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+            mirror.gcr.io/library/postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
           for i in $(seq 1 60); do docker exec postgres pg_isready -U kpivia -d kpivia && break; sleep 1; done
           docker run --rm --network kpivia-load -e KPIVIA_DATABASE_SSLMODE=disable \
             -e KPIVIA_DATABASE_URL="postgres://kpivia:${PG_PASSWORD}@postgres:5432/kpivia" \
