@@ -69,6 +69,34 @@ export default defineConfig({
     assetsDir: 'assets',
     // Source maps are not shipped inside the binary.
     sourcemap: false,
+    // The browser starts a request per script, and a cold load of the login page
+    // used to make ~95 of them. The public demo sits behind a Cloudflare rate limit
+    // that counts requests, so a normal page load must stay far below it: merge the
+    // many tiny shared modules (icons, UI primitives, router, query) into a few chunks.
+    // Libraries that only lazy routes use (charts, editors) are deliberately not
+    // listed, so they stay out of the initial load.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 40,
+            },
+            { name: 'vendor-tanstack', test: /node_modules[\\/]@tanstack[\\/]/, priority: 30 },
+            {
+              name: 'vendor-ui',
+              test: /node_modules[\\/](@radix-ui|radix-ui|lucide-react|class-variance-authority|clsx|tailwind-merge|sonner|aria-hidden|react-remove-scroll[^\\/]*|use-callback-ref|use-sidecar|get-nonce)[\\/]/,
+              priority: 20,
+            },
+            // The route definitions themselves (a few hundred bytes each); the page
+            // components behind them stay separate and load on navigation.
+            { name: 'routes', test: /src[\\/]routes[\\/][^?]*$/, priority: 10 },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',
