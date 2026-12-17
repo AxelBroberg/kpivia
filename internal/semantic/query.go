@@ -9,6 +9,15 @@ type Query struct {
 	Measures   []string       `json:"measures,omitempty"`
 	Dimensions []QueryDim     `json:"dimensions,omitempty"`
 	Filters    []*QueryFilter `json:"filters,omitempty"`
+	// Where is an optional filter group (op "and" or "or") applied together
+	// with Filters: the query keeps rows matching every entry of Filters and
+	// the group. Groups nest up to MaxFilterDepth levels. Row policies are
+	// never part of this tree; they are ANDed outside it.
+	Where *QueryFilter `json:"where,omitempty"`
+	// Distinct asks for SELECT DISTINCT. It applies to queries that select
+	// dimensions only; with measures the query is rejected, because measures
+	// already group their rows.
+	Distinct bool `json:"distinct,omitempty"`
 	// Segments are named filters, as "model.segment".
 	Segments []string `json:"segments,omitempty"`
 	// Parameters set what-if parameters of models, keyed "model.name". Values
@@ -30,11 +39,61 @@ type QueryDim struct {
 }
 
 // QueryFilter filters on a dimension (applied to rows before aggregation)
-// or a measure (applied to the aggregated result).
+// or a measure (applied to the aggregated result). With Op OpAnd or OpOr it
+// is a group instead: it has Filters (leaves or groups) and no Field or
+// Values.
 type QueryFilter struct {
-	Field  string   `json:"field"`
-	Op     FilterOp `json:"op"`
-	Values []any    `json:"values,omitempty"`
+	Field   string         `json:"field,omitempty"`
+	Op      FilterOp       `json:"op"`
+	Values  []any          `json:"values,omitempty"`
+	Filters []*QueryFilter `json:"filters,omitempty"`
+}
+
+// Filter group operators. They are not in FilterOps: a model's segment or
+// measure filter is always a single condition.
+const (
+	OpAnd FilterOp = "and"
+	OpOr  FilterOp = "or"
+)
+
+// Limits of a query's filter tree. MaxFilterDepth counts group levels, the
+// outermost group being level 1.
+const (
+	MaxFilterDepth = 3
+	MaxFilterNodes = 200
+)
+
+// IsGroup reports whether f is an AND or OR group.
+func (f *QueryFilter) IsGroup() bool { return f != nil && (f.Op == OpAnd || f.Op == OpOr) }
+
+// Leaves calls fn for every filter of the query that names a field, in the
+// flat list and in the group tree. Code that looks at which fields a query
+// uses must go through Leaves (or AllFilters) so that groups are not missed.
+func (q *Query) Leaves(fn func(*QueryFilter)) {
+	var walk func(f *QueryFilter)
+	walk = func(f *QueryFilter) {
+		if f == nil {
+			return
+		}
+		if f.IsGroup() {
+			for _, k := range f.Filters {
+				walk(k)
+			}
+			return
+		}
+		fn(f)
+	}
+	for _, f := range q.Filters {
+		walk(f)
+	}
+	walk(q.Where)
+}
+
+// AllFilters returns the leaf filters of the query, flat list first.
+func (q *Query) AllFilters() []*QueryFilter {
+	var out []*QueryFilter
+	q.Leaves(func(f *QueryFilter) { out = append(out, f) })
+	return out
 }
 
 // QuerySort orders the result by an output field: a measure, or a dimension

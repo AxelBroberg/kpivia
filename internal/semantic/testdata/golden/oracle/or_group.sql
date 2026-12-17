@@ -1,0 +1,1 @@
+SELECT "q"."orders.order_count" FROM (SELECT COUNT(*) AS "orders.order_count" FROM (SELECT 1 AS "one" FROM "shop"."orders" "orders" WHERE ((("orders"."status" = :1)) OR (("orders"."amount" >= :2)))) "d") "q" ORDER BY "q"."orders.order_count" DESC NULLS LAST FETCH NEXT 10000 ROWS ONLY

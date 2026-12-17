@@ -138,12 +138,122 @@ type rowFilter struct {
 	f      field
 	op     FilterOp
 	values []any
+	// kids are the members of a group: op is OpAnd or OpOr and f is unset.
+	kids []rowFilter
+}
+
+func (r rowFilter) isGroup() bool { return r.op == OpAnd || r.op == OpOr }
+
+// eachRowLeaf calls fn for every condition of the filters, inside groups too.
+func eachRowLeaf(fs []rowFilter, fn func(rowFilter)) {
+	for _, f := range fs {
+		if f.isGroup() {
+			eachRowLeaf(f.kids, fn)
+			continue
+		}
+		fn(f)
+	}
+}
+
+// filterSplit is the result of resolving a filter tree: conditions on rows
+// (WHERE, before aggregation) and conditions on measures (after it), each
+// list ANDed with the other and with the row policies.
+type filterSplit struct {
+	rows    []rowFilter
+	results []*QueryFilter
+}
+
+// splitFilter resolves one filter or group. An AND group splits freely into a
+// row part and a result part. An OR group cannot, because a row condition and
+// a condition on an aggregate are evaluated at different stages: it must be
+// all on dimensions or all on measures.
+func (c *compiler) splitFilter(qf *QueryFilter, depth int, seen map[string]bool, nodes *int) (filterSplit, error) {
+	if qf == nil {
+		return filterSplit{}, queryErr("empty filter")
+	}
+	if *nodes++; *nodes > MaxFilterNodes {
+		return filterSplit{}, queryErr("a query has at most %d filters and groups", MaxFilterNodes)
+	}
+	if !qf.IsGroup() {
+		if len(qf.Filters) > 0 {
+			return filterSplit{}, queryErr("filter on %q: only an and or or group has filters", qf.Field)
+		}
+		f, err := c.resolve(qf.Field)
+		if err != nil {
+			return filterSplit{}, err
+		}
+		vals, err := checkFilter(qf.Field, f, qf.Op, qf.Values)
+		if err != nil {
+			return filterSplit{}, err
+		}
+		if f.dim == nil {
+			if !seen[qf.Field] {
+				return filterSplit{}, queryErr("filter on measure %q requires selecting it", qf.Field)
+			}
+			return filterSplit{results: []*QueryFilter{{Field: qf.Field, Op: qf.Op, Values: vals}}}, nil
+		}
+		if err := c.guard.checkFilterDim(f); err != nil {
+			return filterSplit{}, err
+		}
+		return filterSplit{rows: []rowFilter{{f: f, op: qf.Op, values: vals}}}, nil
+	}
+	if depth > MaxFilterDepth {
+		return filterSplit{}, queryErr("filter groups nest at most %d levels", MaxFilterDepth)
+	}
+	if qf.Field != "" || len(qf.Values) > 0 {
+		return filterSplit{}, queryErr("a %s group takes filters, not a field or values", qf.Op)
+	}
+	if len(qf.Filters) == 0 {
+		return filterSplit{}, queryErr("a %s group needs at least one filter", qf.Op)
+	}
+	var kids []filterSplit
+	for _, k := range qf.Filters {
+		sp, err := c.splitFilter(k, depth+1, seen, nodes)
+		if err != nil {
+			return filterSplit{}, err
+		}
+		kids = append(kids, sp)
+	}
+	if qf.Op == OpAnd {
+		var out filterSplit
+		for _, sp := range kids {
+			out.rows = append(out.rows, sp.rows...)
+			out.results = append(out.results, sp.results...)
+		}
+		return out, nil
+	}
+	var rows []rowFilter
+	var results []*QueryFilter
+	for _, sp := range kids {
+		switch {
+		case len(sp.rows) > 0 && len(sp.results) > 0:
+			return filterSplit{}, queryErr("an or group cannot mix filters on dimensions and on measures")
+		case len(sp.rows) == 1:
+			rows = append(rows, sp.rows[0])
+		case len(sp.rows) > 1:
+			rows = append(rows, rowFilter{op: OpAnd, kids: sp.rows})
+		case len(sp.results) == 1:
+			results = append(results, sp.results[0])
+		default:
+			results = append(results, &QueryFilter{Op: OpAnd, Filters: sp.results})
+		}
+	}
+	switch {
+	case len(rows) > 0 && len(results) > 0:
+		return filterSplit{}, queryErr("an or group cannot mix filters on dimensions and on measures")
+	case len(rows) > 0:
+		return filterSplit{rows: []rowFilter{{op: OpOr, kids: rows}}}, nil
+	}
+	return filterSplit{results: []*QueryFilter{{Op: OpOr, Filters: results}}}, nil
 }
 
 func (c *compiler) compile() (string, error) {
 	q := c.q
 	if len(q.Measures) == 0 && len(q.Dimensions) == 0 {
 		return "", queryErr("select at least one measure or dimension")
+	}
+	if q.Distinct && len(q.Measures) > 0 {
+		return "", queryErr("distinct applies to queries with dimensions only; a query with measures already groups its rows")
 	}
 	if q.Limit < 0 || q.Offset < 0 {
 		return "", queryErr("limit and offset must not be negative")
@@ -237,29 +347,25 @@ func (c *compiler) compile() (string, error) {
 	// Filters: dimension filters apply to rows, measure filters to results.
 	var rowFilters []rowFilter
 	var resultFilters []*QueryFilter
+	nodes := 0
 	for _, qf := range q.Filters {
-		if qf == nil {
-			return "", queryErr("empty filter")
-		}
-		f, err := c.resolve(qf.Field)
+		sp, err := c.splitFilter(qf, 1, seen, &nodes)
 		if err != nil {
 			return "", err
 		}
-		vals, err := checkFilter(qf.Field, f, qf.Op, qf.Values)
+		rowFilters = append(rowFilters, sp.rows...)
+		resultFilters = append(resultFilters, sp.results...)
+	}
+	if q.Where != nil {
+		if !q.Where.IsGroup() {
+			return "", queryErr("where must be an and or or group")
+		}
+		sp, err := c.splitFilter(q.Where, 1, seen, &nodes)
 		if err != nil {
 			return "", err
 		}
-		if f.dim == nil {
-			if !seen[qf.Field] {
-				return "", queryErr("filter on measure %q requires selecting it", qf.Field)
-			}
-			resultFilters = append(resultFilters, &QueryFilter{Field: qf.Field, Op: qf.Op, Values: vals})
-			continue
-		}
-		if err := c.guard.checkFilterDim(f); err != nil {
-			return "", err
-		}
-		rowFilters = append(rowFilters, rowFilter{f: f, op: qf.Op, values: vals})
+		rowFilters = append(rowFilters, sp.rows...)
+		resultFilters = append(resultFilters, sp.results...)
 	}
 	for _, ref := range q.Segments {
 		mod, name, ok := strings.Cut(ref, ".")
@@ -294,9 +400,7 @@ func (c *compiler) compile() (string, error) {
 	for _, x := range prevs {
 		refs[x.measure.model] = true
 	}
-	for _, x := range rowFilters {
-		refs[x.f.model] = true
-	}
+	eachRowLeaf(rowFilters, func(x rowFilter) { refs[x.f.model] = true })
 	for m := range refs {
 		if c.dataSource == "" {
 			c.dataSource = m.DataSource
@@ -413,11 +517,33 @@ func (c *compiler) compile() (string, error) {
 	for _, oc := range c.columns {
 		cols = append(cols, qa+"."+c.qi(oc.Name))
 	}
-	sql := with + "SELECT " + strings.Join(cols, ", ") + " FROM (" + inner + ") " + qa
+	from := "(" + inner + ") " + qa
+	if q.Distinct {
+		// DISTINCT sits in its own derived table: ORDER BY may use
+		// expressions that are not in the select list (SQL Server rejects
+		// that next to SELECT DISTINCT).
+		from = "(SELECT DISTINCT " + strings.Join(cols, ", ") + " FROM " + from + ") " + qa
+	}
+	sql := with + "SELECT " + strings.Join(cols, ", ") + " FROM " + from
 	if len(resultFilters) > 0 {
+		var resCond func(rf *QueryFilter) (string, error)
+		resCond = func(rf *QueryFilter) (string, error) {
+			if rf.IsGroup() {
+				parts := make([]string, len(rf.Filters))
+				for i, k := range rf.Filters {
+					cond, err := resCond(k)
+					if err != nil {
+						return "", err
+					}
+					parts[i] = "(" + cond + ")"
+				}
+				return "(" + strings.Join(parts, " "+strings.ToUpper(string(rf.Op))+" ") + ")", nil
+			}
+			return c.condition(qa+"."+c.qi(measAlias[rf.Field]), rf.Op, rf.Values)
+		}
 		var conds []string
 		for _, rf := range resultFilters {
-			cond, err := c.condition(qa+"."+c.qi(measAlias[rf.Field]), rf.Op, rf.Values)
+			cond, err := resCond(rf)
 			if err != nil {
 				return "", err
 			}
@@ -806,11 +932,11 @@ func checkFilter(ref string, f field, op FilterOp, values []any) ([]any, error) 
 		typ = f.dim.Type
 	}
 	switch op {
-	case OpContains, OpNotContains, OpStartsWith:
+	case OpContains, OpNotContains, OpStartsWith, OpEndsWith:
 		if typ != TypeString {
 			return nil, queryErr("filter on %q: %s applies to strings, not %s", ref, op, typ)
 		}
-	case OpGt, OpGte, OpLt, OpLte, OpBetween:
+	case OpGt, OpGte, OpLt, OpLte, OpBetween, OpNotBetween:
 		if typ == TypeBoolean || typ == TypeJSON {
 			return nil, queryErr("filter on %q: %s does not apply to %s", ref, op, typ)
 		}
@@ -821,7 +947,7 @@ func checkFilter(ref string, f field, op FilterOp, values []any) ([]any, error) 
 		if err != nil {
 			return nil, queryErr("filter on %q: value %d: %v", ref, i+1, err)
 		}
-		if (op == OpContains || op == OpNotContains || op == OpStartsWith) && !isString(n) {
+		if (op == OpContains || op == OpNotContains || op == OpStartsWith || op == OpEndsWith) && !isString(n) {
 			return nil, queryErr("filter on %q: %s needs a string value", ref, op)
 		}
 		out[i] = n
@@ -1228,9 +1354,7 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 	for _, x := range dims {
 		add(x.f.model)
 	}
-	for _, f := range filters {
-		add(f.f.model)
-	}
+	eachRowLeaf(filters, func(f rowFilter) { add(f.f.model) })
 	type measFilter struct {
 		f      field
 		op     FilterOp
@@ -1324,7 +1448,19 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 		}
 		conds = append(conds, cond)
 	}
-	for _, f := range filters {
+	var userCond func(f rowFilter) (string, error)
+	userCond = func(f rowFilter) (string, error) {
+		if f.isGroup() {
+			parts := make([]string, len(f.kids))
+			for i, k := range f.kids {
+				cond, err := userCond(k)
+				if err != nil {
+					return "", err
+				}
+				parts[i] = "(" + cond + ")"
+			}
+			return "(" + strings.Join(parts, " "+strings.ToUpper(string(f.op))+" ") + ")", nil
+		}
 		e, err := c.dimExpr(f.f.model, f.f.dim)
 		if err != nil {
 			return "", err
@@ -1340,7 +1476,10 @@ func (c *compiler) subquery(root *Model, dims []selDim, ms []field, filters []ro
 				return "", err
 			}
 		}
-		cond, err := c.condition(e, f.op, f.values)
+		return c.condition(e, f.op, f.values)
+	}
+	for _, f := range filters {
+		cond, err := userCond(f)
 		if err != nil {
 			return "", err
 		}
@@ -1508,11 +1647,17 @@ func (c *compiler) condition(expr string, op FilterOp, vals []any) (string, erro
 		return "(" + expr + " <= " + p(0) + ")", nil
 	case OpBetween:
 		return "(" + expr + " >= " + p(0) + " AND " + expr + " <= " + p(1) + ")", nil
-	case OpContains, OpNotContains, OpStartsWith:
+	case OpNotBetween:
+		// NULL is outside any range, as with not_in and neq.
+		return "(" + expr + " < " + p(0) + " OR " + expr + " > " + p(1) + " OR " + expr + " IS NULL)", nil
+	case OpContains, OpNotContains, OpStartsWith, OpEndsWith:
 		s, _ := vals[0].(string)
 		pattern := "%" + EscapeLikeFor(c.d, s) + "%"
-		if op == OpStartsWith {
+		switch op {
+		case OpStartsWith:
 			pattern = EscapeLikeFor(c.d, s) + "%"
+		case OpEndsWith:
+			pattern = "%" + EscapeLikeFor(c.d, s)
 		}
 		cond := c.d.ContainsInsensitive(expr, c.param(pattern))
 		if op == OpNotContains {

@@ -7,6 +7,9 @@ import type { components } from '@/api/schema.gen'
 export type SemanticQuery = components['schemas']['SemanticQuery']
 export type FilterOp = components['schemas']['SemanticFilterOp']
 
+/** The operators of the Explore builder; the document query panel offers all of `FilterOp`. */
+export type ExploreOp = Exclude<FilterOp, 'not_between' | 'ends_with'>
+
 export type FieldKind = 'dimension' | 'measure'
 
 /** One field a user can pick, flattened from the semantic models. */
@@ -125,7 +128,7 @@ export const EMPTY_STATE: BuilderState = {
 export const MAX_LIMIT = 10000
 
 /** Operators offered per kind of value, in the order a person expects them. */
-export function opsFor(type: DataType): FilterOp[] {
+export function opsFor(type: DataType): ExploreOp[] {
   switch (type) {
     case 'string':
       return [
@@ -164,6 +167,7 @@ export function arity(op: FilterOp): 'none' | 'one' | 'two' | 'many' {
     case 'not_null':
       return 'none'
     case 'between':
+    case 'not_between':
       return 'two'
     case 'in':
     case 'not_in':

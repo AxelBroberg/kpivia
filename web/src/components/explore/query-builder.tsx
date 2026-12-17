@@ -12,6 +12,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import {
   ALL_GRAINS,
   type BuilderField,
+  type FilterOp,
   type BuilderState,
   MAX_LIMIT,
   arity,
@@ -239,7 +240,7 @@ function FilterEditor({
                   onChange={(e) => {
                     const next = byRef.get(e.target.value)
                     if (!next) return
-                    const op = opsFor(next.type).includes(f.op) ? f.op : 'eq'
+                    const op = (opsFor(next.type) as FilterOp[]).includes(f.op) ? f.op : 'eq'
                     setFilter(f.id, { field: next.ref, op, value: '' })
                   }}
                 >
