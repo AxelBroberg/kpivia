@@ -10784,6 +10784,23 @@ components:
             the filter is fixed. `dropdown` needs an operator that takes one
             value, `multiselect` `in` or `not_in`, `daterange` `between` on a
             date, and `text` a text and an operator that takes one value.
+        scope:
+          description: |
+            Where the filter applies. Absent or `report` (the default): every
+            block of the tab. An object with `sectionId`: only the blocks
+            inside that section, which must be a section of the same report.
+            A run applies a section-scoped filter only when it names that
+            section in `sectionId`.
+          oneOf:
+            - type: string
+              enum: [report]
+            - type: object
+              additionalProperties: false
+              properties:
+                sectionId:
+                  type: string
+                  pattern: "^[a-zA-Z0-9_-]{1,64}$"
+              required: [sectionId]
       required: [id, field, op, type]
     DocumentPrompt:
       type: object
@@ -14265,6 +14282,8 @@ components:
       description: |
         Which report tab to print and the viewer's answers to the document's
         prompts and the tab's page filters; it never carries a query or a layout.
+        A page filter scoped to a section is applied by the server to the
+        blocks of that section only.
       required: [reportId, format]
       properties:
         reportId:
@@ -14345,6 +14364,14 @@ components:
             The report tab the query runs for: its page filters (with the
             answers in `pageFilters`) are applied. Without it no page
             filter applies.
+        sectionId:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: |
+            The section of `reportId` that the block asking for this run is
+            in. The page filters scoped to that section are applied as well
+            as those of the whole tab; without it only the latter. It needs
+            `reportId` and must be a section of that report (400 otherwise).
         pageFilters:
           type: array
           maxItems: 20

@@ -44,6 +44,9 @@ export type PageFilterOp =
 
 export type PageFilterControl = 'dropdown' | 'multiselect' | 'daterange' | 'text'
 
+/** Where a filter applies: absent or `'report'` is every block of the tab, `{ sectionId }` the blocks of that section. */
+export type PageFilterScope = 'report' | { sectionId: string }
+
 export interface PageFilter {
   id: string
   /** A semantic field, `model.field`. */
@@ -55,7 +58,36 @@ export interface PageFilter {
   label?: string
   /** How a viewer answers the filter; absent means the filter is fixed. */
   control?: PageFilterControl
+  /** Absent (or `'report'`) means the whole tab. */
+  scope?: PageFilterScope
 }
+
+/** The section a filter is limited to; undefined when it applies to the whole tab. */
+export const filterSection = (f: PageFilter): string | undefined =>
+  typeof f.scope === 'object' ? f.scope.sectionId : undefined
+
+/** The 1-based position of the section a filter is scoped to, among the tab's sections (undefined: whole tab). */
+export function filterSectionNumber(
+  f: PageFilter,
+  sections: readonly { id: string }[],
+): number | undefined {
+  const id = filterSection(f)
+  const i = id === undefined ? -1 : sections.findIndex((s) => s.id === id)
+  return i < 0 ? undefined : i + 1
+}
+
+/**
+ * The filters a block in `sectionId` (undefined outside any section) runs with:
+ * those of the whole tab, and those scoped to its own section.
+ */
+export const filtersForSection = (
+  filters: readonly PageFilter[],
+  sectionId?: string,
+): PageFilter[] =>
+  filters.filter((f) => {
+    const s = filterSection(f)
+    return s === undefined || s === sectionId
+  })
 
 /** The operators each value type offers, in the order they are listed. */
 export const PAGE_FILTER_OPS: Record<PromptType, readonly PageFilterOp[]> = {
@@ -128,10 +160,11 @@ export function queryModels(query: Record<string, unknown>): Set<string> {
 export function applicableFilters(
   query: Record<string, unknown>,
   filters: readonly PageFilter[],
+  sectionId?: string,
 ): PageFilter[] {
   if (query.kind === 'sql' || filters.length === 0) return []
   const models = queryModels(query)
-  return filters.filter((f) => models.has(filterModel(f.field)))
+  return filtersForSection(filters, sectionId).filter((f) => models.has(filterModel(f.field)))
 }
 
 /**
@@ -143,8 +176,9 @@ export function applyPageFilters<Q extends Record<string, unknown>>(
   query: Q,
   filters: readonly PageFilter[],
   answers: Answers,
+  sectionId?: string,
 ): Q {
-  const conditions = applicableFilters(query, filters).flatMap((f) => {
+  const conditions = applicableFilters(query, filters, sectionId).flatMap((f) => {
     const values = effectiveValues(f, answers)
     return values ? [{ field: f.field, op: f.op, values }] : []
   })
@@ -153,13 +187,14 @@ export function applyPageFilters<Q extends Record<string, unknown>>(
   return { ...query, filters: [...own, ...conditions] }
 }
 
-/** What to send to the run endpoint: the answers to the filters that apply and have a control. */
+/** What to send to the run endpoint: the answers to the filters that apply (to the block's section too) and have a control. */
 export function pageFilterPayload(
   query: Record<string, unknown>,
   filters: readonly PageFilter[],
   answers: Answers,
+  sectionId?: string,
 ): { id: string; values: PromptValue[] }[] {
-  return applicableFilters(query, filters).flatMap((f) => {
+  return applicableFilters(query, filters, sectionId).flatMap((f) => {
     const values = answers[f.id]
     return f.control && values && filterValuesFit(f, values) ? [{ id: f.id, values }] : []
   })
@@ -306,6 +341,8 @@ export function updatePageFilter(
         }
       }
       if ('control' in patch && patch.control === undefined) delete next.control
+      if ('scope' in patch && (patch.scope === undefined || patch.scope === 'report'))
+        delete next.scope
       if (patch.value?.length === 0) delete next.value
       return next
     }),

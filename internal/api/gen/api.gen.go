@@ -1181,6 +1181,21 @@ func (e DocumentPageFilterOp) Valid() bool {
 	}
 }
 
+// Defines values for DocumentPageFilterScope0.
+const (
+	DocumentPageFilterScope0Report DocumentPageFilterScope0 = "report"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterScope0 enum.
+func (e DocumentPageFilterScope0) Valid() bool {
+	switch e {
+	case DocumentPageFilterScope0Report:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentPageFilterType.
 const (
 	DocumentPageFilterTypeBoolean DocumentPageFilterType = "boolean"
@@ -5396,6 +5411,13 @@ type DocumentPageFilter struct {
 	Label *string              `json:"label,omitempty"`
 	Op    DocumentPageFilterOp `json:"op"`
 
+	// Scope Where the filter applies. Absent or `report` (the default): every
+	// block of the tab. An object with `sectionId`: only the blocks
+	// inside that section, which must be a section of the same report.
+	// A run applies a section-scoped filter only when it names that
+	// section in `sectionId`.
+	Scope *DocumentPageFilter_Scope `json:"scope,omitempty"`
+
 	// Type Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
 	Type  DocumentPageFilterType `json:"type"`
 	Value *[]SemanticValue       `json:"value,omitempty"`
@@ -5409,6 +5431,23 @@ type DocumentPageFilterControl string
 
 // DocumentPageFilterOp defines model for DocumentPageFilter.Op.
 type DocumentPageFilterOp string
+
+// DocumentPageFilterScope0 defines model for DocumentPageFilter.Scope.0.
+type DocumentPageFilterScope0 string
+
+// DocumentPageFilterScope1 defines model for DocumentPageFilter.Scope.1.
+type DocumentPageFilterScope1 struct {
+	SectionId string `json:"sectionId"`
+}
+
+// DocumentPageFilter_Scope Where the filter applies. Absent or `report` (the default): every
+// block of the tab. An object with `sectionId`: only the blocks
+// inside that section, which must be a section of the same report.
+// A run applies a section-scoped filter only when it names that
+// section in `sectionId`.
+type DocumentPageFilter_Scope struct {
+	union json.RawMessage
+}
 
 // DocumentPageFilterType Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
 type DocumentPageFilterType string
@@ -5603,6 +5642,8 @@ type EmbedSession struct {
 
 // ExportDocumentRequest Which report tab to print and the viewer's answers to the document's
 // prompts and the tab's page filters; it never carries a query or a layout.
+// A page filter scoped to a section is applied by the server to the
+// blocks of that section only.
 type ExportDocumentRequest struct {
 	Format ExportDocumentRequestFormat `json:"format"`
 
@@ -7597,6 +7638,12 @@ type RunDocumentQueryRequest struct {
 	// answers in `pageFilters`) are applied. Without it no page
 	// filter applies.
 	ReportId *string `json:"reportId,omitempty"`
+
+	// SectionId The section of `reportId` that the block asking for this run is
+	// in. The page filters scoped to that section are applied as well
+	// as those of the whole tab; without it only the latter. It needs
+	// `reportId` and must be a section of that report (400 otherwise).
+	SectionId *string `json:"sectionId,omitempty"`
 }
 
 // RunDocumentQueryRequestCache defines model for RunDocumentQueryRequest.Cache.
@@ -9669,6 +9716,68 @@ func (a QuestionDefinition) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return runtime.JSONMarshal(object)
+}
+
+// AsDocumentPageFilterScope0 returns the union data inside the DocumentPageFilter_Scope as a DocumentPageFilterScope0
+func (t DocumentPageFilter_Scope) AsDocumentPageFilterScope0() (DocumentPageFilterScope0, error) {
+	var body DocumentPageFilterScope0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDocumentPageFilterScope0 overwrites any union data inside the DocumentPageFilter_Scope as the provided DocumentPageFilterScope0
+func (t *DocumentPageFilter_Scope) FromDocumentPageFilterScope0(v DocumentPageFilterScope0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDocumentPageFilterScope0 performs a merge with any union data inside the DocumentPageFilter_Scope, using the provided DocumentPageFilterScope0
+func (t *DocumentPageFilter_Scope) MergeDocumentPageFilterScope0(v DocumentPageFilterScope0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDocumentPageFilterScope1 returns the union data inside the DocumentPageFilter_Scope as a DocumentPageFilterScope1
+func (t DocumentPageFilter_Scope) AsDocumentPageFilterScope1() (DocumentPageFilterScope1, error) {
+	var body DocumentPageFilterScope1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDocumentPageFilterScope1 overwrites any union data inside the DocumentPageFilter_Scope as the provided DocumentPageFilterScope1
+func (t *DocumentPageFilter_Scope) FromDocumentPageFilterScope1(v DocumentPageFilterScope1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDocumentPageFilterScope1 performs a merge with any union data inside the DocumentPageFilter_Scope, using the provided DocumentPageFilterScope1
+func (t *DocumentPageFilter_Scope) MergeDocumentPageFilterScope1(v DocumentPageFilterScope1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DocumentPageFilter_Scope) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DocumentPageFilter_Scope) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
 }
 
 // AsSession returns the union data inside the Login200JSONResponseBody as a Session
