@@ -5702,6 +5702,14 @@ type DocumentPageFilter struct {
 	// Type Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
 	Type  DocumentPageFilterType `json:"type"`
 	Value *[]SemanticValue       `json:"value,omitempty"`
+
+	// ValuesQueryId ID of a stored query of the same document (semantic or SQL) whose
+	// first column lists the choices of a `dropdown` or `multiselect`
+	// control and whose optional second column is their label (at most
+	// 1000 values; see `listDocumentPageFilterValues`). Absent: the
+	// distinct values of `field`. It only supplies the choices; the
+	// filter still applies by `field` and `op`.
+	ValuesQueryId *string `json:"valuesQueryId,omitempty"`
 }
 
 // DocumentPageFilterControl The input control a viewer answers the filter with. Without one
@@ -5732,6 +5740,27 @@ type DocumentPageFilter_Scope struct {
 
 // DocumentPageFilterType Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
 type DocumentPageFilterType string
+
+// DocumentPageFilterValues defines model for DocumentPageFilterValues.
+type DocumentPageFilterValues struct {
+	// Truncated There were more than 1000 values (or the query itself was cut short).
+	Truncated bool `json:"truncated"`
+	Values    []struct {
+		Label string `json:"label"`
+
+		// Value A filter value. Dates and timestamps are strings (YYYY-MM-DD or RFC 3339).
+		Value SemanticValue `json:"value"`
+	} `json:"values"`
+}
+
+// DocumentPageFilterValuesRequest Which report the filter is in and an optional search; it never carries a query.
+type DocumentPageFilterValuesRequest struct {
+	// ReportId ID of the report (tab) of the stored document that holds the filter.
+	ReportId string `json:"reportId"`
+
+	// Search Case-insensitive substring of the label or value, matched in the server.
+	Search *string `json:"search,omitempty"`
+}
 
 // DocumentPrompt A prompt of a document. `default` is one value, or a list of 1 to 1000
 // values when `multi`. Text values hold at most 1000 characters, dates
@@ -9725,6 +9754,9 @@ type ExportDocumentJSONRequestBody = ExportDocumentRequest
 // MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
 type MoveDocumentJSONRequestBody = ContentMove
 
+// ListDocumentPageFilterValuesJSONRequestBody defines body for ListDocumentPageFilterValues for application/json ContentType.
+type ListDocumentPageFilterValuesJSONRequestBody = DocumentPageFilterValuesRequest
+
 // RunDocumentQueryJSONRequestBody defines body for RunDocumentQuery for application/json ContentType.
 type RunDocumentQueryJSONRequestBody = RunDocumentQueryRequest
 
@@ -10766,6 +10798,9 @@ type ServerInterface interface {
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentPageFilterValues List the choices of a page filter backed by a stored query
+	// (POST /api/v1/documents/{documentId}/page-filters/{filterId}/values)
+	ListDocumentPageFilterValues(w http.ResponseWriter, r *http.Request, documentId DocumentId, filterId string)
 	// RunDocumentQuery Run a query stored in a document
 	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
 	RunDocumentQuery(w http.ResponseWriter, r *http.Request, documentId DocumentId, queryId string)
@@ -14898,6 +14933,41 @@ func (siw *ServerInterfaceWrapper) MoveDocument(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentPageFilterValues operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentPageFilterValues(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "filterId" -------------
+	var filterId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "filterId", r.PathValue("filterId"), &filterId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "filterId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentPageFilterValues(w, r, documentId, filterId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19568,6 +19638,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/page-filters/{filterId}/values", wrapper.ListDocumentPageFilterValues)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/field-values", wrapper.ListDocumentFieldValues)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export", wrapper.ExportDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
@@ -32835,6 +32906,161 @@ type MoveDocumentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveDocumentdefaultApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValuesRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	FilterId   string     `json:"filterId"`
+	Body       *ListDocumentPageFilterValuesJSONRequestBody
+}
+
+type ListDocumentPageFilterValuesResponseObject interface {
+	VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentPageFilterValues200JSONResponse DocumentPageFilterValues
+
+func (response ListDocumentPageFilterValues200JSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentPageFilterValues400ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues401ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues403ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues404ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues409ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues422ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues422ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues429ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues429ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValues504ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDocumentPageFilterValues504ApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentPageFilterValuesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDocumentPageFilterValuesdefaultApplicationProblemPlusJSONResponse) VisitListDocumentPageFilterValuesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -50265,6 +50491,9 @@ type StrictServerInterface interface {
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
+	// ListDocumentPageFilterValues List the choices of a page filter backed by a stored query
+	// (POST /api/v1/documents/{documentId}/page-filters/{filterId}/values)
+	ListDocumentPageFilterValues(ctx context.Context, request ListDocumentPageFilterValuesRequestObject) (ListDocumentPageFilterValuesResponseObject, error)
 	// RunDocumentQuery Run a query stored in a document
 	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
 	RunDocumentQuery(ctx context.Context, request RunDocumentQueryRequestObject) (RunDocumentQueryResponseObject, error)
@@ -54942,6 +55171,40 @@ func (sh *strictHandler) MoveDocument(w http.ResponseWriter, r *http.Request, do
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveDocumentResponseObject); ok {
 		if err := validResponse.VisitMoveDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentPageFilterValues operation middleware
+func (sh *strictHandler) ListDocumentPageFilterValues(w http.ResponseWriter, r *http.Request, documentId DocumentId, filterId string) {
+	var request ListDocumentPageFilterValuesRequestObject
+
+	request.DocumentId = documentId
+	request.FilterId = filterId
+
+	var body ListDocumentPageFilterValuesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentPageFilterValues(ctx, request.(ListDocumentPageFilterValuesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentPageFilterValues")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentPageFilterValuesResponseObject); ok {
+		if err := validResponse.VisitListDocumentPageFilterValuesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

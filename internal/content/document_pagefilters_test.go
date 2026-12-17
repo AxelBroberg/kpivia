@@ -144,6 +144,40 @@ func TestPageFilterScopeAndSections(t *testing.T) {
 	}
 }
 
+const valuesQueryDoc = `{"schemaVersion":1,"queries":[
+ {"id":"q1","name":"Regions","query":{"kind":"sql","dataSourceId":"d","sql":"SELECT region FROM regions"}}],"reports":[
+ {"id":"r1","name":"One","layout":"canvas","blocks":[],"pageFilters":[
+  {"id":"f1","field":"sales.region","op":"in","type":"text","control":"multiselect","valuesQueryId":"q1"},
+  {"id":"f2","field":"sales.region","op":"eq","type":"text","control":"dropdown","valuesQueryId":"q1"}]}]}`
+
+func TestValidatePageFilterValuesQuery(t *testing.T) {
+	if err := ValidateDocument([]byte(valuesQueryDoc)); err != nil {
+		t.Fatalf("valid values queries rejected: %v", err)
+	}
+	if f, ok := FindDocumentPageFilter([]byte(valuesQueryDoc), "r1", "f2"); !ok || f.ValuesQueryID != "q1" {
+		t.Errorf("FindDocumentPageFilter = %+v, %v", f, ok)
+	}
+	if _, ok := FindDocumentPageFilter([]byte(valuesQueryDoc), "r1", "zz"); ok {
+		t.Error("unknown filter found")
+	}
+	if _, ok := FindDocumentPageFilter([]byte(valuesQueryDoc), "zz", "f1"); ok {
+		t.Error("filter of an unknown report found")
+	}
+	rep := func(from, to string) string { return strings.Replace(valuesQueryDoc, from, to, 1) }
+	cases := map[string]string{
+		"unknown query":       rep(`"valuesQueryId":"q1"}`, `"valuesQueryId":"nope"}`),
+		"bad id":              rep(`"valuesQueryId":"q1"}`, `"valuesQueryId":"q 1"}`),
+		"filter without list": rep(`"op":"eq","type":"text","control":"dropdown","valuesQueryId":"q1"`, `"op":"eq","type":"text","control":"text","valuesQueryId":"q1"`),
+		"fixed filter":        rep(`"op":"eq","type":"text","control":"dropdown","valuesQueryId":"q1"`, `"op":"eq","type":"text","valuesQueryId":"q1"`),
+		"daterange":           `{"schemaVersion":1,"queries":[{"id":"q1","name":"n","query":{}}],"reports":[{"id":"r1","name":"One","layout":"canvas","blocks":[],"pageFilters":[{"id":"f1","field":"a.d","op":"between","type":"date","control":"daterange","valuesQueryId":"q1"}]}]}`,
+	}
+	for name, doc := range cases {
+		if err := ValidateDocument([]byte(doc)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
 func TestDocumentFilterFields(t *testing.T) {
 	def := json.RawMessage(`{
 	  "prompts":[

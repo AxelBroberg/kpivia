@@ -521,7 +521,34 @@ values}` of the stored definition to the stored query, after the prompt
   runs through the endpoint above; with edited filters or queries it runs ad hoc
   with the conditions already in its filters, like prompts. The panel's data
   list and blocks share one result.
-- **Not supported.** Page filters on SQL queries, on fields of
+- **Values from a stored query.** A filter with a `dropdown` or `multiselect`
+  control may name `valuesQueryId`, a stored query of the same document
+  (semantic or SQL) whose first column lists the choices and whose optional
+  second column is their label. It only supplies the choices; the filter still
+  applies by `field` and `op`, to semantic queries only. The validator
+  (`internal/content/document_pagefilters.go`) checks that the query exists in
+  the document and that the control is a list. Saving needs nothing beyond what
+  saving that query needs (`query.sql` for a statement, as above). At view time
+  the client asks `POST /documents/{id}/page-filters/{filterId}/values` with
+  `{reportId, search?}` (permission `content.read`, like the run endpoint). The
+  server loads the SAVED document, finds the filter in the stored report and
+  the query it names, and runs it through `storedQueryRequest` and the query
+  engine as the caller, so the caller's data source grant, the row and column
+  policies of ADR-0007 for a semantic query, read-only enforcement and the
+  statement and row limits apply as for any stored query; raw SQL is not
+  policed by data policies, exactly as with the run endpoint. The client sends
+  no query, query ID or field; the query gets no prompt answers and no page
+  filters. The response is `{values: [{value, label}], truncated}`: at most 1000
+  distinct values (the query is asked for one more row to know), nulls dropped.
+  `search` is a case-insensitive substring of the label or value, matched in Go
+  over the returned values and never part of a statement. The editor's filter
+  dialog has a "Values from query" select (None keeps the distinct values of
+  the field); the dialog uses the endpoint only when the saved filter names the
+  same query, and otherwise (unsaved or edited) lists the field's distinct
+  values with a note. Removing a query clears the filters' reference to it.
+  `internal/api/document_pagefilter_values.go`.
+- **Not supported.** Page filters applied to SQL queries (a SQL query can only
+  supply values), on fields of
   a joined model that the query does not otherwise use, on merged dimensions or
   measures, and OR groups between page filters; a number range control
   (`between` on numbers is fixed or typed in the editor only); cascading

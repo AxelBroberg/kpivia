@@ -710,6 +710,12 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     scope: 'Gilt für',
     scope_report: 'Gesamter Tab',
     scope_section: 'Abschnitt {{n}}: {{dimension}}',
+    valuesQuery: 'Werte aus Abfrage',
+    valuesQuery_none: 'Keine (eindeutige Werte des Felds)',
+    valuesFallback:
+      'Die Auswahl aus der Abfrage "{{query}}" steht nach dem Speichern des Dokuments zur Verfügung. Bis dahin werden die eindeutigen Werte des Felds angezeigt.',
+    valuesTruncated: 'Es werden die ersten {{max}} Werte der Abfrage angezeigt.',
+    valuesError: 'Die Auswahl konnte nicht aus der Abfrage geladen werden.',
     scopeChip: 'Abschnitt {{n}}',
     bar: 'Seitenfilter',
     title: 'Seitenfilter',

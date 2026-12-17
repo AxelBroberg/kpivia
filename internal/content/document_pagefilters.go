@@ -28,6 +28,11 @@ type DocumentPageFilter struct {
 	// Control is how a viewer answers the filter: dropdown, multiselect,
 	// daterange or text. Empty means the filter is fixed.
 	Control string `json:"control"`
+	// ValuesQueryID names a stored query of the same document whose first
+	// column (and optional second column, the display label) lists the values
+	// a viewer may pick, for a dropdown or multiselect control. Empty means
+	// the distinct values of the field.
+	ValuesQueryID string `json:"valuesQueryId"`
 	// Scope is absent or "report" (every block of the tab) or an object
 	// {"sectionId": ...} (only the blocks inside that section of the report).
 	// It stays raw so that an unknown shape is refused by the validator.
@@ -116,6 +121,25 @@ func pageFilterControlFits(f DocumentPageFilter) bool {
 	return false
 }
 
+// MaxPageFilterChoices is the most values a values query supplies to a
+// page filter control.
+const MaxPageFilterChoices = 1000
+
+// FindDocumentPageFilter finds a page filter of one report of a stored document
+// definition; ok is false when the report or the filter does not exist.
+func FindDocumentPageFilter(definition json.RawMessage, reportID, filterID string) (DocumentPageFilter, bool) {
+	filters, ok := DocumentPageFilters(definition, reportID)
+	if !ok {
+		return DocumentPageFilter{}, false
+	}
+	for _, f := range filters {
+		if f.ID == filterID {
+			return f, true
+		}
+	}
+	return DocumentPageFilter{}, false
+}
+
 // DocumentPageFilters reads the page filters of one report of a stored
 // document definition; ok is false when the report does not exist.
 func DocumentPageFilters(definition json.RawMessage, reportID string) (filters []DocumentPageFilter, ok bool) {
@@ -170,6 +194,10 @@ func validatePageFilters(d *documentDefinition) error {
 		return fmt.Errorf("%w: document %s", ErrInvalid, fmt.Sprintf(format, a...))
 	}
 	seen := map[string]bool{}
+	queries := map[string]bool{}
+	for _, q := range d.Queries {
+		queries[q.ID] = true
+	}
 	for _, r := range d.Reports {
 		sections := map[string]bool{}
 		for _, s := range r.Sections {
@@ -202,6 +230,14 @@ func validatePageFilters(d *documentDefinition) error {
 			}
 			if !pageFilterControlFits(f) {
 				return bad("page filter %s: control %q does not fit the operator and type", f.ID, f.Control)
+			}
+			if f.ValuesQueryID != "" {
+				if f.Control != "dropdown" && f.Control != "multiselect" {
+					return bad("page filter %s: a values query needs a dropdown or multiselect control", f.ID)
+				}
+				if !documentIDPattern.MatchString(f.ValuesQueryID) || !queries[f.ValuesQueryID] {
+					return bad("page filter %s: valuesQueryId names a query that the document does not have", f.ID)
+				}
 			}
 			if len(f.Value) > 0 {
 				if vals, err := CheckPageFilterValues(f, f.Value); err != nil || len(vals) == 0 {

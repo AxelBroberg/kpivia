@@ -11,7 +11,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { modelsQueryOptions } from '@/api/semantic'
@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { buildFields } from '@/lib/query-builder'
 
-import { findReport, type DocumentDefinition } from './model'
+import { findQuery, findReport, type DocumentDefinition } from './model'
 import {
   PAGE_FILTER_OPS,
   addPageFilter,
@@ -56,8 +56,11 @@ import {
   type PromptType,
   type PromptValue,
 } from './prompts'
-import { useChoices } from './use-choices'
-import { useCanQuery } from './use-results'
+import { useChoices, usePageFilterValues } from './use-choices'
+import { SavedDocumentContext, useCanQuery } from './use-results'
+
+/** The most values a values query supplies (the server's cap). */
+const MAX_CHOICES = 1000
 
 interface Field {
   ref: string
@@ -164,6 +167,7 @@ export function PageFiltersDialog({
                 fields={fields}
                 sections={sections}
                 definition={definition}
+                reportId={reportId}
                 onChange={(patch) => {
                   edit(f.id, patch)
                 }}
@@ -187,6 +191,7 @@ export function PageFiltersDialog({
                 <FilterInput
                   filter={f}
                   definition={definition}
+                  reportId={reportId}
                   values={given[f.id] ?? f.value ?? []}
                   onChange={(values) => {
                     setGiven((a) => ({ ...a, [f.id]: values }))
@@ -253,6 +258,7 @@ function DesignRow({
   fields,
   sections,
   definition,
+  reportId,
   onChange,
   onRemove,
 }: {
@@ -260,6 +266,7 @@ function DesignRow({
   fields: Field[]
   sections: readonly { id: string; dimension: string }[]
   definition: DocumentDefinition
+  reportId: string
   onChange: (patch: Partial<Omit<PageFilter, 'id'>>) => void
   onRemove: () => void
 }) {
@@ -353,15 +360,35 @@ function DesignRow({
             ))}
           </NativeSelect>
         </label>
+        {(filter.control === 'dropdown' || filter.control === 'multiselect') && (
+          <label className="grid gap-1 text-sm">
+            {t('documents.pageFilters.valuesQuery')}
+            <NativeSelect
+              className="w-full"
+              value={filter.valuesQueryId ?? ''}
+              onChange={(e) => {
+                onChange({ valuesQueryId: e.target.value || undefined })
+              }}
+            >
+              <option value="">{t('documents.pageFilters.valuesQuery_none')}</option>
+              {definition.queries.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        )}
       </div>
       <div className="grid gap-1 text-sm">
         <span>
           {t(filter.control ? 'documents.pageFilters.default' : 'documents.pageFilters.value')}
         </span>
         <FilterInput
-          key={`${filter.op}|${filter.type}|${filter.control ?? ''}`}
+          key={`${filter.op}|${filter.type}|${filter.control ?? ''}|${filter.valuesQueryId ?? ''}`}
           filter={filter}
           definition={definition}
+          reportId={reportId}
           values={filter.value ?? []}
           onChange={(value) => {
             onChange({ value })
@@ -386,46 +413,92 @@ function DesignRow({
 function FilterInput({
   filter,
   definition,
+  reportId,
   values,
   onChange,
 }: {
   filter: PageFilter
   definition: DocumentDefinition
+  reportId: string
   values: PromptValue[]
   onChange: (values: PromptValue[]) => void
 }) {
+  const { t } = useTranslation()
   const model = filterModel(filter.field)
   const list = filter.control === 'dropdown' || filter.control === 'multiselect'
+  // The choices of a values query come from the server, which reads the query
+  // from the SAVED document: only when the saved filter names the same query.
+  const saved = useContext(SavedDocumentContext)
+  const wanted = list && filter.valuesQueryId !== undefined
+  const isSaved = useMemo(() => {
+    if (!wanted || !saved) return false
+    try {
+      const savedFilters = JSON.parse(saved.pageFilters.get(reportId) ?? '[]') as PageFilter[]
+      return savedFilters.some(
+        (f) => f.id === filter.id && f.valuesQueryId === filter.valuesQueryId,
+      )
+    } catch {
+      return false
+    }
+  }, [wanted, saved, reportId, filter.id, filter.valuesQueryId])
+  const fromQuery = wanted && isSaved
   const prompt = useMemo(
     () => ({
       ...asPrompt(filter),
       ...(list && filter.type !== 'boolean'
         ? {
-            values: {
-              kind: 'field' as const,
-              model,
-              field: filter.field.slice(model.length + 1),
-            },
+            // A list of choices from the saved query is filled in below; the
+            // marker only makes the control a picker.
+            values: fromQuery
+              ? { kind: 'static' as const, items: [] }
+              : {
+                  kind: 'field' as const,
+                  model,
+                  field: filter.field.slice(model.length + 1),
+                },
           }
         : {}),
     }),
-    [filter, list, model],
+    [filter, list, model, fromQuery],
   )
-  const choices = useChoices(prompt, definition)
+  const fieldChoices = useChoices(prompt, definition)
+  const queryChoices = usePageFilterValues(
+    saved?.id ?? '',
+    saved?.version ?? 0,
+    reportId,
+    filter.id,
+    filter.type,
+    fromQuery && saved !== undefined,
+  )
+  const choices = fromQuery ? queryChoices : fieldChoices
   const label = filterName(filter)
   if (filter.control === 'daterange') {
     return <DateRange label={label} values={values} onChange={onChange} />
   }
-  // Without a list of values (not saved yet, or not allowed) the value is typed.
+  // The choices need the query builder (a field) or the saved document (a query); without them the value is typed.
   const usable = choices && choices.status !== 'error'
+  const note = !wanted
+    ? undefined
+    : !isSaved
+      ? t('documents.pageFilters.valuesFallback', {
+          query: findQuery(definition, filter.valuesQueryId ?? '')?.name ?? '',
+        })
+      : choices?.status === 'error'
+        ? t('documents.pageFilters.valuesError')
+        : choices?.truncated
+          ? t('documents.pageFilters.valuesTruncated', { max: MAX_CHOICES })
+          : undefined
   return (
-    <PromptControl
-      prompt={usable ? prompt : { ...prompt, values: undefined }}
-      label={label}
-      values={values}
-      onChange={onChange}
-      choices={usable ? choices : undefined}
-    />
+    <div className="grid gap-1">
+      <PromptControl
+        prompt={usable ? prompt : { ...prompt, values: undefined }}
+        label={label}
+        values={values}
+        onChange={onChange}
+        choices={usable ? choices : undefined}
+      />
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    </div>
   )
 }
 

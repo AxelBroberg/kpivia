@@ -3281,6 +3281,42 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/documents/{documentId}/page-filters/{filterId}/values': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a page filter inside the document definition. */
+        filterId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * List the choices of a page filter backed by a stored query
+     * @description Returns the choices of a page filter control whose definition names a
+     *     `valuesQueryId` (ADR-0029). The server loads the saved document, finds
+     *     the filter in the saved report and runs the stored query it names
+     *     through the same path as `runDocumentQuery`, as the caller: a view
+     *     grant on the document and on the query's data source, the row and
+     *     column policies of ADR-0007 for a semantic query, read-only
+     *     enforcement and the statement and row limits for a statement. The
+     *     request cannot supply a query, a query ID or a field. The first
+     *     column of the result is the value and an optional second column its
+     *     label; at most 1000 values are returned (`truncated` says there were
+     *     more). `search` is matched in the server, case-insensitively, as a
+     *     substring of the label or value; it is never part of a statement.
+     *     The query gets no prompt answers and no page filters.
+     */
+    post: operations['listDocumentPageFilterValues']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/documents/{documentId}/field-values': {
     parameters: {
       query?: never
@@ -6258,6 +6294,21 @@ export interface components {
     ReportVersion: components['schemas']['VersionSummary'] & {
       definition: components['schemas']['ReportDefinition']
     }
+    /** @description Which report the filter is in and an optional search; it never carries a query. */
+    DocumentPageFilterValuesRequest: {
+      /** @description ID of the report (tab) of the stored document that holds the filter. */
+      reportId: string
+      /** @description Case-insensitive substring of the label or value, matched in the server. */
+      search?: string
+    }
+    DocumentPageFilterValues: {
+      values: {
+        value: components['schemas']['SemanticValue']
+        label: string
+      }[]
+      /** @description There were more than 1000 values (or the query itself was cut short). */
+      truncated: boolean
+    }
     /**
      * @description A page filter of a report tab (ADR-0029). It is applied, as an AND
      *     condition, to every stored semantic query of the document that uses
@@ -6304,6 +6355,15 @@ export interface components {
        * @enum {string}
        */
       control?: 'dropdown' | 'multiselect' | 'daterange' | 'text'
+      /**
+       * @description ID of a stored query of the same document (semantic or SQL) whose
+       *     first column lists the choices of a `dropdown` or `multiselect`
+       *     control and whose optional second column is their label (at most
+       *     1000 values; see `listDocumentPageFilterValues`). Absent: the
+       *     distinct values of `field`. It only supplies the choices; the
+       *     filter still applies by `field` and `op`.
+       */
+      valuesQueryId?: string
       /**
        * @description Where the filter applies. Absent or `report` (the default): every
        *     block of the tab. An object with `sectionId`: only the blocks
@@ -14990,6 +15050,43 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  listDocumentPageFilterValues: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a page filter inside the document definition. */
+        filterId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DocumentPageFilterValuesRequest']
+      }
+    }
+    responses: {
+      /** @description The choices. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DocumentPageFilterValues']
         }
       }
       400: components['responses']['Problem']

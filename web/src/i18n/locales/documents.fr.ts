@@ -706,6 +706,12 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     scope: 'S’applique à',
     scope_report: 'Onglet entier',
     scope_section: 'Section {{n}} : {{dimension}}',
+    valuesQuery: 'Valeurs issues d’une requête',
+    valuesQuery_none: 'Aucune (valeurs distinctes du champ)',
+    valuesFallback:
+      'Les choix de la requête « {{query}} » seront disponibles une fois le document enregistré. En attendant, les valeurs distinctes du champ sont affichées.',
+    valuesTruncated: 'Affichage des {{max}} premières valeurs de la requête.',
+    valuesError: 'Impossible de charger les choix depuis la requête.',
     scopeChip: 'Section {{n}}',
     bar: 'Filtres de page',
     title: 'Filtres de page',
