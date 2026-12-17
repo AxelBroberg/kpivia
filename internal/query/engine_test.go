@@ -213,3 +213,37 @@ func TestCloseStopsUnreadQuery(t *testing.T) {
 		t.Fatalf("a client that stops reading is not a failure: %+v", ev)
 	}
 }
+
+// A client that abandons a request (a grid edit that was superseded by a newer
+// one) cancels the request context; the running statement must stop at the
+// source rather than run to the end (#151).
+func TestRequestCancelStopsStatementAtSource(t *testing.T) {
+	e, rec := newEngine(t, query.Options{})
+	ctx, cancel := context.WithCancel(t.Context())
+	x, err := e.Run(ctx, ada, query.Request{DataSourceID: dsID, SQL: endless})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !x.Stream.Next() {
+		t.Fatalf("first batch: %v", x.Stream.Err())
+	}
+	cancel()
+	done := make(chan struct{})
+	go func() {
+		for x.Stream.Next() {
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the statement kept running after its request was cancelled")
+	}
+	if err := x.Stream.Err(); err == nil {
+		t.Fatal("an endless query cannot finish without an error")
+	}
+	_ = x.Close(context.WithoutCancel(ctx))
+	if ev := rec.last(t); ev.Details["status"] != "cancelled" {
+		t.Fatalf("audit event: %+v", ev)
+	}
+}

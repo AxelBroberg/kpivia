@@ -7,6 +7,7 @@ import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { statusQueryOptions } from '@/api/status'
+import { myPermissionsQueryOptions } from '@/api/access'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -15,7 +16,8 @@ import { Button } from '@/components/ui/button'
  */
 export function AdminAlertNotice() {
   const { t } = useTranslation()
-  const status = useQuery({ ...statusQueryOptions, retry: false })
+  const canManage = useQuery(myPermissionsQueryOptions).data?.includes('settings.manage') === true
+  const status = useQuery({ ...statusQueryOptions, retry: false, enabled: canManage })
   const alerts = status.data?.alerts
   if (!alerts || alerts.length === 0) return null
   return (

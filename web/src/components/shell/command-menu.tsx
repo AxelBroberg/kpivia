@@ -7,6 +7,7 @@ import { FileQuestion, Folder, Languages } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { myPermissionsQueryOptions } from '@/api/access'
 import { type SearchResult, searchQueryOptions } from '@/api/content'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -20,7 +21,7 @@ import {
 import { changeLanguage, LANGUAGES, NATIVE_NAMES } from '@/i18n'
 import { useTheme } from '@/lib/theme'
 
-import { navItems } from './nav-items'
+import { visibleNavItems } from './nav-items'
 import { themeOptions } from './theme-options'
 
 interface CommandMenuProps {
@@ -32,6 +33,7 @@ interface CommandMenuProps {
 export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const permissions = useQuery(myPermissionsQueryOptions)
   const { setTheme } = useTheme()
   const [input, setInput] = useState('')
   const [term, setTerm] = useState('')
@@ -107,7 +109,7 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
           </CommandGroup>
         )}
         <CommandGroup heading={t('command.navigation')}>
-          {navItems.map(({ to, labelKey, icon: Icon }) => (
+          {visibleNavItems(permissions.data).map(({ to, labelKey, icon: Icon }) => (
             <CommandItem
               key={to}
               value={`nav ${t(labelKey)}`}

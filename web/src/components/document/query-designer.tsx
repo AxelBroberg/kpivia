@@ -95,6 +95,7 @@ import { cn } from '@/lib/utils'
 import { withModelFormats } from '@/viz/model-format'
 import { Visualization } from '@/viz/Visualization'
 
+import { AskAssistant } from './ask-assistant'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
 import {
   applyPrompts,
@@ -198,6 +199,11 @@ export function QueryDesigner({
         onAddFilter={addAsFilter}
       />
       <div className="grid min-h-0 min-w-0 content-start gap-3 pr-1 min-[1000px]:overflow-y-auto">
+        <AskAssistant
+          onQuery={(query) => {
+            commit(fromPanelQuery(query), t('documents.queryPanel.ask.applied'))
+          }}
+        />
         <div className="grid gap-3 min-[1300px]:grid-cols-2">
           <ResultObjects
             state={state}
