@@ -46,7 +46,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, kind, email, display_name, status, password_hash, password_changed_at)
 VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6::text IS NULL THEN NULL ELSE now() END)
-RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region
+RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
 `
 
 type CreateUserParams struct {
@@ -83,12 +83,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region FROM users WHERE email = $1
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -109,12 +110,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region FROM users WHERE id = $1
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -135,12 +137,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region FROM users WHERE kind = 'user' ORDER BY lower(display_name), email
+SELECT id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language FROM users WHERE kind = 'user' ORDER BY lower(display_name), email
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -167,6 +170,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.UpdatedAt,
 			&i.DisabledBy,
 			&i.FormatRegion,
+			&i.Language,
 		); err != nil {
 			return nil, err
 		}
@@ -281,7 +285,7 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error 
 }
 
 const setUserFormatRegion = `-- name: SetUserFormatRegion :one
-UPDATE users SET format_region = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region
+UPDATE users SET format_region = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
 `
 
 type SetUserFormatRegionParams struct {
@@ -307,12 +311,45 @@ func (q *Queries) SetUserFormatRegion(ctx context.Context, arg SetUserFormatRegi
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
+	)
+	return i, err
+}
+
+const setUserLanguage = `-- name: SetUserLanguage :one
+UPDATE users SET language = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
+`
+
+type SetUserLanguageParams struct {
+	ID       uuid.UUID
+	Language string
+}
+
+func (q *Queries) SetUserLanguage(ctx context.Context, arg SetUserLanguageParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserLanguage, arg.ID, arg.Language)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Email,
+		&i.DisplayName,
+		&i.Status,
+		&i.PasswordHash,
+		&i.PasswordChangedAt,
+		&i.FailedLoginCount,
+		&i.LockedUntil,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DisabledBy,
+		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const setUserStatus = `-- name: SetUserStatus :one
-UPDATE users SET status = $2, disabled_by = $3::text, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region
+UPDATE users SET status = $2, disabled_by = $3::text, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
 `
 
 type SetUserStatusParams struct {
@@ -340,12 +377,13 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const updateUserEmail = `-- name: UpdateUserEmail :one
-UPDATE users SET email = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
 `
 
 type UpdateUserEmailParams struct {
@@ -371,12 +409,13 @@ func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
-UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region
+UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1 RETURNING id, kind, email, display_name, status, password_hash, password_changed_at, failed_login_count, locked_until, last_login_at, created_at, updated_at, disabled_by, format_region, language
 `
 
 type UpdateUserProfileParams struct {
@@ -402,6 +441,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.UpdatedAt,
 		&i.DisabledBy,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }

@@ -391,7 +391,7 @@ paths:
     put:
       operationId: updatePreferences
       summary: Change my preferences
-      description: Saves the region whose conventions format the signed-in user's numbers, currencies and dates, in the app, scheduled emails and exports.
+      description: Saves the signed-in user's interface language, which also selects the language of emails to them, and the region whose conventions format their numbers, currencies and dates. Send either or both.
       tags: [auth]
       x-kpivia-permission: authenticated
       requestBody:
@@ -12162,6 +12162,10 @@ components:
           type: string
           description: Region (for example sv-SE) that formats the user's numbers and dates; empty follows the interface language.
           example: sv-SE
+        language:
+          type: string
+          description: The interface language the user chose (for example sv or nl-BE); empty when none was chosen.
+          example: sv
         mfaEnabled:
           type: boolean
           description: Whether the user has a second factor. Only set in user lists and when reading one user.
@@ -12179,7 +12183,11 @@ components:
           type: string
           description: One of the supported regions (en-US, en-GB, sv-SE, de-DE, de-CH, fr-FR, fr-CH, nl-NL, nl-BE, nb-NO, da-DK, fi-FI), or empty to follow the interface language.
           maxLength: 8
-      required: [formatRegion]
+        language:
+          type: string
+          description: The interface language (en, sv, de, fr, nl, nl-BE, fr-BE, de-BE), or empty for none chosen. Selects the language of emails to this user.
+          maxLength: 8
+      minProperties: 1
     MfaRequired:
       type: object
       description: The password was correct but a second factor is needed. No session exists yet.
