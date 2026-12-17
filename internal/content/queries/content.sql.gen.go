@@ -341,6 +341,24 @@ func (q *Queries) GetItemForUpdate(ctx context.Context, arg GetItemForUpdatePara
 	return i, err
 }
 
+const getOfflineSettings = `-- name: GetOfflineSettings :one
+SELECT dashboard_id, enabled, allow_restricted, updated_by, updated_at
+FROM dashboard_offline_settings WHERE dashboard_id = $1
+`
+
+func (q *Queries) GetOfflineSettings(ctx context.Context, dashboardID uuid.UUID) (DashboardOfflineSetting, error) {
+	row := q.db.QueryRow(ctx, getOfflineSettings, dashboardID)
+	var i DashboardOfflineSetting
+	err := row.Scan(
+		&i.DashboardID,
+		&i.Enabled,
+		&i.AllowRestricted,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getVersion = `-- name: GetVersion :one
 SELECT item_id, version, name, description, definition, comment, restored_from, created_by, created_at
 FROM content_versions WHERE item_id = $1 AND version = $2
@@ -795,6 +813,40 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (UpdateI
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const upsertOfflineSettings = `-- name: UpsertOfflineSettings :one
+INSERT INTO dashboard_offline_settings (dashboard_id, enabled, allow_restricted, updated_by)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (dashboard_id) DO UPDATE
+SET enabled = EXCLUDED.enabled, allow_restricted = EXCLUDED.allow_restricted,
+    updated_by = EXCLUDED.updated_by, updated_at = now()
+RETURNING dashboard_id, enabled, allow_restricted, updated_by, updated_at
+`
+
+type UpsertOfflineSettingsParams struct {
+	DashboardID     uuid.UUID
+	Enabled         bool
+	AllowRestricted bool
+	Actor           string
+}
+
+func (q *Queries) UpsertOfflineSettings(ctx context.Context, arg UpsertOfflineSettingsParams) (DashboardOfflineSetting, error) {
+	row := q.db.QueryRow(ctx, upsertOfflineSettings,
+		arg.DashboardID,
+		arg.Enabled,
+		arg.AllowRestricted,
+		arg.Actor,
+	)
+	var i DashboardOfflineSetting
+	err := row.Scan(
+		&i.DashboardID,
+		&i.Enabled,
+		&i.AllowRestricted,
+		&i.UpdatedBy,
 		&i.UpdatedAt,
 	)
 	return i, err

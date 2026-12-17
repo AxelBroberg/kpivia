@@ -18,6 +18,8 @@ import (
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
 )
 
 // The shared servers below are used by the connector integration tests and
@@ -30,7 +32,7 @@ import (
 var Postgres = &Server{
 	EnvVar: "KPIVIA_TEST_POSTGRES_URL",
 	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcpostgres.Run(ctx, "postgres:18",
+		c, err := tcpostgres.Run(ctx, pgtest.MirrorImage("postgres:18"),
 			tcpostgres.WithDatabase("postgres"), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword("postgres"),
 			tcpostgres.BasicWaitStrategies())
 		if err != nil {
@@ -46,7 +48,7 @@ var Postgres = &Server{
 var MySQL = &Server{
 	EnvVar: "KPIVIA_TEST_MYSQL_DSN",
 	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcmysql.Run(ctx, "mysql:8.4", tcmysql.WithUsername("root"), tcmysql.WithPassword(mysqlPassword))
+		c, err := tcmysql.Run(ctx, pgtest.MirrorImage("mysql:8.4"), tcmysql.WithUsername("root"), tcmysql.WithPassword(mysqlPassword))
 		if err != nil {
 			return "", c, err
 		}
@@ -97,7 +99,7 @@ var MSSQL = &Server{
 var ClickHouse = &Server{
 	EnvVar: "KPIVIA_TEST_CLICKHOUSE_URL",
 	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
-		c, err := tcclickhouse.Run(ctx, "clickhouse/clickhouse-server:25.8",
+		c, err := tcclickhouse.Run(ctx, pgtest.MirrorImage("clickhouse/clickhouse-server:25.8"),
 			tcclickhouse.WithUsername("kpivia"), tcclickhouse.WithPassword("kpivia"))
 		if err != nil {
 			return "", c, err
@@ -114,7 +116,7 @@ var Trino = &Server{
 	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
 		c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 			ContainerRequest: testcontainers.ContainerRequest{
-				Image:        "trinodb/trino:484",
+				Image:        pgtest.MirrorImage("trinodb/trino:484"),
 				ExposedPorts: []string{"8080/tcp"},
 				Files: []testcontainers.ContainerFile{{
 					Reader:            strings.NewReader("connector.name=memory\n"),
@@ -171,7 +173,7 @@ var Oracle = &Server{
 	Start: func(ctx context.Context) (string, testcontainers.Container, error) {
 		c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 			ContainerRequest: testcontainers.ContainerRequest{
-				Image:        "gvenzl/oracle-free:23-slim-faststart",
+				Image:        pgtest.MirrorImage("gvenzl/oracle-free:23-slim-faststart"),
 				ExposedPorts: []string{"1521/tcp"},
 				Env: map[string]string{
 					"ORACLE_PASSWORD":   OraclePassword,
