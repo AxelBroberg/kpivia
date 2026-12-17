@@ -62,7 +62,7 @@ func newWorkspace(t *testing.T, db *pgtest.DB, slug string) uuid.UUID {
 	return id
 }
 
-func countUsers(t *testing.T, ctx context.Context, pool *pgxpool.Pool) int {
+func countUsers(ctx context.Context, t *testing.T, pool *pgxpool.Pool) int {
 	t.Helper()
 	var n int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM users").Scan(&n); err != nil {
@@ -94,17 +94,17 @@ func TestIntegrationWorkspaceIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if n := countUsers(t, database.WithWorkspace(ctx, a), pool); n != 2 {
+	if n := countUsers(database.WithWorkspace(ctx, a), t, pool); n != 2 {
 		t.Errorf("workspace A sees %d users, want 2", n)
 	}
-	if n := countUsers(t, database.WithWorkspace(ctx, b), pool); n != 1 {
+	if n := countUsers(database.WithWorkspace(ctx, b), t, pool); n != 1 {
 		t.Errorf("workspace B sees %d users, want 1", n)
 	}
 	// No workspace in the context: the setting is reset, everything visible.
-	if n := countUsers(t, ctx, pool); n != 3 {
+	if n := countUsers(ctx, t, pool); n != 3 {
 		t.Errorf("unscoped sees %d users, want 3", n)
 	}
-	if n := countUsers(t, database.WithoutWorkspace(database.WithWorkspace(ctx, a)), pool); n != 3 {
+	if n := countUsers(database.WithoutWorkspace(database.WithWorkspace(ctx, a)), t, pool); n != 3 {
 		t.Errorf("WithoutWorkspace sees %d users, want 3", n)
 	}
 
