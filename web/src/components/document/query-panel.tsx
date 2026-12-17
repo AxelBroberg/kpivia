@@ -50,6 +50,7 @@ import {
 } from './model'
 import { brokenCombinations, canCombine } from './combine'
 import { CombineDialog, CombineForm } from './combine-editor'
+import { filterQueryChoices } from './filter-query-choices'
 import { MergeDialog } from './merge-dialog'
 import { QueryDesigner } from './query-designer'
 import { appendPrompt } from './prompts'
@@ -529,6 +530,7 @@ function QueryEditor({
             onAddPrompt={(prompt) => {
               onEdit((d) => appendPrompt(d, prompt))
             }}
+            queryChoices={filterQueryChoices(definition, stored.id)}
             onQueryChange={(q) => {
               edit({ kind: 'semantic', measures: [], dimensions: [], ...q })
             }}

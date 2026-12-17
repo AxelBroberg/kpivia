@@ -599,6 +599,17 @@ export const documentsDe: PartialSectionResources<'documents'> = {
       operation: 'Wählen Sie eine Operation.',
     },
   },
+  filterQuery: {
+    sourceIn: 'Wert ist im Ergebnis einer Abfrage enthalten…',
+    sourceNotIn: 'Wert ist nicht im Ergebnis einer Abfrage enthalten…',
+    query: 'Abfrage, die die Werte für {{name}} liefert',
+    column: 'Spalte dieser Abfrage für {{name}}',
+    firstColumn: 'Erste Spalte',
+    missing: 'Abfrage nicht mehr vorhanden',
+    hint: 'Läuft mit Ihrem eigenen Datenzugriff, wenn das Dokument ausgeführt wird. Höchstens {{max}} verschiedene Werte.',
+    adHoc:
+      'Ein Filter auf das Ergebnis einer anderen Abfrage gilt nach dem Speichern; diese Vorschau läuft ohne ihn.',
+  },
   dnd: {
     dragging:
       '{{name}} wird gezogen. Lassen Sie über einem hervorgehobenen Bereich los, um es abzulegen, oder drücken Sie Esc zum Abbrechen.',

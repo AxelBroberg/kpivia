@@ -595,6 +595,17 @@ export const documentsFr: PartialSectionResources<'documents'> = {
       operation: 'Choisissez une opération.',
     },
   },
+  filterQuery: {
+    sourceIn: 'La valeur est dans le résultat d’une requête…',
+    sourceNotIn: 'La valeur n’est pas dans le résultat d’une requête…',
+    query: 'Requête qui fournit les valeurs de {{name}}',
+    column: 'Colonne de cette requête pour {{name}}',
+    firstColumn: 'Première colonne',
+    missing: 'Requête plus disponible',
+    hint: 'S’exécute avec vos propres accès aux données lors de l’exécution du document. {{max}} valeurs distinctes au maximum.',
+    adHoc:
+      'Un filtre sur le résultat d’une autre requête s’applique après l’enregistrement ; cet aperçu s’exécute sans lui.',
+  },
   dnd: {
     dragging:
       'Déplacement de {{name}}. Relâchez au-dessus d’une zone en surbrillance pour le déposer, ou appuyez sur Échap pour annuler.',
