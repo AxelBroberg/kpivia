@@ -5,6 +5,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { changeLanguage, isLanguage, LANGUAGE_STORAGE_KEY, setLanguageSaver } from '@/i18n'
 import { setFormatRegion } from '@/lib/format-region'
+import { clearOfflineData } from '@/lib/offline/idb'
 
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema.gen'
@@ -51,7 +52,10 @@ api.use({
     return request
   },
   onResponse({ request, response }) {
-    if (response.status === 401 && !AUTH_PATHS.includes(new URL(request.url).pathname)) {
+    const path = new URL(request.url).pathname
+    // A 401 from a public link means its password is missing or wrong, not that a session ended.
+    const own = AUTH_PATHS.includes(path) || path.startsWith('/api/v1/public/')
+    if (response.status === 401 && !own) {
       globalThis.dispatchEvent(new Event(UNAUTHENTICATED_EVENT))
     }
     return response
@@ -119,6 +123,8 @@ export function signedIn(queryClient: QueryClient, session: Session) {
 /** Forgets everything cached for the previous user. */
 export function signedOut(queryClient: QueryClient) {
   setCsrfToken(undefined)
+  // Offline snapshots and their key go with the session (ADR-0030).
+  void clearOfflineData()
   queryClient.clear()
   queryClient.setQueryData(sessionKey, null)
 }

@@ -23,6 +23,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 
+import { PublicLinksSection } from './public-links'
+
 type Entry = components['schemas']['DirectoryEntry']
 type Grant = components['schemas']['ResourceGrant']
 type Level = 'view' | 'edit' | 'manage'
@@ -168,7 +170,7 @@ function ShareDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t(`${ns}.shareTitle`)}</DialogTitle>
           <DialogDescription>{t(`${ns}.shareDescription`)}</DialogDescription>
@@ -310,6 +312,7 @@ function ShareDialog({
             })}
           </ul>
         </div>
+        {kind === 'dashboard' ? <PublicLinksSection dashboardId={id} /> : null}
         <DialogFooter>
           <Button onClick={onClose}>{t('dashboards.shareDone')}</Button>
         </DialogFooter>

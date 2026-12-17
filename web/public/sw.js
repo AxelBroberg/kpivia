@@ -7,15 +7,25 @@
 // Served from the site root with Cache-Control: no-cache so updates ship
 // with the binary. Same-origin file because the CSP allows only 'self'.
 const SHELL = 'kpivia-shell-v1'
-const PRECACHE = ['/', '/favicon.svg', '/manifest.webmanifest']
+const PRECACHE_STATIC = ['/favicon.svg', '/manifest.webmanifest', '/theme-init.js']
+const PRECACHE = ['/', ...PRECACHE_STATIC]
+
+// /precache.json (emitted by the build) lists the hashed files the shell and
+// the saved-dashboards page need, so they open from a cold start offline. A
+// file that fails to load does not stop the install; it is cached when used.
+async function precache() {
+  const cache = await caches.open(SHELL)
+  await cache.addAll(PRECACHE)
+  try {
+    const list = await (await fetch('/precache.json', { cache: 'no-cache' })).json()
+    await Promise.allSettled(list.filter((u) => u.startsWith('/assets/')).map((u) => cache.add(u)))
+  } catch {
+    // No list (development): runtime caching still works.
+  }
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL)
-      .then((c) => c.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
-  )
+  event.waitUntil(precache().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -57,7 +67,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/assets/')) {
     // Content-hashed and immutable: cache first.
     event.respondWith(
-      caches.match(req).then(
+      // ignoreVary: module scripts send Origin, the precache request did not.
+      caches.match(req, { ignoreVary: true }).then(
         (hit) =>
           hit ??
           fetch(req).then((res) => {
@@ -68,6 +79,22 @@ self.addEventListener('fetch', (event) => {
             return res
           }),
       ),
+    )
+    return
+  }
+
+  // Other shell files (theme script, icons, manifest): network first, cached copy offline.
+  if (PRECACHE_STATIC.includes(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone()
+            void caches.open(SHELL).then((c) => c.put(req, copy))
+          }
+          return res
+        })
+        .catch(() => caches.match(req, { ignoreVary: true }).then((r) => r ?? Response.error())),
     )
   }
 })

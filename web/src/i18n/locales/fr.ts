@@ -83,6 +83,19 @@ export const fr: PartialResources = {
     testMailSend: 'Envoyer l’e-mail de test',
     testSent: 'E-mail de test envoyé à {{to}}',
   },
+  offline: {
+    title: 'Tableaux de bord enregistrés',
+    description:
+      'Tableaux de bord que votre administrateur autorise cet appareil à conserver. Ils montrent les données telles qu’au moment de l’enregistrement.',
+    none: 'Rien n’est enregistré sur cet appareil',
+    noneBody:
+      'Ouvrez un tableau de bord en étant connecté. Si votre administrateur a activé les copies hors ligne, une copie est conservée ici pour une durée limitée et supprimée à la déconnexion.',
+    savedAt: 'Enregistré {{time}}',
+    copyNote: 'Copie hors ligne enregistrée {{time}}. Les filtres ne sont pas disponibles.',
+    cardMissing: 'Aucune copie de cette carte n’a été enregistrée.',
+    all: 'Tous les tableaux de bord enregistrés',
+    reconnect: 'Réessayer la connexion',
+  },
   shell: {
     skipToContent: 'Aller au contenu',
     mainNavigation: 'Principale',
@@ -1492,6 +1505,43 @@ export const fr: PartialResources = {
       'Le compte de service et tous ses jetons seront supprimés. Cette action est irréversible.',
     deleted: '{{name}} a été supprimé.',
     cancel: 'Annuler',
+  },
+  publicLinks: {
+    title: 'Lien public',
+    intro:
+      'Toute personne disposant du lien voit ce tableau de bord sans se connecter, avec les données que vous voyez vous-même. Les liens expirent et peuvent être révoqués à tout moment.',
+    disabled:
+      'Les liens publics sont désactivés sur ce serveur. Un administrateur peut les activer avec KPIVIA_PUBLIC_LINKS_ENABLED.',
+    none: 'Aucun lien public pour le moment.',
+    expires: 'Expire',
+    expiresIn: 'Valide pendant',
+    days_one: '{{count}} jour',
+    days_other: '{{count}} jours',
+    password: 'Mot de passe (facultatif)',
+    passwordHint: '8 à 128 caractères. Transmettez-le séparément du lien.',
+    create: 'Créer le lien',
+    created: 'Lien créé',
+    createdHint: 'Copiez-le maintenant : le lien ne sera plus affiché.',
+    copy: 'Copier le lien',
+    copied: 'Lien copié',
+    revoke: 'Révoquer le lien {{prefix}}',
+    revoked: 'Révoqué',
+    expired: 'Expiré',
+    withPassword: 'Mot de passe',
+    uses_one: 'Ouvert une fois',
+    uses_other: 'Ouvert {{count}} fois',
+    denied: 'Vous devez gérer le tableau de bord pour créer des liens publics.',
+    page: {
+      passwordTitle: 'Ce tableau de bord demande un mot de passe',
+      passwordLabel: 'Mot de passe',
+      open: 'Ouvrir le tableau de bord',
+      wrong: "Le mot de passe n'est pas correct.",
+      locked: 'Trop de mots de passe erronés. Réessayez dans quelques minutes.',
+      notFound: 'Ce lien ne fonctionne pas',
+      notFoundBody:
+        "Il a peut-être expiré, été révoqué ou désactivé. Demandez-en un nouveau à la personne qui l'a partagé.",
+      expiresAt: 'Ce lien expire le {{date}}.',
+    },
   },
   dashboards: {
     title: 'Tableaux de bord',

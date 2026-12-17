@@ -44,6 +44,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
+	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
 	"github.com/AxelBroberg/kpivia/internal/workspace"
 )
@@ -118,6 +119,8 @@ type Deps struct {
 	// Content manages collections and saved questions; nil without a
 	// database (those operations then return 503).
 	Content *content.Service
+	// Sharing manages public dashboard links; nil without a database.
+	Sharing *sharing.Service
 	// Privacy supports GDPR requests; nil without a database.
 	Privacy *privacy.Service
 	// Governance computes usage and access review reports; nil without a

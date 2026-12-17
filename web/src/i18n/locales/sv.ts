@@ -82,6 +82,19 @@ export const sv: Resources = {
     testMailSend: 'Skicka testmejl',
     testSent: 'Testmejl skickat till {{to}}',
   },
+  offline: {
+    title: 'Sparade dashboards',
+    description:
+      'Dashboards som din administratör låter den här enheten spara. De visar data som den såg ut när den sparades.',
+    none: 'Inget är sparat på den här enheten',
+    noneBody:
+      'Öppna en dashboard medan du är online. Om din administratör har aktiverat offlinekopior för den sparas en kopia här en begränsad tid och tas bort när du loggar ut.',
+    savedAt: 'Sparad {{time}}',
+    copyNote: 'Offlinekopia sparad {{time}}. Filter är inte tillgängliga.',
+    cardMissing: 'Ingen kopia av det här kortet sparades.',
+    all: 'Alla sparade dashboards',
+    reconnect: 'Försök ansluta igen',
+  },
   shell: {
     skipToContent: 'Hoppa till innehållet',
     mainNavigation: 'Huvudmeny',
@@ -1440,6 +1453,43 @@ export const sv: Resources = {
     deleteDescription: 'Tjänstekontot och alla dess token tas bort. Det går inte att ångra.',
     deleted: '{{name}} har tagits bort.',
     cancel: 'Avbryt',
+  },
+  publicLinks: {
+    title: 'Publik länk',
+    intro:
+      'Alla med länken kan se den här instrumentpanelen, med den data du själv ser, utan att logga in. Länkar går ut och du kan återkalla dem när som helst.',
+    disabled:
+      'Publika länkar är avstängda på den här servern. En administratör kan slå på dem med KPIVIA_PUBLIC_LINKS_ENABLED.',
+    none: 'Inga publika länkar ännu.',
+    expires: 'Går ut',
+    expiresIn: 'Giltig i',
+    days_one: '{{count}} dag',
+    days_other: '{{count}} dagar',
+    password: 'Lösenord (valfritt)',
+    passwordHint: '8 till 128 tecken. Dela det separat från länken.',
+    create: 'Skapa länk',
+    created: 'Länken är skapad',
+    createdHint: 'Kopiera den nu: länken visas inte igen.',
+    copy: 'Kopiera länk',
+    copied: 'Länken kopierad',
+    revoke: 'Återkalla länken {{prefix}}',
+    revoked: 'Återkallad',
+    expired: 'Utgången',
+    withPassword: 'Lösenord',
+    uses_one: 'Öppnad en gång',
+    uses_other: 'Öppnad {{count}} gånger',
+    denied: 'Du behöver hanteringsrätt till instrumentpanelen för att skapa publika länkar.',
+    page: {
+      passwordTitle: 'Den här instrumentpanelen kräver lösenord',
+      passwordLabel: 'Lösenord',
+      open: 'Öppna instrumentpanelen',
+      wrong: 'Lösenordet stämmer inte.',
+      locked: 'För många felaktiga lösenord. Försök igen om några minuter.',
+      notFound: 'Länken fungerar inte',
+      notFoundBody:
+        'Den kan ha gått ut, återkallats eller stängts av. Be den som delade den om en ny.',
+      expiresAt: 'Länken går ut {{date}}.',
+    },
   },
   dashboards: {
     title: 'Instrumentpaneler',

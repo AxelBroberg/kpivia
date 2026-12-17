@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import 'react-grid-layout/css/styles.css'
 import { useEffect, useState, type ReactNode } from 'react'
 
+import type { PublicLinkRef } from '@/api/public-links'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -65,6 +66,8 @@ interface CanvasProps {
    * while editing, where cards show unsaved changes through the ad hoc endpoints.
    */
   dashboardId?: string
+  /** Set on a publicly linked dashboard: cards run through the link. */
+  publicLink?: PublicLinkRef
   /** Renders card types the dashboard does not know (data apps); null falls through. */
   custom?: (card: DashboardCard) => ReactNode
   onLayout: (layout: readonly Placement[]) => void
@@ -84,6 +87,7 @@ export function DashboardCanvas({
   parameterValues = {},
   editable,
   dashboardId,
+  publicLink,
   custom,
   onLayout,
   onDuplicate,
@@ -203,6 +207,7 @@ export function DashboardCanvas({
               parameters={parameters}
               parameterValues={parameterValues}
               card={dashboardId ? { dashboardId, cardId: card.id } : undefined}
+              publicLink={publicLink}
               onCrossFilter={editable ? undefined : onCrossFilter}
               height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 136)}
             />
