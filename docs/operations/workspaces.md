@@ -18,12 +18,13 @@ With the setting off, nothing is confined and workspaces cannot be created, so a
 ## Roles
 
 - The permission `workspaces.manage` makes someone a platform administrator: they see every workspace and manage workspaces. The built-in **Admin** role holds it.
-- A tenant administrator should get a custom role without `workspaces.manage`, `settings.manage` and `audit.read`. Instance settings and the audit log are not partitioned by workspace, so those permissions would show or change things across tenants.
+- A tenant administrator should get a custom role without `workspaces.manage`. The audit log is partitioned by workspace, so `audit.read` shows a tenant administrator only their own workspace's events. Instance settings (SSO, MFA policy, branding) are shared by every workspace, so `settings.manage` is never granted to a caller confined to a workspace, whatever their roles; only platform administrators change them.
 - API tokens act in their owner's workspace.
 
 ## Limits
 
-- Isolation covers users, groups, collections, content, data sources, semantic models and policies, query history, input tables, report subscriptions and alerts. Tables that hang off these are reached through them.
+- Isolation covers users, groups, collections, content, data sources, semantic models and policies, query history, input tables, report subscriptions and alerts. Everything that hangs off these (group members, user attributes, model and content versions, catalogue and upload tables, extract definitions, report recipients and runs, alert recipients, states and events, input rows and history, metric follows, refresh jobs, API tokens and role assignments) carries the workspace of its parent, set by the database, so background jobs that write without a workspace still file rows in the right one, and a moved user's rows follow them. The audit log is filtered too: an event belongs to the workspace of the request that wrote it. The hash chain stays one chain; verification and export run for the whole platform.
+- Not partitioned: roles, resource grants, policy versions, sessions and sign-in secrets (sessions, TOTP, passkeys, recovery codes, SSO identities, SCIM users), because sign-in runs before a workspace is known. Branding and SSO settings are instance-wide.
 - Email addresses stay unique across the installation.
 - Background jobs, sign-in and SCIM provisioning run for the whole platform.
 - A workspace can only be deleted when it holds no users or content.
