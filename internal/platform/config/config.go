@@ -52,6 +52,8 @@
 //	KPIVIA_EMBED_FRAME_ANCESTORS      (unset)           origins that may frame /embed/ routes: https://tenant.sharepoint.com, presets teams and office; unset: nothing may frame Kpivia
 //	KPIVIA_EMBED_MICROSOFT_AUDIENCES  (unset)           accepted audiences of Entra ID tokens for the Microsoft 365 embed exchange (api://bi.example.com/<client-id>, <client-id>); unset disables it
 //	KPIVIA_EMBED_MICROSOFT_SCOPE      access_as_user    delegated scope an Entra ID token must carry for the embed exchange
+//	KPIVIA_PUBLIC_LINKS_ENABLED       false             let people with the share permission create public dashboard links; false also stops existing links
+//	KPIVIA_PUBLIC_LINKS_MAX_LIFETIME  720h              longest a public link may stay valid (1h to 8760h); every link expires
 //	KPIVIA_AUTH_SESSION_IDLE_TIMEOUT  30m               sign out after this much inactivity
 //	KPIVIA_AUTH_SESSION_MAX_AGE       12h               sign out this long after sign-in, regardless of activity
 //	KPIVIA_AUTH_COOKIE_SECURE         true              send cookies only over HTTPS (false only for local http development)
@@ -178,10 +180,21 @@ type Config struct {
 	Schedule       Schedule
 	Lineage        Lineage
 	Embed          Embed
+	PublicLinks    PublicLinks
 	QueryCache     QueryCache
 	Extracts       Extracts
 	Offline        Offline
 	AI             AI
+}
+
+// PublicLinks configures links that show one dashboard to anyone who holds
+// them (ADR-0032). Off by default.
+type PublicLinks struct {
+	// Enabled lets people with the share permission create public links.
+	// When false no link can be created and every existing one stops working.
+	Enabled bool
+	// MaxLifetime is the longest a link may stay valid; every link expires.
+	MaxLifetime time.Duration
 }
 
 // Embed configures Microsoft 365 embedding (ADR-0022). Framing is set by
@@ -588,7 +601,8 @@ func Default() Config {
 			Level:  slog.LevelInfo,
 			Format: LogFormatJSON,
 		},
-		Embed: Embed{MicrosoftScope: "access_as_user"},
+		Embed:       Embed{MicrosoftScope: "access_as_user"},
+		PublicLinks: PublicLinks{MaxLifetime: 30 * 24 * time.Hour},
 		HTTP: HTTP{
 			// Loopback by default: exposing the server is an explicit choice.
 			// Container images set KPIVIA_HTTP_ADDR=:8080.
@@ -720,6 +734,8 @@ func Load(lookup LookupFunc) (Config, error) {
 	cfg.HTTP.EmbedFrameAncestors = ExpandFrameAncestorPresets(cfg.HTTP.EmbedFrameAncestors)
 	p.list("EMBED_MICROSOFT_AUDIENCES", &cfg.Embed.MicrosoftAudiences)
 	p.string("EMBED_MICROSOFT_SCOPE", &cfg.Embed.MicrosoftScope)
+	p.bool("PUBLIC_LINKS_ENABLED", &cfg.PublicLinks.Enabled)
+	p.duration("PUBLIC_LINKS_MAX_LIFETIME", &cfg.PublicLinks.MaxLifetime)
 	p.duration("AUTH_SESSION_IDLE_TIMEOUT", &cfg.Auth.SessionIdleTimeout)
 	p.duration("AUTH_SESSION_MAX_AGE", &cfg.Auth.SessionMaxAge)
 	p.bool("AUTH_COOKIE_SECURE", &cfg.Auth.CookieSecure)
@@ -999,6 +1015,9 @@ func (c Config) Validate() error {
 	}
 	if err := CheckFrameAncestors(c.HTTP.EmbedFrameAncestors); err != nil {
 		add("EMBED_FRAME_ANCESTORS", "%v", err)
+	}
+	if l := c.PublicLinks.MaxLifetime; l < time.Hour || l > 365*24*time.Hour {
+		add("PUBLIC_LINKS_MAX_LIFETIME", "must be between 1h and 8760h, got %s", l)
 	}
 	if len(c.Embed.MicrosoftAudiences) > 10 {
 		add("EMBED_MICROSOFT_AUDIENCES", "at most 10 audiences")

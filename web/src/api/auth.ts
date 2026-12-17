@@ -51,7 +51,10 @@ api.use({
     return request
   },
   onResponse({ request, response }) {
-    if (response.status === 401 && !AUTH_PATHS.includes(new URL(request.url).pathname)) {
+    const path = new URL(request.url).pathname
+    // A 401 from a public link means its password is missing or wrong, not that a session ended.
+    const own = AUTH_PATHS.includes(path) || path.startsWith('/api/v1/public/')
+    if (response.status === 401 && !own) {
       globalThis.dispatchEvent(new Event(UNAUTHENTICATED_EVENT))
     }
     return response
