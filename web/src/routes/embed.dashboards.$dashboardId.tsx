@@ -12,7 +12,7 @@ import { type Dashboard, dashboardOptions } from '@/api/dashboards'
 import { DashboardCanvas } from '@/components/dashboard/canvas'
 import { DashboardFreshness } from '@/components/dashboard/dashboard-freshness'
 import { FilterBar } from '@/components/dashboard/filter-bar'
-import type { FilterValues } from '@/components/dashboard/filters'
+import { crossFilterValues, type FilterValues } from '@/components/dashboard/filters'
 import { EmptyState } from '@/components/shell/page'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -112,6 +112,9 @@ function DashboardBody({ dashboard }: { dashboard: Dashboard }) {
               filters={filters}
               values={values}
               editable={false}
+              onCrossFilter={(source, mark) => {
+                setValues((cur) => crossFilterValues(filters, cur, source, mark) ?? cur)
+              }}
               onLayout={noop}
               onDuplicate={noop}
               onRemove={noop}

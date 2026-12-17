@@ -33,7 +33,7 @@ import { Markdown } from '@/lib/markdown'
 
 import { textStyleCss } from './text-style-css'
 
-import type { DashboardFilter, FilterValues } from './filters'
+import type { CrossFilterSource, DashboardFilter, FilterValues } from './filters'
 import {
   type ArrangeAction,
   type DashboardCard,
@@ -71,6 +71,8 @@ interface CanvasProps {
   onDuplicate: (id: string) => void
   onRemove: (id: string) => void
   onEditText: (id: string) => void
+  /** A mark was clicked on a card (read-only dashboards): filter the other cards by it. */
+  onCrossFilter?: (source: CrossFilterSource, mark: string) => void
 }
 
 /** The 12 column grid of one tab. Dragging and resizing only when editable. */
@@ -87,6 +89,7 @@ export function DashboardCanvas({
   onDuplicate,
   onRemove,
   onEditText,
+  onCrossFilter,
 }: CanvasProps) {
   const { t } = useTranslation()
   const { width, containerRef, mounted } = useContainerWidth()
@@ -200,6 +203,7 @@ export function DashboardCanvas({
               parameters={parameters}
               parameterValues={parameterValues}
               card={dashboardId ? { dashboardId, cardId: card.id } : undefined}
+              onCrossFilter={editable ? undefined : onCrossFilter}
               height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 136)}
             />
           ))}
