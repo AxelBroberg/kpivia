@@ -83,6 +83,24 @@ type blockRule struct {
 	Mid      *float64        `json:"mid"`
 }
 
+// blockCrossZone is the formatting of one zone of a cross table.
+type blockCrossZone struct {
+	Bold   bool   `json:"bold"`
+	Italic bool   `json:"italic"`
+	Align  string `json:"align"`
+	Fill   string `json:"fill"`
+	Colour string `json:"color"` //nolint:misspell // the shared model names the key `color`
+}
+
+// blockCrossStyle is the rules of a cross table block: lines, totals and the
+// formatting of its zones.
+type blockCrossStyle struct {
+	Borders    string                    `json:"borders"`
+	Totals     string                    `json:"totals"`
+	Separators *bool                     `json:"separators"`
+	Zones      map[string]blockCrossZone `json:"zones"`
+}
+
 // blockFormat is the `format` object of a block.
 type blockFormat struct {
 	Format         map[string]blockFormatOptions `json:"format"`
@@ -90,6 +108,7 @@ type blockFormat struct {
 	Striped        *bool                         `json:"striped"`
 	Density        string                        `json:"density"`
 	TotalsRow      bool                          `json:"totalsRow"`
+	CrossStyle     *blockCrossStyle              `json:"crossStyle"`
 	Conditional    []blockRule                   `json:"conditional"`
 	SeriesColors   map[string]string             `json:"seriesColors"`
 	ValueAxis      *blockAxisStyle               `json:"valueAxis"`
@@ -196,8 +215,41 @@ func validateBlockFormat(raw json.RawMessage) error {
 	if p := f.LegendPosition; p != "" && p != "top" && p != "bottom" && p != "right" {
 		return fmt.Errorf("legend position is top, bottom or right")
 	}
+	if err := validateCrossStyle(f.CrossStyle); err != nil {
+		return err
+	}
 	if s := f.Stack; s != "" && s != "none" && s != "normal" && s != "percent" {
 		return fmt.Errorf("stack is none, normal or percent")
+	}
+	return nil
+}
+
+var (
+	crossBorders = map[string]bool{"none": true, "horizontal": true, "vertical": true, "grid": true}
+	crossTotals  = map[string]bool{"none": true, "row": true, "column": true, "both": true}
+	crossZones   = map[string]bool{"header": true, "rowLabel": true, "body": true, "total": true}
+)
+
+func validateCrossStyle(c *blockCrossStyle) error {
+	if c == nil {
+		return nil
+	}
+	if c.Borders != "" && !crossBorders[c.Borders] {
+		return fmt.Errorf("cross table borders are none, horizontal, vertical or grid")
+	}
+	if c.Totals != "" && !crossTotals[c.Totals] {
+		return fmt.Errorf("cross table totals are none, row, column or both")
+	}
+	for k, z := range c.Zones {
+		if !crossZones[k] {
+			return fmt.Errorf("cross table zone %q is unknown", k)
+		}
+		if z.Align != "" && z.Align != "left" && z.Align != "center" && z.Align != "right" { //nolint:misspell // the shared model's alignment value
+			return fmt.Errorf("cross table zone %q: align is left, centre or right", k)
+		}
+		if (z.Fill != "" && !hexColour.MatchString(z.Fill)) || (z.Colour != "" && !hexColour.MatchString(z.Colour)) {
+			return fmt.Errorf("cross table zone %q: colours are such as #257de0", k)
+		}
 	}
 	return nil
 }

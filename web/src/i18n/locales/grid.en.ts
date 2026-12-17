@@ -56,6 +56,17 @@ export const gridEn = {
   preview: 'Showing a quick estimate from a sample while the exact result is computed.',
   servedFromExtract: 'Answered from an extract of the data, not the source.',
   costWarnings: 'Slow steps',
+  saveDimension: {
+    title: 'Save group as a dimension',
+    hint: 'Everyone who queries the {{model}} model can then group by this. It is saved as a new model version and recorded in the audit log.',
+    label: 'Label',
+    name: 'Name',
+    nameHint: 'Lower-case letters, digits and underscores.',
+    save: 'Save',
+    cancel: 'Cancel',
+    saved: 'Saved the dimension {{name}}.',
+    failed: 'The dimension could not be saved.',
+  },
   formatDialog: {
     title: 'Format {{name}}',
     hint: 'Changes how the numbers look in this grid. The format is saved with the analysis.',
@@ -111,6 +122,7 @@ export const gridEn = {
     window: 'Running and previous',
   },
   steps: {
+    saveDimension: 'Save as a dimension in the model',
     title: 'Analysis steps',
     empty:
       'Every action you take is recorded here. You can edit, reorder, switch off or undo any step.',

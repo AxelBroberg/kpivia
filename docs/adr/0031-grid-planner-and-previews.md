@@ -1,4 +1,4 @@
-# ADR-0030: Grid planning: extract routing, sampled previews and cancellation
+# ADR-0031: Grid planning: extract routing, sampled previews and cancellation
 
 - Status: Accepted
 - Date: 2026-12-17

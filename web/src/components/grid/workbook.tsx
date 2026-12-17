@@ -16,7 +16,14 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import type { GridEngine, GridQuery, PivotView, QuickCalc, StepDraft } from '@/grid/contract'
+import type {
+  GridBucketStep,
+  GridEngine,
+  GridQuery,
+  PivotView,
+  QuickCalc,
+  StepDraft,
+} from '@/grid/contract'
 import { buildPivot } from '@/grid/engine'
 import { formulaStep, hideStep } from '@/grid/steps'
 import type { GridFormulaCheck, GridFormulaCheckRequest } from '@/api/grid'
@@ -30,6 +37,8 @@ import { ColumnMenu } from './column-menu'
 import { FormulaBar } from './formula-bar'
 import { GridTable } from './grid-table'
 import { StepDialog, type DialogKind, type DialogRequest, type SubmitOptions } from './step-dialogs'
+import { baseModelName } from '@/grid/dimension-name'
+import { SaveDimensionDialog } from './save-dimension-dialog'
 import { StepHistory } from './step-history'
 import { at } from '@/grid/util'
 
@@ -78,6 +87,8 @@ export function Workbook({
   )
   const [formatting, setFormatting] = useState<string | null>(null)
   const [pivot, setPivot] = useState<PivotView | null>(null)
+  const [savingGroup, setSavingGroup] = useState<GridBucketStep | null>(null)
+  const baseModel = explainable ? baseModelName(base) : undefined
 
   // The saved/shared query has no page or explain flag; they only shape what is fetched.
   const gridQuery: GridQuery = {
@@ -443,6 +454,13 @@ export function Workbook({
               onToggle={(id) => {
                 dispatch({ type: 'toggle', id })
               }}
+              onSaveDimension={
+                baseModel
+                  ? (s) => {
+                      if (s.bucket) setSavingGroup(s.bucket)
+                    }
+                  : undefined
+              }
               onMove={(id, by) => {
                 dispatch({ type: 'move', id, by })
               }}
@@ -450,6 +468,16 @@ export function Workbook({
           </div>
         )}
       </div>
+
+      {savingGroup && baseModel && (
+        <SaveDimensionDialog
+          bucket={savingGroup}
+          model={baseModel}
+          onClose={() => {
+            setSavingGroup(null)
+          }}
+        />
+      )}
 
       {result && formatting && (
         <ColumnFormatDialog

@@ -27,7 +27,8 @@ func TestValidateBlockFormat(t *testing.T) {
 	if err := ValidateDocument([]byte(doc(goodBlockFormat))); err != nil {
 		t.Fatalf("valid format rejected: %v", err)
 	}
-	for _, ok := range []string{`null`, `{}`} {
+	for _, ok := range []string{`null`, `{}`,
+		`{"crossStyle":{"borders":"grid","totals":"both","separators":false,"zones":{"header":{"bold":true,"italic":true,"align":"center","fill":"#112233","color":"#ffffff"},"rowLabel":{},"body":{},"total":{"bold":true}}}}`} {
 		if err := ValidateDocument([]byte(doc(ok))); err != nil {
 			t.Errorf("%s rejected: %v", ok, err)
 		}
@@ -63,6 +64,12 @@ func TestValidateBlockFormat(t *testing.T) {
 		"axis title":       `{"valueAxis":{"title":"` + long + `"}}`,
 		"legend":           `{"legendPosition":"left"}`,
 		"stack":            `{"stack":"heap"}`,
+		"cross borders":    `{"crossStyle":{"borders":"dashed"}}`,
+		"cross totals":     `{"crossStyle":{"totals":"all"}}`,
+		"cross zone":       `{"crossStyle":{"zones":{"footer":{"bold":true}}}}`,
+		"cross colour":     `{"crossStyle":{"zones":{"body":{"fill":"red"}}}}`,
+		"cross align":      `{"crossStyle":{"zones":{"body":{"align":"justify"}}}}`,
+		"cross key":        `{"crossStyle":{"lines":"all"}}`,
 		"too big":          `{"seriesColors":{"a":"#000000"},"valueAxis":{"title":"` + strings.Repeat("a", MaxBlockFormatSize) + `"}}`,
 	}
 	for name, f := range cases {

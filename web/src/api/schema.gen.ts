@@ -4331,6 +4331,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/ai/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Whether the AI assistant is enabled
+     * @description Tells the web app whether to offer the assistant. The assistant is off
+     *     unless an administrator configures a provider; `provider` then names
+     *     the host and model that questions are sent to, so people can see where
+     *     their words go. It holds no secret.
+     */
+    get: operations['getAiStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/ai/question': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn a question into a semantic query
+     * @description Sends the question and the names, labels and descriptions of the
+     *     fields the caller may query to the configured language model, which
+     *     replies with a semantic query. The server checks the reply against
+     *     those fields and returns a rebuilt query, never SQL; run it with the
+     *     semantic query endpoints, where data source grants and row and column
+     *     policies apply as for any query. No data rows are sent to the model.
+     *     Fields tagged as personal data, hidden and deprecated fields and
+     *     models on data sources the caller cannot view are not described to
+     *     it. The prompt and the reply are recorded in the audit log, and the
+     *     request fails if they cannot be recorded. `404` when the assistant is
+     *     disabled; `422` when the question cannot be answered or the model's
+     *     reply was not a valid query; `502` when the provider fails.
+     */
+    post: operations['askAiQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/semantic/policies': {
     parameters: {
       query?: never
@@ -6039,7 +6093,7 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }
@@ -7993,6 +8047,20 @@ export interface components {
       from: string
       /** Format: date-time */
       to: string
+    }
+    AiStatus: {
+      enabled: boolean
+      /** @description Host and model that questions are sent to; empty when disabled. */
+      provider?: string
+    }
+    AiQuestionRequest: {
+      question: string
+    }
+    AiQuestionResponse: {
+      query: components['schemas']['SemanticQuery']
+      /** @description One sentence from the model on what the query shows. Not verified. */
+      explanation: string
+      provider: string
     }
     DriverAnalysisRequest: {
       /** @description `model.name` of a sum or count measure, or of a ratio metric over such measures. */
@@ -16176,6 +16244,60 @@ export interface operations {
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getAiStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The assistant's state. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AiStatus']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  askAiQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AiQuestionRequest']
+      }
+    }
+    responses: {
+      /** @description The generated query. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AiQuestionResponse']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      502: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

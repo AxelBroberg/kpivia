@@ -4,7 +4,6 @@
 package grid
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -523,5 +522,5 @@ func datePart(d semantic.Dialect, part, x string) (string, error) {
 		f := map[string]string{"year": "toYear", "quarter": "toQuarter", "month": "toMonth", "day": "toDayOfMonth", "hour": "toHour", "week": "toISOWeek", "dow": "toDayOfWeek"}
 		return f[part] + "(" + x + ")", nil
 	}
-	return "", errors.New("date parts are not supported for " + name)
+	return "", semantic.Unsupported(name, "date parts")
 }
