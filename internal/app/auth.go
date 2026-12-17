@@ -33,6 +33,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 	cfg.MaxAge = c.Auth.SessionMaxAge
 	cfg.LockoutThreshold = c.Auth.LockoutThreshold
 	cfg.PublicURL = c.PublicURL
+	cfg.DefaultLanguage = c.DefaultLanguage
 	cfg.TokenDefaultLifetime = c.Auth.TokenDefaultLifetime
 	cfg.TokenMaxLifetime = c.Auth.TokenMaxLifetime
 
