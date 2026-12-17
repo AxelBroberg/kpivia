@@ -24,6 +24,7 @@ type Querier interface {
 	GetCollection(ctx context.Context, id uuid.UUID) (Collection, error)
 	GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, error)
 	GetItemForUpdate(ctx context.Context, arg GetItemForUpdateParams) (GetItemForUpdateRow, error)
+	GetOfflineSettings(ctx context.Context, dashboardID uuid.UUID) (DashboardOfflineSetting, error)
 	GetVersion(ctx context.Context, arg GetVersionParams) (ContentVersion, error)
 	ListCollections(ctx context.Context) ([]Collection, error)
 	// Items of the given kinds with their definitions, for lineage. Callers
@@ -44,6 +45,7 @@ type Querier interface {
 	SearchContent(ctx context.Context, arg SearchContentParams) ([]SearchContentRow, error)
 	UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (Collection, error)
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (UpdateItemRow, error)
+	UpsertOfflineSettings(ctx context.Context, arg UpsertOfflineSettingsParams) (DashboardOfflineSetting, error)
 }
 
 var _ Querier = (*Queries)(nil)

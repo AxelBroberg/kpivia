@@ -2515,6 +2515,39 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/dashboards/{dashboardId}/offline': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    /**
+     * Whether this device may keep offline snapshots of a dashboard
+     * @description The decision about encrypted offline snapshots (ADR-0036), worked out
+     *     for the caller. `allowed` is true only when the instance switch
+     *     (`KPIVIA_OFFLINE_SNAPSHOTS`) is on, an administrator enabled the
+     *     dashboard and, if the caller's row or column policies (ADR-0007)
+     *     restrict data the dashboard shows, the administrator also allowed
+     *     restricted dashboards. Clients store nothing unless `allowed`.
+     */
+    get: operations['getDashboardOffline']
+    /**
+     * Turn offline snapshots of a dashboard on or off
+     * @description Administrators only. Off by default. The change is audited
+     *     (`dashboard.offline.update`). Turning it off does not reach devices
+     *     that are offline; their copies expire after the retention period.
+     */
+    put: operations['setDashboardOffline']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/dashboards/{dashboardId}/move': {
     parameters: {
       query?: never
@@ -8190,6 +8223,22 @@ export interface components {
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
     }
+    DashboardOffline: {
+      /** @description An administrator turned offline snapshots on for this dashboard. */
+      enabled: boolean
+      /** @description Snapshots are also allowed where policies restrict the viewer's data. */
+      allowRestricted: boolean
+      /** @description A row or column policy restricts what the caller sees on this dashboard. */
+      restricted: boolean
+      /** @description This device may keep an encrypted snapshot for the caller. */
+      allowed: boolean
+      /** @description How long a device may keep a snapshot. */
+      retentionSeconds: number
+    }
+    DashboardOfflineUpdate: {
+      enabled: boolean
+      allowRestricted: boolean
+    }
     /** @description Only what the viewer chose and how to run; it never carries a query. */
     RunDashboardCardRequest: {
       /**
@@ -13487,6 +13536,65 @@ export interface operations {
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The decision. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  setDashboardOffline: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardOfflineUpdate']
+      }
+    }
+    responses: {
+      /** @description The decision after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardOffline']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }
