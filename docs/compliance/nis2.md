@@ -9,7 +9,7 @@ Directive (EU) 2022/2555 requires essential and important entities to take risk-
 | (c) Business continuity, backup, disaster recovery | Stateless server, all state in PostgreSQL; backup, restore and upgrade runbooks; HA via replicas and PDBs on Kubernetes | Implemented (docs) | Backups, DR tests, database HA |
 | (d) Supply chain security | SBOM (CycloneDX), cosign signatures, SLSA provenance, pinned and scanned dependencies, minimum release age for updates | Implemented | Verify artefacts before deploying; supplier management |
 | (e) Security in acquisition, development and maintenance, incl. vulnerability handling and disclosure | Secure SDLC, required CI security checks, [SECURITY.md](../../SECURITY.md) disclosure policy, advisories | Implemented | Patch management SLAs |
-| (f) Policies to assess effectiveness of measures | Audit verification, `govulncheck`/OSV in CI; ASVS self-assessment and external pen test planned | Partial (#68) | Internal audits |
+| (f) Policies to assess effectiveness of measures | Audit verification, `govulncheck`/OSV in CI; [ASVS self-assessment](asvs.md); external pen test planned | Partial (#68) | Internal audits |
 | (g) Basic cyber hygiene and training | [hardening.md](hardening.md), secure defaults | Implemented | Staff training |
 | (h) Cryptography and encryption | Envelope encryption of stored secrets, Argon2id, TLS for all connections (verify-full to PostgreSQL by default) | Implemented | Disk and backup encryption, TLS termination |
 | (i) HR security, access control, asset management | Deny-by-default RBAC, groups, per-source data permissions, Auditor role; asset inventory via SBOM | Implemented | Joiner-mover-leaver process |

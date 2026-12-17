@@ -976,9 +976,9 @@ export function ObjectsPanel({
             {t('documents.variables.title')}
           </h2>
           {variables.length > 0 && (
-            <ul className="grid gap-0.5" aria-label={t('documents.variables.title')}>
+            <ul className="grid min-w-0 gap-0.5" aria-label={t('documents.variables.title')}>
               {variables.map((v) => (
-                <li key={v.id}>
+                <li key={v.id} className="min-w-0">
                   <VariableRow
                     variable={v}
                     readOnly={readOnly}

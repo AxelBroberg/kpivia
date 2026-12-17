@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AxelBroberg/kpivia/internal/ai"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
@@ -70,6 +71,8 @@ type Deps struct {
 	// Schedule manages report subscriptions and delivery channels; nil
 	// without a database or encryption keys.
 	Schedule *schedule.Service
+	// AI is the optional query assistant; nil when it is disabled.
+	AI *ai.Assistant
 	// Extracts manages extract definitions; nil without a database.
 	Extracts *extract.Service
 	// Input manages governed input tables and their rows; nil without a
@@ -133,6 +136,8 @@ type Deps struct {
 type Server struct {
 	deps           Deps
 	directoryLimit directoryLimiter
+	// aiLimit bounds questions per person (same bucket as the directory).
+	aiLimit directoryLimiter
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)

@@ -11,6 +11,7 @@ Kpivia is software you run yourself, so it cannot make an organisation compliant
 | [cra.md](cra.md) | Cyber Resilience Act Annex I essential requirements mapping |
 | [ropa-template.md](ropa-template.md) | Record of processing activities (Art. 30) template |
 | [dpia-template.md](dpia-template.md) | Data protection impact assessment (Art. 35) template |
+| [asvs.md](asvs.md) | OWASP ASVS 4.0.3 level 2 self-assessment |
 | [supply-chain.md](supply-chain.md) | SBOM, signatures, provenance, support period and vulnerability handling |
 
 ## How to read the mappings

@@ -181,7 +181,7 @@ export function DocumentCanvas({
         aria-label={t('documents.editor.canvas')}
         data-testid="document-page"
         className={cn(
-          'relative flex flex-col bg-white shadow-sm ring-1 ring-border',
+          'paper relative flex flex-col bg-white text-foreground shadow-sm ring-1 ring-border',
           dropRing(drop),
         )}
         style={{ width, minHeight: size.h }}
@@ -327,11 +327,15 @@ function SectionBand({
 }: BandProps) {
   const { t, i18n } = useTranslation()
   const stored = section.queryId ? findQuery(definition, section.queryId) : undefined
-  const own = useQueryResult(stored)
+  const own = useQueryResult(stored, undefined, undefined, undefined, section.id)
   // A section over a merged dimension takes its values from every query it merges.
   const ref = parseItem(section.dimension, section.queryId)
   const key = ref.kind === 'merged' ? findKey(definition.mergeKeys, ref.name) : undefined
-  const merged = useQueryResults(key?.fields.map((f) => findQuery(definition, f.queryId)) ?? [])
+  const merged = useQueryResults(
+    key?.fields.map((f) => findQuery(definition, f.queryId)) ?? [],
+    undefined,
+    section.id,
+  )
   const result = useMemo(() => {
     if (!key) return own.data
     const byQuery = new Map(key.fields.map((f, i) => [f.queryId, merged.data[i]]))

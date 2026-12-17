@@ -45,6 +45,9 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   documents: {
     en: async () => (await import('./locales/documents.en')).documentsEn,
     sv: async () => (await import('./locales/documents.sv')).documentsSv,
+    de: async () => (await import('./locales/documents.de')).documentsDe,
+    fr: async () => (await import('./locales/documents.fr')).documentsFr,
+    nl: async () => (await import('./locales/documents.nl')).documentsNl,
   },
   governance: {
     en: async () => (await import('./locales/governance.en')).governanceEn,
@@ -60,10 +63,16 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   saml: {
     en: async () => (await import('./locales/saml.en')).samlEn,
     sv: async () => (await import('./locales/saml.sv')).samlSv,
+    de: async () => (await import('./locales/saml.de')).samlDe,
+    fr: async () => (await import('./locales/saml.fr')).samlFr,
+    nl: async () => (await import('./locales/saml.nl')).samlNl,
   },
   scim: {
     en: async () => (await import('./locales/scim.en')).scimEn,
     sv: async () => (await import('./locales/scim.sv')).scimSv,
+    de: async () => (await import('./locales/scim.de')).scimDe,
+    fr: async () => (await import('./locales/scim.fr')).scimFr,
+    nl: async () => (await import('./locales/scim.nl')).scimNl,
   },
   schedules: {
     en: async () => (await import('./locales/schedules.en')).schedulesEn,
@@ -75,10 +84,16 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   reports: {
     en: async () => (await import('./locales/reports.en')).reportsEn,
     sv: async () => (await import('./locales/reports.sv')).reportsSv,
+    de: async () => (await import('./locales/reports.de')).reportsDe,
+    fr: async () => (await import('./locales/reports.fr')).reportsFr,
+    nl: async () => (await import('./locales/reports.nl')).reportsNl,
   },
   format: {
     en: async () => (await import('./locales/format.en')).formatEn,
     sv: async () => (await import('./locales/format.sv')).formatSv,
+    de: async () => (await import('./locales/format.de')).formatDe,
+    fr: async () => (await import('./locales/format.fr')).formatFr,
+    nl: async () => (await import('./locales/format.nl')).formatNl,
   },
 }
 
