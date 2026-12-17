@@ -338,6 +338,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     previewHint: 'Het gegevensvoorbeeld gebruikt de standaardwaarden.',
   },
   queryPanel: {
+    ask: {
+      title: 'Stel een vraag',
+      placeholder: 'bijv. Omzet per maand in 2025',
+      button: 'Vragen',
+      asking: 'Bezig met vragen…',
+      privacy:
+        'Je vraag en de namen van de velden die je mag bevragen worden naar {{provider}} gestuurd. Er worden geen gegevensrijen gestuurd.',
+      applied: 'Query ingevuld op basis van je vraag. Controleer haar voordat je haar uitvoert.',
+    },
     refreshExtract: 'Extract vernieuwen',
     objects: 'Objecten',
     model: 'Model',
