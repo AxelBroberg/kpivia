@@ -13,9 +13,19 @@ import type { BlockSpec } from './model'
 export type DragPayload =
   | { type: 'spec'; spec: BlockSpec }
   | { type: 'object'; queryId: string; field: string }
+  /** A merged dimension of the document (see merge.ts). */
+  | { type: 'merged'; name: string }
+  /** A document variable (see variables.ts), used as a calculated column. */
+  | { type: 'variable'; id: string }
   | { type: 'column'; blockId: string; field: string }
   | { type: 'slot'; blockId: string; slot: string; field: string }
   | { type: 'tree'; blockId: string }
+  /** An object of the query panel's tree, or a result object being reordered. */
+  | { type: 'field'; field: string; from?: 'tree' | 'result' }
+
+/** An object of a query or a merged dimension: what the data panel hands out. */
+export const isObjectDrag = (p: DragPayload) =>
+  p.type === 'object' || p.type === 'merged' || p.type === 'variable'
 
 export interface Point {
   x: number

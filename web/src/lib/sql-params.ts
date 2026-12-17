@@ -10,7 +10,7 @@
  * one literal and never changes the statement's structure.
  */
 
-export type ParamType = 'text' | 'number' | 'date'
+export type ParamType = 'text' | 'number' | 'date' | 'boolean'
 
 export interface ParamValue {
   type: ParamType
@@ -52,6 +52,11 @@ export function toLiteral(
   if (value === '') return { ok: false, error: 'missing' }
   if (param.type === 'number') {
     return NUMBER.test(value) ? { ok: true, literal: value } : { ok: false, error: 'invalid' }
+  }
+  if (param.type === 'boolean') {
+    return value === 'true' || value === 'false'
+      ? { ok: true, literal: value.toUpperCase() }
+      : { ok: false, error: 'invalid' }
   }
   return DATE.test(value) ? { ok: true, literal: `'${value}'` } : { ok: false, error: 'invalid' }
 }

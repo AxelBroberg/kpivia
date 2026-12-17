@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BookMarked,
@@ -13,7 +14,7 @@ import {
   Table2,
   Trash2,
 } from 'lucide-react'
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -66,9 +67,15 @@ export interface SqlWorkbenchProps {
   onChange?: (value: { dataSourceId: string; sql: string }) => void
   /** Called with each finished run, so the caller can reuse the result. */
   onResult?: (result: QueryResult, sql: string, dataSourceId: string) => void
+  /**
+   * The caller declares the variables (a document's stored query): it renders
+   * their controls here instead of the built-in fields, and `values` are what
+   * a run uses.
+   */
+  variables?: { controls: ReactNode; values: Record<string, ParamValue> }
 }
 
-export function SqlWorkbench({ initial, onChange, onResult }: SqlWorkbenchProps = {}) {
+export function SqlWorkbench({ initial, onChange, onResult, variables }: SqlWorkbenchProps = {}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const sources = useQuery(dataSourcesQueryOptions)
@@ -132,7 +139,7 @@ export function SqlWorkbench({ initial, onChange, onResult }: SqlWorkbenchProps 
   )
 
   const runNow = () => {
-    void execute(text, params)
+    void execute(text, variables?.values ?? params)
   }
 
   const cancel = () => {
@@ -278,7 +285,8 @@ export function SqlWorkbench({ initial, onChange, onResult }: SqlWorkbenchProps 
           </Suspense>
         </div>
 
-        {names.length > 0 && (
+        {variables?.controls}
+        {!variables && names.length > 0 && (
           <fieldset className="grid gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">{t('sql.params.title')}</legend>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -363,7 +371,11 @@ function ResultPane({ run }: { run: RunState }) {
         {t('sql.summary', { count: result.rowCount, ms: result.durationMs ?? 0 })}
         {result.cached && <Badge variant="secondary">{t('sql.cached')}</Badge>}
         <FreshnessBadge freshness={result.freshness} />
-        <FreshnessRefresh freshness={result.freshness} />
+        <FreshnessRefresh
+          freshness={result.freshness}
+          className="min-h-11"
+          label={t('documents.queryPanel.refreshExtract')}
+        />
         {result.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
       </p>
       <div className="rounded-lg border bg-card p-3">
@@ -433,7 +445,7 @@ function HistoryPanel({
   dataSourceId: string
   onPick: (entry: QueryHistoryEntry) => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const history = useQuery(queryHistoryQueryOptions(dataSourceId || undefined))
   if (history.isPending) return <Skeleton className="mt-2 h-40 w-full" />
   if (history.isError) {
@@ -461,7 +473,7 @@ function HistoryPanel({
             <span className="line-clamp-2 font-mono text-xs break-all">{entry.sql}</span>
             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               <Clock aria-hidden="true" className="size-3" />
-              {new Date(entry.startedAt).toLocaleString(i18n.language)} ·{' '}
+              {new Date(entry.startedAt).toLocaleString(defaultLocale())} ·{' '}
               {t(`sql.history.status.${entry.status}`)}
             </span>
           </button>

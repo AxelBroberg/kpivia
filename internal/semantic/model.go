@@ -340,12 +340,14 @@ const (
 	OpContains    FilterOp = "contains"
 	OpNotContains FilterOp = "not_contains"
 	OpStartsWith  FilterOp = "starts_with"
+	OpEndsWith    FilterOp = "ends_with"
+	OpNotBetween  FilterOp = "not_between"
 	OpIsNull      FilterOp = "is_null"
 	OpNotNull     FilterOp = "not_null"
 )
 
 // FilterOps lists every operator.
-var FilterOps = []FilterOp{OpEq, OpNeq, OpIn, OpNotIn, OpGt, OpGte, OpLt, OpLte, OpBetween, OpContains, OpNotContains, OpStartsWith, OpIsNull, OpNotNull}
+var FilterOps = []FilterOp{OpEq, OpNeq, OpIn, OpNotIn, OpGt, OpGte, OpLt, OpLte, OpBetween, OpContains, OpNotContains, OpStartsWith, OpEndsWith, OpNotBetween, OpIsNull, OpNotNull}
 
 // Arity returns the number of values op takes: min and max (-1 means unbounded).
 func (op FilterOp) Arity() (lo, hi int) {
@@ -354,7 +356,7 @@ func (op FilterOp) Arity() (lo, hi int) {
 		return 0, 0
 	case OpIn, OpNotIn:
 		return 1, -1
-	case OpBetween:
+	case OpBetween, OpNotBetween:
 		return 2, 2
 	default:
 		return 1, 1

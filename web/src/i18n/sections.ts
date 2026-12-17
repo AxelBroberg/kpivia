@@ -5,7 +5,12 @@ import i18n from 'i18next'
 
 import type { documentsEn } from './locales/documents.en'
 import type { DeepPartial, Translations } from './locales/en'
+import type { formatEn } from './locales/format.en'
 import type { gridEn } from './locales/grid.en'
+import type { reportsEn } from './locales/reports.en'
+import type { samlEn } from './locales/saml.en'
+import type { schedulesEn } from './locales/schedules.en'
+import type { scimEn } from './locales/scim.en'
 import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from './locales/registry'
 
 /**
@@ -20,6 +25,11 @@ import { type CatalogueLanguage, catalogueOf, LANGUAGES, type Language } from '.
 export interface SectionSources {
   documents: typeof documentsEn
   grid: typeof gridEn
+  saml: typeof samlEn
+  scim: typeof scimEn
+  schedules: typeof schedulesEn
+  reports: typeof reportsEn
+  format: typeof formatEn
 }
 export type SectionName = keyof SectionSources
 /** A complete translation of a section (English-complete locales). */
@@ -40,6 +50,29 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/grid.de')).gridDe,
     fr: async () => (await import('./locales/grid.fr')).gridFr,
     nl: async () => (await import('./locales/grid.nl')).gridNl,
+  },
+  saml: {
+    en: async () => (await import('./locales/saml.en')).samlEn,
+    sv: async () => (await import('./locales/saml.sv')).samlSv,
+  },
+  scim: {
+    en: async () => (await import('./locales/scim.en')).scimEn,
+    sv: async () => (await import('./locales/scim.sv')).scimSv,
+  },
+  schedules: {
+    en: async () => (await import('./locales/schedules.en')).schedulesEn,
+    sv: async () => (await import('./locales/schedules.sv')).schedulesSv,
+    de: async () => (await import('./locales/schedules.de')).schedulesDe,
+    fr: async () => (await import('./locales/schedules.fr')).schedulesFr,
+    nl: async () => (await import('./locales/schedules.nl')).schedulesNl,
+  },
+  reports: {
+    en: async () => (await import('./locales/reports.en')).reportsEn,
+    sv: async () => (await import('./locales/reports.sv')).reportsSv,
+  },
+  format: {
+    en: async () => (await import('./locales/format.en')).formatEn,
+    sv: async () => (await import('./locales/format.sv')).formatSv,
   },
 }
 

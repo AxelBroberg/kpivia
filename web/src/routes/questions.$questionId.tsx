@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, FileQuestion, History as HistoryIcon } from 'lucide-react'
+import { ArrowLeft, FileQuestion, FileText, History as HistoryIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -18,13 +19,16 @@ import {
   versionsQueryOptions,
 } from '@/api/content'
 import { QueryError } from '@/components/admin/common'
+import { QuestionCardBody } from '@/components/dashboard/question-card'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/questions/$questionId')({
+  loader: () => ensureSections('documents'),
   component: QuestionPage,
 })
 
@@ -88,6 +92,12 @@ function QuestionPage() {
                 {t('content.back')}
               </Link>
             </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/documents/new" search={{ fromQuestion: q.id }}>
+                <FileText aria-hidden="true" />
+                {t('documents.fromQuestion.openAs')}
+              </Link>
+            </Button>
             <Button
               variant="destructive"
               disabled={remove.isPending}
@@ -101,12 +111,29 @@ function QuestionPage() {
         }
       />
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <section aria-labelledby="definition">
-          <h2 id="definition" className="mb-3 text-sm font-medium text-muted-foreground">
-            {t('content.definition')}
-          </h2>
-          <Definition question={q} />
-        </section>
+        <div className="grid content-start gap-8">
+          <section aria-labelledby="result" className="h-80">
+            <h2 id="result" className="mb-3 text-sm font-medium text-muted-foreground">
+              {t('content.result')}
+            </h2>
+            <div className="h-[calc(100%-2rem)]">
+              <QuestionCardBody
+                questionId={q.id}
+                label={q.name}
+                height={288}
+                filters={[]}
+                values={{}}
+                stored
+              />
+            </div>
+          </section>
+          <section aria-labelledby="definition">
+            <h2 id="definition" className="mb-3 text-sm font-medium text-muted-foreground">
+              {t('content.definition')}
+            </h2>
+            <Definition question={q} />
+          </section>
+        </div>
         <History question={q} />
       </div>
     </>
@@ -210,7 +237,7 @@ function VersionRow({
         {isCurrent && <Badge variant="secondary">{t('content.current')}</Badge>}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {new Date(version.createdAt).toLocaleString()}
+        {new Date(version.createdAt).toLocaleString(defaultLocale())}
         {version.createdBy ? ` · ${t('content.by', { who: version.createdBy.slice(0, 8) })}` : ''}
       </p>
       <p className="mt-1 text-xs">

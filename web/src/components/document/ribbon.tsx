@@ -16,6 +16,10 @@ import {
   CopyPlus,
   Grid2x2,
   Grid3x3,
+  ArrowDownWideNarrow,
+  CircleHelp,
+  FileText,
+  Layers,
   Hash,
   Replace,
   Rows3,
@@ -25,6 +29,7 @@ import {
   Table2,
   TextCursorInput,
   Trash2,
+  Trophy,
   Type,
   type LucideIcon,
 } from 'lucide-react'
@@ -110,6 +115,8 @@ export interface RibbonActions {
   add: (spec: BlockSpec) => void
   addSection: () => void
   toggleBreak: () => void
+  sort: () => void
+  rank: () => void
   turnInto: () => void
   copy: () => void
   paste: () => void
@@ -118,11 +125,19 @@ export interface RibbonActions {
   position: () => void
   front: () => void
   back: () => void
+  /** Opens the prompts of the document. */
+  prompts?: () => void
+  /** Opens the drill hierarchies of the document. */
+  hierarchies?: () => void
+  /** Opens the page setup (size, orientation, margins, header and footer) of the report. */
+  pageSetup?: () => void
 }
 
 interface RibbonProps {
   actions: RibbonActions
   hasSelection: boolean
+  /** The selected block is a table or chart, which can be sorted and ranked. */
+  canAnalyse: boolean
   canPaste: boolean
   hasSections: boolean
   disabled: boolean
@@ -131,7 +146,14 @@ interface RibbonProps {
 /** Short names for the chart and table kinds on the ribbon ("Vertical", not "Vertical table"). */
 const shortName = (kind: string) => tl(`documents.short.${kind}`)
 
-export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled }: RibbonProps) {
+export function Ribbon({
+  actions,
+  hasSelection,
+  canAnalyse,
+  canPaste,
+  hasSections,
+  disabled,
+}: RibbonProps) {
   const { t } = useTranslation()
   return (
     <div
@@ -212,6 +234,22 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
           onClick={actions.toggleBreak}
         />
       </Group>
+      <Group label={t('documents.ribbon.analyse')}>
+        <RibbonButton
+          icon={ArrowDownWideNarrow}
+          label={t('documents.ribbon.sort')}
+          title={t('documents.ribbon.sortHint')}
+          disabled={disabled || !canAnalyse}
+          onClick={actions.sort}
+        />
+        <RibbonButton
+          icon={Trophy}
+          label={t('documents.ribbon.rank')}
+          title={t('documents.ribbon.sortHint')}
+          disabled={disabled || !canAnalyse}
+          onClick={actions.rank}
+        />
+      </Group>
       <Group label={t('documents.ribbon.tools')}>
         <RibbonButton
           icon={Replace}
@@ -244,6 +282,39 @@ export function Ribbon({ actions, hasSelection, canPaste, hasSections, disabled 
           onClick={actions.remove}
         />
       </Group>
+      {actions.prompts && (
+        <Group label={t('documents.prompts.ribbon')}>
+          <RibbonButton
+            icon={CircleHelp}
+            label={t('documents.prompts.open')}
+            title={t('documents.prompts.manageBody')}
+            disabled={disabled}
+            onClick={actions.prompts}
+          />
+        </Group>
+      )}
+      {actions.hierarchies && (
+        <Group label={t('documents.hierarchies.ribbon')}>
+          <RibbonButton
+            icon={Layers}
+            label={t('documents.hierarchies.open')}
+            title={t('documents.hierarchies.intro')}
+            disabled={disabled}
+            onClick={actions.hierarchies}
+          />
+        </Group>
+      )}
+      {actions.pageSetup && (
+        <Group label={t('documents.print.ribbon')}>
+          <RibbonButton
+            icon={FileText}
+            label={t('documents.print.setup')}
+            title={t('documents.print.intro')}
+            disabled={disabled}
+            onClick={actions.pageSetup}
+          />
+        </Group>
+      )}
       <Group label={t('documents.ribbon.layout')}>
         <RibbonButton
           icon={Grid2x2}

@@ -4,7 +4,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef, useState } from 'react'
 
-import { createCellStyler, STATUS_ICON, type CellStyle } from '../conditional'
+import { cellCss, createCellStyler, STATUS_ICON } from '../conditional'
 import { columnLabel, isNumericType, toNumber } from '../result'
 import { sortedRowOrder, type SortState } from '../table-sort'
 import type { VizContext } from '../visualization'
@@ -13,20 +13,6 @@ const ROW_HEIGHT = 32
 const ROW_HEIGHT_COMFORTABLE = 44
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
-
-function cellCss(style: CellStyle | undefined): React.CSSProperties | undefined {
-  if (!style) return undefined
-  const css: React.CSSProperties = {}
-  if (style.background) css.backgroundColor = style.background
-  if (style.color) css.color = style.color
-  if (style.bar) {
-    const c = style.bar.negative ? 'var(--chart-8)' : 'var(--chart-1)'
-    const from = `${(style.bar.from * 100).toFixed(2)}%`
-    const to = `${(style.bar.to * 100).toFixed(2)}%`
-    css.backgroundImage = `linear-gradient(to right, transparent ${from}, color-mix(in oklab, ${c} 28%, transparent) ${from}, color-mix(in oklab, ${c} 28%, transparent) ${to}, transparent ${to})`
-  }
-  return css
-}
 
 export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) {
   const { result, formatters, palette, t } = ctx

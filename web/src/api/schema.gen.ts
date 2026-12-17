@@ -1780,6 +1780,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/permissions/mine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the caller's permissions
+     * @description The instance-wide permissions the caller holds through their roles, so a client can hide what would be refused. Not an authorisation decision; the server checks every request.
+     */
+    get: operations['listMyPermissions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/roles': {
     parameters: {
       query?: never
@@ -2394,6 +2414,47 @@ export interface paths {
      * @description Needs `manage`.
      */
     delete: operations['deleteDashboard']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboards/{dashboardId}/cards/{cardId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        /** @description ID of a question card inside the dashboard definition. */
+        cardId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run the question of a dashboard card
+     * @description Runs the saved question of a card of the saved dashboard, as the
+     *     caller, so a viewer who may read the dashboard sees its data without
+     *     the `query.builder` or `query.sql` permissions (ADR-0009, ADR-0023).
+     *     The card, its question and the dashboard's filter and parameter
+     *     definitions are always read from storage on the server; the request
+     *     carries only the values the viewer chose, by filter and parameter ID,
+     *     never a query, and unknown body fields are ignored. Filter values are
+     *     checked against the filter's declared type and operator and added to
+     *     the question's semantic query on the field the filter maps for the
+     *     question's model; parameter values are checked against the declared
+     *     range. The caller still needs access to the question (as when opening
+     *     it directly) and a view grant on its data source, and semantic
+     *     queries get the caller's row and column policies (ADR-0007), the
+     *     result cache and extract routing, exactly like
+     *     `POST /api/v1/semantic/query`. A SQL question runs as written (raw SQL
+     *     is not subject to semantic policies); saving a SQL question needs
+     *     `query.sql`, so only authors who could run the statement themselves
+     *     can put it in front of viewers. Every execution is audited.
+     */
+    post: operations['runDashboardCard']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -3023,6 +3084,109 @@ export interface paths {
      * @description Needs `manage`.
      */
     delete: operations['deleteDocument']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/queries/{queryId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a query inside the document definition (not an execution ID). */
+        queryId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a query stored in a document
+     * @description Runs one of the queries stored in the saved document, as the caller,
+     *     so a viewer who may read the document sees its data without the
+     *     `query.builder` or `query.sql` permissions (ADR-0029). The query is
+     *     always read from the stored definition on the server; the request
+     *     cannot supply a query, and unknown body fields are ignored. Only the
+     *     caller's own access applies: a view grant on the document and on the
+     *     query's data source, and for semantic queries the row and column
+     *     policies of ADR-0007. A stored SQL query runs as written (raw SQL is
+     *     not subject to semantic policies, as with `POST /api/v1/queries`);
+     *     saving SQL into a document needs `query.sql`, so only authors who
+     *     could run it themselves can store it. The viewer's answers to the
+     *     document's prompts are substituted into the filters of a stored
+     *     semantic query that name a prompt (typed values, never string-built
+     *     SQL); a stored SQL query gets no prompt values. Results are cached per
+     *     caller like other queries and every execution is audited.
+     */
+    post: operations['runDocumentQuery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Export a report tab of a document as PDF
+     * @description Prints one report tab of the saved document through the paginated
+     *     report engine (ADR-0028, ADR-0029). The server loads the stored
+     *     document and runs its stored queries as the caller, with the same
+     *     rules as `runDocumentQuery` (view access on the document and on the
+     *     data sources, the caller's row and column policies, prompt answers
+     *     substituted as typed values); the request cannot carry a query or a
+     *     layout. The report's `print` object sets page size, orientation,
+     *     margins, header and footer; sections print once per value, starting
+     *     a new page when `break` is set. A query with more than 10,000 rows
+     *     is refused with 422 instead of printing part of it. Needs
+     *     `content.read` and, as the report PDF export, `export.download`.
+     *     Every export is audited (document id, report id and format, never
+     *     data).
+     */
+    post: operations['exportDocument']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/questions/{questionId}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run a saved question
+     * @description Runs the saved question as the caller, so a viewer who may read it
+     *     sees its data without the `query.builder` or `query.sql` permissions.
+     *     The query is always read from the stored definition on the server; the
+     *     request cannot supply a query, and unknown body fields are ignored.
+     *     Only the caller's own access applies: a view grant on the question
+     *     and on its data source, and for semantic questions the row and column
+     *     policies of ADR-0007. Stored SQL runs as written; saving SQL into a
+     *     question needs `query.sql`, so only authors who could run it
+     *     themselves can store it. Results are cached per caller and every
+     *     execution is audited.
+     */
+    post: operations['runQuestion']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -4866,6 +5030,12 @@ export interface components {
        * @description Page size. The server also applies its own row cap.
        */
       limit?: number
+      /** @description Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values. */
+      formats?: {
+        [key: string]: {
+          [key: string]: unknown
+        }
+      }
       /**
        * @description Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
        * @default false
@@ -5481,6 +5651,15 @@ export interface components {
       /** @description Show an input card without editing, even to people who may edit the table. */
       readOnly?: boolean
       markdown?: string
+      /** @description How a text card looks. Colours are `#rrggbb`. */
+      textStyle?: {
+        /** @enum {string} */
+        align?: 'left' | 'centre' | 'right'
+        /** @enum {string} */
+        size?: 'small' | 'normal' | 'large' | 'xlarge'
+        colour?: string
+        background?: string
+      }
       x: number
       y: number
       w: number
@@ -5657,12 +5836,92 @@ export interface components {
       definition: components['schemas']['ReportDefinition']
     }
     /**
+     * @description A page filter of a report tab (ADR-0029). It is applied, as an AND
+     *     condition, to every stored semantic query of the document that uses
+     *     a field of the same model as `field` (the part before the first
+     *     dot), whenever a block of the tab runs. The stored definition holds
+     *     the field, the operator and the type; a run only supplies values
+     *     (see `RunDocumentQueryRequest`), so a client never chooses a field
+     *     or an operator. `value` is the author's value: the fixed value of a
+     *     filter without `control`, the default of one with it. Operators that
+     *     take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+     *     (exactly two for `between`), the others exactly one. Filter IDs are
+     *     unique in the whole document.
+     */
+    DocumentPageFilter: {
+      id: string
+      /** @description A semantic field as `model.field`. */
+      field: string
+      /** @enum {string} */
+      op:
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'contains'
+        | 'not_contains'
+        | 'starts_with'
+      /**
+       * @description Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+       * @enum {string}
+       */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      value?: components['schemas']['SemanticValue'][]
+      label?: string
+      /**
+       * @description The input control a viewer answers the filter with. Without one
+       *     the filter is fixed. `dropdown` needs an operator that takes one
+       *     value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+       *     date, and `text` a text and an operator that takes one value.
+       * @enum {string}
+       */
+      control?: 'dropdown' | 'multiselect' | 'daterange' | 'text'
+    }
+    /**
+     * @description A prompt of a document. `default` is one value, or a list of 1 to 1000
+     *     values when `multi`. Text values hold at most 1000 characters, dates
+     *     are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+     */
+    DocumentPrompt: {
+      id: string
+      label: string
+      /** @enum {string} */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      multi?: boolean
+      optional?: boolean
+      default?: unknown
+      /** @description Where the choices of a list-of-values prompt come from. */
+      values?: {
+        /**
+         * @description `static` lists `items`; `query` lists the distinct values of
+         *     a column of a stored query of the document, run as the
+         *     viewer; `field` lists the distinct values of a semantic field
+         *     (needs the query builder).
+         * @enum {string}
+         */
+        kind: 'static' | 'query' | 'field'
+        items?: {
+          value: unknown
+          label?: string
+        }[]
+        queryId?: string
+        column?: string
+        model?: string
+        field?: string
+      }
+    }
+    /**
      * @description A document design (ADR-0029); never data. Queries (semantic query or
      *     SQL), shared-dimension merge keys, input controls, variables and one or
      *     more reports (canvas or print layout). Running it applies the viewer's
      *     own data permissions, so sharing a document never shares data.
-     *     Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-     *     50 controls, 256 KiB.
+     *     Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+     *     100 variables and 50 controls, 256 KiB.
      */
     DocumentDefinition: {
       /** @enum {integer} */
@@ -5670,17 +5929,48 @@ export interface components {
       queries: {
         id: string
         name: string
-        /** @description A semantic query or SQL object, compiled when the document runs. */
+        /**
+         * @description A semantic query or SQL object, compiled when the document runs.
+         *     A SQL object may use `{{name}}` placeholders and declares each in
+         *     `variables` (`name`, `type` of text, number, date or boolean,
+         *     `default` and optionally a `prompt` id); the server binds the
+         *     value as a parameter.
+         */
         query: {
           [key: string]: unknown
         }
         refreshOnOpen?: boolean
       }[]
-      /** @description Shared dimensions that merge queries at run time. */
+      /**
+       * @description Merged dimensions: one dimension that joins the results of two or
+       *     more queries on a field each. A block can then combine a merged
+       *     dimension with measures of different queries; the result is joined
+       *     in the client. A block's data assignment names a merged dimension
+       *     as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
+       */
       mergeKeys?: {
         name: string
+        /** @description At most one field per query, from at least two queries. */
         fields: components['schemas']['DocumentFieldRef'][]
       }[]
+      /**
+       * @description Questions asked of the viewer when the document opens and when it
+       *     is refreshed. A filter of a stored semantic query takes its value
+       *     from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+       *     instead of `values`; the operator must take a list (`in`,
+       *     `not_in`, `between`) exactly when the prompt is `multi`. The
+       *     answers are never stored: the viewer sends them with each run of
+       *     a stored query, and an optional prompt without an answer drops
+       *     its filters.
+       */
+      prompts?: components['schemas']['DocumentPrompt'][]
+      /**
+       * @description Drill hierarchies: ordered lists of dimensions, coarsest first
+       *     (for example Region, Country, City). A viewer drills a block down
+       *     a hierarchy by running its stored query with a `drill` (see
+       *     RunDocumentQueryRequest); the document itself is not changed.
+       */
+      hierarchies?: components['schemas']['DocumentHierarchy'][]
       controls?: {
         id: string
         label: string
@@ -5702,11 +5992,17 @@ export interface components {
         filters?: {
           [key: string]: unknown
         }[]
+        /** @description Page filters of this tab; see `DocumentPageFilter`. */
+        pageFilters?: components['schemas']['DocumentPageFilter'][]
         sections?: {
           id: string
           dimension: string
+          /** @description The query whose values the section repeats over. */
+          queryId?: string
+          /** @description Start each value on a new page when printed. */
           break?: boolean
-          sort?: string
+          /** @enum {string} */
+          sort?: 'asc' | 'desc'
         }[]
         blocks: {
           id: string
@@ -5722,13 +6018,26 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description Shared format model (viz FormatOptions). */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }
           formula?: string
           text?: string
           z?: number
+          /** @description The section the block repeats in; x and y are then relative to the section band. */
+          sectionId?: string
+          sorts?: {
+            field: string
+            /** @enum {string} */
+            dir: 'asc' | 'desc'
+          }[]
+          ranking?: {
+            measure: string
+            n: number
+            /** @enum {string} */
+            order: 'top' | 'bottom'
+          }
         }[]
         /** @description The paginated report definition of ADR-0028, embedded unchanged. */
         print?: {
@@ -7248,9 +7557,11 @@ export interface components {
       | 'lt'
       | 'lte'
       | 'between'
+      | 'not_between'
       | 'contains'
       | 'not_contains'
       | 'starts_with'
+      | 'ends_with'
       | 'is_null'
       | 'not_null'
     /** @enum {string} */
@@ -7262,6 +7573,40 @@ export interface components {
       dimension: string
       op: components['schemas']['SemanticFilterOp']
       values?: components['schemas']['SemanticValue'][]
+    }
+    /**
+     * @description A node of a filter tree. A condition has `field`, `op` (a filter
+     *     operator) and `values`. A group has `op` set to `and` or `or` and
+     *     `filters`, its members (conditions or groups). At most 3 levels of
+     *     groups and 200 nodes. `where` of a query must be a group; it applies
+     *     together with the query's `filters`, which are an implicit AND.
+     *     Row policies are applied outside the tree and cannot be widened by it.
+     *     An `or` group is all on dimensions or all on measures.
+     */
+    SemanticFilterNode: {
+      field?: string
+      /** @enum {string} */
+      op:
+        | 'and'
+        | 'or'
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'not_between'
+        | 'contains'
+        | 'not_contains'
+        | 'starts_with'
+        | 'ends_with'
+        | 'is_null'
+        | 'not_null'
+      values?: components['schemas']['SemanticValue'][]
+      filters?: components['schemas']['SemanticFilterNode'][]
     }
     SemanticDimension: {
       name: components['schemas']['SemanticName']
@@ -7442,6 +7787,13 @@ export interface components {
         op: components['schemas']['SemanticFilterOp']
         values?: components['schemas']['SemanticValue'][]
       }[]
+      where?: components['schemas']['SemanticFilterNode']
+      /**
+       * @description Return each distinct row once (SELECT DISTINCT). Applies to queries
+       *     with dimensions only; a query with measures and `distinct` is
+       *     rejected, because measures already group their rows.
+       */
+      distinct?: boolean
       segments?: string[]
       /** @description Values of what-if parameters keyed `model.name`; checked against the declared type and range and bound, never interpolated. */
       parameters?: {
@@ -7465,6 +7817,141 @@ export interface components {
       query: components['schemas']['SemanticQuery']
       dialect: components['schemas']['SemanticDialect']
       draft?: components['schemas']['SemanticModelDefinition']
+    }
+    /** @description Only what the viewer chose and how to run; it never carries a query. */
+    RunDashboardCardRequest: {
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
+      /** @description Values of the dashboard's filter widgets that are set. */
+      filters?: {
+        /** @description ID of a filter of the dashboard definition. */
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /** @description Values of the dashboard's what-if controls. */
+      parameters?: {
+        /** @description ID of a parameter of the dashboard definition. */
+        id: string
+        value: number
+      }[]
+    }
+    DocumentHierarchy: {
+      id: string
+      name: string
+      /** @description Semantic dimensions written `model.field`, coarsest first; distinct, without grains. */
+      levels: string[]
+    }
+    /**
+     * @description A drill down a hierarchy of the document. The stored query must group
+     *     by exactly one level of the hierarchy, say level `i`. The run adds an
+     *     equality filter for each value, level `i` to `i + n - 1` in order, and
+     *     groups by level `i + n` in place of level `i`, where `n` is the number
+     *     of values. Nothing else about the query changes; the request cannot
+     *     add other filters or fields. Refused (400) for an unknown hierarchy, a
+     *     query that does not group by exactly one of its levels, a missing next
+     *     level, or a value that is not text, a number or true or false. Not
+     *     available for SQL queries.
+     */
+    DocumentDrill: {
+      hierarchyId: string
+      values: components['schemas']['SemanticValue'][]
+    }
+    /**
+     * @description Which report tab to print and the viewer's answers to the document's
+     *     prompts and the tab's page filters; it never carries a query or a layout.
+     */
+    ExportDocumentRequest: {
+      /** @description ID of a report (tab) of the stored document. */
+      reportId: string
+      /** @enum {string} */
+      format: 'pdf'
+      /** @description Answers to prompts, as for `runDocumentQuery`. */
+      prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /**
+       * @description Answers to the page filters of the printed report,
+       *     by filter ID. Only a filter that has a `control` can be
+       *     answered. Values are checked against the filter's type and
+       *     operator (as for prompt answers) and set on the stored semantic
+       *     queries that use the filter's model; the field and operator
+       *     always come from the stored definition. An answer with no
+       *     values falls back to the filter's own value.
+       */
+      pageFilters?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+    }
+    /**
+     * @description Only how to run the stored query and the viewer's answers to the
+     *     document's prompts; it never carries a query.
+     */
+    RunDocumentQueryRequest: {
+      /**
+       * @description Answers to prompts of the document, by prompt ID. Each value is
+       *     checked against the prompt's type and `multi` (1 to 1000 values,
+       *     exactly one otherwise) and set as the value of the stored query's
+       *     filters that name the prompt. An optional prompt without values
+       *     drops those filters; a required prompt that a filter of this
+       *     query names and that has no values is refused (400).
+       */
+      prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /**
+       * @description The report tab the query runs for: its page filters (with the
+       *     answers in `pageFilters`) are applied. Without it no page
+       *     filter applies.
+       */
+      reportId?: string
+      /**
+       * @description Answers to the page filters of the report named by `reportId`,
+       *     by filter ID. Only a filter that has a `control` can be
+       *     answered. Values are checked against the filter's type and
+       *     operator (as for prompt answers) and set on the stored semantic
+       *     queries that use the filter's model; the field and operator
+       *     always come from the stored definition. An answer with no
+       *     values falls back to the filter's own value.
+       */
+      pageFilters?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      drill?: components['schemas']['DocumentDrill']
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
+    }
+    /** @description Only how to run the stored question; it never carries a query. */
+    RunQuestionRequest: {
+      /**
+       * Format: uuid
+       * @description Client-chosen execution ID, so the run can be cancelled before its result arrives.
+       */
+      queryId?: string
+      /**
+       * @default use
+       * @enum {string}
+       */
+      cache: 'use' | 'refresh' | 'bypass'
     }
     RunSemanticQueryRequest: {
       query: components['schemas']['SemanticQuery']
@@ -11212,6 +11699,28 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  listMyPermissions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The permissions the caller holds. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PermissionList']
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   listRoles: {
     parameters: {
       query?: never
@@ -12416,6 +12925,43 @@ export interface operations {
       default: components['responses']['Problem']
     }
   }
+  runDashboardCard: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dashboardId: components['parameters']['DashboardId']
+        /** @description ID of a question card inside the dashboard definition. */
+        cardId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunDashboardCardRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
   moveDashboard: {
     parameters: {
       query?: never
@@ -13515,6 +14061,112 @@ export interface operations {
       401: components['responses']['Problem']
       403: components['responses']['Problem']
       404: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runDocumentQuery: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+        /** @description ID of a query inside the document definition (not an execution ID). */
+        queryId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunDocumentQueryRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  exportDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExportDocumentRequest']
+      }
+    }
+    responses: {
+      /** @description The PDF document. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/pdf': string
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  runQuestion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        questionId: components['parameters']['QuestionId']
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RunQuestionRequest']
+      }
+    }
+    responses: {
+      /** @description The result. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QueryResult']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      504: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

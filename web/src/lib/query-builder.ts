@@ -7,6 +7,9 @@ import type { components } from '@/api/schema.gen'
 export type SemanticQuery = components['schemas']['SemanticQuery']
 export type FilterOp = components['schemas']['SemanticFilterOp']
 
+/** The operators of the Explore builder; the document query panel offers all of `FilterOp`. */
+export type ExploreOp = Exclude<FilterOp, 'not_between' | 'ends_with'>
+
 export type FieldKind = 'dimension' | 'measure'
 
 /** One field a user can pick, flattened from the semantic models. */
@@ -17,6 +20,8 @@ export interface BuilderField {
   modelLabel: string
   name: string
   label: string
+  /** What the model says the field means; shown as help in the query panel. */
+  description?: string
   kind: FieldKind
   /** Data type; metrics and most measures are numbers. */
   type: DataType
@@ -45,6 +50,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: d.name,
         label: d.label ?? d.name,
+        ...(d.description ? { description: d.description } : {}),
         kind: 'dimension',
         type: d.type,
         grains: (d.time_grains?.length ? d.time_grains : ALL_GRAINS).filter((g) =>
@@ -60,6 +66,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: m.name,
         label: m.label ?? m.name,
+        ...(m.description ? { description: m.description } : {}),
         kind: 'measure',
         type: m.agg === 'count' || m.agg === 'count_distinct' ? 'integer' : 'decimal',
         grains: [],
@@ -72,6 +79,7 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         modelLabel,
         name: m.name,
         label: m.label ?? m.name,
+        ...(m.description ? { description: m.description } : {}),
         kind: 'measure',
         type: 'decimal',
         grains: [],
@@ -120,7 +128,7 @@ export const EMPTY_STATE: BuilderState = {
 export const MAX_LIMIT = 10000
 
 /** Operators offered per kind of value, in the order a person expects them. */
-export function opsFor(type: DataType): FilterOp[] {
+export function opsFor(type: DataType): ExploreOp[] {
   switch (type) {
     case 'string':
       return [
@@ -159,6 +167,7 @@ export function arity(op: FilterOp): 'none' | 'one' | 'two' | 'many' {
     case 'not_null':
       return 'none'
     case 'between':
+    case 'not_between':
       return 'two'
     case 'in':
     case 'not_in':

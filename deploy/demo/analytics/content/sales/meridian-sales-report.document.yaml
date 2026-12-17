@@ -1,0 +1,89 @@
+version: 1
+kind: document
+id: 0198d000-0000-7000-8000-0000000000d2
+name: Meridian Tech sales report
+description: 'Example document: drag blocks and fields, or turn a chart into a table. Changes reset every night.'
+definition:
+  queries:
+  - id: q1
+    name: Totals
+    query:
+      kind: semantic
+      model: orders
+      measures: [orders.revenue, orders.order_count]
+      dimensions: []
+  - id: q2
+    name: Revenue by month
+    query:
+      kind: semantic
+      model: orders
+      measures: [orders.revenue]
+      dimensions:
+      - {field: orders.ordered_at, grain: month}
+  - id: q3
+    name: Sales by category
+    query:
+      kind: semantic
+      model: orders
+      measures: [orders.revenue, orders.order_count, orders.gross_margin]
+      dimensions:
+      - {field: orders.category}
+  reports:
+  - id: r1
+    name: Overview
+    blocks:
+    - {h: 40, w: 960, x: 0, y: 0, id: title, kind: blank, text: Meridian Tech sales (fictional data), type: cell}
+    - h: 100
+      w: 300
+      x: 0
+      y: 56
+      id: kpi1
+      kind: number
+      type: cell
+      queryId: q1
+      assignment:
+        values: [orders.revenue]
+    - h: 100
+      w: 300
+      x: 320
+      y: 56
+      id: kpi2
+      kind: number
+      type: cell
+      queryId: q1
+      assignment:
+        values: [orders.order_count]
+    - h: 300
+      w: 960
+      x: 0
+      y: 176
+      id: chart1
+      kind: area
+      type: chart
+      queryId: q2
+      assignment:
+        values: [orders.revenue]
+        category: [orders.ordered_at__month]
+    - h: 280
+      w: 470
+      x: 0
+      y: 496
+      id: chart2
+      kind: column
+      type: chart
+      queryId: q3
+      assignment:
+        values: [orders.revenue]
+        category: [orders.category]
+    - h: 280
+      w: 470
+      x: 490
+      y: 496
+      id: table1
+      kind: vertical
+      type: table
+      queryId: q3
+      assignment:
+        fields: [orders.category, orders.revenue, orders.order_count, orders.gross_margin]
+    layout: canvas
+  schemaVersion: 1

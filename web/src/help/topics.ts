@@ -26,9 +26,6 @@ export interface HelpTopic {
 
 /** Longest matching prefix wins. */
 const TOPICS: readonly (readonly [prefix: string, topic: HelpTopic])[] = [
-  ['/explore/builder', { page: 'asking-questions', tip: 'builder' }],
-  ['/explore/sql', { page: 'sql-editor', tip: 'sql' }],
-  ['/explore', { page: 'asking-questions' }],
   ['/analysis', { page: 'spreadsheet-analysis', tip: 'analysis' }],
   ['/dashboards', { page: 'dashboards', tip: 'dashboards' }],
   ['/collections', { page: 'concepts' }],

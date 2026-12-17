@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { TextStyleFields } from '@/components/dashboard/text-style'
+import type { TextStyle } from '@/components/dashboard/text-style-css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
@@ -19,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, ApiError, unwrap } from '@/api/client'
+import { myPermissionsQueryOptions } from '@/api/access'
 import { contentListOptions, dashboardOptions, type Dashboard } from '@/api/dashboards'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { ShareDashboardDialog } from '@/components/share/share-dialog'
@@ -69,10 +72,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/dashboards_/$dashboardId')({
   validateSearch: (search: Record<string, unknown>): { edit?: boolean } =>
     search.edit === true || search.edit === 'true' ? { edit: true } : {},
+  loader: () => ensureSections('documents'),
   component: DashboardPage,
 })
 
@@ -122,6 +127,8 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
     defaultValues(dashboard.definition.filters ?? []),
   )
   const [tv, setTv] = useState(false)
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const canConvert = permissions.data?.includes('content.create') === true
   const [full, setFull] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
 
@@ -161,6 +168,34 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           ? t('dashboards.conflict')
           : errorMessage(error),
       ),
+  })
+
+  // Creates a NEW document from the dashboard; the converter is loaded only when asked for.
+  const convert = useMutation({
+    mutationFn: async () => {
+      const { convertDashboard } = await import('@/components/document/convert-dashboard')
+      return convertDashboard({
+        dashboard,
+        canAuthorSql: permissions.data?.includes('query.sql') === true,
+        queryClient,
+        t,
+      })
+    },
+    onSuccess: async ({ document: created, conversion }) => {
+      toast.success(t('documents.convert.done', { name: created.name }))
+      if (conversion.skipped.length > 0) {
+        const { skippedNote } = await import('@/components/document/convert-dashboard')
+        toast.warning(t('documents.convert.skipped', { count: conversion.skipped.length }), {
+          description: skippedNote(t, conversion.skipped),
+        })
+      }
+      await navigate({
+        to: '/documents/$documentId',
+        params: { documentId: created.id },
+        search: { mode: 'read' },
+      })
+    },
+    onError: () => toast.error(t('documents.convert.error')),
   })
 
   const remove = useMutation({
@@ -334,6 +369,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
           ) : (
             <>
               <DashboardFreshness
+                dashboardId={dashboard.id}
                 cards={cards}
                 filters={filters}
                 values={values}
@@ -350,6 +386,20 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
                 <Pencil aria-hidden="true" />
                 {t('dashboards.edit')}
               </Button>
+              {canConvert && (
+                <Button
+                  variant="outline"
+                  disabled={convert.isPending}
+                  onClick={() => {
+                    convert.mutate()
+                  }}
+                >
+                  <FileText aria-hidden="true" />
+                  {convert.isPending
+                    ? t('documents.convert.working')
+                    : t('documents.convert.action')}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={() => {
@@ -460,6 +510,7 @@ function DashboardView({ dashboard }: { dashboard: Dashboard }) {
               </EmptyState>
             ) : (
               <DashboardCanvas
+                dashboardId={editing ? undefined : dashboard.id}
                 cards={cards}
                 filters={filters}
                 values={values}
@@ -570,11 +621,12 @@ function TextCardDialog({
 }: {
   card: DashboardDefinition['cards'][number] | undefined
   onClose: () => void
-  onApply: (patch: { title: string; markdown: string }) => void
+  onApply: (patch: { title: string; markdown: string; textStyle: TextStyle | undefined }) => void
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState(card?.title ?? '')
   const [markdown, setMarkdown] = useState(card?.markdown ?? '')
+  const [style, setStyle] = useState<TextStyle>(card?.textStyle ?? {})
   return (
     <Dialog
       open
@@ -587,7 +639,11 @@ function TextCardDialog({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            onApply({ title, markdown })
+            onApply({
+              title,
+              markdown,
+              textStyle: Object.keys(style).length > 0 ? style : undefined,
+            })
           }}
         >
           <DialogHeader>
@@ -618,6 +674,7 @@ function TextCardDialog({
               className="rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             />
           </div>
+          <TextStyleFields style={style} onChange={setStyle} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('dashboards.cancel')}

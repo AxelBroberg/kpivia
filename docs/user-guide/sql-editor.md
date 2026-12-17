@@ -3,12 +3,12 @@
 The SQL editor is for people who know SQL. You write a query against a data source, run it and see the result as a chart or a table. Queries can only read: anything that would change data is rejected.
 
 ::: tip What you need
-The **Editor** role (the permission to run SQL) and access to at least one data source. If **Open the SQL editor** is missing, ask your administrator.
+The **Editor** role (the permission to run SQL) and access to at least one data source. If the **SQL** option is missing, ask your administrator.
 :::
 
 ## Run a query
 
-1. Select **Explore**, then **Open the SQL editor**.
+1. Select **Documents**, create a document (or open one) and choose **Edit queries…**. Add a query and switch it to **SQL**.
 2. Choose the **Data source**.
 3. Type your query. The **Schema** tab on the left lists tables; expand one to see its columns. Autocomplete suggests table and column names as you type.
 4. Select **Run**, or press **Ctrl Enter** (**Cmd Enter** on a Mac). To run only part of the text, select it first and choose **Run selection**.

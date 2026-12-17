@@ -9,7 +9,42 @@
 
 import type { SemanticQuery } from '@/lib/query-builder'
 
+import { cleanFormat, type BlockFormat } from './block-format'
 import { moveItem, type Point } from './dnd'
+import {
+  findKey,
+  involvedQueries,
+  isMergedItem,
+  itemFor,
+  mergedItem,
+  parseItem,
+  pruneKeys,
+  withItems,
+  MAX_MERGE_KEYS,
+  type MergeKey,
+} from './merge'
+import type { DocumentHierarchy } from './hierarchies'
+import type { PageFilter } from './page-filters'
+import type { DocumentPrompt } from './prompts'
+import {
+  addVariable,
+  findVariable,
+  removeVariable,
+  renameVariable,
+  updateVariable,
+  variableItem,
+  MAX_VARIABLES,
+  type Variable,
+} from './variables'
+import {
+  MAX_RANK,
+  MAX_SORTS,
+  setSortDir,
+  clearSort,
+  type Ranking,
+  type SortDir,
+  type SortSpec,
+} from './shape'
 import {
   SLOT_IDS,
   convertAssignment,
@@ -27,6 +62,7 @@ export { takesData }
 export const MAX_REPORTS = 30
 export const MAX_QUERIES = 20
 export const MAX_BLOCKS = 300
+export const MAX_SECTIONS = 10
 export const MAX_FORMULA = 2000
 export const MAX_NAME = 200
 export const MAX_GEOMETRY = 100000
@@ -73,13 +109,22 @@ export interface DocumentBlock {
   formula?: string
   text?: string
   z?: number
+  /** The section band the block repeats in; x and y are then relative to the band. */
+  sectionId?: string
+  /** Client-side row order, the first entry is the primary key. */
+  sorts?: SortSpec[]
+  /** Keeps the top or bottom N rows by a measure. */
+  ranking?: Ranking
 }
 
 export interface DocumentSection {
   id: string
+  /** The result column (of `queryId`) whose values the section repeats over. */
   dimension: string
+  queryId?: string
+  /** Start each value on a new page when printed. */
   break?: boolean
-  sort?: string
+  sort?: SortDir
 }
 
 export interface DocumentReport {
@@ -87,6 +132,8 @@ export interface DocumentReport {
   name: string
   layout: 'canvas' | 'print'
   filters?: Record<string, unknown>[]
+  /** Page filters of the tab (see page-filters.ts); applied to the queries of the same model. */
+  pageFilters?: PageFilter[]
   sections?: DocumentSection[]
   blocks: DocumentBlock[]
   print?: Record<string, unknown>
@@ -100,7 +147,12 @@ export interface DocumentDefinition {
     query: Record<string, unknown>
     refreshOnOpen?: boolean
   }[]
-  mergeKeys?: { name: string; fields: { queryId: string; field: string }[] }[]
+  /** Questions asked of the viewer on open and refresh (see prompts.ts). */
+  prompts?: DocumentPrompt[]
+  /** Merged dimensions (ADR-0029); see merge.ts. */
+  mergeKeys?: MergeKey[]
+  /** Drill hierarchies (ADR-0029); see hierarchies.ts. */
+  hierarchies?: DocumentHierarchy[]
   controls?: {
     id: string
     label: string
@@ -109,7 +161,8 @@ export interface DocumentDefinition {
     default?: unknown
     mappings?: { queryId: string; field: string }[]
   }[]
-  variables?: { id: string; name: string; formula: string }[]
+  /** Named formulas that blocks use as calculated columns (see variables.ts). */
+  variables?: Variable[]
   reports: DocumentReport[]
 }
 
@@ -228,11 +281,13 @@ export function addBlock(
   reportId: string,
   spec: BlockSpec,
   at?: Point,
+  sectionId?: string,
 ): Result {
   const report = findReport(d, reportId)
   if (!report || report.blocks.length >= MAX_BLOCKS || !isKind(spec.type, spec.kind)) {
     return { definition: d }
   }
+  if (sectionId && !findSection(d, reportId, sectionId)) sectionId = undefined
   const id = nextId('b', blockIds(report))
   const step = (report.blocks.length % 10) * GRID * 2
   const block: DocumentBlock = {
@@ -243,6 +298,7 @@ export function addBlock(
     ...DEFAULT_SIZE[spec.type],
     z: report.blocks.length === 0 ? 0 : topZ(report) + 1,
   }
+  if (sectionId) block.sectionId = sectionId
   return {
     definition: updateReport(d, reportId, (r) => ({ ...r, blocks: [...r.blocks, block] })),
     id,
@@ -369,6 +425,24 @@ export function turnInto(
   })
 }
 
+/**
+ * Replaces the block's format (ADR-0029); `undefined` or an empty format
+ * clears it. Unknown keys are dropped and the server's limits applied.
+ */
+export function setBlockFormat(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  format: BlockFormat | undefined,
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const next = cleanFormat(format)
+    if (JSON.stringify(next) === JSON.stringify(b.format)) return b
+    const rest = omit(b, ['format'])
+    return next ? { ...rest, format: next } : rest
+  })
+}
+
 /** Sets the formula of a cell block (at most 2000 characters). */
 export function setFormula(
   d: DocumentDefinition,
@@ -397,29 +471,59 @@ export function setText(
 
 // Sections.
 
-export function addSection(d: DocumentDefinition, reportId: string, dimension: string): Result {
+export const findSection = (d: DocumentDefinition, reportId: string, sectionId: string) =>
+  findReport(d, reportId)?.sections?.find((x) => x.id === sectionId)
+
+function updateSection(
+  d: DocumentDefinition,
+  reportId: string,
+  sectionId: string,
+  fn: (s: DocumentSection) => DocumentSection,
+): DocumentDefinition {
+  if (!findSection(d, reportId, sectionId)) return d
+  return updateReport(d, reportId, (r) => ({
+    ...r,
+    sections: (r.sections ?? []).map((s) => (s.id === sectionId ? fn(s) : s)),
+  }))
+}
+
+/** Adds a section over a dimension (a result column of a query). */
+export function addSection(
+  d: DocumentDefinition,
+  reportId: string,
+  dimension: string,
+  queryId?: string,
+): Result {
   const report = findReport(d, reportId)
   const dim = dimension.trim().slice(0, MAX_NAME)
-  if (!report || !dim) return { definition: d }
+  if (!report || !dim || (report.sections?.length ?? 0) >= MAX_SECTIONS) return { definition: d }
   const id = nextId(
     's',
     (report.sections ?? []).map((s) => s.id),
   )
+  const section: DocumentSection = { id, dimension: dim }
+  if (!isMergedItem(dim) && queryId && findQuery(d, queryId)) section.queryId = queryId
   return {
     definition: updateReport(d, reportId, (r) => ({
       ...r,
-      sections: [...(r.sections ?? []), { id, dimension: dim }],
+      sections: [...(r.sections ?? []), section],
     })),
     id,
   }
 }
 
+/** Removes a section; its blocks stay on the page, below the free blocks. */
 export function removeSection(
   d: DocumentDefinition,
   reportId: string,
   sectionId: string,
 ): DocumentDefinition {
-  return updateReport(d, reportId, (r) => ({
+  let next = d
+  const report = findReport(d, reportId)
+  for (const b of report?.blocks ?? []) {
+    if (b.sectionId === sectionId) next = moveToSection(next, reportId, b.id, undefined)
+  }
+  return updateReport(next, reportId, (r) => ({
     ...r,
     sections: (r.sections ?? []).filter((s) => s.id !== sectionId),
   }))
@@ -430,10 +534,188 @@ export function toggleSectionBreak(
   reportId: string,
   sectionId: string,
 ): DocumentDefinition {
-  return updateReport(d, reportId, (r) => ({
-    ...r,
-    sections: (r.sections ?? []).map((s) => (s.id === sectionId ? { ...s, break: !s.break } : s)),
-  }))
+  return updateSection(d, reportId, sectionId, (s) => ({ ...s, break: !s.break }))
+}
+
+/** Points a section at another dimension of a query. */
+export function setSectionDimension(
+  d: DocumentDefinition,
+  reportId: string,
+  sectionId: string,
+  dimension: string,
+  queryId?: string,
+): DocumentDefinition {
+  const dim = dimension.trim().slice(0, MAX_NAME)
+  if (!dim) return d
+  return updateSection(d, reportId, sectionId, (s) => {
+    const next: DocumentSection = { ...s, dimension: dim }
+    if (isMergedItem(dim)) delete next.queryId
+    else if (queryId && findQuery(d, queryId)) next.queryId = queryId
+    return next
+  })
+}
+
+export function setSectionSort(
+  d: DocumentDefinition,
+  reportId: string,
+  sectionId: string,
+  sort: SortDir | undefined,
+): DocumentDefinition {
+  return updateSection(d, reportId, sectionId, (s) => {
+    if (s.sort === sort) return s
+    const rest = omit(s, ['sort'])
+    return sort ? { ...rest, sort } : rest
+  })
+}
+
+// Page layout: free blocks on top, then one band per section.
+
+export const SECTION_HEADER = 44
+export const DROP_STRIP = 44
+export const MIN_HEADER = 48
+const BAND_PAD = 16
+const MIN_BAND_CONTENT = 96
+
+export interface BandLayout {
+  id: string
+  top: number
+  height: number
+}
+export interface PageLayout {
+  headerHeight: number
+  bands: BandLayout[]
+}
+
+const freeBlocks = (r: DocumentReport) => r.blocks.filter((b) => !b.sectionId)
+
+/** The bottom edge of the blocks that sit on the page itself, outside any section. */
+export const freeBottom = (r: DocumentReport, except?: string) =>
+  freeBlocks(r)
+    .filter((b) => b.id !== except)
+    .reduce((m, b) => Math.max(m, b.y + b.h), 0)
+
+/** The height of what a section repeats: its blocks and some room below them. */
+export const bandContent = (r: DocumentReport, sectionId: string) =>
+  r.blocks
+    .filter((b) => b.sectionId === sectionId)
+    .reduce((m, b) => Math.max(m, b.y + b.h + BAND_PAD), MIN_BAND_CONTENT)
+
+/**
+ * Where the section bands sit: below the free blocks (and the drop strip
+ * while designing). `headerHeight` can be frozen while a block is dragged so
+ * the bands do not move under the pointer.
+ */
+export function pageLayout(
+  r: DocumentReport,
+  opts: { strip?: boolean; headerHeight?: number; repeats?: Record<string, number> } = {},
+): PageLayout {
+  const headerHeight = opts.headerHeight ?? Math.max(MIN_HEADER, freeBottom(r) + BAND_PAD)
+  let top = headerHeight + (opts.strip ? DROP_STRIP : 0)
+  const bands = (r.sections ?? []).map((s) => {
+    const band = {
+      id: s.id,
+      top,
+      height: (SECTION_HEADER + bandContent(r, s.id)) * Math.max(1, opts.repeats?.[s.id] ?? 1),
+    }
+    top += band.height
+    return band
+  })
+  return { headerHeight, bands }
+}
+
+/**
+ * Moves a block into a section band, or out to the page. Coordinates are
+ * converted so the block keeps its place on screen where that is possible;
+ * leaving a band puts the block below the free blocks.
+ */
+export function moveToSection(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  sectionId: string | undefined,
+  layout?: PageLayout,
+): DocumentDefinition {
+  const report = findReport(d, reportId)
+  const block = findBlock(d, reportId, blockId)
+  if (!report || !block || (block.sectionId ?? undefined) === sectionId) return d
+  if (sectionId && !findSection(d, reportId, sectionId)) return d
+  const lay = layout ?? pageLayout(report, { strip: true })
+  return updateBlock(d, reportId, blockId, (b) => {
+    const rest = omit(b, ['sectionId'])
+    if (!sectionId) {
+      const y = report.blocks.some((x) => !x.sectionId && x.id !== blockId)
+        ? snap(freeBottom(report, blockId) + GRID)
+        : GRID * 2
+      return { ...rest, y: geom(y) }
+    }
+    const top = lay.bands.find((x) => x.id === sectionId)?.top ?? 0
+    const abs = b.sectionId
+      ? (lay.bands.find((x) => x.id === b.sectionId)?.top ?? 0) + SECTION_HEADER + b.y
+      : b.y
+    return { ...rest, sectionId, y: geom(snap(Math.max(0, abs - top - SECTION_HEADER))) }
+  })
+}
+
+/**
+ * After a free block was dragged over a band, puts it into that band. The
+ * layout is the one from before the drag (so the bands did not move).
+ */
+export function settleBlock(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  layout: PageLayout,
+): DocumentDefinition {
+  const b = findBlock(d, reportId, blockId)
+  if (!b || b.sectionId) return d
+  const cy = b.y + b.h / 2
+  const band = layout.bands.find((x) => cy >= x.top && cy < x.top + x.height)
+  return band ? moveToSection(d, reportId, blockId, band.id, layout) : d
+}
+
+// Sorting and ranking.
+
+/** Sets the direction of a field's sort (a new field is added last); `undefined` clears it. */
+export function setBlockSort(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  field: string,
+  dir: SortDir | undefined,
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const sorts = dir ? setSortDir(b.sorts, field, dir) : clearSort(b.sorts, field)
+    const rest = omit(b, ['sorts'])
+    return sorts.length > 0 ? { ...rest, sorts: sorts.slice(0, MAX_SORTS) } : rest
+  })
+}
+
+/** Replaces the block's sorts (their order is the key order). */
+export function setBlockSorts(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  sorts: readonly SortSpec[],
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const rest = omit(b, ['sorts'])
+    return sorts.length > 0 ? { ...rest, sorts: sorts.slice(0, MAX_SORTS) } : rest
+  })
+}
+
+/** Keeps the top or bottom N rows by a measure; `undefined` clears the ranking. */
+export function setBlockRanking(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  ranking: Ranking | undefined,
+): DocumentDefinition {
+  return updateBlock(d, reportId, blockId, (b) => {
+    const rest = omit(b, ['ranking'])
+    if (!ranking?.measure) return rest
+    const n = Math.min(MAX_RANK, Math.max(1, Math.floor(ranking.n) || 1))
+    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order } }
+  })
 }
 
 // Structure tree.
@@ -469,26 +751,41 @@ export function moveInStack(
 export type TreeNode =
   | { kind: 'report'; id: string; label: string; children: TreeNode[] }
   | { kind: 'section'; id: string; label: string; children: TreeNode[] }
-  | { kind: 'block'; id: string; label: string; block: DocumentBlock; children: TreeNode[] }
+  | {
+      kind: 'block'
+      id: string
+      label: string
+      block: DocumentBlock
+      /** Position in the stack order of the whole report (back to front). */
+      stackIndex: number
+      children: TreeNode[]
+    }
 
-/** Reports > sections > blocks, as the structure panel shows it. */
+/** Reports > sections > blocks, as the structure panel shows it; free blocks follow the sections. */
 export function documentTree(d: DocumentDefinition, reportId: string): TreeNode | undefined {
   const report = findReport(d, reportId)
   if (!report) return undefined
-  const blocks: TreeNode[] = stackOrder(report).map((b) => ({
+  const blocks: TreeNode[] = stackOrder(report).map((b, stackIndex) => ({
     kind: 'block',
     id: b.id,
     label: b.id,
     block: b,
+    stackIndex,
     children: [],
   }))
+  const inSection = (id: string | undefined) =>
+    blocks.filter((n) => n.kind === 'block' && n.block.sectionId === id)
   const sections: TreeNode[] = (report.sections ?? []).map((s) => ({
     kind: 'section',
     id: s.id,
     label: s.dimension,
-    children: [],
+    children: inSection(s.id),
   }))
-  return { kind: 'report', id: report.id, label: report.name, children: [...sections, ...blocks] }
+  const known = new Set((report.sections ?? []).map((s) => s.id))
+  const free = blocks.filter(
+    (n) => n.kind === 'block' && !(n.block.sectionId && known.has(n.block.sectionId)),
+  )
+  return { kind: 'report', id: report.id, label: report.name, children: [...sections, ...free] }
 }
 
 // Queries.
@@ -498,7 +795,21 @@ export function documentTree(d: DocumentDefinition, reportId: string): TreeNode 
  * definition keeps it as an opaque object (ADR-0029); this is its typed shape.
  */
 export type DocQuery =
-  ({ kind: 'semantic' } & SemanticQuery) | { kind: 'sql'; dataSourceId: string; sql: string }
+  | ({ kind: 'semantic' } & SemanticQuery)
+  | { kind: 'sql'; dataSourceId: string; sql: string; variables?: SqlVariable[] }
+
+/**
+ * A `{{name}}` variable of a stored statement. The viewer only answers the
+ * prompt it is bound to; the server binds the value as a parameter and uses
+ * the default when there is no answer.
+ */
+export interface SqlVariable {
+  name: string
+  type: 'text' | 'number' | 'date' | 'boolean'
+  default?: string | number | boolean
+  /** The id of the document prompt whose answer is the value. */
+  prompt?: string
+}
 
 export type StoredQuery = DocumentDefinition['queries'][number]
 
@@ -518,6 +829,9 @@ export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
       kind: 'sql',
       dataSourceId: typeof raw.dataSourceId === 'string' ? raw.dataSourceId : '',
       sql: typeof raw.sql === 'string' ? raw.sql : '',
+      ...(Array.isArray(raw.variables) && raw.variables.length > 0
+        ? { variables: raw.variables as SqlVariable[] }
+        : {}),
     }
   }
   // Documents written before the discriminator existed hold a bare semantic query.
@@ -569,7 +883,7 @@ export function renameQuery(d: DocumentDefinition, queryId: string, name: string
 }
 
 export function setQuery(d: DocumentDefinition, queryId: string, query: DocQuery) {
-  return updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } }))
+  return pruneMerged(updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } })))
 }
 
 export function setRefreshOnOpen(d: DocumentDefinition, queryId: string, on: boolean) {
@@ -601,25 +915,91 @@ export function duplicateQuery(d: DocumentDefinition, queryId: string): Result {
  */
 export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDefinition {
   if (!findQuery(d, queryId)) return d
-  return {
+  return pruneMerged({
     ...d,
     queries: d.queries.filter((q) => q.id !== queryId),
-    mergeKeys: d.mergeKeys?.map((m) => ({
-      ...m,
-      fields: m.fields.filter((f) => f.queryId !== queryId),
-    })),
     controls: d.controls?.map((c) => ({
       ...c,
       mappings: c.mappings?.filter((m) => m.queryId !== queryId),
     })),
+    // A list of values read from this query is lost with it.
+    ...(d.prompts
+      ? {
+          prompts: d.prompts.map((p) =>
+            p.values?.kind === 'query' && p.values.queryId === queryId ? omit(p, ['values']) : p,
+          ),
+        }
+      : {}),
     reports: d.reports.map((r) => ({
       ...r,
+      sections: r.sections?.map((s) => (s.queryId === queryId ? omit(s, ['queryId']) : s)),
       blocks: r.blocks.map((b) => {
         if (b.queryId !== queryId) return b
         return omit(b, ['queryId', 'assignment'])
       }),
     })),
+  })
+}
+
+/**
+ * Keeps merged dimensions valid after queries changed or went away: invalid
+ * ones are dropped, and so is everything that used a dropped one (items of
+ * blocks, sections) or a removed query (items of its columns).
+ */
+export function pruneMerged(d: DocumentDefinition): DocumentDefinition {
+  const had = d.mergeKeys ?? []
+  const keys = pruneKeys(had, d.queries)
+  let next: DocumentDefinition = d
+  if (had.length > 0 && keys.length !== had.length) next = { ...d, mergeKeys: keys }
+  else if (had.length > 0 && JSON.stringify(keys) !== JSON.stringify(had))
+    next = { ...d, mergeKeys: keys }
+  const names = new Set(keys.map((k) => k.name))
+  const queries = new Set(next.queries.map((q) => q.id))
+  const live = (item: string) => {
+    const ref = parseItem(item, undefined)
+    return ref.kind === 'merged'
+      ? names.has(ref.name)
+      : item.startsWith('q:')
+        ? queries.has(ref.queryId ?? '')
+        : true
   }
+  for (const r of next.reports) {
+    for (const s of r.sections ?? []) {
+      const ref = parseItem(s.dimension, undefined)
+      if (ref.kind === 'merged' && !names.has(ref.name)) next = removeSection(next, r.id, s.id)
+    }
+  }
+  return {
+    ...next,
+    reports: next.reports.map((r) => {
+      const blocks = r.blocks.map((b) => {
+        const slots = b.assignment
+        if (!slots) return b
+        const out: Record<string, unknown> = {}
+        let hit = false
+        for (const [k, v] of Object.entries(slots)) {
+          if (Array.isArray(v) && v.some((x) => typeof x === 'string' && !live(x))) {
+            out[k] = v.filter((x) => typeof x !== 'string' || live(x))
+            hit = true
+          } else out[k] = v
+        }
+        return hit ? writeSlotsClean(b, out) : b
+      })
+      return blocks.some((b, i) => b !== r.blocks[i]) ? { ...r, blocks } : r
+    }),
+  }
+}
+
+/** The block with an edited assignment; empty slots go, and with no data left, the query reference too. */
+function writeSlotsClean(b: DocumentBlock, assignment: Record<string, unknown>): DocumentBlock {
+  const kept = Object.fromEntries(
+    Object.entries(assignment).filter(([, v]) => !Array.isArray(v) || v.length > 0),
+  )
+  const next: DocumentBlock = { ...b }
+  delete next.assignment
+  if (Object.keys(kept).length > 0) next.assignment = kept
+  else delete next.queryId
+  return next
 }
 
 // Data assignment.
@@ -709,3 +1089,257 @@ export function autoAssign(
     d,
   )
 }
+
+// Merged dimensions.
+
+/** The first free name `<base>`, `<base> 2`, ... among the merged dimensions. */
+function freeKeyName(d: DocumentDefinition, base: string): string {
+  const taken = new Set((d.mergeKeys ?? []).map((k) => k.name.toLowerCase()))
+  const root = base.trim().slice(0, MAX_NAME - 4) || 'Merged'
+  let name = root
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${root} ${String(n)}`
+  return name
+}
+
+/**
+ * Adds a merged dimension over fields of two or more queries (at most one per
+ * query). Returns the definition unchanged when that is not possible.
+ */
+export function addMergeKey(
+  d: DocumentDefinition,
+  name: string,
+  fields: readonly { queryId: string; field: string }[],
+): Result {
+  const unique = fields.filter(
+    (f, i) =>
+      findQuery(d, f.queryId) &&
+      f.field !== '' &&
+      fields.findIndex((x) => x.queryId === f.queryId) === i,
+  )
+  if (unique.length < 2 || (d.mergeKeys?.length ?? 0) >= MAX_MERGE_KEYS) return { definition: d }
+  const final = freeKeyName(d, name)
+  return {
+    definition: { ...d, mergeKeys: [...(d.mergeKeys ?? []), { name: final, fields: unique }] },
+    id: final,
+  }
+}
+
+/** Removes a merged dimension and what used it (items of blocks, sections). */
+export function removeMergeKey(d: DocumentDefinition, name: string): DocumentDefinition {
+  if (!findKey(d.mergeKeys, name)) return d
+  return pruneMerged({ ...d, mergeKeys: (d.mergeKeys ?? []).filter((k) => k.name !== name) })
+}
+
+/** Renames a merged dimension everywhere it is used. */
+export function renameMergeKey(
+  d: DocumentDefinition,
+  name: string,
+  to: string,
+): DocumentDefinition {
+  const next = to.trim().slice(0, MAX_NAME)
+  if (!next || next === name || !findKey(d.mergeKeys, name)) return d
+  if ((d.mergeKeys ?? []).some((k) => k.name.toLowerCase() === next.toLowerCase())) return d
+  const from = mergedItem(name)
+  const rename = (v: unknown) => (v === from ? mergedItem(next) : v)
+  return {
+    ...d,
+    mergeKeys: (d.mergeKeys ?? []).map((k) => (k.name === name ? { ...k, name: next } : k)),
+    reports: d.reports
+      .map((r) => ({
+        ...r,
+        sections: r.sections?.map((s) =>
+          s.dimension === from ? { ...s, dimension: mergedItem(next) } : s,
+        ),
+        blocks: r.blocks.map((b) => {
+          if (!b.assignment) return b
+          const entries = Object.entries(b.assignment).map(
+            ([k, v]) => [k, Array.isArray(v) ? v.map(rename) : v] as const,
+          )
+          return { ...b, assignment: Object.fromEntries(entries) }
+        }),
+        // Sorts and rankings name the item too.
+      }))
+      .map((r) => ({
+        ...r,
+        blocks: r.blocks.map((b) => ({
+          ...b,
+          ...(b.sorts
+            ? {
+                sorts: b.sorts.map((s) => ({
+                  ...s,
+                  field: s.field === from ? mergedItem(next) : s.field,
+                })),
+              }
+            : {}),
+          ...(b.ranking?.measure === from
+            ? { ranking: { ...b.ranking, measure: mergedItem(next) } }
+            : {}),
+        })),
+      })),
+  }
+}
+
+/** What a drag or tap puts in a block: a column of a query or a merged dimension. */
+export type ObjectRef =
+  | { queryId: string; field: string }
+  | { merged: string }
+  /** A document variable, as a calculated column. */
+  | { variable: string }
+
+/** Why an object was not put in a block: the block would need a merged dimension that covers this query. */
+export interface Refusal {
+  reason: 'needsMerge'
+  /** The query the object belongs to (the query to merge with). */
+  queryId: string
+}
+
+/** The queries a block takes data from, the primary one first. */
+export const blockQueries = (d: DocumentDefinition, b: DocumentBlock) =>
+  involvedQueries(assignedFields(b), b.queryId, d.mergeKeys)
+
+/**
+ * Puts an object in a block (like `assignField`), across queries. A block takes
+ * objects of a second query only when it has a merged dimension that joins them,
+ * in a slot; otherwise nothing changes and the refusal says which query is missing.
+ */
+export function assignObject(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  ref: ObjectRef,
+  opts: { slot?: SlotId; index?: number; classify?: Classify; queryId?: string } = {},
+): { definition: DocumentDefinition; refused?: Refusal } {
+  const block = findBlock(d, reportId, blockId)
+  if (!block) return { definition: d }
+  if ('variable' in ref) {
+    if (!findVariable(d.variables, ref.variable)) return { definition: d }
+    // A calculated column reads the block's own query; a block without one takes the given or first.
+    const base =
+      block.queryId ??
+      (opts.queryId && findQuery(d, opts.queryId) ? opts.queryId : d.queries[0]?.id)
+    if (!base) return { definition: d }
+    const classify = opts.classify ? withItems(opts.classify) : undefined
+    return {
+      definition: updateBlock(d, reportId, blockId, (b) =>
+        putField(b, base, variableItem(ref.variable), { ...opts, classify }),
+      ),
+    }
+  }
+  const classify = opts.classify ? withItems(opts.classify) : undefined
+  const o = { ...opts, classify }
+  const items = assignedFields(block)
+  const primary = block.queryId
+  const keyNames = items.filter(isMergedItem).map((i) => i.slice(2))
+  const joined = keyNames.flatMap(
+    (n) => findKey(d.mergeKeys, n)?.fields.map((f) => f.queryId) ?? [],
+  )
+
+  if ('merged' in ref) {
+    const key = findKey(d.mergeKeys, ref.merged)
+    if (!key) return { definition: d }
+    const base = primary ?? key.fields[0]?.queryId
+    if (!base) return { definition: d }
+    if (
+      primary !== undefined &&
+      items.length > 0 &&
+      !key.fields.some((f) => f.queryId === primary)
+    ) {
+      return { definition: d, refused: { reason: 'needsMerge', queryId: primary } }
+    }
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(b, base, mergedItem(ref.merged), o),
+    )
+    return { definition: next }
+  }
+  if (!findQuery(d, ref.queryId)) return { definition: d }
+  // A block without data takes the object's query; one with data of this query takes it as is.
+  if (items.length === 0) {
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(omit(b, ['queryId']), ref.queryId, ref.field, o),
+    )
+    return { definition: next }
+  }
+  const queries = involvedQueries(items, primary, d.mergeKeys)
+  if (primary === ref.queryId || queries.includes(ref.queryId) || joined.includes(ref.queryId)) {
+    // Joined through a merged dimension of the block, or already part of the block.
+    const next = updateBlock(d, reportId, blockId, (b) =>
+      putField(b, primary ?? ref.queryId, itemFor(primary, ref.queryId, ref.field), o),
+    )
+    return { definition: next }
+  }
+  return { definition: d, refused: { reason: 'needsMerge', queryId: ref.queryId } }
+}
+
+// Variables.
+
+export function addDocumentVariable(d: DocumentDefinition, name: string, formula: string): Result {
+  const r = addVariable(d.variables, name, formula)
+  return r.id ? { definition: { ...d, variables: r.variables }, id: r.id } : { definition: d }
+}
+
+const withVariables = (d: DocumentDefinition, variables: Variable[]): DocumentDefinition => {
+  if (variables.length > 0) return { ...d, variables }
+  const next: Partial<DocumentDefinition> = { ...d }
+  delete next.variables
+  return next as DocumentDefinition
+}
+
+export function editVariable(
+  d: DocumentDefinition,
+  id: string,
+  patch: { name?: string; formula?: string },
+): DocumentDefinition {
+  const variables = updateVariable(d.variables, id, patch)
+  return JSON.stringify(variables) === JSON.stringify(d.variables ?? [])
+    ? d
+    : withVariables(d, variables)
+}
+
+export function renameDocumentVariable(
+  d: DocumentDefinition,
+  id: string,
+  name: string,
+): DocumentDefinition {
+  const variables = renameVariable(d.variables, id, name)
+  return JSON.stringify(variables) === JSON.stringify(d.variables ?? [])
+    ? d
+    : withVariables(d, variables)
+}
+
+/** Deletes a variable and the calculated columns, sorts and rankings that used it. */
+export function deleteVariable(d: DocumentDefinition, id: string): DocumentDefinition {
+  if (!findVariable(d.variables, id)) return d
+  const item = variableItem(id)
+  const clean = (b: DocumentBlock): DocumentBlock => {
+    let next = b
+    if (next.assignment) {
+      // Items of any slot, including legacy `fields` lists on blocks that have other slots.
+      const assignment = Object.fromEntries(
+        Object.entries(next.assignment).map(([k, v]) => [
+          k,
+          Array.isArray(v) ? v.filter((x) => x !== item) : v,
+        ]),
+      )
+      next = writeSlotsClean(next, assignment)
+    }
+    if (next.sorts?.some((s) => s.field === item)) {
+      const sorts = next.sorts.filter((s) => s.field !== item)
+      next = { ...next, sorts }
+      if (sorts.length === 0) delete next.sorts
+    }
+    if (next.ranking?.measure === item) {
+      next = { ...next }
+      delete next.ranking
+    }
+    return next
+  }
+  return withVariables(
+    {
+      ...d,
+      reports: d.reports.map((r) => ({ ...r, blocks: r.blocks.map(clean) })),
+    },
+    removeVariable(d.variables, id),
+  )
+}
+
+export { MAX_VARIABLES }

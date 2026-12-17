@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "queries": [
+    {
+      "id": "q1",
+      "name": "Revenue by month",
+      "query": {
+        "measures": [
+          "orders.revenue"
+        ],
+        "dimensions": [
+          {
+            "field": "orders.ordered_at",
+            "grain": "month"
+          }
+        ],
+        "filters": [
+          {
+            "field": "orders.status",
+            "op": "eq",
+            "values": [
+              "paid"
+            ]
+          },
+          {
+            "field": "orders.region",
+            "op": "in",
+            "prompt": "p1"
+          }
+        ],
+        "kind": "semantic"
+      }
+    },
+    {
+      "id": "q2",
+      "name": "Raw data",
+      "query": {
+        "kind": "sql",
+        "dataSourceId": "ds1",
+        "sql": "select 1 as n"
+      }
+    },
+    {
+      "id": "q3",
+      "name": "Orders",
+      "query": {
+        "measures": [
+          "stock.units"
+        ],
+        "dimensions": [],
+        "kind": "semantic"
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "r1",
+      "name": "Sales",
+      "layout": "canvas",
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "chart",
+          "kind": "line",
+          "x": 16,
+          "y": 48,
+          "w": 472,
+          "h": 200,
+          "z": 0,
+          "assignment": {
+            "values": [
+              "orders.revenue"
+            ],
+            "category": [
+              "orders.ordered_at__month"
+            ]
+          },
+          "queryId": "q1"
+        },
+        {
+          "id": "b2",
+          "type": "cell",
+          "kind": "blank",
+          "x": 16,
+          "y": 16,
+          "w": 472,
+          "h": 32,
+          "z": 1,
+          "text": "Revenue by month"
+        },
+        {
+          "id": "b3",
+          "type": "cell",
+          "kind": "number",
+          "x": 496,
+          "y": 48,
+          "w": 232,
+          "h": 80,
+          "z": 2,
+          "assignment": {
+            "values": [
+              "stock.units"
+            ]
+          },
+          "queryId": "q3"
+        },
+        {
+          "id": "b4",
+          "type": "cell",
+          "kind": "blank",
+          "x": 496,
+          "y": 16,
+          "w": 232,
+          "h": 32,
+          "z": 3,
+          "text": "Orders"
+        },
+        {
+          "id": "b5",
+          "type": "cell",
+          "kind": "blank",
+          "x": 16,
+          "y": 256,
+          "w": 952,
+          "h": 72,
+          "z": 4,
+          "text": "Notes\n\nRead me"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "name": "Stock",
+      "layout": "canvas",
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "table",
+          "kind": "vertical",
+          "x": 16,
+          "y": 48,
+          "w": 312,
+          "h": 120,
+          "z": 0,
+          "queryId": "q2"
+        },
+        {
+          "id": "b2",
+          "type": "cell",
+          "kind": "blank",
+          "x": 16,
+          "y": 16,
+          "w": 312,
+          "h": 32,
+          "z": 1,
+          "text": "Raw data"
+        }
+      ]
+    }
+  ],
+  "prompts": [
+    {
+      "id": "p1",
+      "label": "Region",
+      "type": "text",
+      "optional": true,
+      "multi": true,
+      "default": [
+        "north"
+      ]
+    }
+  ]
+}

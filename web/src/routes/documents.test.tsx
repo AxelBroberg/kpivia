@@ -43,6 +43,14 @@ const document = {
 function route(url: string, init?: RequestInit) {
   const path = new URL(url).pathname
   if (path === '/api/v1/collections') return jsonResponse({ items: [] })
+  if (path === '/api/v1/permissions/mine') {
+    return jsonResponse({
+      permissions: ['content.read', 'content.create', 'query.builder'].map((key) => ({
+        key,
+        description: key,
+      })),
+    })
+  }
   if (path === '/api/v1/content') return jsonResponse({ items: [item] })
   if (path === `/api/v1/documents/${id}`) {
     if (init?.method === 'PUT') return jsonResponse({ ...document, version: 3 })
@@ -52,6 +60,7 @@ function route(url: string, init?: RequestInit) {
 }
 
 beforeEach(async () => {
+  globalThis.history.replaceState(null, '', '/')
   // The side panels sit beside the page from 1280 px.
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('1280px'),
@@ -91,7 +100,7 @@ describe('documents', () => {
       expect(within(toolbar).getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('textbox', { name: 'Formula' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Filter the page' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Dimensions' })).toBeInTheDocument()
     expect(screen.getAllByText('No data yet').length).toBeGreaterThan(0)
@@ -136,7 +145,11 @@ describe('documents', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Turn into' }), 'table:cross')
     expect(within(tree).getByRole('button', { name: 'Cross table (b1)' })).toBeInTheDocument()
-    expect(fx).toBeDisabled()
+    // A table takes calculated columns: the bar now writes those instead of cell text.
+    expect(screen.getByRole('textbox', { name: 'Formula' })).toHaveAttribute(
+      'placeholder',
+      expect.stringContaining('Write a formula'),
+    )
   })
 
   it('moves and resizes with the pointer and nudges with arrow keys', async () => {

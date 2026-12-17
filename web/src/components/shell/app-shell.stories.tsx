@@ -37,7 +37,7 @@ const meta = {
   argTypes: {
     path: {
       control: 'select',
-      options: ['/', '/explore', '/dashboards', '/collections', '/data-sources', '/admin', '/x'],
+      options: ['/', '/analysis', '/dashboards', '/collections', '/data-sources', '/admin', '/x'],
     },
   },
   decorators: [
@@ -54,6 +54,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Home: Story = {}
-export const Explore: Story = { args: { path: '/explore' } }
+export const Analysis: Story = { args: { path: '/analysis' } }
 export const NotFound: Story = { args: { path: '/no-such-page' } }
 export const Mobile: Story = { globals: { viewport: { value: 'mobile1' } } }

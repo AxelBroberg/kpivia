@@ -12,7 +12,7 @@ import { jsonResponse, renderApp } from '@/test/render'
 
 const sections = [
   ['/', 'Welcome to Kpivia'],
-  ['/explore', 'Explore'],
+  ['/analysis', 'Analysis grid'],
   ['/dashboards', 'Dashboards'],
   ['/collections', 'Collections'],
   ['/data-sources', 'Data sources'],
@@ -86,7 +86,7 @@ describe('app shell', () => {
     expect(localStorage.getItem('kpivia-sidebar-collapsed')).toBe('true')
     // Labels stay available to assistive technology when collapsed.
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getByRole('link', { name: 'Explore' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Analysis' })).toBeInTheDocument()
   })
 
   it('navigates with the Ctrl+K command palette', async () => {
@@ -126,7 +126,7 @@ describe('app shell', () => {
       await screen.findByRole('heading', { level: 1, name: 'Välkommen till Kpivia' }),
     ).toBeVisible()
     const nav = screen.getByRole('navigation', { name: 'Huvudmeny' })
-    for (const name of ['Hem', 'Utforska', 'Instrumentpaneler', 'Samlingar', 'Datakällor']) {
+    for (const name of ['Hem', 'Analys', 'Instrumentpaneler', 'Samlingar', 'Datakällor']) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: 'Hoppa till innehållet' })).toBeInTheDocument()
@@ -138,7 +138,9 @@ describe('app shell', () => {
 
   it('renders Swedish when the browser prefers it', async () => {
     await act(() => changeLanguage('sv'))
-    await renderApp('/explore')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Utforska' })).toBeVisible()
+    await renderApp('/dashboards')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Instrumentpaneler' }),
+    ).toBeVisible()
   })
 })

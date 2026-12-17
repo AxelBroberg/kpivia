@@ -1,0 +1,394 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/AxelBroberg/kpivia/internal/auth"
+	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/crypto"
+	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/testutil/pgtest"
+)
+
+// TestIntegrationDocumentQueryRun checks that a viewer, who holds neither
+// query.builder nor query.sql, runs the queries stored in a document they can
+// read, and nothing else (issue #368).
+func TestIntegrationDocumentQueryRun(t *testing.T) {
+	db := pgtest.New(t)
+	entry, err := crypto.GenerateKeyEntry("k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, err := crypto.ParseKeyring(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if _, err := sqlExec(filepath.Join(dir, "shop.db"), "CREATE TABLE t (x INTEGER, y INTEGER); INSERT INTO t VALUES (7, 70)"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.DataSource.DataDir = dir
+	var current uuid.UUID
+	subject := func(context.Context) (authz.Subject, bool) {
+		return authz.Subject{UserID: current, Kind: authz.KindUser}, current != uuid.Nil
+	}
+	a, err := New(cfg, slog.New(slog.DiscardHandler), WithDatabase(db.Pool), WithCrypto(crypto.NewService(ring)), WithSubjectFunc(subject))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := a.Handler()
+	do := func(user uuid.UUID, method, path, body string) (int, map[string]any) {
+		t.Helper()
+		current = user
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		// Semantic queries compile data policies for the signed-in user.
+		req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{User: auth.User{ID: user, Kind: auth.KindUser}}))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		var m map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &m)
+		return rec.Code, m
+	}
+	ctx := t.Context()
+	admin, editor, analyst, viewer, stranger := db.NewUser(t), db.NewUser(t), db.NewUser(t), db.NewUser(t), db.NewUser(t)
+	for u, role := range map[uuid.UUID]string{admin: authz.RoleAdmin, editor: authz.RoleEditor, analyst: authz.RoleAnalyst, viewer: authz.RoleViewer, stranger: authz.RoleViewer} {
+		if err := a.AuthzService.AssignRole(ctx, role, authz.UserPrincipal(u)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, m := do(admin, http.MethodPost, "/api/v1/datasources", `{"name":"Shop","kind":"sqlite","database":"shop.db"}`)
+	if code != http.StatusCreated {
+		t.Fatalf("create source: %d %v", code, m)
+	}
+	shop := m["id"].(string)
+	src := authz.Resource{Type: "datasource", ID: uuid.MustParse(shop)}
+	for _, u := range []uuid.UUID{editor, analyst} {
+		if err := a.AuthzService.Grant(ctx, src, authz.UserPrincipal(u), authz.LevelView); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	docBody := func(sql string) string {
+		return fmt.Sprintf(`{"name":"Review","definition":{"schemaVersion":1,"queries":[{"id":"q1","name":"Sales","query":{"kind":"sql","dataSourceId":%q,"sql":%q}}],"reports":[]}}`, shop, sql)
+	}
+	// An analyst may not store SQL, an editor may.
+	if code, _ := do(analyst, http.MethodPost, "/api/v1/documents", docBody("SELECT x FROM t")); code != http.StatusForbidden {
+		t.Errorf("analyst saves SQL in a document = %d, want 403", code)
+	}
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", docBody("SELECT x FROM t"))
+	if code != http.StatusCreated {
+		t.Fatalf("editor create document: %d %v", code, m)
+	}
+	doc := m["id"].(string)
+	run := "/api/v1/documents/" + doc + "/queries/q1/run"
+
+	// The viewer cannot see the private document, so cannot run it.
+	if code, _ := do(viewer, http.MethodPost, run, ""); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("viewer without access = %d, want 403 or 404", code)
+	}
+	// Shared with the viewer (view), the stored query runs, without a data source grant for query.sql.
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+doc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share = %d", code)
+	}
+	// Without a view grant on the data source the viewer still gets nothing.
+	if code, _ := do(viewer, http.MethodPost, run, ""); code != http.StatusForbidden {
+		t.Errorf("viewer without data source access = %d, want 403", code)
+	}
+	if err := a.AuthzService.Grant(ctx, src, authz.UserPrincipal(viewer), authz.LevelView); err != nil {
+		t.Fatal(err)
+	}
+	code, m = do(viewer, http.MethodPost, run, "")
+	if code != http.StatusOK {
+		t.Fatalf("viewer runs stored query = %d %v", code, m)
+	}
+	if got := fmt.Sprint(m["data"]); got != "[[7]]" {
+		t.Errorf("viewer result data = %s, want [[7]]", got)
+	}
+	// The viewer still has no ad hoc query rights.
+	if code, _ := do(viewer, http.MethodPost, "/api/v1/queries", fmt.Sprintf(`{"dataSourceId":%q,"sql":"SELECT 1"}`, shop)); code != http.StatusForbidden {
+		t.Errorf("viewer ad hoc SQL = %d, want 403", code)
+	}
+	// A body cannot supply a query: unknown fields are ignored, the stored SQL runs.
+	code, m = do(viewer, http.MethodPost, run, fmt.Sprintf(`{"cache":"bypass","query":{"kind":"sql","sql":"SELECT 99","dataSourceId":%q},"sql":"SELECT 98"}`, shop))
+	if code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("body with a query = %d %v, want the stored result", code, m)
+	}
+	// Unknown query ID.
+	if code, _ := do(viewer, http.MethodPost, "/api/v1/documents/"+doc+"/queries/nope/run", ""); code != http.StatusNotFound {
+		t.Errorf("unknown query = %d, want 404", code)
+	}
+	// Someone with no access at all.
+	if code, _ := do(stranger, http.MethodPost, run, ""); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("stranger = %d, want 403 or 404", code)
+	}
+	if code, _ := do(uuid.Nil, http.MethodPost, run, ""); code != http.StatusUnauthorized {
+		t.Errorf("anonymous = %d, want 401", code)
+	}
+
+	// SQL variables: a prompt answer is bound as a parameter. A hostile
+	// value matches nothing and drops nothing; a missing answer runs nothing.
+	varDoc := fmt.Sprintf(`{"name":"Vars","definition":{"schemaVersion":1,
+ "prompts":[{"id":"pmin","label":"Minimum","type":"number"},{"id":"pname","label":"Name","type":"text","optional":true}],
+ "queries":[{"id":"qv","name":"Rows","query":{"kind":"sql","dataSourceId":%q,"sql":"SELECT x FROM t WHERE x >= {{min}} AND CAST({{name}} AS TEXT) <> 'zz'",
+  "variables":[{"name":"min","type":"number","prompt":"pmin"},{"name":"name","type":"text","default":"a","prompt":"pname"}]}}],"reports":[]}}`, shop)
+	if code, _ := do(analyst, http.MethodPost, "/api/v1/documents", varDoc); code != http.StatusForbidden {
+		t.Errorf("analyst saves SQL variables = %d, want 403", code)
+	}
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", varDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("editor create variable document: %d %v", code, m)
+	}
+	vdoc := m["id"].(string)
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+vdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share variable document = %d", code)
+	}
+	vrun := "/api/v1/documents/" + vdoc + "/queries/qv/run"
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[5]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("viewer runs with answer = %d %v, want [[7]]", code, m)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[8]}]}`); code != http.StatusOK || fmt.Sprint(m["rowCount"]) != "0" {
+		t.Errorf("viewer runs with a higher minimum = %d %v, want no rows", code, m)
+	}
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass"}`); code != http.StatusBadRequest {
+		t.Errorf("missing answer = %d, want 400", code)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":[1]},{"id":"pname","values":["'; DROP TABLE t; --"]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("hostile text answer = %d %v, want it bound as a value", code, m)
+	}
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","prompts":[{"id":"pmin","values":["1; DROP TABLE t"]}]}`); code != http.StatusBadRequest {
+		t.Errorf("text for a number = %d, want 400", code)
+	}
+	// Unknown variables and prompts-for-other-things are ignored or refused; the table survives.
+	if code, _ := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","variables":{"min":0},"prompts":[{"id":"pmin","values":[1]},{"id":"nope","values":[1]}]}`); code != http.StatusBadRequest {
+		t.Errorf("unknown prompt = %d, want 400", code)
+	}
+	if code, m := do(viewer, http.MethodPost, vrun, `{"cache":"bypass","variables":{"min":0},"prompts":[{"id":"pmin","values":[1]}]}`); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("unknown variable in the body = %d %v, want it ignored", code, m)
+	}
+	if code, m := do(viewer, http.MethodPost, run, ""); code != http.StatusOK || fmt.Sprint(m["data"]) != "[[7]]" {
+		t.Errorf("table t after hostile input = %d %v", code, m)
+	}
+
+	// Prompts: the viewer's answers become typed filters of a stored semantic query.
+	model := `{"name":"t","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"},{"name":"y","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
+	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", model); code != http.StatusCreated {
+		t.Fatalf("create model: %d %v", code, m)
+	}
+	promptDoc := `{"name":"Asked","definition":{"schemaVersion":1,
+"prompts":[{"id":"pn","label":"Minimum","type":"number"},
+ {"id":"po","label":"Upper","type":"number","optional":true},
+ {"id":"pm","label":"Ones","type":"number","multi":true,"optional":true}],
+"queries":[{"id":"qs","name":"Total","query":{"kind":"semantic","measures":["t.total"],"filters":[
+ {"field":"t.x","op":"gte","prompt":"pn"},{"field":"t.x","op":"lte","prompt":"po"},{"field":"t.x","op":"in","prompt":"pm"}]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],"reports":[]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", promptDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create prompt document: %d %v", code, m)
+	}
+	pdoc := m["id"].(string)
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+pdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share prompt document = %d", code)
+	}
+	prun := func(q string) string { return "/api/v1/documents/" + pdoc + "/queries/" + q + "/run" }
+	ask := func(q, body string) (int, string) {
+		code, m := do(viewer, http.MethodPost, prun(q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// A required prompt without an answer is refused, optional ones are dropped.
+	if code, _ := ask("qs", ""); code != http.StatusBadRequest {
+		t.Errorf("missing required prompt = %d, want 400", code)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[5]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("x >= 5 = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[8]}]}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	if code, got := ask("qs", `{"prompts":[{"id":"pn","values":[5]},{"id":"po","values":[7]},{"id":"pm","values":[7,9]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("several prompts = %d %s, want 200 [[7]]", code, got)
+	}
+	for name, body := range map[string]string{
+		"wrong type":    `{"prompts":[{"id":"pn","values":["five"]}]}`,
+		"unknown id":    `{"prompts":[{"id":"zz","values":[1]}]}`,
+		"given twice":   `{"prompts":[{"id":"pn","values":[1]},{"id":"pn","values":[2]}]}`,
+		"two for one":   `{"prompts":[{"id":"pn","values":[1,2]}]}`,
+		"too many":      `{"prompts":[{"id":"pn","values":[1]},{"id":"pm","values":[` + strings.TrimSuffix(strings.Repeat("1,", 1001), ",") + `]}]}`,
+		"not an answer": `{"prompts":[{"id":"pn","values":[{"a":1}]}]}`,
+	} {
+		if code, _ := ask("qs", body); code != http.StatusBadRequest {
+			t.Errorf("prompts %s = %d, want 400", name, code)
+		}
+	}
+	// A statement gets no substitution but the answers are still checked.
+	if code, got := ask("qq", `{"prompts":[{"id":"pn","values":[1]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("SQL with prompts = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, _ := ask("qq", `{"prompts":[{"id":"zz","values":[1]}]}`); code != http.StatusBadRequest {
+		t.Errorf("SQL with unknown prompt = %d, want 400", code)
+	}
+	// Drill: down a stored hierarchy only, as a stored query with equality filters.
+	drillDoc := `{"name":"Drill","definition":{"schemaVersion":1,
+"hierarchies":[{"id":"h","name":"XY","levels":["t.x","t.y"]},{"id":"g","name":"Other","levels":["t.y","t.x"]}],
+"queries":[{"id":"qd","name":"By x","query":{"kind":"semantic","measures":["t.total"],"dimensions":[{"field":"t.x"}]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],"reports":[]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", drillDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create drill document: %d %v", code, m)
+	}
+	ddoc := m["id"].(string)
+	drun := "/api/v1/documents/" + ddoc + "/queries/%s/run"
+	dr := func(user uuid.UUID, q, body string) (int, string) {
+		code, m := do(user, http.MethodPost, fmt.Sprintf(drun, q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// Not shared: nothing, drill or not.
+	if code, _ := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("drill without document access = %d, want 403 or 404", code)
+	}
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+ddoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share drill document = %d", code)
+	}
+	// A viewer drills with only the right to read the document: x=7 grouped by y.
+	code, got := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`)
+	if code != http.StatusOK || !strings.Contains(got, "70") {
+		t.Errorf("viewer drill = %d %s, want 200 with y 70", code, got)
+	}
+	// The filter really applies: no row has x = 8.
+	if code, got := dr(viewer, "qd", `{"drill":{"hierarchyId":"h","values":[8]}}`); code != http.StatusOK || strings.Contains(got, "70") {
+		t.Errorf("drill on another value = %d %s, want no 70", code, got)
+	}
+	// Anyone without a view grant on the data source still gets nothing.
+	if code, _ := dr(stranger, "qd", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("stranger drill = %d, want 403 or 404", code)
+	}
+	for name, body := range map[string]string{
+		"unknown hierarchy": `{"drill":{"hierarchyId":"zz","values":[7]}}`,
+		"query not in it":   `{"drill":{"hierarchyId":"g","values":[7]}}`,
+		"too deep":          `{"drill":{"hierarchyId":"h","values":[7,8]}}`,
+		"no values":         `{"drill":{"hierarchyId":"h","values":[]}}`,
+		"object value":      `{"drill":{"hierarchyId":"h","values":[{"field":"t.y"}]}}`,
+		"extra filter":      `{"drill":{"hierarchyId":"h","values":[7],"filters":[{"field":"t.y","op":"eq","values":[1]}]}}`,
+	} {
+		code, got := dr(viewer, "qd", body)
+		// Unknown fields are ignored like everywhere in the body, so "extra filter" runs as a plain drill.
+		want := http.StatusBadRequest
+		if name == "extra filter" {
+			want = http.StatusOK
+		}
+		if code != want || (name == "extra filter" && !strings.Contains(got, "70")) {
+			t.Errorf("drill %s = %d %s, want %d", name, code, got, want)
+		}
+	}
+	if code, _ := dr(viewer, "qq", `{"drill":{"hierarchyId":"h","values":[7]}}`); code != http.StatusBadRequest {
+		t.Errorf("drill of a statement = %d, want 400", code)
+	}
+	// Hierarchies are validated when saved.
+	badH := strings.Replace(drillDoc, `"levels":["t.x","t.y"]`, `"levels":["t.x"]`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badH); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("one-level hierarchy saved = %d, want 400 or 422", code)
+	}
+	// A definition whose filter names no prompt is refused when saved.
+	bad := strings.Replace(promptDoc, `"prompt":"pm"`, `"prompt":"nope"`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", bad); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("unknown prompt reference saved = %d, want 400 or 422", code)
+	}
+
+	// Page filters: declared by a report tab of the stored document; a run supplies values only.
+	pageDoc := `{"name":"Paged","definition":{"schemaVersion":1,
+"queries":[{"id":"qp","name":"Total","query":{"kind":"semantic","measures":["t.total"]}},
+ {"id":"qo","name":"Other model","query":{"kind":"semantic","measures":["zz.total"]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],
+"reports":[{"id":"r1","name":"One","layout":"canvas","blocks":[],"pageFilters":[
+ {"id":"pf1","field":"t.x","op":"gte","type":"number","control":"dropdown","value":[1]},
+ {"id":"pf2","field":"t.y","op":"in","type":"number","control":"multiselect"}]},
+ {"id":"r2","name":"Two","layout":"canvas","blocks":[],"pageFilters":[{"id":"fixed","field":"t.x","op":"gte","type":"number","value":[8]}]}]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", pageDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create page filter document: %d %v", code, m)
+	}
+	fdoc := m["id"].(string)
+	frun := func(q string) string { return "/api/v1/documents/" + fdoc + "/queries/" + q + "/run" }
+	fask := func(user uuid.UUID, q, body string) (int, string) {
+		code, m := do(user, http.MethodPost, frun(q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// Not shared: nothing, whatever the body says.
+	if code, _ := fask(stranger, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1]}]}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("page filters without document access = %d, want 403 or 404", code)
+	}
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+fdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share page filter document = %d", code)
+	}
+	// Without a report no page filter applies; the author's value of a control filter is the default.
+	if code, got := fask(viewer, "qp", ""); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("no report = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := fask(viewer, "qp", `{"reportId":"r1"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("default x >= 1 = %d %s, want 200 [[7]]", code, got)
+	}
+	// An answer narrows the stored query: x >= 8 leaves no row to add up.
+	if code, got := fask(viewer, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[8]}]}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("answer x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	if code, got := fask(viewer, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf2","values":[70,71]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("answer y in (70, 71) = %d %s, want 200 [[7]]", code, got)
+	}
+	// A fixed filter applies without an answer, and cannot be answered.
+	if code, got := fask(viewer, "qp", `{"reportId":"r2"}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("fixed x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	// Queries of another model and statements are left alone.
+	if code, got := fask(viewer, "qq", `{"reportId":"r2"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("statement with page filters = %d %s, want 200 [[7]]", code, got)
+	}
+	for name, body := range map[string]string{
+		"fixed answered":    `{"reportId":"r2","pageFilters":[{"id":"fixed","values":[1]}]}`,
+		"other report":      `{"reportId":"r1","pageFilters":[{"id":"fixed","values":[1]}]}`,
+		"unknown id":        `{"reportId":"r1","pageFilters":[{"id":"zz","values":[1]}]}`,
+		"given twice":       `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1]},{"id":"pf1","values":[2]}]}`,
+		"two for one":       `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1,2]}]}`,
+		"wrong type":        `{"reportId":"r1","pageFilters":[{"id":"pf1","values":["a"]}]}`,
+		"no report":         `{"pageFilters":[{"id":"pf1","values":[1]}]}`,
+		"object value":      `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[{"a":1}]}]}`,
+		"field from client": `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1],"field":"t.y","op":"eq"}]}`,
+	} {
+		code, _ := fask(viewer, "qp", body)
+		want := http.StatusBadRequest
+		if name == "field from client" {
+			// Unknown fields are ignored: the stored field and operator apply.
+			want = http.StatusOK
+		}
+		if code != want {
+			t.Errorf("page filters %s = %d, want %d", name, code, want)
+		}
+	}
+	if code, _ := fask(viewer, "qp", `{"reportId":"nope"}`); code != http.StatusNotFound {
+		t.Errorf("unknown report = %d, want 404", code)
+	}
+	// A filter that names another model's field is only applied to queries of that model.
+	if code, _ := fask(viewer, "qo", `{"reportId":"r1"}`); code == http.StatusInternalServerError {
+		t.Errorf("query of another model = %d, want no server error", code)
+	}
+	// Definitions are validated when saved: a client cannot store an operator that does not fit.
+	badPF := strings.Replace(pageDoc, `"op":"gte","type":"number","control":"dropdown"`, `"op":"contains","type":"number","control":"dropdown"`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badPF); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("bad page filter saved = %d, want 400 or 422", code)
+	}
+}

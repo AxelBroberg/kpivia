@@ -46,7 +46,7 @@ func TestRenderProducesDeterministicPDF(t *testing.T) {
 
 func TestRenderLandscapeAndEmpty(t *testing.T) {
 	out, err := Render([]layout.Page{{Number: 1, Width: 297, Height: 210}}, Meta{})
-	if err != nil || !bytes.Contains(out, []byte("841.89")) {
+	if err != nil || !bytes.Contains(out, []byte("[0 0 841.89 595.28]")) {
 		t.Fatalf("landscape: %v", err)
 	}
 	if _, err := Render(nil, Meta{}); !errors.Is(err, ErrEmpty) {

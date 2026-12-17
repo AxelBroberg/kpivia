@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 )
 
 // KindDocument is the single authoring unit for querying and presenting
@@ -22,6 +23,10 @@ const (
 	MaxDocumentBlocks    = 300 // per report
 	MaxDocumentVariables = 100
 	MaxDocumentControls  = 50
+	MaxDocumentSections  = 10 // per report
+	MaxBlockSorts        = 10 // per block
+	MaxBlockRank         = 1000
+	MaxDocumentMergeKeys = 20
 
 	maxDocumentFormula = 2000
 	maxDocumentGeom    = 100000
@@ -54,7 +59,9 @@ type documentDefinition struct {
 		Name   string             `json:"name"`
 		Fields []documentFieldRef `json:"fields"`
 	} `json:"mergeKeys"`
-	Controls []struct {
+	Prompts     []DocumentPrompt    `json:"prompts"`
+	Hierarchies []DocumentHierarchy `json:"hierarchies"`
+	Controls    []struct {
 		ID       string             `json:"id"`
 		Label    string             `json:"label"`
 		Type     string             `json:"type"`
@@ -66,13 +73,18 @@ type documentDefinition struct {
 		Formula string `json:"formula"`
 	} `json:"variables"`
 	Reports []struct {
-		ID       string            `json:"id"`
-		Name     string            `json:"name"`
-		Layout   string            `json:"layout"`
-		Filters  []json.RawMessage `json:"filters"`
-		Sections []struct {
+		ID      string            `json:"id"`
+		Name    string            `json:"name"`
+		Layout  string            `json:"layout"`
+		Filters []json.RawMessage `json:"filters"`
+		// PageFilters are validated by validatePageFilters.
+		PageFilters []DocumentPageFilter `json:"pageFilters"`
+		Sections    []struct {
 			ID        string `json:"id"`
 			Dimension string `json:"dimension"`
+			QueryID   string `json:"queryId"`
+			Break     bool   `json:"break"`
+			Sort      string `json:"sort"`
 		} `json:"sections"`
 		Blocks []struct {
 			ID         string          `json:"id"`
@@ -82,6 +94,16 @@ type documentDefinition struct {
 			Formula    string          `json:"formula"`
 			Assignment json.RawMessage `json:"assignment"`
 			Format     json.RawMessage `json:"format"`
+			SectionID  string          `json:"sectionId"`
+			Sorts      []struct {
+				Field string `json:"field"`
+				Dir   string `json:"dir"`
+			} `json:"sorts"`
+			Ranking *struct {
+				Measure string `json:"measure"`
+				N       int    `json:"n"`
+				Order   string `json:"order"`
+			} `json:"ranking"`
 		} `json:"blocks"`
 		Print json.RawMessage `json:"print"`
 	} `json:"reports"`
@@ -139,6 +161,24 @@ func ValidateDocument(definition json.RawMessage) error {
 		}
 		queries[q.ID] = true
 	}
+	prompts, err := validatePrompts(&d, queries)
+	if err != nil {
+		return err
+	}
+	for _, q := range d.Queries {
+		if err := validateQueryPromptRefs(q.Query, prompts); err != nil {
+			return err
+		}
+		if err := validateSQLQuery(q.Query, prompts); err != nil {
+			return err
+		}
+	}
+	if err := validateHierarchies(&d); err != nil {
+		return err
+	}
+	if err := validatePageFilters(&d); err != nil {
+		return err
+	}
 	checkRefs := func(refs []documentFieldRef) bool {
 		for _, r := range refs {
 			if !queries[r.QueryID] || r.Field == "" || len(r.Field) > 200 {
@@ -147,11 +187,11 @@ func ValidateDocument(definition json.RawMessage) error {
 		}
 		return true
 	}
+	if err := validateMergeKeys(&d, queries); err != nil {
+		return err
+	}
 	mergeNames := map[string]bool{}
 	for _, m := range d.MergeKeys {
-		if m.Name == "" || len(m.Name) > 200 || mergeNames[m.Name] || len(m.Fields) == 0 || !checkRefs(m.Fields) {
-			return bad("merge keys need a unique name and fields that refer to defined queries")
-		}
 		mergeNames[m.Name] = true
 	}
 	if len(d.Controls) > MaxDocumentControls {
@@ -171,6 +211,7 @@ func ValidateDocument(definition json.RawMessage) error {
 		return bad("has at most %d variables", MaxDocumentVariables)
 	}
 	vars := map[string]bool{}
+	varNames := map[string]bool{}
 	for _, v := range d.Variables {
 		if !documentIDPattern.MatchString(v.ID) || vars[v.ID] {
 			return idErr
@@ -179,6 +220,15 @@ func ValidateDocument(definition json.RawMessage) error {
 		if v.Name == "" || len(v.Name) > 200 || len(v.Formula) > maxDocumentFormula {
 			return bad("variables need a name and a formula of at most %d characters", maxDocumentFormula)
 		}
+		// Formulas refer to a variable as [Name], so a name must be usable there and unique.
+		if strings.ContainsAny(v.Name, "[]") || strings.TrimSpace(v.Name) != v.Name {
+			return bad("variable names must not contain brackets or start or end with spaces")
+		}
+		lower := strings.ToLower(v.Name)
+		if varNames[lower] {
+			return bad("variable names must be unique")
+		}
+		varNames[lower] = true
 	}
 	if len(d.Reports) > MaxDocumentReports {
 		return bad("has at most %d reports", MaxDocumentReports)
@@ -203,6 +253,9 @@ func ValidateDocument(definition json.RawMessage) error {
 			if json.Unmarshal(r.Print, &obj) != nil || obj == nil {
 				return bad("print must be an object")
 			}
+			if err := validatePrint(r.Print); err != nil {
+				return err
+			}
 		}
 		secs := map[string]bool{}
 		for _, s := range r.Sections {
@@ -213,6 +266,18 @@ func ValidateDocument(definition json.RawMessage) error {
 			if s.Dimension == "" || len(s.Dimension) > 200 {
 				return bad("sections need a dimension")
 			}
+			if s.QueryID != "" && !queries[s.QueryID] {
+				return bad("section %s refers to an unknown query", s.ID)
+			}
+			if name, ok := strings.CutPrefix(s.Dimension, mergedItemPrefix); ok && !mergeNames[name] {
+				return bad("section %s refers to an unknown merged dimension", s.ID)
+			}
+			if s.Sort != "" && s.Sort != "asc" && s.Sort != "desc" {
+				return bad("section %s: sort must be asc or desc", s.ID)
+			}
+		}
+		if len(r.Sections) > MaxDocumentSections {
+			return bad("a report has at most %d sections", MaxDocumentSections)
 		}
 		if len(r.Blocks) > MaxDocumentBlocks {
 			return bad("a report has at most %d blocks", MaxDocumentBlocks)
@@ -242,6 +307,30 @@ func ValidateDocument(definition json.RawMessage) error {
 			}
 			if len(b.Formula) > maxDocumentFormula {
 				return bad("block %s: formulas are limited to %d characters", b.ID, maxDocumentFormula)
+			}
+			if b.SectionID != "" && !secs[b.SectionID] {
+				return bad("block %s refers to an unknown section", b.ID)
+			}
+			if len(b.Sorts) > MaxBlockSorts {
+				return bad("block %s has at most %d sorts", b.ID, MaxBlockSorts)
+			}
+			sorted := map[string]bool{}
+			for _, so := range b.Sorts {
+				if so.Field == "" || len(so.Field) > 200 || sorted[so.Field] || (so.Dir != "asc" && so.Dir != "desc") {
+					return bad("block %s: sorts need a unique field and a direction of asc or desc", b.ID)
+				}
+				sorted[so.Field] = true
+			}
+			if rk := b.Ranking; rk != nil {
+				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") {
+					return bad("block %s: ranking needs a measure, n between 1 and %d, and an order of top or bottom", b.ID, MaxBlockRank)
+				}
+			}
+			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames, vars); err != nil {
+				return bad("block %s: %v", b.ID, err)
+			}
+			if err := validateBlockFormat(b.Format); err != nil {
+				return bad("block %s: %v", b.ID, err)
 			}
 			for _, o := range []json.RawMessage{b.Assignment, b.Format} {
 				if len(o) == 0 || string(o) == "null" {

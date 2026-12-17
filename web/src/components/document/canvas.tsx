@@ -1,28 +1,41 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { BarChart3, Database, MousePointerSquareDashed, Table2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { BarChart3, Database, Eye, MousePointerSquareDashed, Rows3, Table2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { createFormatter } from '@/viz/format'
+import type { Cell } from '@/viz/types'
 
-import { BlockData } from './block-data'
+import { DrillBlock } from './drill-block'
 import { showsData } from './block-viz'
-import type { DragPayload, Point } from './dnd'
+import { isObjectDrag, type DragPayload, type Point } from './dnd'
+import { findKey, mergedValues, parseItem } from './merge'
 import { dropRing, useDragScroller, useDropTarget } from './dnd-context'
 import { blockLabel } from './labels'
 import {
+  bandContent,
+  DROP_STRIP,
+  findQuery,
   moveBlock,
+  pageLayout,
   resizeBlock,
+  SECTION_HEADER,
+  settleBlock,
   snap,
   takesData,
   type BlockSpec,
   type DocumentBlock,
   type DocumentDefinition,
   type DocumentReport,
+  type DocumentSection,
+  type PageLayout,
 } from './model'
+import { sectionValues, type SortDir } from './shape'
+import { useQueryResult, useQueryResults } from './use-results'
 
 interface CanvasProps {
   definition: DocumentDefinition
@@ -39,10 +52,20 @@ interface CanvasProps {
   onDropField?: (blockId: string, payload: DragPayload) => void
   /** An object or column was dropped on a block's header: insert it at this index. */
   onInsertField?: (blockId: string, payload: DragPayload, index: number) => void
-  /** A ribbon item was dropped on the page at a point of the page. */
-  onDropSpec?: (spec: BlockSpec, at: Point) => void
-  /** An object was dropped on empty page space. */
-  onDropObject?: (payload: DragPayload, at: Point) => void
+  /** A ribbon item was dropped on the page (or in a section band) at a point of it. */
+  onDropSpec?: (spec: BlockSpec, at: Point, sectionId?: string) => void
+  /** An object was dropped on empty page space (or in a section band). */
+  onDropObject?: (payload: DragPayload, at: Point, sectionId?: string) => void
+  /** A column header's sort menu was used. */
+  onSortField?: (blockId: string, field: string, dir: SortDir | undefined) => void
+  /** A dimension was dropped on the section strip: make a section of it. */
+  onDropSection?: (payload: DragPayload) => void
+  /** A dimension was dropped on a section's header: section by it instead. */
+  onSetSectionDimension?: (sectionId: string, payload: DragPayload) => void
+  selectedSectionId?: string
+  onSelectSection?: (sectionId: string) => void
+  /** Whether a dragged object is a dimension (the strip takes only those). */
+  isDimension?: (payload: DragPayload) => boolean
   /** The document has queries; the empty page then asks for objects instead of a query. */
   hasQueries?: boolean
   onOpenQueries?: () => void
@@ -76,6 +99,12 @@ export function DocumentCanvas({
   onInsertField,
   onDropSpec,
   onDropObject,
+  onSortField,
+  onDropSection,
+  onSetSectionDimension,
+  selectedSectionId,
+  onSelectSection,
+  isDimension,
   hasQueries = false,
   onOpenQueries,
 }: CanvasProps) {
@@ -83,12 +112,39 @@ export function DocumentCanvas({
   const scroller = useRef<HTMLDivElement | null>(null)
   const scrollRef = useDragScroller()
   const size = useSize(scroller)
+  // Sections previewed with every value while designing, and the layout frozen during a drag.
+  const [previewAll, setPreviewAll] = useState<ReadonlySet<string>>(new Set())
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [frozen, setFrozen] = useState<PageLayout | undefined>()
+  const sections = useMemo(() => report.sections ?? [], [report.sections])
+  const repeats = useMemo(
+    () =>
+      Object.fromEntries(
+        sections.filter((s) => previewAll.has(s.id)).map((s) => [s.id, counts[s.id] ?? 1]),
+      ),
+    [sections, previewAll, counts],
+  )
+  const layout = frozen ?? pageLayout(report, { strip: !readOnly, repeats })
+  const free = report.blocks.filter(
+    (b) => !b.sectionId || !sections.some((s) => s.id === b.sectionId),
+  )
+  const gestureStart = () => {
+    setFrozen(pageLayout(report, { strip: !readOnly, repeats }))
+    onGestureStart()
+  }
+  const gestureEnd = (blockId?: string) => {
+    if (blockId && frozen) {
+      const next = settleBlock(definition, report.id, blockId, frozen)
+      if (next !== definition) onChange(next)
+    }
+    setFrozen(undefined)
+    onGestureEnd()
+  }
   // The page fills the available area and grows past it with its blocks.
   const width = Math.max(size.w, ...report.blocks.map((b) => b.x + b.w + 64))
-  const height = Math.max(size.h, ...report.blocks.map((b) => b.y + b.h + 64))
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
-    accepts: (p) => p.type === 'spec' || p.type === 'object',
+    accepts: (p) => p.type === 'spec' || isObjectDrag(p),
     onDrop: (p, at, el) => {
       const r = el.getBoundingClientRect()
       const point = { x: Math.max(0, at.x - r.left), y: Math.max(0, at.y - r.top) }
@@ -96,6 +152,17 @@ export function DocumentCanvas({
       else onDropObject?.(p, point)
     },
   })
+  const blockProps = {
+    definition,
+    reportId: report.id,
+    onSelect,
+    onGestureStart: gestureStart,
+    onChange,
+    onGestureEnd: gestureEnd,
+    onDropField,
+    onInsertField,
+    onSortField,
+  }
   return (
     <div
       ref={(el) => {
@@ -113,33 +180,304 @@ export function DocumentCanvas({
         role="group"
         aria-label={t('documents.editor.canvas')}
         data-testid="document-page"
-        className={cn('relative bg-white shadow-sm ring-1 ring-border', dropRing(drop))}
-        style={{ width, height }}
+        className={cn(
+          'relative flex flex-col bg-white shadow-sm ring-1 ring-border',
+          dropRing(drop),
+        )}
+        style={{ width, minHeight: size.h }}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) onSelect(undefined)
         }}
       >
-        {report.blocks.length === 0 && (
+        {report.blocks.length === 0 && sections.length === 0 && (
           <EmptyPage hasQueries={hasQueries} readOnly={readOnly} onOpenQueries={onOpenQueries} />
         )}
-        {report.blocks.map((b) => (
-          <BlockView
-            key={b.id}
-            block={b}
+        {/* The page header: blocks outside any section. */}
+        <div
+          data-testid="page-header"
+          className="relative shrink-0"
+          style={{ height: sections.length > 0 || !readOnly ? layout.headerHeight : 0 }}
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) onSelect(undefined)
+          }}
+        >
+          {free.map((b) => (
+            <BlockView
+              key={b.id}
+              block={b}
+              selected={b.id === selectedId}
+              readOnly={readOnly}
+              {...blockProps}
+            />
+          ))}
+        </div>
+        {!readOnly && (
+          <SectionStrip hasQueries={hasQueries} isDimension={isDimension} onDrop={onDropSection} />
+        )}
+        {sections.map((section) => (
+          <SectionBand
+            key={section.id}
+            section={section}
             definition={definition}
-            reportId={report.id}
-            selected={b.id === selectedId}
+            report={report}
+            selectedId={selectedId}
+            selected={section.id === selectedSectionId}
             readOnly={readOnly}
-            onSelect={onSelect}
-            onGestureStart={onGestureStart}
-            onChange={onChange}
-            onGestureEnd={onGestureEnd}
-            onDropField={onDropField}
-            onInsertField={onInsertField}
+            previewAll={previewAll.has(section.id)}
+            onTogglePreview={() => {
+              setPreviewAll((cur) => {
+                const next = new Set(cur)
+                if (!next.delete(section.id)) next.add(section.id)
+                return next
+              })
+            }}
+            onCount={(n) => {
+              setCounts((cur) => (cur[section.id] === n ? cur : { ...cur, [section.id]: n }))
+            }}
+            onSelectSection={onSelectSection}
+            onDropSpec={onDropSpec}
+            onDropObject={onDropObject}
+            onSetDimension={onSetSectionDimension}
+            isDimension={isDimension}
+            blockProps={blockProps}
           />
         ))}
       </div>
     </div>
+  )
+}
+
+/** The page header's drop zone: a dimension dropped here makes a section. */
+function SectionStrip({
+  hasQueries,
+  isDimension,
+  onDrop,
+}: {
+  hasQueries: boolean
+  isDimension?: (p: DragPayload) => boolean
+  onDrop?: (p: DragPayload) => void
+}) {
+  const { t } = useTranslation()
+  const [ref, drop] = useDropTarget<HTMLDivElement>({
+    priority: 1,
+    accepts: (p) => isObjectDrag(p) && (isDimension?.(p) ?? true),
+    onDrop: (p) => {
+      onDrop?.(p)
+    },
+  })
+  return (
+    <div
+      ref={ref}
+      data-testid="section-strip"
+      style={{ height: DROP_STRIP }}
+      className={cn(
+        'mx-2 flex shrink-0 items-center justify-center gap-2 rounded-md border border-dashed text-xs text-muted-foreground',
+        dropRing(drop),
+      )}
+    >
+      <Rows3 aria-hidden="true" className="size-4 text-brand" />
+      <span className="truncate">
+        {t('documents.sections.dropStrip')}
+        {hasQueries ? '' : ` (${t('documents.onboarding.startTitle')})`}
+      </span>
+    </div>
+  )
+}
+
+interface BandProps {
+  section: DocumentSection
+  definition: DocumentDefinition
+  report: DocumentReport
+  selectedId: string | undefined
+  selected: boolean
+  readOnly: boolean
+  previewAll: boolean
+  onTogglePreview: () => void
+  onCount: (n: number) => void
+  onSelectSection?: (id: string) => void
+  onDropSpec?: CanvasProps['onDropSpec']
+  onDropObject?: CanvasProps['onDropObject']
+  onSetDimension?: CanvasProps['onSetSectionDimension']
+  isDimension?: CanvasProps['isDimension']
+  blockProps: Omit<BlockViewProps, 'block' | 'selected' | 'readOnly'>
+}
+
+/**
+ * A section band. While designing it shows the blocks once, for the first
+ * value, and says how many values repeat it; reading mode (and the preview
+ * button) shows one copy per value, each starting a page when the section
+ * breaks.
+ */
+function SectionBand({
+  section,
+  definition,
+  report,
+  selectedId,
+  selected,
+  readOnly,
+  previewAll,
+  onTogglePreview,
+  onCount,
+  onSelectSection,
+  onDropSpec,
+  onDropObject,
+  onSetDimension,
+  isDimension,
+  blockProps,
+}: BandProps) {
+  const { t, i18n } = useTranslation()
+  const stored = section.queryId ? findQuery(definition, section.queryId) : undefined
+  const own = useQueryResult(stored)
+  // A section over a merged dimension takes its values from every query it merges.
+  const ref = parseItem(section.dimension, section.queryId)
+  const key = ref.kind === 'merged' ? findKey(definition.mergeKeys, ref.name) : undefined
+  const merged = useQueryResults(key?.fields.map((f) => findQuery(definition, f.queryId)) ?? [])
+  const result = useMemo(() => {
+    if (!key) return own.data
+    const byQuery = new Map(key.fields.map((f, i) => [f.queryId, merged.data[i]]))
+    const m = mergedValues(key, byQuery)
+    if (!m.column) return undefined
+    return {
+      columns: [{ ...m.column, name: section.dimension }],
+      data: [m.values],
+      rowCount: m.values.length,
+      truncated: false,
+    }
+  }, [key, own.data, merged.data, section.dimension])
+  const values = useMemo(
+    () => sectionValues(result, section.dimension, section.sort),
+    [result, section.dimension, section.sort],
+  )
+  useEffect(() => {
+    onCount(values.length)
+  }, [values.length, onCount])
+  const column = result?.columns.find((c) => c.name === section.dimension)
+  const format = (v: Cell | undefined) => {
+    if (v === undefined) return t('documents.sections.noValues')
+    if (v === null) return '\u2014'
+    return column ? createFormatter(column, i18n.language)(v) : String(v)
+  }
+  // Without data the band still shows its blocks once, unfiltered.
+  const copies: (Cell | undefined)[] = values.length > 0 ? values : [undefined]
+  const all = readOnly || previewAll
+  const shown = all ? copies : copies.slice(0, 1)
+  const blocks = report.blocks.filter((b) => b.sectionId === section.id)
+  const content = bandContent(report, section.id)
+  const contentRef = useRef<HTMLDivElement | null>(null)
+  const [dropRef, drop] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    priority: 1,
+    accepts: (p) => p.type === 'spec' || isObjectDrag(p),
+    onDrop: (p, at) => {
+      const r = contentRef.current?.getBoundingClientRect()
+      const point = { x: Math.max(0, at.x - (r?.left ?? 0)), y: Math.max(0, at.y - (r?.top ?? 0)) }
+      if (p.type === 'spec') onDropSpec?.(p.spec, point, section.id)
+      else onDropObject?.(p, point, section.id)
+    },
+  })
+  const [headRef, head] = useDropTarget<HTMLDivElement>({
+    disabled: readOnly,
+    priority: 2,
+    accepts: (p) => isObjectDrag(p) && (isDimension?.(p) ?? true),
+    onDrop: (p) => {
+      onSetDimension?.(section.id, p)
+    },
+  })
+  return (
+    <section
+      aria-label={t('documents.sections.band', { dimension: section.dimension })}
+      data-testid={`section-${section.id}`}
+      className={cn('relative shrink-0 border-y border-dashed', selected && 'bg-primary/5')}
+    >
+      {shown.map((value, i) => {
+        const editable = !readOnly && i === 0
+        return (
+          <div
+            key={i === 0 ? 'first' : String(value)}
+            data-testid={i === 0 ? `section-${section.id}-first` : `section-${section.id}-repeat`}
+            className={cn(section.break && 'break-before-page')}
+          >
+            <div
+              ref={i === 0 ? headRef : undefined}
+              style={{ height: SECTION_HEADER }}
+              className={cn(
+                'flex items-center gap-2 bg-muted/60 px-2 text-xs',
+                i === 0 && dropRing(head),
+              )}
+            >
+              <button
+                type="button"
+                aria-current={selected ? 'true' : undefined}
+                disabled={readOnly || !onSelectSection}
+                onClick={() => {
+                  onSelectSection?.(section.id)
+                }}
+                className="flex min-h-11 min-w-0 touch-manipulation items-center gap-2 rounded-md px-1 text-left font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default"
+              >
+                <Rows3 aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                <span className="truncate">
+                  {t('documents.sections.header', {
+                    dimension: column ? (column.label ?? column.name) : section.dimension,
+                    value: format(value),
+                  })}
+                </span>
+              </button>
+              {i === 0 && values.length > 0 && (
+                <span
+                  data-testid={`section-${section.id}-count`}
+                  className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand"
+                >
+                  {t('documents.sections.values', { n: values.length })}
+                </span>
+              )}
+              {i === 0 && !readOnly && values.length > 1 && (
+                <Button
+                  variant="ghost"
+                  className="ml-auto min-h-11 shrink-0 text-xs"
+                  aria-pressed={previewAll}
+                  onClick={onTogglePreview}
+                >
+                  <Eye aria-hidden="true" />
+                  {previewAll
+                    ? t('documents.sections.previewFirst')
+                    : t('documents.sections.previewAll')}
+                </Button>
+              )}
+            </div>
+            <div
+              ref={(el) => {
+                if (i === 0) {
+                  contentRef.current = el
+                  dropRef(el)
+                }
+              }}
+              className={cn('relative', editable && dropRing(drop))}
+              style={{ height: content }}
+            >
+              {blocks.length === 0 && i === 0 && !readOnly && (
+                <p className="absolute top-3 left-3 text-xs text-muted-foreground">
+                  {t('documents.sections.empty')}
+                </p>
+              )}
+              {blocks.map((b) => (
+                <BlockView
+                  key={b.id}
+                  block={b}
+                  selected={editable && b.id === selectedId}
+                  readOnly={!editable}
+                  sectionValue={
+                    value === undefined
+                      ? undefined
+                      : { field: section.dimension, value, queryId: section.queryId }
+                  }
+                  {...blockProps}
+                />
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </section>
   )
 }
 
@@ -198,7 +536,7 @@ function EmptyPage({
         <p className="text-sm text-muted-foreground">
           {hasQueries ? t('documents.onboarding.dropBody') : t('documents.onboarding.startBody')}
         </p>
-        {!hasQueries && (
+        {!hasQueries && onOpenQueries && (
           <Button className="min-h-11" onClick={onOpenQueries}>
             <Database aria-hidden="true" />
             {t('documents.onboarding.chooseData')}
@@ -209,10 +547,18 @@ function EmptyPage({
   )
 }
 
-interface BlockViewProps extends Omit<CanvasProps, 'report' | 'selectedId'> {
+interface BlockViewProps extends Pick<
+  CanvasProps,
+  'definition' | 'onSelect' | 'onChange' | 'onDropField' | 'onInsertField' | 'readOnly'
+> {
   block: DocumentBlock
   reportId: string
   selected: boolean
+  onGestureStart: () => void
+  onGestureEnd: (blockId?: string) => void
+  onSortField?: CanvasProps['onSortField']
+  /** The block repeats in a section: it shows the rows of this value only. */
+  sectionValue?: { field: string; value: Cell; queryId?: string | undefined }
 }
 
 function BlockView({
@@ -227,12 +573,14 @@ function BlockView({
   onGestureEnd,
   onDropField,
   onInsertField,
+  onSortField,
+  sectionValue,
 }: BlockViewProps) {
   useTranslation()
   const [dropRef, drop] = useDropTarget<HTMLDivElement>({
     disabled: readOnly,
     priority: 1,
-    accepts: (p) => p.type === 'object' && takesData(block),
+    accepts: (p) => isObjectDrag(p) && takesData(block),
     onDrop: (p) => {
       onSelect(block.id)
       onDropField?.(block.id, p)
@@ -272,8 +620,10 @@ function BlockView({
   }
   const end = () => {
     if (!drag.current) return
+    const kind = drag.current.kind
     drag.current = null
-    onGestureEnd()
+    // Only a move can carry a block over a section band.
+    onGestureEnd(kind === 'move' ? block.id : undefined)
   }
   const key = (e: React.KeyboardEvent) => {
     if (readOnly) return
@@ -326,10 +676,15 @@ function BlockView({
       style={{ left: block.x, top: block.y, width: block.w, height: block.h, zIndex: block.z ?? 0 }}
     >
       {withData ? (
-        <BlockData
+        <DrillBlock
           definition={definition}
           block={block}
           readOnly={readOnly}
+          selected={selected}
+          sectionValue={sectionValue}
+          onSort={(field, dir) => {
+            onSortField?.(block.id, field, dir)
+          }}
           onInsert={(p, index) => {
             onSelect(block.id)
             onInsertField?.(block.id, p, index)

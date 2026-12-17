@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { FileText, Plus } from 'lucide-react'
@@ -24,13 +25,15 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formText } from '@/lib/form'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/reports')({
+  loader: () => ensureSections('reports'),
   component: ReportsPage,
 })
 
 function ReportsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const list = useQuery(reportsQueryOptions)
   const [creating, setCreating] = useState(false)
 
@@ -78,7 +81,7 @@ function ReportsPage() {
                   <CardDescription>
                     {r.description ||
                       t('reports.updated', {
-                        date: new Intl.DateTimeFormat(i18n.language, {
+                        date: new Intl.DateTimeFormat(defaultLocale(), {
                           dateStyle: 'medium',
                         }).format(new Date(r.updatedAt)),
                       })}

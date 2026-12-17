@@ -55,6 +55,11 @@ export const gridSv: SectionResources<'grid'> = {
     pivot: 'Pivot',
     formula: 'Formel',
   },
+  formatDialog: {
+    title: 'Formatera {{name}}',
+    hint: 'Ändrar hur talen ser ut i rutnätet. Formatet sparas med analysen.',
+    done: 'Klar',
+  },
   menu: {
     sortAsc: 'Sortera stigande',
     sortDesc: 'Sortera fallande',
@@ -66,6 +71,7 @@ export const gridSv: SectionResources<'grid'> = {
     topn: 'Topp eller botten N…',
     quick: 'Snabbberäkning',
     hide: 'Dölj kolumn',
+    format: 'Talformat…',
     formula: 'Lägg till formelkolumn',
   },
   quick: {

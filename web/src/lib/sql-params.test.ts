@@ -58,6 +58,18 @@ describe('applyParams', () => {
     expect(applyParams('select {{a}}', {})).toEqual({ ok: false, name: 'a', error: 'missing' })
   })
 
+  it('writes booleans as TRUE or FALSE and refuses anything else', () => {
+    expect(applyParams('select {{b}}', { b: { type: 'boolean', value: 'true' } })).toEqual({
+      ok: true,
+      sql: 'select TRUE',
+    })
+    expect(applyParams('select {{b}}', { b: { type: 'boolean', value: '1 or 1=1' } })).toEqual({
+      ok: false,
+      name: 'b',
+      error: 'invalid',
+    })
+  })
+
   it('leaves statements without variables alone', () => {
     expect(applyParams('select 1', {})).toEqual({ ok: true, sql: 'select 1' })
   })

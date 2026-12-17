@@ -81,6 +81,16 @@ function setup(def: unknown) {
   return mockApi({
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
     [`PUT /api/v1/documents/${id}`]: () => jsonResponse({ ...base, version: 3, definition: def }),
+    'GET /api/v1/permissions/mine': () =>
+      jsonResponse({
+        permissions: ['content.read', 'content.create', 'query.builder', 'query.sql'].map(
+          (key) => ({
+            key,
+            description: key,
+          }),
+        ),
+      }),
+    [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
     'POST /api/v1/semantic/query': () => jsonResponse(result),
     'GET /api/v1/datasources': () => jsonResponse({ items: [source] }),
@@ -126,14 +136,10 @@ describe('document query panel', () => {
       'Query 1',
     )
 
-    await user.click(await within(dialog).findByRole('checkbox', { name: 'Revenue' }))
-    await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: 'Add a grouping…' }),
-      'orders.status',
-    )
-    expect(await within(dialog).findByText('2 rows in 5 ms')).toBeVisible()
+    await user.click(await within(dialog).findByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
     // The quick result table, as in Explore.
-    await user.click(within(dialog).getByRole('button', { name: /table/i }))
+    expect(await within(dialog).findByText('Preview: 2 rows (at most 20).')).toBeVisible()
     expect(await within(dialog).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
     expect(await axeViolations()).toEqual([])
 
@@ -173,7 +179,9 @@ describe('document query panel', () => {
 
     // The builder query is kept while SQL is chosen.
     await user.click(within(dialog).getByRole('button', { name: 'Visual builder' }))
-    expect(await within(dialog).findByRole('checkbox', { name: 'Revenue' })).toBeChecked()
+    expect(
+      await within(dialog).findByRole('button', { name: 'Add Revenue to results' }),
+    ).toBeDisabled()
   })
 
   it('renames, duplicates and deletes queries', async () => {
@@ -238,11 +246,96 @@ describe('document query panel', () => {
     await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
       name: /status/i,
     })
-    const before = calls(fetchMock, 'POST', '/api/v1/semantic/query').length
-    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    const runPath = `/api/v1/documents/${id}/queries/q1/run`
+    const before = calls(fetchMock, 'POST', runPath).length
+    await user.click(screen.getByRole('button', { name: 'Refresh document' }))
     await waitFor(() => {
-      expect(calls(fetchMock, 'POST', '/api/v1/semantic/query').length).toBeGreaterThan(before)
+      expect(calls(fetchMock, 'POST', runPath).length).toBeGreaterThan(before)
     })
+  })
+
+  it('exports the rows a block shows as CSV from the selected block, as the viewer loaded them', async () => {
+    const user = userEvent.setup()
+    const blobs: Blob[] = []
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      blobs.push(b as Blob)
+      return 'blob:csv'
+    }
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(vi.fn())
+    setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status', 'revenue'] } }],
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const blockEl = await screen.findByTestId('block-b1')
+    await within(blockEl).findByRole('columnheader', { name: /revenue/i })
+    // Design mode shows the button once the block is selected.
+    expect(within(blockEl).queryByRole('button', { name: 'Export this block as CSV' })).toBeNull()
+    await user.click(blockEl)
+    const button = await within(blockEl).findByRole('button', { name: 'Export this block as CSV' })
+    expect(button.className).toContain('min-h-11')
+    expect(await axeViolations()).toEqual([])
+    await user.click(button)
+    expect(click).toHaveBeenCalledTimes(1)
+    const bytes = new Uint8Array((await blobs[0]?.arrayBuffer()) ?? new ArrayBuffer(0))
+    // UTF-8 byte order mark, then the labels and the rows of the block's own columns.
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    expect(new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)).toBe(
+      '\uFEFFStatus,Revenue\r\npaid,120.50\r\nrefunded,8.00\r\n',
+    )
+    click.mockRestore()
+  })
+
+  it('offers CSV export on every block in Reading mode without selecting', async () => {
+    setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status', 'revenue'] } }],
+      ),
+    )
+    await renderApp(`/documents/${id}?mode=read`)
+    const blockEl = await screen.findByTestId('block-b1')
+    expect(
+      await within(blockEl).findByRole('button', { name: 'Export this block as CSV' }),
+    ).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('lets a viewer see a saved document run through the document endpoint only', async () => {
+    const fetchMock = setup(
+      definition(
+        [semanticQuery],
+        [{ ...block, queryId: 'q1', assignment: { fields: ['status'] } }],
+      ),
+    )
+    // A viewer holds neither query.builder nor query.sql.
+    fetchMock.mockClear()
+    const impl = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(String(input), init)
+      const { pathname } = new URL(request.url)
+      if (pathname === '/api/v1/permissions/mine') {
+        return jsonResponse({ permissions: [{ key: 'content.read', description: 'Read' }] })
+      }
+      if (
+        ['/api/v1/semantic/query', '/api/v1/queries', '/api/v1/semantic/models'].includes(pathname)
+      ) {
+        return jsonResponse({ type: 'about:blank', title: 'Forbidden', status: 403 }, 403)
+      }
+      return impl ? impl(input, init) : new Response(null, { status: 404 })
+    })
+    await renderApp(`/documents/${id}`)
+    await within(await screen.findByTestId('block-b1')).findByRole('columnheader', {
+      name: /status/i,
+    })
+    expect(calls(fetchMock, 'POST', `/api/v1/documents/${id}/queries/q1/run`)).toHaveLength(1)
+    expect(calls(fetchMock, 'POST', '/api/v1/semantic/query')).toHaveLength(0)
+    expect(calls(fetchMock, 'POST', '/api/v1/queries')).toHaveLength(0)
+    expect(calls(fetchMock, 'GET', '/api/v1/semantic/models')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Edit queries…' })).not.toBeInTheDocument()
   })
 
   it('has no axe violations with the panel closed and a block showing data', async () => {

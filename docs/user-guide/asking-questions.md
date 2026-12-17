@@ -8,7 +8,7 @@ The **Analyst** role or higher, and at least one model.
 
 ## Build a question
 
-1. Select **Explore**, then **Open the query builder**.
+1. Select **Documents**, create a document (or open one) and choose **Edit queries…**. Add a query and choose **Visual builder**.
 2. Under **Metrics**, tick one or more, for example **Revenue**.
 3. Under **Group by**, choose a field from **Add a grouping…**, for example **Order date**.
 4. The chart updates on every change. Nothing needs a "Run" button.
@@ -49,9 +49,7 @@ When the result is grouped, a **Drill into this …** control appears under the 
 
 ## Save the question
 
-Select **Save question**, give it a name and save. The question keeps its metrics, groupings, filters and chart settings, not the numbers, so it is always current. It is private to you until you move it into a [collection](concepts.md#collection). See [Getting started](getting-started.md#save-the-question).
-
-![The dialog for saving a question](images/en/09-save-question.png)
+Select **Save** in the document. The document keeps its queries (metrics, groupings and filters), not the numbers, so it is always current. It is private to you until you share it. See [Getting started](getting-started.md#save-the-question).
 
 ## If something goes wrong
 

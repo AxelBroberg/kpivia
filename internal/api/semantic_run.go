@@ -139,7 +139,7 @@ func queryDataSource(p *semantic.Project, q *semantic.Query) (string, error) {
 	for _, d := range q.Dimensions {
 		refs = append(refs, d.Field)
 	}
-	for _, f := range q.Filters {
+	for _, f := range q.AllFilters() {
 		refs = append(refs, f.Field)
 	}
 	refs = append(refs, q.Segments...)

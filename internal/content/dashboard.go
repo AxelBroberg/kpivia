@@ -79,6 +79,31 @@ type dashboardTab struct {
 	Name string `json:"name"`
 }
 
+type textStyle struct {
+	Align      string `json:"align"`
+	Size       string `json:"size"`
+	Colour     string `json:"colour"`
+	Background string `json:"background"`
+}
+
+var (
+	textAligns = map[string]bool{"": true, "left": true, "centre": true, "right": true}
+	textSizes  = map[string]bool{"": true, "small": true, "normal": true, "large": true, "xlarge": true}
+	hexColour  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+)
+
+func (t *textStyle) validate() error {
+	if t == nil {
+		return nil
+	}
+	if !textAligns[t.Align] || !textSizes[t.Size] ||
+		(t.Colour != "" && !hexColour.MatchString(t.Colour)) ||
+		(t.Background != "" && !hexColour.MatchString(t.Background)) {
+		return fmt.Errorf("%w: a text card style has an unknown alignment, size or colour", ErrInvalid)
+	}
+	return nil
+}
+
 type dashboardCard struct {
 	ID         string `json:"id"`
 	Tab        string `json:"tab"`
@@ -86,6 +111,8 @@ type dashboardCard struct {
 	Title      string `json:"title"`
 	QuestionID string `json:"questionId"`
 	Markdown   string `json:"markdown"`
+	// TextStyle is how a text card looks.
+	TextStyle *textStyle `json:"textStyle"`
 	// InputTableID names the input table of an input card. ReadOnly shows
 	// the card without editing even to people who may edit the table.
 	InputTableID string `json:"inputTableId"`
@@ -174,6 +201,7 @@ func validateCard(c dashboardCard, tabs map[string]bool) error {
 		if utf8.RuneCountInString(c.Markdown) > MaxCardMarkdownRunes {
 			return fmt.Errorf("%w: card text is longer than %d characters", ErrInvalid, MaxCardMarkdownRunes)
 		}
+		return c.TextStyle.validate()
 	default:
 		return fmt.Errorf("%w: card type must be %q, %q, %q or %q", ErrInvalid, CardQuestion, CardText, CardInputForm, CardInputTable)
 	}

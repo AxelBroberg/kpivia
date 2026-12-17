@@ -31,6 +31,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Markdown } from '@/lib/markdown'
 
+import { textStyleCss } from './text-style-css'
+
 import type { DashboardFilter, FilterValues } from './filters'
 import {
   type ArrangeAction,
@@ -57,6 +59,12 @@ interface CanvasProps {
   parameters?: readonly DashboardParameter[]
   parameterValues?: ParameterValues
   editable: boolean
+  /**
+   * The saved dashboard these cards belong to: question cards then run on the
+   * server from the saved definition (no query rights needed). Leave unset
+   * while editing, where cards show unsaved changes through the ad hoc endpoints.
+   */
+  dashboardId?: string
   /** Renders card types the dashboard does not know (data apps); null falls through. */
   custom?: (card: DashboardCard) => ReactNode
   onLayout: (layout: readonly Placement[]) => void
@@ -73,6 +81,7 @@ export function DashboardCanvas({
   parameters = [],
   parameterValues = {},
   editable,
+  dashboardId,
   custom,
   onLayout,
   onDuplicate,
@@ -171,7 +180,9 @@ export function DashboardCanvas({
       <div className="min-h-0 flex-1 overflow-auto p-3">
         {custom?.(card) ??
           (card.type === 'text' ? (
-            <Markdown source={card.markdown ?? ''} />
+            <div className="-m-3 min-h-full p-3" style={textStyleCss(card.textStyle)}>
+              <Markdown source={card.markdown ?? ''} />
+            </div>
           ) : card.type === 'input_form' ? (
             <InputFormCardBody tableId={card.inputTableId ?? ''} readOnly={card.readOnly} />
           ) : card.type === 'input_table' ? (
@@ -188,6 +199,7 @@ export function DashboardCanvas({
               values={values}
               parameters={parameters}
               parameterValues={parameterValues}
+              card={dashboardId ? { dashboardId, cardId: card.id } : undefined}
               height={Math.max(120, card.h * (ROW_HEIGHT + MARGIN) - 136)}
             />
           ))}

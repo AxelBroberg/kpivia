@@ -4,6 +4,7 @@
 package gitsync
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/AxelBroberg/kpivia/internal/content"
 )
 
 var (
@@ -51,6 +54,32 @@ func TestPortableReferencesRoundTrip(t *testing.T) {
 	m := dash["filters"].([]any)[0].(map[string]any)["mappings"].([]any)[0].(map[string]any)
 	if m["model"] != "orders" {
 		t.Fatalf("mapping not portable: %v", m)
+	}
+}
+
+func TestDocumentReferencesRoundTrip(t *testing.T) {
+	n := testNames()
+	doc := map[string]any{"queries": []any{
+		map[string]any{"id": "q1", "query": map[string]any{"kind": "sql", "dataSourceId": wh.String(), "sql": "select {{y}}",
+			"variables": []any{map[string]any{"name": "y", "type": "number", "default": int64(2026), "prompt": "p1"}}}},
+		map[string]any{"id": "q2", "query": map[string]any{"kind": "semantic", "measures": []any{"orders.revenue"}}},
+	}}
+	n.ToPortable("document", doc)
+	q1 := doc["queries"].([]any)[0].(map[string]any)["query"].(map[string]any)
+	if q1["dataSource"] != "Warehouse" || q1["dataSourceId"] != nil {
+		t.Fatalf("not portable: %v", q1)
+	}
+	if err := n.FromPortable("document", doc); err != nil || q1["dataSourceId"] != wh.String() || q1["dataSource"] != nil {
+		t.Fatalf("not restored: %v %v", err, q1)
+	}
+	// The statement and its variables travel unchanged.
+	if v := q1["variables"].([]any)[0].(map[string]any); q1["sql"] != "select {{y}}" || v["prompt"] != "p1" || v["default"] != int64(2026) {
+		t.Fatalf("variables changed: %v", q1)
+	}
+	q1["dataSource"], q1["dataSourceId"] = "nowhere", nil
+	delete(q1, "dataSourceId")
+	if err := n.FromPortable("document", doc); err == nil {
+		t.Fatal("unknown data source accepted")
 	}
 }
 
@@ -196,5 +225,31 @@ func TestSlug(t *testing.T) {
 		if got := Slug(in); got != want {
 			t.Errorf("Slug(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// The demo deployment seeds its example documents through content sync: every
+// document file must parse, resolve its names and validate.
+func TestDemoDocumentsAreValid(t *testing.T) {
+	tree, err := Read("../../../deploy/demo/analytics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, it := range tree.Items {
+		if it.Kind != content.KindDocument {
+			continue
+		}
+		n++
+		def, err := json.Marshal(it.Definition)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := content.ValidateDocument(def); err != nil {
+			t.Errorf("%s: %v", it.Source, err)
+		}
+	}
+	if n < 2 {
+		t.Fatalf("expected the demo documents, found %d", n)
 	}
 }

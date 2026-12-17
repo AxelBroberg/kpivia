@@ -2813,6 +2813,24 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/permissions/mine:
+    get:
+      operationId: listMyPermissions
+      summary: List the caller's permissions
+      description: The instance-wide permissions the caller holds through their roles, so a client can hide what would be refused. Not an authorisation decision; the server checks every request.
+      tags: [access]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The permissions the caller holds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/roles:
     get:
       operationId: listRoles
@@ -4028,6 +4046,71 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/dashboards/{dashboardId}/cards/{cardId}/run:
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+      - name: cardId
+        in: path
+        required: true
+        description: ID of a question card inside the dashboard definition.
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+    post:
+      operationId: runDashboardCard
+      summary: Run the question of a dashboard card
+      description: |
+        Runs the saved question of a card of the saved dashboard, as the
+        caller, so a viewer who may read the dashboard sees its data without
+        the `query.builder` or `query.sql` permissions (ADR-0009, ADR-0023).
+        The card, its question and the dashboard's filter and parameter
+        definitions are always read from storage on the server; the request
+        carries only the values the viewer chose, by filter and parameter ID,
+        never a query, and unknown body fields are ignored. Filter values are
+        checked against the filter's declared type and operator and added to
+        the question's semantic query on the field the filter maps for the
+        question's model; parameter values are checked against the declared
+        range. The caller still needs access to the question (as when opening
+        it directly) and a view grant on its data source, and semantic
+        queries get the caller's row and column policies (ADR-0007), the
+        result cache and extract routing, exactly like
+        `POST /api/v1/semantic/query`. A SQL question runs as written (raw SQL
+        is not subject to semantic policies); saving a SQL question needs
+        `query.sql`, so only authors who could run the statement themselves
+        can put it in front of viewers. Every execution is audited.
+      tags: [dashboards]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDashboardCardRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/dashboards/{dashboardId}/move:
     parameters:
       - $ref: "#/components/parameters/DashboardId"
@@ -5189,6 +5272,170 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/queries/{queryId}/run:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+      - name: queryId
+        in: path
+        required: true
+        description: ID of a query inside the document definition (not an execution ID).
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+    post:
+      operationId: runDocumentQuery
+      summary: Run a query stored in a document
+      description: |
+        Runs one of the queries stored in the saved document, as the caller,
+        so a viewer who may read the document sees its data without the
+        `query.builder` or `query.sql` permissions (ADR-0029). The query is
+        always read from the stored definition on the server; the request
+        cannot supply a query, and unknown body fields are ignored. Only the
+        caller's own access applies: a view grant on the document and on the
+        query's data source, and for semantic queries the row and column
+        policies of ADR-0007. A stored SQL query runs as written (raw SQL is
+        not subject to semantic policies, as with `POST /api/v1/queries`);
+        saving SQL into a document needs `query.sql`, so only authors who
+        could run it themselves can store it. The viewer's answers to the
+        document's prompts are substituted into the filters of a stored
+        semantic query that name a prompt (typed values, never string-built
+        SQL); a stored SQL query gets no prompt values. Results are cached per
+        caller like other queries and every execution is audited.
+      tags: [documents]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDocumentQueryRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/export:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    post:
+      operationId: exportDocument
+      summary: Export a report tab of a document as PDF
+      description: |
+        Prints one report tab of the saved document through the paginated
+        report engine (ADR-0028, ADR-0029). The server loads the stored
+        document and runs its stored queries as the caller, with the same
+        rules as `runDocumentQuery` (view access on the document and on the
+        data sources, the caller's row and column policies, prompt answers
+        substituted as typed values); the request cannot carry a query or a
+        layout. The report's `print` object sets page size, orientation,
+        margins, header and footer; sections print once per value, starting
+        a new page when `break` is set. A query with more than 10,000 rows
+        is refused with 422 instead of printing part of it. Needs
+        `content.read` and, as the report PDF export, `export.download`.
+        Every export is audited (document id, report id and format, never
+        data).
+      tags: [documents]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportDocumentRequest"
+      responses:
+        "200":
+          description: The PDF document.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/questions/{questionId}/run:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    post:
+      operationId: runQuestion
+      summary: Run a saved question
+      description: |
+        Runs the saved question as the caller, so a viewer who may read it
+        sees its data without the `query.builder` or `query.sql` permissions.
+        The query is always read from the stored definition on the server; the
+        request cannot supply a query, and unknown body fields are ignored.
+        Only the caller's own access applies: a view grant on the question
+        and on its data source, and for semantic questions the row and column
+        policies of ADR-0007. Stored SQL runs as written; saving SQL into a
+        question needs `query.sql`, so only authors who could run it
+        themselves can store it. Results are cached per caller and every
+        execution is audited.
+      tags: [questions]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunQuestionRequest"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "504":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -9021,6 +9268,13 @@ components:
           minimum: 1
           maximum: 100000
           description: Page size. The server also applies its own row cap.
+        formats:
+          type: object
+          description: Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values.
+          maxProperties: 200
+          additionalProperties:
+            type: object
+            additionalProperties: true
         totals:
           type: boolean
           description: Also return a grand-total row (aggregates re-evaluated over all rows, not summed from the page).
@@ -10050,6 +10304,23 @@ components:
         markdown:
           type: string
           maxLength: 10000
+        textStyle:
+          type: object
+          description: How a text card looks. Colours are `#rrggbb`.
+          additionalProperties: false
+          properties:
+            align:
+              type: string
+              enum: [left, centre, right]
+            size:
+              type: string
+              enum: [small, normal, large, xlarge]
+            colour:
+              type: string
+              pattern: "^#[0-9a-fA-F]{6}$"
+            background:
+              type: string
+              pattern: "^#[0-9a-fA-F]{6}$"
         x:
           type: integer
           minimum: 0
@@ -10395,6 +10666,111 @@ components:
             definition:
               $ref: "#/components/schemas/ReportDefinition"
           required: [definition]
+    DocumentPageFilter:
+      type: object
+      description: |
+        A page filter of a report tab (ADR-0029). It is applied, as an AND
+        condition, to every stored semantic query of the document that uses
+        a field of the same model as `field` (the part before the first
+        dot), whenever a block of the tab runs. The stored definition holds
+        the field, the operator and the type; a run only supplies values
+        (see `RunDocumentQueryRequest`), so a client never chooses a field
+        or an operator. `value` is the author's value: the fixed value of a
+        filter without `control`, the default of one with it. Operators that
+        take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+        (exactly two for `between`), the others exactly one. Filter IDs are
+        unique in the whole document.
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        field:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: A semantic field as `model.field`.
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with]
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+          description: Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+        value:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+        label:
+          type: string
+          maxLength: 200
+        control:
+          type: string
+          enum: [dropdown, multiselect, daterange, text]
+          description: |
+            The input control a viewer answers the filter with. Without one
+            the filter is fixed. `dropdown` needs an operator that takes one
+            value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+            date, and `text` a text and an operator that takes one value.
+      required: [id, field, op, type]
+    DocumentPrompt:
+      type: object
+      description: |
+        A prompt of a document. `default` is one value, or a list of 1 to 1000
+        values when `multi`. Text values hold at most 1000 characters, dates
+        are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+        multi:
+          type: boolean
+        optional:
+          type: boolean
+        default: {}
+        values:
+          type: object
+          description: Where the choices of a list-of-values prompt come from.
+          properties:
+            kind:
+              type: string
+              enum: [static, query, field]
+              description: |
+                `static` lists `items`; `query` lists the distinct values of
+                a column of a stored query of the document, run as the
+                viewer; `field` lists the distinct values of a semantic field
+                (needs the query builder).
+            items:
+              type: array
+              maxItems: 1000
+              items:
+                type: object
+                properties:
+                  value: {}
+                  label:
+                    type: string
+                    maxLength: 200
+                required: [value]
+            queryId:
+              type: string
+            column:
+              type: string
+              maxLength: 200
+            model:
+              type: string
+              maxLength: 200
+            field:
+              type: string
+              maxLength: 200
+          required: [kind]
+      required: [id, label, type]
     DocumentDefinition:
       type: object
       description: |
@@ -10402,8 +10778,8 @@ components:
         SQL), shared-dimension merge keys, input controls, variables and one or
         more reports (canvas or print layout). Running it applies the viewer's
         own data permissions, so sharing a document never shares data.
-        Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-        50 controls, 256 KiB.
+        Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+        100 variables and 50 controls, 256 KiB.
       properties:
         schemaVersion:
           type: integer
@@ -10424,13 +10800,24 @@ components:
               query:
                 type: object
                 additionalProperties: true
-                description: A semantic query or SQL object, compiled when the document runs.
+                description: |
+                  A semantic query or SQL object, compiled when the document runs.
+                  A SQL object may use `{{name}}` placeholders and declares each in
+                  `variables` (`name`, `type` of text, number, date or boolean,
+                  `default` and optionally a `prompt` id); the server binds the
+                  value as a parameter.
               refreshOnOpen:
                 type: boolean
             required: [id, name, query]
         mergeKeys:
           type: array
-          description: Shared dimensions that merge queries at run time.
+          maxItems: 20
+          description: |
+            Merged dimensions: one dimension that joins the results of two or
+            more queries on a field each. A block can then combine a merged
+            dimension with measures of different queries; the result is joined
+            in the client. A block's data assignment names a merged dimension
+            as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
           items:
             type: object
             properties:
@@ -10440,9 +10827,35 @@ components:
                 maxLength: 200
               fields:
                 type: array
+                minItems: 2
+                description: At most one field per query, from at least two queries.
                 items:
                   $ref: "#/components/schemas/DocumentFieldRef"
             required: [name, fields]
+        prompts:
+          type: array
+          maxItems: 20
+          description: |
+            Questions asked of the viewer when the document opens and when it
+            is refreshed. A filter of a stored semantic query takes its value
+            from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+            instead of `values`; the operator must take a list (`in`,
+            `not_in`, `between`) exactly when the prompt is `multi`. The
+            answers are never stored: the viewer sends them with each run of
+            a stored query, and an optional prompt without an answer drops
+            its filters.
+          items:
+            $ref: "#/components/schemas/DocumentPrompt"
+        hierarchies:
+          type: array
+          maxItems: 20
+          description: |
+            Drill hierarchies: ordered lists of dimensions, coarsest first
+            (for example Region, Country, City). A viewer drills a block down
+            a hierarchy by running its stored query with a `drill` (see
+            RunDocumentQueryRequest); the document itself is not changed.
+          items:
+            $ref: "#/components/schemas/DocumentHierarchy"
         controls:
           type: array
           maxItems: 50
@@ -10505,6 +10918,12 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+              pageFilters:
+                type: array
+                maxItems: 20
+                description: Page filters of this tab; see `DocumentPageFilter`.
+                items:
+                  $ref: "#/components/schemas/DocumentPageFilter"
               sections:
                 type: array
                 items:
@@ -10517,11 +10936,15 @@ components:
                       type: string
                       minLength: 1
                       maxLength: 200
+                    queryId:
+                      type: string
+                      description: The query whose values the section repeats over.
                     break:
                       type: boolean
+                      description: Start each value on a new page when printed.
                     sort:
                       type: string
-                      maxLength: 50
+                      enum: [asc, desc]
                   required: [id, dimension]
               blocks:
                 type: array
@@ -10562,7 +10985,12 @@ components:
                     format:
                       type: object
                       additionalProperties: true
-                      description: Shared format model (viz FormatOptions).
+                      description: >-
+                        The block's format, a subset of the shared viz settings (ADR-0029): format (viz
+                        FormatOptions by column name), columnStyle, striped, density, totalsRow,
+                        conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition,
+                        showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB,
+                        64 columns, 20 rules and 32 series colours.
                     formula:
                       type: string
                       maxLength: 2000
@@ -10570,6 +10998,38 @@ components:
                       type: string
                     z:
                       type: integer
+                    sectionId:
+                      type: string
+                      description: The section the block repeats in; x and y are then relative to the section band.
+                    sorts:
+                      type: array
+                      maxItems: 10
+                      items:
+                        type: object
+                        properties:
+                          field:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                          dir:
+                            type: string
+                            enum: [asc, desc]
+                        required: [field, dir]
+                    ranking:
+                      type: object
+                      properties:
+                        measure:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        n:
+                          type: integer
+                          minimum: 1
+                          maximum: 1000
+                        order:
+                          type: string
+                          enum: [top, bottom]
+                      required: [measure, n, order]
                   required: [id, type, kind, x, y, w, h]
               print:
                 type: object
@@ -13193,7 +13653,7 @@ components:
       enum: [count, count_distinct, sum, avg, min, max, median]
     SemanticFilterOp:
       type: string
-      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with, is_null, not_null]
+      enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, not_between, contains, not_contains, starts_with, ends_with, is_null, not_null]
     SemanticPIIKind:
       type: string
       enum: [name, email, phone, address, national_id, ip_address, other]
@@ -13217,6 +13677,32 @@ components:
           items:
             $ref: "#/components/schemas/SemanticValue"
       required: [dimension, op]
+    SemanticFilterNode:
+      type: object
+      description: |
+        A node of a filter tree. A condition has `field`, `op` (a filter
+        operator) and `values`. A group has `op` set to `and` or `or` and
+        `filters`, its members (conditions or groups). At most 3 levels of
+        groups and 200 nodes. `where` of a query must be a group; it applies
+        together with the query's `filters`, which are an implicit AND.
+        Row policies are applied outside the tree and cannot be widened by it.
+        An `or` group is all on dimensions or all on measures.
+      properties:
+        field:
+          type: string
+        op:
+          type: string
+          enum: [and, or, eq, neq, in, not_in, gt, gte, lt, lte, between, not_between, contains, not_contains, starts_with, ends_with, is_null, not_null]
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+        filters:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SemanticFilterNode"
+      required: [op]
     SemanticDimension:
       type: object
       properties:
@@ -13565,6 +14051,14 @@ components:
                 items:
                   $ref: "#/components/schemas/SemanticValue"
             required: [field, op]
+        where:
+          $ref: "#/components/schemas/SemanticFilterNode"
+        distinct:
+          type: boolean
+          description: |
+            Return each distinct row once (SELECT DISTINCT). Applies to queries
+            with dimensions only; a query with measures and `distinct` is
+            rejected, because measures already group their rows.
         segments:
           type: array
           items:
@@ -13611,6 +14105,218 @@ components:
         draft:
           $ref: "#/components/schemas/SemanticModelDefinition"
       required: [query, dialect]
+    RunDashboardCardRequest:
+      type: object
+      description: Only what the viewer chose and how to run; it never carries a query.
+      properties:
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+        filters:
+          type: array
+          maxItems: 20
+          description: Values of the dashboard's filter widgets that are set.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: ID of a filter of the dashboard definition.
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        parameters:
+          type: array
+          maxItems: 20
+          description: Values of the dashboard's what-if controls.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: ID of a parameter of the dashboard definition.
+              value:
+                type: number
+            required: [id, value]
+    DocumentHierarchy:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        levels:
+          type: array
+          minItems: 2
+          maxItems: 10
+          description: Semantic dimensions written `model.field`, coarsest first; distinct, without grains.
+          items:
+            type: string
+            minLength: 3
+            maxLength: 200
+      required: [id, name, levels]
+    DocumentDrill:
+      type: object
+      description: |
+        A drill down a hierarchy of the document. The stored query must group
+        by exactly one level of the hierarchy, say level `i`. The run adds an
+        equality filter for each value, level `i` to `i + n - 1` in order, and
+        groups by level `i + n` in place of level `i`, where `n` is the number
+        of values. Nothing else about the query changes; the request cannot
+        add other filters or fields. Refused (400) for an unknown hierarchy, a
+        query that does not group by exactly one of its levels, a missing next
+        level, or a value that is not text, a number or true or false. Not
+        available for SQL queries.
+      properties:
+        hierarchyId:
+          type: string
+        values:
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+      required: [hierarchyId, values]
+    ExportDocumentRequest:
+      type: object
+      description: |
+        Which report tab to print and the viewer's answers to the document's
+        prompts and the tab's page filters; it never carries a query or a layout.
+      required: [reportId, format]
+      properties:
+        reportId:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: ID of a report (tab) of the stored document.
+        format:
+          type: string
+          enum: [pdf]
+        prompts:
+          type: array
+          maxItems: 20
+          description: Answers to prompts, as for `runDocumentQuery`.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        pageFilters:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the page filters of the printed report,
+            by filter ID. Only a filter that has a `control` can be
+            answered. Values are checked against the filter's type and
+            operator (as for prompt answers) and set on the stored semantic
+            queries that use the filter's model; the field and operator
+            always come from the stored definition. An answer with no
+            values falls back to the filter's own value.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+    RunDocumentQueryRequest:
+      type: object
+      description: |
+        Only how to run the stored query and the viewer's answers to the
+        document's prompts; it never carries a query.
+      properties:
+        prompts:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to prompts of the document, by prompt ID. Each value is
+            checked against the prompt's type and `multi` (1 to 1000 values,
+            exactly one otherwise) and set as the value of the stored query's
+            filters that name the prompt. An optional prompt without values
+            drops those filters; a required prompt that a filter of this
+            query names and that has no values is refused (400).
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        reportId:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: |
+            The report tab the query runs for: its page filters (with the
+            answers in `pageFilters`) are applied. Without it no page
+            filter applies.
+        pageFilters:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the page filters of the report named by `reportId`,
+            by filter ID. Only a filter that has a `control` can be
+            answered. Values are checked against the filter's type and
+            operator (as for prompt answers) and set on the stored semantic
+            queries that use the filter's model; the field and operator
+            always come from the stored definition. An answer with no
+            values falls back to the filter's own value.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        drill:
+          $ref: "#/components/schemas/DocumentDrill"
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
+    RunQuestionRequest:
+      type: object
+      description: Only how to run the stored question; it never carries a query.
+      properties:
+        queryId:
+          type: string
+          format: uuid
+          description: Client-chosen execution ID, so the run can be cancelled before its result arrives.
+        cache:
+          type: string
+          enum: [use, refresh, bypass]
+          default: use
     RunSemanticQueryRequest:
       type: object
       properties:

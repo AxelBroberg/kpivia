@@ -554,6 +554,51 @@ func (e DashboardKind) Valid() bool {
 	}
 }
 
+// Defines values for DashboardCardTextStyleAlign.
+const (
+	DashboardCardTextStyleAlignCentre DashboardCardTextStyleAlign = "centre"
+	DashboardCardTextStyleAlignLeft   DashboardCardTextStyleAlign = "left"
+	DashboardCardTextStyleAlignRight  DashboardCardTextStyleAlign = "right"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardTextStyleAlign enum.
+func (e DashboardCardTextStyleAlign) Valid() bool {
+	switch e {
+	case DashboardCardTextStyleAlignCentre:
+		return true
+	case DashboardCardTextStyleAlignLeft:
+		return true
+	case DashboardCardTextStyleAlignRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardCardTextStyleSize.
+const (
+	DashboardCardTextStyleSizeLarge  DashboardCardTextStyleSize = "large"
+	DashboardCardTextStyleSizeNormal DashboardCardTextStyleSize = "normal"
+	DashboardCardTextStyleSizeSmall  DashboardCardTextStyleSize = "small"
+	DashboardCardTextStyleSizeXlarge DashboardCardTextStyleSize = "xlarge"
+)
+
+// Valid indicates whether the value is a known member of the DashboardCardTextStyleSize enum.
+func (e DashboardCardTextStyleSize) Valid() bool {
+	switch e {
+	case DashboardCardTextStyleSizeLarge:
+		return true
+	case DashboardCardTextStyleSizeNormal:
+		return true
+	case DashboardCardTextStyleSizeSmall:
+		return true
+	case DashboardCardTextStyleSizeXlarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DashboardCardType.
 const (
 	DashboardCardTypeInputForm  DashboardCardType = "input_form"
@@ -713,6 +758,51 @@ func (e DataAppActionType) Valid() bool {
 	case DataAppActionTypeReject:
 		return true
 	case DataAppActionTypeSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataAppCardTextStyleAlign.
+const (
+	DataAppCardTextStyleAlignCentre DataAppCardTextStyleAlign = "centre"
+	DataAppCardTextStyleAlignLeft   DataAppCardTextStyleAlign = "left"
+	DataAppCardTextStyleAlignRight  DataAppCardTextStyleAlign = "right"
+)
+
+// Valid indicates whether the value is a known member of the DataAppCardTextStyleAlign enum.
+func (e DataAppCardTextStyleAlign) Valid() bool {
+	switch e {
+	case DataAppCardTextStyleAlignCentre:
+		return true
+	case DataAppCardTextStyleAlignLeft:
+		return true
+	case DataAppCardTextStyleAlignRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataAppCardTextStyleSize.
+const (
+	DataAppCardTextStyleSizeLarge  DataAppCardTextStyleSize = "large"
+	DataAppCardTextStyleSizeNormal DataAppCardTextStyleSize = "normal"
+	DataAppCardTextStyleSizeSmall  DataAppCardTextStyleSize = "small"
+	DataAppCardTextStyleSizeXlarge DataAppCardTextStyleSize = "xlarge"
+)
+
+// Valid indicates whether the value is a known member of the DataAppCardTextStyleSize enum.
+func (e DataAppCardTextStyleSize) Valid() bool {
+	switch e {
+	case DataAppCardTextStyleSizeLarge:
+		return true
+	case DataAppCardTextStyleSizeNormal:
+		return true
+	case DataAppCardTextStyleSizeSmall:
+		return true
+	case DataAppCardTextStyleSizeXlarge:
 		return true
 	default:
 		return false
@@ -911,6 +1001,42 @@ func (e DocumentKind) Valid() bool {
 	}
 }
 
+// Defines values for DocumentDefinitionReportsBlocksRankingOrder.
+const (
+	Bottom DocumentDefinitionReportsBlocksRankingOrder = "bottom"
+	Top    DocumentDefinitionReportsBlocksRankingOrder = "top"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksRankingOrder enum.
+func (e DocumentDefinitionReportsBlocksRankingOrder) Valid() bool {
+	switch e {
+	case Bottom:
+		return true
+	case Top:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentDefinitionReportsBlocksSortsDir.
+const (
+	DocumentDefinitionReportsBlocksSortsDirAsc  DocumentDefinitionReportsBlocksSortsDir = "asc"
+	DocumentDefinitionReportsBlocksSortsDirDesc DocumentDefinitionReportsBlocksSortsDir = "desc"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksSortsDir enum.
+func (e DocumentDefinitionReportsBlocksSortsDir) Valid() bool {
+	switch e {
+	case DocumentDefinitionReportsBlocksSortsDirAsc:
+		return true
+	case DocumentDefinitionReportsBlocksSortsDirDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentDefinitionReportsBlocksType.
 const (
 	DocumentDefinitionReportsBlocksTypeCell  DocumentDefinitionReportsBlocksType = "cell"
@@ -950,6 +1076,24 @@ func (e DocumentDefinitionReportsLayout) Valid() bool {
 	}
 }
 
+// Defines values for DocumentDefinitionReportsSectionsSort.
+const (
+	DocumentDefinitionReportsSectionsSortAsc  DocumentDefinitionReportsSectionsSort = "asc"
+	DocumentDefinitionReportsSectionsSortDesc DocumentDefinitionReportsSectionsSort = "desc"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsSectionsSort enum.
+func (e DocumentDefinitionReportsSectionsSort) Valid() bool {
+	switch e {
+	case DocumentDefinitionReportsSectionsSortAsc:
+		return true
+	case DocumentDefinitionReportsSectionsSortDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentDefinitionSchemaVersion.
 const (
 	DocumentDefinitionSchemaVersionN1 DocumentDefinitionSchemaVersion = 1
@@ -959,6 +1103,147 @@ const (
 func (e DocumentDefinitionSchemaVersion) Valid() bool {
 	switch e {
 	case DocumentDefinitionSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPageFilterControl.
+const (
+	DocumentPageFilterControlDaterange   DocumentPageFilterControl = "daterange"
+	DocumentPageFilterControlDropdown    DocumentPageFilterControl = "dropdown"
+	DocumentPageFilterControlMultiselect DocumentPageFilterControl = "multiselect"
+	DocumentPageFilterControlText        DocumentPageFilterControl = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterControl enum.
+func (e DocumentPageFilterControl) Valid() bool {
+	switch e {
+	case DocumentPageFilterControlDaterange:
+		return true
+	case DocumentPageFilterControlDropdown:
+		return true
+	case DocumentPageFilterControlMultiselect:
+		return true
+	case DocumentPageFilterControlText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPageFilterOp.
+const (
+	DocumentPageFilterOpBetween     DocumentPageFilterOp = "between"
+	DocumentPageFilterOpContains    DocumentPageFilterOp = "contains"
+	DocumentPageFilterOpEq          DocumentPageFilterOp = "eq"
+	DocumentPageFilterOpGt          DocumentPageFilterOp = "gt"
+	DocumentPageFilterOpGte         DocumentPageFilterOp = "gte"
+	DocumentPageFilterOpIn          DocumentPageFilterOp = "in"
+	DocumentPageFilterOpLt          DocumentPageFilterOp = "lt"
+	DocumentPageFilterOpLte         DocumentPageFilterOp = "lte"
+	DocumentPageFilterOpNeq         DocumentPageFilterOp = "neq"
+	DocumentPageFilterOpNotContains DocumentPageFilterOp = "not_contains"
+	DocumentPageFilterOpNotIn       DocumentPageFilterOp = "not_in"
+	DocumentPageFilterOpStartsWith  DocumentPageFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterOp enum.
+func (e DocumentPageFilterOp) Valid() bool {
+	switch e {
+	case DocumentPageFilterOpBetween:
+		return true
+	case DocumentPageFilterOpContains:
+		return true
+	case DocumentPageFilterOpEq:
+		return true
+	case DocumentPageFilterOpGt:
+		return true
+	case DocumentPageFilterOpGte:
+		return true
+	case DocumentPageFilterOpIn:
+		return true
+	case DocumentPageFilterOpLt:
+		return true
+	case DocumentPageFilterOpLte:
+		return true
+	case DocumentPageFilterOpNeq:
+		return true
+	case DocumentPageFilterOpNotContains:
+		return true
+	case DocumentPageFilterOpNotIn:
+		return true
+	case DocumentPageFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPageFilterType.
+const (
+	DocumentPageFilterTypeBoolean DocumentPageFilterType = "boolean"
+	DocumentPageFilterTypeDate    DocumentPageFilterType = "date"
+	DocumentPageFilterTypeNumber  DocumentPageFilterType = "number"
+	DocumentPageFilterTypeText    DocumentPageFilterType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterType enum.
+func (e DocumentPageFilterType) Valid() bool {
+	switch e {
+	case DocumentPageFilterTypeBoolean:
+		return true
+	case DocumentPageFilterTypeDate:
+		return true
+	case DocumentPageFilterTypeNumber:
+		return true
+	case DocumentPageFilterTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPromptType.
+const (
+	DocumentPromptTypeBoolean DocumentPromptType = "boolean"
+	DocumentPromptTypeDate    DocumentPromptType = "date"
+	DocumentPromptTypeNumber  DocumentPromptType = "number"
+	DocumentPromptTypeText    DocumentPromptType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPromptType enum.
+func (e DocumentPromptType) Valid() bool {
+	switch e {
+	case DocumentPromptTypeBoolean:
+		return true
+	case DocumentPromptTypeDate:
+		return true
+	case DocumentPromptTypeNumber:
+		return true
+	case DocumentPromptTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPromptValuesKind.
+const (
+	Field  DocumentPromptValuesKind = "field"
+	Query  DocumentPromptValuesKind = "query"
+	Static DocumentPromptValuesKind = "static"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPromptValuesKind enum.
+func (e DocumentPromptValuesKind) Valid() bool {
+	switch e {
+	case Field:
+		return true
+	case Query:
+		return true
+	case Static:
 		return true
 	default:
 		return false
@@ -977,6 +1262,21 @@ func (e DriverAnalysisKind) Valid() bool {
 	case DriverAnalysisKindAdditive:
 		return true
 	case DriverAnalysisKindRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportDocumentRequestFormat.
+const (
+	ExportDocumentRequestFormatPdf ExportDocumentRequestFormat = "pdf"
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentRequestFormat enum.
+func (e ExportDocumentRequestFormat) Valid() bool {
+	switch e {
+	case ExportDocumentRequestFormatPdf:
 		return true
 	default:
 		return false
@@ -1474,25 +1774,25 @@ func (e GridPivotStepColumnSort) Valid() bool {
 
 // Defines values for GridPivotStepValuesShowAs.
 const (
-	DifferenceFromPrevious GridPivotStepValuesShowAs = "differenceFromPrevious"
-	Normal                 GridPivotStepValuesShowAs = "normal"
-	PercentOfColumn        GridPivotStepValuesShowAs = "percentOfColumn"
-	PercentOfRow           GridPivotStepValuesShowAs = "percentOfRow"
-	PercentOfTotal         GridPivotStepValuesShowAs = "percentOfTotal"
+	GridPivotStepValuesShowAsDifferenceFromPrevious GridPivotStepValuesShowAs = "differenceFromPrevious"
+	GridPivotStepValuesShowAsNormal                 GridPivotStepValuesShowAs = "normal"
+	GridPivotStepValuesShowAsPercentOfColumn        GridPivotStepValuesShowAs = "percentOfColumn"
+	GridPivotStepValuesShowAsPercentOfRow           GridPivotStepValuesShowAs = "percentOfRow"
+	GridPivotStepValuesShowAsPercentOfTotal         GridPivotStepValuesShowAs = "percentOfTotal"
 )
 
 // Valid indicates whether the value is a known member of the GridPivotStepValuesShowAs enum.
 func (e GridPivotStepValuesShowAs) Valid() bool {
 	switch e {
-	case DifferenceFromPrevious:
+	case GridPivotStepValuesShowAsDifferenceFromPrevious:
 		return true
-	case Normal:
+	case GridPivotStepValuesShowAsNormal:
 		return true
-	case PercentOfColumn:
+	case GridPivotStepValuesShowAsPercentOfColumn:
 		return true
-	case PercentOfRow:
+	case GridPivotStepValuesShowAsPercentOfRow:
 		return true
-	case PercentOfTotal:
+	case GridPivotStepValuesShowAsPercentOfTotal:
 		return true
 	default:
 		return false
@@ -2296,16 +2596,16 @@ func (e ReportDefinitionBandsType) Valid() bool {
 
 // Defines values for ReportDefinitionGroupsSort.
 const (
-	Asc  ReportDefinitionGroupsSort = "asc"
-	Desc ReportDefinitionGroupsSort = "desc"
+	ReportDefinitionGroupsSortAsc  ReportDefinitionGroupsSort = "asc"
+	ReportDefinitionGroupsSortDesc ReportDefinitionGroupsSort = "desc"
 )
 
 // Valid indicates whether the value is a known member of the ReportDefinitionGroupsSort enum.
 func (e ReportDefinitionGroupsSort) Valid() bool {
 	switch e {
-	case Asc:
+	case ReportDefinitionGroupsSortAsc:
 		return true
-	case Desc:
+	case ReportDefinitionGroupsSortDesc:
 		return true
 	default:
 		return false
@@ -2495,6 +2795,69 @@ func (e ResultFreshnessMode) Valid() bool {
 	case ResultFreshnessModeExtract:
 		return true
 	case ResultFreshnessModeLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunDashboardCardRequestCache.
+const (
+	RunDashboardCardRequestCacheBypass  RunDashboardCardRequestCache = "bypass"
+	RunDashboardCardRequestCacheRefresh RunDashboardCardRequestCache = "refresh"
+	RunDashboardCardRequestCacheUse     RunDashboardCardRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunDashboardCardRequestCache enum.
+func (e RunDashboardCardRequestCache) Valid() bool {
+	switch e {
+	case RunDashboardCardRequestCacheBypass:
+		return true
+	case RunDashboardCardRequestCacheRefresh:
+		return true
+	case RunDashboardCardRequestCacheUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunDocumentQueryRequestCache.
+const (
+	RunDocumentQueryRequestCacheBypass  RunDocumentQueryRequestCache = "bypass"
+	RunDocumentQueryRequestCacheRefresh RunDocumentQueryRequestCache = "refresh"
+	RunDocumentQueryRequestCacheUse     RunDocumentQueryRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunDocumentQueryRequestCache enum.
+func (e RunDocumentQueryRequestCache) Valid() bool {
+	switch e {
+	case RunDocumentQueryRequestCacheBypass:
+		return true
+	case RunDocumentQueryRequestCacheRefresh:
+		return true
+	case RunDocumentQueryRequestCacheUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunQuestionRequestCache.
+const (
+	RunQuestionRequestCacheBypass  RunQuestionRequestCache = "bypass"
+	RunQuestionRequestCacheRefresh RunQuestionRequestCache = "refresh"
+	RunQuestionRequestCacheUse     RunQuestionRequestCache = "use"
+)
+
+// Valid indicates whether the value is a known member of the RunQuestionRequestCache enum.
+func (e RunQuestionRequestCache) Valid() bool {
+	switch e {
+	case RunQuestionRequestCacheBypass:
+		return true
+	case RunQuestionRequestCacheRefresh:
+		return true
+	case RunQuestionRequestCacheUse:
 		return true
 	default:
 		return false
@@ -2732,10 +3095,77 @@ func (e SemanticDialect) Valid() bool {
 	}
 }
 
+// Defines values for SemanticFilterNodeOp.
+const (
+	SemanticFilterNodeOpAnd         SemanticFilterNodeOp = "and"
+	SemanticFilterNodeOpBetween     SemanticFilterNodeOp = "between"
+	SemanticFilterNodeOpContains    SemanticFilterNodeOp = "contains"
+	SemanticFilterNodeOpEndsWith    SemanticFilterNodeOp = "ends_with"
+	SemanticFilterNodeOpEq          SemanticFilterNodeOp = "eq"
+	SemanticFilterNodeOpGt          SemanticFilterNodeOp = "gt"
+	SemanticFilterNodeOpGte         SemanticFilterNodeOp = "gte"
+	SemanticFilterNodeOpIn          SemanticFilterNodeOp = "in"
+	SemanticFilterNodeOpIsNull      SemanticFilterNodeOp = "is_null"
+	SemanticFilterNodeOpLt          SemanticFilterNodeOp = "lt"
+	SemanticFilterNodeOpLte         SemanticFilterNodeOp = "lte"
+	SemanticFilterNodeOpNeq         SemanticFilterNodeOp = "neq"
+	SemanticFilterNodeOpNotBetween  SemanticFilterNodeOp = "not_between"
+	SemanticFilterNodeOpNotContains SemanticFilterNodeOp = "not_contains"
+	SemanticFilterNodeOpNotIn       SemanticFilterNodeOp = "not_in"
+	SemanticFilterNodeOpNotNull     SemanticFilterNodeOp = "not_null"
+	SemanticFilterNodeOpOr          SemanticFilterNodeOp = "or"
+	SemanticFilterNodeOpStartsWith  SemanticFilterNodeOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the SemanticFilterNodeOp enum.
+func (e SemanticFilterNodeOp) Valid() bool {
+	switch e {
+	case SemanticFilterNodeOpAnd:
+		return true
+	case SemanticFilterNodeOpBetween:
+		return true
+	case SemanticFilterNodeOpContains:
+		return true
+	case SemanticFilterNodeOpEndsWith:
+		return true
+	case SemanticFilterNodeOpEq:
+		return true
+	case SemanticFilterNodeOpGt:
+		return true
+	case SemanticFilterNodeOpGte:
+		return true
+	case SemanticFilterNodeOpIn:
+		return true
+	case SemanticFilterNodeOpIsNull:
+		return true
+	case SemanticFilterNodeOpLt:
+		return true
+	case SemanticFilterNodeOpLte:
+		return true
+	case SemanticFilterNodeOpNeq:
+		return true
+	case SemanticFilterNodeOpNotBetween:
+		return true
+	case SemanticFilterNodeOpNotContains:
+		return true
+	case SemanticFilterNodeOpNotIn:
+		return true
+	case SemanticFilterNodeOpNotNull:
+		return true
+	case SemanticFilterNodeOpOr:
+		return true
+	case SemanticFilterNodeOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SemanticFilterOp.
 const (
 	SemanticFilterOpBetween     SemanticFilterOp = "between"
 	SemanticFilterOpContains    SemanticFilterOp = "contains"
+	SemanticFilterOpEndsWith    SemanticFilterOp = "ends_with"
 	SemanticFilterOpEq          SemanticFilterOp = "eq"
 	SemanticFilterOpGt          SemanticFilterOp = "gt"
 	SemanticFilterOpGte         SemanticFilterOp = "gte"
@@ -2744,6 +3174,7 @@ const (
 	SemanticFilterOpLt          SemanticFilterOp = "lt"
 	SemanticFilterOpLte         SemanticFilterOp = "lte"
 	SemanticFilterOpNeq         SemanticFilterOp = "neq"
+	SemanticFilterOpNotBetween  SemanticFilterOp = "not_between"
 	SemanticFilterOpNotContains SemanticFilterOp = "not_contains"
 	SemanticFilterOpNotIn       SemanticFilterOp = "not_in"
 	SemanticFilterOpNotNull     SemanticFilterOp = "not_null"
@@ -2756,6 +3187,8 @@ func (e SemanticFilterOp) Valid() bool {
 	case SemanticFilterOpBetween:
 		return true
 	case SemanticFilterOpContains:
+		return true
+	case SemanticFilterOpEndsWith:
 		return true
 	case SemanticFilterOpEq:
 		return true
@@ -2772,6 +3205,8 @@ func (e SemanticFilterOp) Valid() bool {
 	case SemanticFilterOpLte:
 		return true
 	case SemanticFilterOpNeq:
+		return true
+	case SemanticFilterOpNotBetween:
 		return true
 	case SemanticFilterOpNotContains:
 		return true
@@ -2830,16 +3265,16 @@ func (e SemanticJoinRelationship) Valid() bool {
 
 // Defines values for SemanticJoinType.
 const (
-	Inner SemanticJoinType = "inner"
-	Left  SemanticJoinType = "left"
+	SemanticJoinTypeInner SemanticJoinType = "inner"
+	SemanticJoinTypeLeft  SemanticJoinType = "left"
 )
 
 // Valid indicates whether the value is a known member of the SemanticJoinType enum.
 func (e SemanticJoinType) Valid() bool {
 	switch e {
-	case Inner:
+	case SemanticJoinTypeInner:
 		return true
-	case Left:
+	case SemanticJoinTypeLeft:
 		return true
 	default:
 		return false
@@ -4069,13 +4504,27 @@ type DashboardCard struct {
 	ReadOnly *bool `json:"readOnly,omitempty"`
 
 	// Tab The id of the tab the card is on.
-	Tab   string            `json:"tab"`
+	Tab string `json:"tab"`
+
+	// TextStyle How a text card looks. Colours are `#rrggbb`.
+	TextStyle *struct {
+		Align      *DashboardCardTextStyleAlign `json:"align,omitempty"`
+		Background *string                      `json:"background,omitempty"`
+		Colour     *string                      `json:"colour,omitempty"`
+		Size       *DashboardCardTextStyleSize  `json:"size,omitempty"`
+	} `json:"textStyle,omitempty"`
 	Title *string           `json:"title,omitempty"`
 	Type  DashboardCardType `json:"type"`
 	W     int               `json:"w"`
 	X     int               `json:"x"`
 	Y     int               `json:"y"`
 }
+
+// DashboardCardTextStyleAlign defines model for DashboardCard.TextStyle.Align.
+type DashboardCardTextStyleAlign string
+
+// DashboardCardTextStyleSize defines model for DashboardCard.TextStyle.Size.
+type DashboardCardTextStyleSize string
 
 // DashboardCardType defines model for DashboardCard.Type.
 type DashboardCardType string
@@ -4257,7 +4706,15 @@ type DataAppCard struct {
 	ReadOnly *bool `json:"readOnly,omitempty"`
 
 	// Tab The id of the tab the card is on.
-	Tab   string          `json:"tab"`
+	Tab string `json:"tab"`
+
+	// TextStyle How a text card looks. Colours are `#rrggbb`.
+	TextStyle *struct {
+		Align      *DataAppCardTextStyleAlign `json:"align,omitempty"`
+		Background *string                    `json:"background,omitempty"`
+		Colour     *string                    `json:"colour,omitempty"`
+		Size       *DataAppCardTextStyleSize  `json:"size,omitempty"`
+	} `json:"textStyle,omitempty"`
 	Title *string         `json:"title,omitempty"`
 	Type  DataAppCardType `json:"type"`
 
@@ -4267,6 +4724,12 @@ type DataAppCard struct {
 	X         int           `json:"x"`
 	Y         int           `json:"y"`
 }
+
+// DataAppCardTextStyleAlign defines model for DataAppCard.TextStyle.Align.
+type DataAppCardTextStyleAlign string
+
+// DataAppCardTextStyleSize defines model for DataAppCard.TextStyle.Size.
+type DataAppCardTextStyleSize string
 
 // DataAppCardType defines model for DataAppCard.Type.
 type DataAppCardType string
@@ -4693,8 +5156,8 @@ type Document struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description string             `json:"description"`
 	Id          openapi_types.UUID `json:"id"`
@@ -4717,8 +5180,8 @@ type DocumentCreate struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description *string            `json:"description,omitempty"`
 	Name        string             `json:"name"`
@@ -4728,8 +5191,8 @@ type DocumentCreate struct {
 // SQL), shared-dimension merge keys, input controls, variables and one or
 // more reports (canvas or print layout). Running it applies the viewer's
 // own data permissions, so sharing a document never shares data.
-// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-// 50 controls, 256 KiB.
+// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+// 100 variables and 50 controls, 256 KiB.
 type DocumentDefinition struct {
 	Controls *[]struct {
 		Default  any                 `json:"default,omitempty"`
@@ -4740,16 +5203,41 @@ type DocumentDefinition struct {
 		Type     string              `json:"type"`
 	} `json:"controls,omitempty"`
 
-	// MergeKeys Shared dimensions that merge queries at run time.
+	// Hierarchies Drill hierarchies: ordered lists of dimensions, coarsest first
+	// (for example Region, Country, City). A viewer drills a block down
+	// a hierarchy by running its stored query with a `drill` (see
+	// RunDocumentQueryRequest); the document itself is not changed.
+	Hierarchies *[]DocumentHierarchy `json:"hierarchies,omitempty"`
+
+	// MergeKeys Merged dimensions: one dimension that joins the results of two or
+	// more queries on a field each. A block can then combine a merged
+	// dimension with measures of different queries; the result is joined
+	// in the client. A block's data assignment names a merged dimension
+	// as `m:<name>` and a column of another query as `q:<queryId>:<column>`.
 	MergeKeys *[]struct {
+		// Fields At most one field per query, from at least two queries.
 		Fields []DocumentFieldRef `json:"fields"`
 		Name   string             `json:"name"`
 	} `json:"mergeKeys,omitempty"`
+
+	// Prompts Questions asked of the viewer when the document opens and when it
+	// is refreshed. A filter of a stored semantic query takes its value
+	// from a prompt by `{"field": ..., "op": ..., "prompt": "<id>"}`
+	// instead of `values`; the operator must take a list (`in`,
+	// `not_in`, `between`) exactly when the prompt is `multi`. The
+	// answers are never stored: the viewer sends them with each run of
+	// a stored query, and an optional prompt without an answer drops
+	// its filters.
+	Prompts *[]DocumentPrompt `json:"prompts,omitempty"`
 	Queries []struct {
 		Id   string `json:"id"`
 		Name string `json:"name"`
 
 		// Query A semantic query or SQL object, compiled when the document runs.
+		// A SQL object may use `{{name}}` placeholders and declares each in
+		// `variables` (`name`, `type` of text, number, date or boolean,
+		// `default` and optionally a `prompt` id); the server binds the
+		// value as a parameter.
 		Query         map[string]any `json:"query"`
 		RefreshOnOpen *bool          `json:"refreshOnOpen,omitempty"`
 	} `json:"queries"`
@@ -4757,34 +5245,53 @@ type DocumentDefinition struct {
 		Blocks []struct {
 			Assignment *map[string]any `json:"assignment,omitempty"`
 
-			// Format Shared format model (viz FormatOptions).
+			// Format The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours.
 			Format  *map[string]any `json:"format,omitempty"`
 			Formula *string         `json:"formula,omitempty"`
 			H       float32         `json:"h"`
 			Id      string          `json:"id"`
 
 			// Kind table: vertical, horizontal, cross, form. chart: column, line, bar, area, combined, scatter, waterfall, pie. cell: blank, number, formula.
-			Kind    string                              `json:"kind"`
-			QueryId *string                             `json:"queryId,omitempty"`
-			Text    *string                             `json:"text,omitempty"`
-			Type    DocumentDefinitionReportsBlocksType `json:"type"`
-			W       float32                             `json:"w"`
-			X       float32                             `json:"x"`
-			Y       float32                             `json:"y"`
-			Z       *int                                `json:"z,omitempty"`
+			Kind    string  `json:"kind"`
+			QueryId *string `json:"queryId,omitempty"`
+			Ranking *struct {
+				Measure string                                      `json:"measure"`
+				N       int                                         `json:"n"`
+				Order   DocumentDefinitionReportsBlocksRankingOrder `json:"order"`
+			} `json:"ranking,omitempty"`
+
+			// SectionId The section the block repeats in; x and y are then relative to the section band.
+			SectionId *string `json:"sectionId,omitempty"`
+			Sorts     *[]struct {
+				Dir   DocumentDefinitionReportsBlocksSortsDir `json:"dir"`
+				Field string                                  `json:"field"`
+			} `json:"sorts,omitempty"`
+			Text *string                             `json:"text,omitempty"`
+			Type DocumentDefinitionReportsBlocksType `json:"type"`
+			W    float32                             `json:"w"`
+			X    float32                             `json:"x"`
+			Y    float32                             `json:"y"`
+			Z    *int                                `json:"z,omitempty"`
 		} `json:"blocks"`
 		Filters *[]map[string]any               `json:"filters,omitempty"`
 		Id      string                          `json:"id"`
 		Layout  DocumentDefinitionReportsLayout `json:"layout"`
 		Name    string                          `json:"name"`
 
+		// PageFilters Page filters of this tab; see `DocumentPageFilter`.
+		PageFilters *[]DocumentPageFilter `json:"pageFilters,omitempty"`
+
 		// Print The paginated report definition of ADR-0028, embedded unchanged.
 		Print    *map[string]any `json:"print,omitempty"`
 		Sections *[]struct {
-			Break     *bool   `json:"break,omitempty"`
-			Dimension string  `json:"dimension"`
-			Id        string  `json:"id"`
-			Sort      *string `json:"sort,omitempty"`
+			// Break Start each value on a new page when printed.
+			Break     *bool  `json:"break,omitempty"`
+			Dimension string `json:"dimension"`
+			Id        string `json:"id"`
+
+			// QueryId The query whose values the section repeats over.
+			QueryId *string                                `json:"queryId,omitempty"`
+			Sort    *DocumentDefinitionReportsSectionsSort `json:"sort,omitempty"`
 		} `json:"sections,omitempty"`
 	} `json:"reports"`
 	SchemaVersion DocumentDefinitionSchemaVersion `json:"schemaVersion"`
@@ -4795,20 +5302,132 @@ type DocumentDefinition struct {
 	} `json:"variables,omitempty"`
 }
 
+// DocumentDefinitionReportsBlocksRankingOrder defines model for DocumentDefinition.Reports.Blocks.Ranking.Order.
+type DocumentDefinitionReportsBlocksRankingOrder string
+
+// DocumentDefinitionReportsBlocksSortsDir defines model for DocumentDefinition.Reports.Blocks.Sorts.Dir.
+type DocumentDefinitionReportsBlocksSortsDir string
+
 // DocumentDefinitionReportsBlocksType defines model for DocumentDefinition.Reports.Blocks.Type.
 type DocumentDefinitionReportsBlocksType string
 
 // DocumentDefinitionReportsLayout defines model for DocumentDefinition.Reports.Layout.
 type DocumentDefinitionReportsLayout string
 
+// DocumentDefinitionReportsSectionsSort defines model for DocumentDefinition.Reports.Sections.Sort.
+type DocumentDefinitionReportsSectionsSort string
+
 // DocumentDefinitionSchemaVersion defines model for DocumentDefinition.SchemaVersion.
 type DocumentDefinitionSchemaVersion int
+
+// DocumentDrill A drill down a hierarchy of the document. The stored query must group
+// by exactly one level of the hierarchy, say level `i`. The run adds an
+// equality filter for each value, level `i` to `i + n - 1` in order, and
+// groups by level `i + n` in place of level `i`, where `n` is the number
+// of values. Nothing else about the query changes; the request cannot
+// add other filters or fields. Refused (400) for an unknown hierarchy, a
+// query that does not group by exactly one of its levels, a missing next
+// level, or a value that is not text, a number or true or false. Not
+// available for SQL queries.
+type DocumentDrill struct {
+	HierarchyId string          `json:"hierarchyId"`
+	Values      []SemanticValue `json:"values"`
+}
 
 // DocumentFieldRef defines model for DocumentFieldRef.
 type DocumentFieldRef struct {
 	Field   string `json:"field"`
 	QueryId string `json:"queryId"`
 }
+
+// DocumentHierarchy defines model for DocumentHierarchy.
+type DocumentHierarchy struct {
+	Id string `json:"id"`
+
+	// Levels Semantic dimensions written `model.field`, coarsest first; distinct, without grains.
+	Levels []string `json:"levels"`
+	Name   string   `json:"name"`
+}
+
+// DocumentPageFilter A page filter of a report tab (ADR-0029). It is applied, as an AND
+// condition, to every stored semantic query of the document that uses
+// a field of the same model as `field` (the part before the first
+// dot), whenever a block of the tab runs. The stored definition holds
+// the field, the operator and the type; a run only supplies values
+// (see `RunDocumentQueryRequest`), so a client never chooses a field
+// or an operator. `value` is the author's value: the fixed value of a
+// filter without `control`, the default of one with it. Operators that
+// take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+// (exactly two for `between`), the others exactly one. Filter IDs are
+// unique in the whole document.
+type DocumentPageFilter struct {
+	// Control The input control a viewer answers the filter with. Without one
+	// the filter is fixed. `dropdown` needs an operator that takes one
+	// value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+	// date, and `text` a text and an operator that takes one value.
+	Control *DocumentPageFilterControl `json:"control,omitempty"`
+
+	// Field A semantic field as `model.field`.
+	Field string               `json:"field"`
+	Id    string               `json:"id"`
+	Label *string              `json:"label,omitempty"`
+	Op    DocumentPageFilterOp `json:"op"`
+
+	// Type Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+	Type  DocumentPageFilterType `json:"type"`
+	Value *[]SemanticValue       `json:"value,omitempty"`
+}
+
+// DocumentPageFilterControl The input control a viewer answers the filter with. Without one
+// the filter is fixed. `dropdown` needs an operator that takes one
+// value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+// date, and `text` a text and an operator that takes one value.
+type DocumentPageFilterControl string
+
+// DocumentPageFilterOp defines model for DocumentPageFilter.Op.
+type DocumentPageFilterOp string
+
+// DocumentPageFilterType Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+type DocumentPageFilterType string
+
+// DocumentPrompt A prompt of a document. `default` is one value, or a list of 1 to 1000
+// values when `multi`. Text values hold at most 1000 characters, dates
+// are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
+type DocumentPrompt struct {
+	Default  any                `json:"default,omitempty"`
+	Id       string             `json:"id"`
+	Label    string             `json:"label"`
+	Multi    *bool              `json:"multi,omitempty"`
+	Optional *bool              `json:"optional,omitempty"`
+	Type     DocumentPromptType `json:"type"`
+
+	// Values Where the choices of a list-of-values prompt come from.
+	Values *struct {
+		Column *string `json:"column,omitempty"`
+		Field  *string `json:"field,omitempty"`
+		Items  *[]struct {
+			Label *string `json:"label,omitempty"`
+			Value any     `json:"value"`
+		} `json:"items,omitempty"`
+
+		// Kind `static` lists `items`; `query` lists the distinct values of
+		// a column of a stored query of the document, run as the
+		// viewer; `field` lists the distinct values of a semantic field
+		// (needs the query builder).
+		Kind    DocumentPromptValuesKind `json:"kind"`
+		Model   *string                  `json:"model,omitempty"`
+		QueryId *string                  `json:"queryId,omitempty"`
+	} `json:"values,omitempty"`
+}
+
+// DocumentPromptType defines model for DocumentPrompt.Type.
+type DocumentPromptType string
+
+// DocumentPromptValuesKind `static` lists `items`; `query` lists the distinct values of
+// a column of a stored query of the document, run as the
+// viewer; `field` lists the distinct values of a semantic field
+// (needs the query builder).
+type DocumentPromptValuesKind string
 
 // DocumentUpdate defines model for DocumentUpdate.
 type DocumentUpdate struct {
@@ -4819,8 +5438,8 @@ type DocumentUpdate struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description *string            `json:"description,omitempty"`
 	Name        string             `json:"name"`
@@ -4839,8 +5458,8 @@ type DocumentVersion struct {
 	// SQL), shared-dimension merge keys, input controls, variables and one or
 	// more reports (canvas or print layout). Running it applies the viewer's
 	// own data permissions, so sharing a document never shares data.
-	// Up to 20 queries, 30 reports, 300 blocks per report, 100 variables and
-	// 50 controls, 256 KiB.
+	// Up to 20 queries, 30 reports, 10 sections and 300 blocks per report,
+	// 100 variables and 50 controls, 256 KiB.
 	Definition  DocumentDefinition `json:"definition"`
 	Description string             `json:"description"`
 	Name        string             `json:"name"`
@@ -4958,6 +5577,36 @@ type EmbedSession struct {
 	// Token Bearer token for the `Authorization` header. Keep it in memory only.
 	Token string `json:"token"`
 }
+
+// ExportDocumentRequest Which report tab to print and the viewer's answers to the document's
+// prompts and the tab's page filters; it never carries a query or a layout.
+type ExportDocumentRequest struct {
+	Format ExportDocumentRequestFormat `json:"format"`
+
+	// PageFilters Answers to the page filters of the printed report,
+	// by filter ID. Only a filter that has a `control` can be
+	// answered. Values are checked against the filter's type and
+	// operator (as for prompt answers) and set on the stored semantic
+	// queries that use the filter's model; the field and operator
+	// always come from the stored definition. An answer with no
+	// values falls back to the filter's own value.
+	PageFilters *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"pageFilters,omitempty"`
+
+	// Prompts Answers to prompts, as for `runDocumentQuery`.
+	Prompts *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"prompts,omitempty"`
+
+	// ReportId ID of a report (tab) of the stored document.
+	ReportId string `json:"reportId"`
+}
+
+// ExportDocumentRequestFormat defines model for ExportDocumentRequest.Format.
+type ExportDocumentRequestFormat string
 
 // Extract defines model for Extract.
 type Extract struct {
@@ -5578,6 +6227,9 @@ type GridQuery struct {
 
 	// Explain Include the compiled SQL and the plan in the result. Requires the same permission, never exposes parameter values.
 	Explain *bool `json:"explain,omitempty"`
+
+	// Formats Display format per output column name (number style, decimals, currency or an Excel-style pattern). It only changes how the grid shows values.
+	Formats *map[string]map[string]any `json:"formats,omitempty"`
 
 	// Limit Page size. The server also applies its own row cap.
 	Limit  *int64 `json:"limit,omitempty"`
@@ -6851,6 +7503,93 @@ type RoleUpdate struct {
 	Permissions []string `json:"permissions"`
 }
 
+// RunDashboardCardRequest Only what the viewer chose and how to run; it never carries a query.
+type RunDashboardCardRequest struct {
+	Cache *RunDashboardCardRequestCache `json:"cache,omitempty"`
+
+	// Filters Values of the dashboard's filter widgets that are set.
+	Filters *[]struct {
+		// Id ID of a filter of the dashboard definition.
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"filters,omitempty"`
+
+	// Parameters Values of the dashboard's what-if controls.
+	Parameters *[]struct {
+		// Id ID of a parameter of the dashboard definition.
+		Id    string  `json:"id"`
+		Value float32 `json:"value"`
+	} `json:"parameters,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunDashboardCardRequestCache defines model for RunDashboardCardRequest.Cache.
+type RunDashboardCardRequestCache string
+
+// RunDocumentQueryRequest Only how to run the stored query and the viewer's answers to the
+// document's prompts; it never carries a query.
+type RunDocumentQueryRequest struct {
+	Cache *RunDocumentQueryRequestCache `json:"cache,omitempty"`
+
+	// Drill A drill down a hierarchy of the document. The stored query must group
+	// by exactly one level of the hierarchy, say level `i`. The run adds an
+	// equality filter for each value, level `i` to `i + n - 1` in order, and
+	// groups by level `i + n` in place of level `i`, where `n` is the number
+	// of values. Nothing else about the query changes; the request cannot
+	// add other filters or fields. Refused (400) for an unknown hierarchy, a
+	// query that does not group by exactly one of its levels, a missing next
+	// level, or a value that is not text, a number or true or false. Not
+	// available for SQL queries.
+	Drill *DocumentDrill `json:"drill,omitempty"`
+
+	// PageFilters Answers to the page filters of the report named by `reportId`,
+	// by filter ID. Only a filter that has a `control` can be
+	// answered. Values are checked against the filter's type and
+	// operator (as for prompt answers) and set on the stored semantic
+	// queries that use the filter's model; the field and operator
+	// always come from the stored definition. An answer with no
+	// values falls back to the filter's own value.
+	PageFilters *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"pageFilters,omitempty"`
+
+	// Prompts Answers to prompts of the document, by prompt ID. Each value is
+	// checked against the prompt's type and `multi` (1 to 1000 values,
+	// exactly one otherwise) and set as the value of the stored query's
+	// filters that name the prompt. An optional prompt without values
+	// drops those filters; a required prompt that a filter of this
+	// query names and that has no values is refused (400).
+	Prompts *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"prompts,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+
+	// ReportId The report tab the query runs for: its page filters (with the
+	// answers in `pageFilters`) are applied. Without it no page
+	// filter applies.
+	ReportId *string `json:"reportId,omitempty"`
+}
+
+// RunDocumentQueryRequestCache defines model for RunDocumentQueryRequest.Cache.
+type RunDocumentQueryRequestCache string
+
+// RunQuestionRequest Only how to run the stored question; it never carries a query.
+type RunQuestionRequest struct {
+	Cache *RunQuestionRequestCache `json:"cache,omitempty"`
+
+	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
+	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+}
+
+// RunQuestionRequestCache defines model for RunQuestionRequest.Cache.
+type RunQuestionRequestCache string
+
 // RunQueued defines model for RunQueued.
 type RunQueued struct {
 	RunId openapi_types.UUID `json:"runId"`
@@ -7105,6 +7844,23 @@ type SemanticFilter struct {
 	Values    *[]SemanticValue `json:"values,omitempty"`
 }
 
+// SemanticFilterNode A node of a filter tree. A condition has `field`, `op` (a filter
+// operator) and `values`. A group has `op` set to `and` or `or` and
+// `filters`, its members (conditions or groups). At most 3 levels of
+// groups and 200 nodes. `where` of a query must be a group; it applies
+// together with the query's `filters`, which are an implicit AND.
+// Row policies are applied outside the tree and cannot be widened by it.
+// An `or` group is all on dimensions or all on measures.
+type SemanticFilterNode struct {
+	Field   *string               `json:"field,omitempty"`
+	Filters *[]SemanticFilterNode `json:"filters,omitempty"`
+	Op      SemanticFilterNodeOp  `json:"op"`
+	Values  *[]SemanticValue      `json:"values,omitempty"`
+}
+
+// SemanticFilterNodeOp defines model for SemanticFilterNode.Op.
+type SemanticFilterNodeOp string
+
 // SemanticFilterOp defines model for SemanticFilterOp.
 type SemanticFilterOp string
 
@@ -7278,7 +8034,12 @@ type SemanticQuery struct {
 		Field string             `json:"field"`
 		Grain *SemanticTimeGrain `json:"grain,omitempty"`
 	} `json:"dimensions,omitempty"`
-	Filters *[]struct {
+
+	// Distinct Return each distinct row once (SELECT DISTINCT). Applies to queries
+	// with dimensions only; a query with measures and `distinct` is
+	// rejected, because measures already group their rows.
+	Distinct *bool `json:"distinct,omitempty"`
+	Filters  *[]struct {
 		Field  string           `json:"field"`
 		Op     SemanticFilterOp `json:"op"`
 		Values *[]SemanticValue `json:"values,omitempty"`
@@ -7298,6 +8059,15 @@ type SemanticQuery struct {
 
 	// TimeZone IANA time zone for time grains; default UTC.
 	TimeZone *string `json:"time_zone,omitempty"`
+
+	// Where A node of a filter tree. A condition has `field`, `op` (a filter
+	// operator) and `values`. A group has `op` set to `and` or `or` and
+	// `filters`, its members (conditions or groups). At most 3 levels of
+	// groups and 200 nodes. `where` of a query must be a group; it applies
+	// together with the query's `filters`, which are an implicit AND.
+	// Row policies are applied outside the tree and cannot be widened by it.
+	// An `or` group is all on dimensions or all on measures.
+	Where *SemanticFilterNode `json:"where,omitempty"`
 }
 
 // SemanticSegment defines model for SemanticSegment.
@@ -8320,6 +9090,9 @@ type UpdateDashboardJSONRequestBody = DashboardUpdate
 // SetDashboardAccessJSONRequestBody defines body for SetDashboardAccess for application/json ContentType.
 type SetDashboardAccessJSONRequestBody = ResourceGrant
 
+// RunDashboardCardJSONRequestBody defines body for RunDashboardCard for application/json ContentType.
+type RunDashboardCardJSONRequestBody = RunDashboardCardRequest
+
 // MoveDashboardJSONRequestBody defines body for MoveDashboard for application/json ContentType.
 type MoveDashboardJSONRequestBody = ContentMove
 
@@ -8389,8 +9162,14 @@ type UpdateDocumentJSONRequestBody = DocumentUpdate
 // SetDocumentAccessJSONRequestBody defines body for SetDocumentAccess for application/json ContentType.
 type SetDocumentAccessJSONRequestBody = ResourceGrant
 
+// ExportDocumentJSONRequestBody defines body for ExportDocument for application/json ContentType.
+type ExportDocumentJSONRequestBody = ExportDocumentRequest
+
 // MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
 type MoveDocumentJSONRequestBody = ContentMove
+
+// RunDocumentQueryJSONRequestBody defines body for RunDocumentQuery for application/json ContentType.
+type RunDocumentQueryJSONRequestBody = RunDocumentQueryRequest
 
 // RestoreDocumentVersionJSONRequestBody defines body for RestoreDocumentVersion for application/json ContentType.
 type RestoreDocumentVersionJSONRequestBody = VersionRestore
@@ -8466,6 +9245,9 @@ type SetQuestionAccessJSONRequestBody = ResourceGrant
 
 // MoveQuestionJSONRequestBody defines body for MoveQuestion for application/json ContentType.
 type MoveQuestionJSONRequestBody = ContentMove
+
+// RunQuestionJSONRequestBody defines body for RunQuestion for application/json ContentType.
+type RunQuestionJSONRequestBody = RunQuestionRequest
 
 // RestoreQuestionVersionJSONRequestBody defines body for RestoreQuestionVersion for application/json ContentType.
 type RestoreQuestionVersionJSONRequestBody = VersionRestore
@@ -9158,6 +9940,9 @@ type ServerInterface interface {
 	// SetDashboardAccess Grant or revoke access to a dashboard
 	// (PUT /api/v1/dashboards/{dashboardId}/access)
 	SetDashboardAccess(w http.ResponseWriter, r *http.Request, dashboardId DashboardId)
+	// RunDashboardCard Run the question of a dashboard card
+	// (POST /api/v1/dashboards/{dashboardId}/cards/{cardId}/run)
+	RunDashboardCard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, cardId string)
 	// DiffDashboardVersions Compare two versions of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/diff)
 	DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams)
@@ -9320,9 +10105,15 @@ type ServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DiffDocumentVersionsParams)
+	// ExportDocument Export a report tab of a document as PDF
+	// (POST /api/v1/documents/{documentId}/export)
+	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// RunDocumentQuery Run a query stored in a document
+	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
+	RunDocumentQuery(w http.ResponseWriter, r *http.Request, documentId DocumentId, queryId string)
 	// ListDocumentVersions List the version history of a document
 	// (GET /api/v1/documents/{documentId}/versions)
 	ListDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -9494,6 +10285,9 @@ type ServerInterface interface {
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// ListMyPermissions List the caller's permissions
+	// (GET /api/v1/permissions/mine)
+	ListMyPermissions(w http.ResponseWriter, r *http.Request)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams)
@@ -9527,6 +10321,9 @@ type ServerInterface interface {
 	// MoveQuestion Move a question to another collection
 	// (POST /api/v1/questions/{questionId}/move)
 	MoveQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
+	// RunQuestion Run a saved question
+	// (POST /api/v1/questions/{questionId}/run)
+	RunQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
 	// ListQuestionVersions List the version history of a question
 	// (GET /api/v1/questions/{questionId}/versions)
 	ListQuestionVersions(w http.ResponseWriter, r *http.Request, questionId QuestionId)
@@ -11608,6 +12405,41 @@ func (siw *ServerInterfaceWrapper) SetDashboardAccess(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// RunDashboardCard operation middleware
+func (siw *ServerInterfaceWrapper) RunDashboardCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "dashboardId" -------------
+	var dashboardId DashboardId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "dashboardId", r.PathValue("dashboardId"), &dashboardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dashboardId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "cardId" -------------
+	var cardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "cardId", r.PathValue("cardId"), &cardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunDashboardCard(w, r, dashboardId, cardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DiffDashboardVersions operation middleware
 func (siw *ServerInterfaceWrapper) DiffDashboardVersions(w http.ResponseWriter, r *http.Request) {
 
@@ -13122,6 +13954,32 @@ func (siw *ServerInterfaceWrapper) DiffDocumentVersions(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ExportDocument operation middleware
+func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MoveDocument operation middleware
 func (siw *ServerInterfaceWrapper) MoveDocument(w http.ResponseWriter, r *http.Request) {
 
@@ -13139,6 +13997,41 @@ func (siw *ServerInterfaceWrapper) MoveDocument(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunDocumentQuery operation middleware
+func (siw *ServerInterfaceWrapper) RunDocumentQuery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "queryId" -------------
+	var queryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "queryId", r.PathValue("queryId"), &queryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunDocumentQuery(w, r, documentId, queryId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14639,6 +15532,20 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListMyPermissions operation middleware
+func (siw *ServerInterfaceWrapper) ListMyPermissions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyPermissions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RunQuery operation middleware
 func (siw *ServerInterfaceWrapper) RunQuery(w http.ResponseWriter, r *http.Request) {
 
@@ -14960,6 +15867,32 @@ func (siw *ServerInterfaceWrapper) MoveQuestion(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MoveQuestion(w, r, questionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunQuestion operation middleware
+func (siw *ServerInterfaceWrapper) RunQuestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "questionId" -------------
+	var questionId QuestionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "questionId", r.PathValue("questionId"), &questionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "questionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunQuestion(w, r, questionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17437,6 +18370,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/queries/{queryId}/cancel", wrapper.CancelQuery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/query-history", wrapper.ListQueryHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/permissions", wrapper.ListPermissions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/permissions/mine", wrapper.ListMyPermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/roles", wrapper.ListRoles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/roles", wrapper.CreateRole)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/roles/{roleKey}", wrapper.DeleteRole)
@@ -17480,6 +18414,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.DeleteDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.GetDashboard)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}", wrapper.UpdateDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/cards/{cardId}/run", wrapper.RunDashboardCard)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/move", wrapper.MoveDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions", wrapper.ListDashboardVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboards/{dashboardId}/versions/{version}", wrapper.GetDashboardVersion)
@@ -17517,6 +18452,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.DeleteDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/documents/{documentId}", wrapper.UpdateDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/queries/{queryId}/run", wrapper.RunDocumentQuery)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export", wrapper.ExportDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions/{version}", wrapper.GetDocumentVersion)
@@ -24153,6 +25091,161 @@ func (response SetDashboardAccessdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type RunDashboardCardRequestObject struct {
+	DashboardId DashboardId `json:"dashboardId"`
+	CardId      string      `json:"cardId"`
+	Body        *RunDashboardCardJSONRequestBody
+}
+
+type RunDashboardCardResponseObject interface {
+	VisitRunDashboardCardResponse(w http.ResponseWriter) error
+}
+
+type RunDashboardCard200JSONResponse QueryResult
+
+func (response RunDashboardCard200JSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunDashboardCard400ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard401ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard403ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard404ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard409ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard422ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard429ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCard504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDashboardCard504ApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDashboardCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunDashboardCarddefaultApplicationProblemPlusJSONResponse) VisitRunDashboardCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DiffDashboardVersionsRequestObject struct {
 	DashboardId DashboardId `json:"dashboardId"`
 	Params      DiffDashboardVersionsParams
@@ -29267,6 +30360,152 @@ func (response DiffDocumentVersionsdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type ExportDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *ExportDocumentJSONRequestBody
+}
+
+type ExportDocumentResponseObject interface {
+	VisitExportDocumentResponse(w http.ResponseWriter) error
+}
+
+type ExportDocument200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationpdfResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument400ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument401ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument401ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument403ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument403ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument404ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument404ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument422ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument422ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument429ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument429ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument504ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportDocument504ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportDocumentdefaultApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MoveDocumentRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 	Body       *MoveDocumentJSONRequestBody
@@ -29354,6 +30593,161 @@ type MoveDocumentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveDocumentdefaultApplicationProblemPlusJSONResponse) VisitMoveDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQueryRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	QueryId    string     `json:"queryId"`
+	Body       *RunDocumentQueryJSONRequestBody
+}
+
+type RunDocumentQueryResponseObject interface {
+	VisitRunDocumentQueryResponse(w http.ResponseWriter) error
+}
+
+type RunDocumentQuery200JSONResponse QueryResult
+
+func (response RunDocumentQuery200JSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunDocumentQuery400ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery401ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery403ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery404ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery409ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery422ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery429ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuery504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunDocumentQuery504ApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunDocumentQuerydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunDocumentQuerydefaultApplicationProblemPlusJSONResponse) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -35378,6 +36772,60 @@ func (response ListPermissionsdefaultApplicationProblemPlusJSONResponse) VisitLi
 	return err
 }
 
+type ListMyPermissionsRequestObject struct {
+}
+
+type ListMyPermissionsResponseObject interface {
+	VisitListMyPermissionsResponse(w http.ResponseWriter) error
+}
+
+type ListMyPermissions200JSONResponse PermissionList
+
+func (response ListMyPermissions200JSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyPermissions401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListMyPermissions401ApplicationProblemPlusJSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyPermissionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListMyPermissionsdefaultApplicationProblemPlusJSONResponse) VisitListMyPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RunQueryRequestObject struct {
 	Params RunQueryParams
 	Body   *RunQueryJSONRequestBody
@@ -36454,6 +37902,160 @@ type MoveQuestiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MoveQuestiondefaultApplicationProblemPlusJSONResponse) VisitMoveQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestionRequestObject struct {
+	QuestionId QuestionId `json:"questionId"`
+	Body       *RunQuestionJSONRequestBody
+}
+
+type RunQuestionResponseObject interface {
+	VisitRunQuestionResponse(w http.ResponseWriter) error
+}
+
+type RunQuestion200JSONResponse QueryResult
+
+func (response RunQuestion200JSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RunQuestion400ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion401ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion401ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion403ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion403ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion404ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion404ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion409ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion409ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion422ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion422ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion429ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion429ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestion504ApplicationProblemPlusJSONResponse Problem
+
+func (response RunQuestion504ApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunQuestiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RunQuestiondefaultApplicationProblemPlusJSONResponse) VisitRunQuestionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -45598,6 +47200,9 @@ type StrictServerInterface interface {
 	// SetDashboardAccess Grant or revoke access to a dashboard
 	// (PUT /api/v1/dashboards/{dashboardId}/access)
 	SetDashboardAccess(ctx context.Context, request SetDashboardAccessRequestObject) (SetDashboardAccessResponseObject, error)
+	// RunDashboardCard Run the question of a dashboard card
+	// (POST /api/v1/dashboards/{dashboardId}/cards/{cardId}/run)
+	RunDashboardCard(ctx context.Context, request RunDashboardCardRequestObject) (RunDashboardCardResponseObject, error)
 	// DiffDashboardVersions Compare two versions of a dashboard
 	// (GET /api/v1/dashboards/{dashboardId}/diff)
 	DiffDashboardVersions(ctx context.Context, request DiffDashboardVersionsRequestObject) (DiffDashboardVersionsResponseObject, error)
@@ -45760,9 +47365,15 @@ type StrictServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(ctx context.Context, request DiffDocumentVersionsRequestObject) (DiffDocumentVersionsResponseObject, error)
+	// ExportDocument Export a report tab of a document as PDF
+	// (POST /api/v1/documents/{documentId}/export)
+	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
 	// MoveDocument Move a document to another collection
 	// (POST /api/v1/documents/{documentId}/move)
 	MoveDocument(ctx context.Context, request MoveDocumentRequestObject) (MoveDocumentResponseObject, error)
+	// RunDocumentQuery Run a query stored in a document
+	// (POST /api/v1/documents/{documentId}/queries/{queryId}/run)
+	RunDocumentQuery(ctx context.Context, request RunDocumentQueryRequestObject) (RunDocumentQueryResponseObject, error)
 	// ListDocumentVersions List the version history of a document
 	// (GET /api/v1/documents/{documentId}/versions)
 	ListDocumentVersions(ctx context.Context, request ListDocumentVersionsRequestObject) (ListDocumentVersionsResponseObject, error)
@@ -45934,6 +47545,9 @@ type StrictServerInterface interface {
 	// ListPermissions List permissions
 	// (GET /api/v1/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// ListMyPermissions List the caller's permissions
+	// (GET /api/v1/permissions/mine)
+	ListMyPermissions(ctx context.Context, request ListMyPermissionsRequestObject) (ListMyPermissionsResponseObject, error)
 	// RunQuery Run a SQL query
 	// (POST /api/v1/queries)
 	RunQuery(ctx context.Context, request RunQueryRequestObject) (RunQueryResponseObject, error)
@@ -45967,6 +47581,9 @@ type StrictServerInterface interface {
 	// MoveQuestion Move a question to another collection
 	// (POST /api/v1/questions/{questionId}/move)
 	MoveQuestion(ctx context.Context, request MoveQuestionRequestObject) (MoveQuestionResponseObject, error)
+	// RunQuestion Run a saved question
+	// (POST /api/v1/questions/{questionId}/run)
+	RunQuestion(ctx context.Context, request RunQuestionRequestObject) (RunQuestionResponseObject, error)
 	// ListQuestionVersions List the version history of a question
 	// (GET /api/v1/questions/{questionId}/versions)
 	ListQuestionVersions(ctx context.Context, request ListQuestionVersionsRequestObject) (ListQuestionVersionsResponseObject, error)
@@ -48457,6 +50074,43 @@ func (sh *strictHandler) SetDashboardAccess(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// RunDashboardCard operation middleware
+func (sh *strictHandler) RunDashboardCard(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, cardId string) {
+	var request RunDashboardCardRequestObject
+
+	request.DashboardId = dashboardId
+	request.CardId = cardId
+
+	var body RunDashboardCardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunDashboardCard(ctx, request.(RunDashboardCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunDashboardCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunDashboardCardResponseObject); ok {
+		if err := validResponse.VisitRunDashboardCardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DiffDashboardVersions operation middleware
 func (sh *strictHandler) DiffDashboardVersions(w http.ResponseWriter, r *http.Request, dashboardId DashboardId, params DiffDashboardVersionsParams) {
 	var request DiffDashboardVersionsRequestObject
@@ -50018,6 +51672,39 @@ func (sh *strictHandler) DiffDocumentVersions(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// ExportDocument operation middleware
+func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ExportDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body ExportDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportDocument(ctx, request.(ExportDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportDocumentResponseObject); ok {
+		if err := validResponse.VisitExportDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // MoveDocument operation middleware
 func (sh *strictHandler) MoveDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
 	var request MoveDocumentRequestObject
@@ -50044,6 +51731,43 @@ func (sh *strictHandler) MoveDocument(w http.ResponseWriter, r *http.Request, do
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveDocumentResponseObject); ok {
 		if err := validResponse.VisitMoveDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunDocumentQuery operation middleware
+func (sh *strictHandler) RunDocumentQuery(w http.ResponseWriter, r *http.Request, documentId DocumentId, queryId string) {
+	var request RunDocumentQueryRequestObject
+
+	request.DocumentId = documentId
+	request.QueryId = queryId
+
+	var body RunDocumentQueryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunDocumentQuery(ctx, request.(RunDocumentQueryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunDocumentQuery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunDocumentQueryResponseObject); ok {
+		if err := validResponse.VisitRunDocumentQueryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -51650,6 +53374,30 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// ListMyPermissions operation middleware
+func (sh *strictHandler) ListMyPermissions(w http.ResponseWriter, r *http.Request) {
+	var request ListMyPermissionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMyPermissions(ctx, request.(ListMyPermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyPermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyPermissionsResponseObject); ok {
+		if err := validResponse.VisitListMyPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RunQuery operation middleware
 func (sh *strictHandler) RunQuery(w http.ResponseWriter, r *http.Request, params RunQueryParams) {
 	var request RunQueryRequestObject
@@ -51963,6 +53711,42 @@ func (sh *strictHandler) MoveQuestion(w http.ResponseWriter, r *http.Request, qu
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MoveQuestionResponseObject); ok {
 		if err := validResponse.VisitMoveQuestionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunQuestion operation middleware
+func (sh *strictHandler) RunQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	var request RunQuestionRequestObject
+
+	request.QuestionId = questionId
+
+	var body RunQuestionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunQuestion(ctx, request.(RunQuestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunQuestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunQuestionResponseObject); ok {
+		if err := validResponse.VisitRunQuestionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

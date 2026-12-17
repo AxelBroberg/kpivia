@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQueryClient } from '@tanstack/react-query'
-import { Code2, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { BookOpen, Code2, Copy, Link2, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { QueryResult as ApiResult } from '@/api/sql'
-import { QueryBuilder } from '@/components/explore/query-builder'
 import { SqlWorkbench } from '@/components/explore/sql-workbench'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,8 +35,16 @@ import {
   setRefreshOnOpen,
   type DocQuery,
   type DocumentDefinition,
+  type SqlVariable,
   type StoredQuery,
 } from './model'
+import { MergeDialog } from './merge-dialog'
+import { QueryDesigner } from './query-designer'
+import { appendPrompt } from './prompts'
+import { questionQuery } from './question'
+import { QuestionPicker } from './question-picker'
+import { SqlVariablesPanel } from './sql-variables-panel'
+import { previewParams, reconcileVariables } from './sql-variables'
 import { resultKey } from './use-results'
 
 /**
@@ -72,6 +79,8 @@ export function QueryPanel({
   const { t } = useTranslation()
   const selected = queryId ? findQuery(definition, queryId) : undefined
   const atMax = definition.queries.length >= MAX_QUERIES
+  const [picking, setPicking] = useState(false)
+  const [merging, setMerging] = useState(false)
 
   // Fall back to the first query when the selected one is gone or nothing is selected.
   useEffect(() => {
@@ -84,7 +93,7 @@ export function QueryPanel({
         showCloseButton={false}
         className={cn(
           'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-none p-4 sm:max-w-none',
-          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[90dvh] min-[1100px]:w-[96vw] min-[1100px]:max-w-[84rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[84rem]',
+          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[94dvh] min-[1100px]:w-[98vw] min-[1100px]:max-w-[110rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[110rem]',
         )}
       >
         <DialogHeader className="flex-row items-center gap-3 text-left">
@@ -103,7 +112,7 @@ export function QueryPanel({
             {t('documents.queries.done')}
           </Button>
         </DialogHeader>
-        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[15rem_minmax(0,1fr)]">
+        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[13rem_minmax(0,1fr)]">
           <nav
             aria-label={t('documents.queries.title')}
             className="flex min-h-0 flex-col gap-2 overflow-y-auto"
@@ -174,6 +183,49 @@ export function QueryPanel({
               <Plus aria-hidden="true" />
               {t('documents.queries.add')}
             </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full justify-start"
+              disabled={atMax}
+              onClick={() => {
+                setPicking(true)
+              }}
+            >
+              <BookOpen aria-hidden="true" />
+              {t('documents.queries.addQuestion')}
+            </Button>
+            <section
+              aria-label={t('documents.merge.title')}
+              className="grid gap-1 border-t pt-2"
+              data-testid="query-merged-dimensions"
+            >
+              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {t('documents.merge.title')}
+              </h3>
+              {(definition.mergeKeys ?? []).length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t('documents.merge.none')}</p>
+              ) : (
+                <ul className="grid gap-0.5">
+                  {(definition.mergeKeys ?? []).map((k) => (
+                    <li key={k.name} className="flex min-h-8 items-center gap-2 text-sm">
+                      <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                      <span className="truncate">{k.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button
+                variant="outline"
+                className="min-h-11 w-full justify-start"
+                disabled={definition.queries.length < 2}
+                onClick={() => {
+                  setMerging(true)
+                }}
+              >
+                <Link2 aria-hidden="true" />
+                {t('documents.merge.open')}
+              </Button>
+            </section>
             <p className="text-xs text-muted-foreground">
               {t('documents.queries.count', { used: definition.queries.length, max: MAX_QUERIES })}
             </p>
@@ -197,6 +249,30 @@ export function QueryPanel({
             )}
           </div>
         </div>
+        {merging && (
+          <MergeDialog
+            definition={definition}
+            onCommit={onCommit}
+            onClose={() => {
+              setMerging(false)
+            }}
+          />
+        )}
+        {picking && (
+          <QuestionPicker
+            onClose={() => {
+              setPicking(false)
+            }}
+            onPick={(question) => {
+              const query = questionQuery(question.definition)
+              if (!query) return
+              // A copy: later edits to the document's query never reach the saved question.
+              const r = addQuery(definition, question.name, query)
+              onCommit(r.definition)
+              if (r.id) onSelect(r.id)
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -233,9 +309,31 @@ function QueryEditor({
   )
 
   const storedSql = useRef('')
+  const storedVariables = useRef<SqlVariable[] | undefined>(undefined)
   useEffect(() => {
     storedSql.current = query.kind === 'sql' ? query.sql : ''
+    storedVariables.current = query.kind === 'sql' ? query.variables : undefined
   })
+  const prompts = definition.prompts ?? []
+  // A statement opened with `{{names}}` that were never declared declares them now.
+  const sqlText = query.kind === 'sql' ? query.sql : undefined
+  useEffect(() => {
+    if (sqlText === undefined) return
+    const variables = reconcileVariables(sqlText, storedVariables.current)
+    if (variables === storedVariables.current) return
+    storedVariables.current = variables
+    latest.current((d) => {
+      const cur = parseQuery(findQuery(d, stored.id)?.query ?? {})
+      if (cur?.kind !== 'sql') return d
+      const { dataSourceId, sql } = cur
+      return setQuery(d, stored.id, {
+        kind: 'sql',
+        dataSourceId,
+        sql,
+        ...(variables ? { variables } : {}),
+      })
+    })
+  }, [sqlText, stored.id])
 
   const switchTo = (kind: DocQuery['kind']) => {
     if (kind === query.kind) return
@@ -246,21 +344,36 @@ function QueryEditor({
 
   const onSqlChange = useCallback(
     (v: { dataSourceId: string; sql: string }) => {
-      edit({ kind: 'sql', ...v })
+      // The declared variables follow the `{{names}}` the statement uses.
+      const variables = reconcileVariables(v.sql, storedVariables.current)
+      storedVariables.current = variables
+      edit({ kind: 'sql', ...v, ...(variables ? { variables } : {}) })
     },
     [edit],
   )
+  const onVariablesChange = (variables: SqlVariable[]) => {
+    if (query.kind !== 'sql') return
+    storedVariables.current = variables
+    edit({ ...query, variables })
+  }
   // A run in the panel also fills the cache the blocks read, so it is not run twice.
   const onSqlResult = useCallback(
     (result: ApiResult, sql: string, dataSourceId: string) => {
       queryClient.setQueryData(resultKey({ kind: 'sql', dataSourceId, sql }), result as QueryResult)
-      if (sql === storedSql.current) edit({ kind: 'sql', dataSourceId, sql })
+      if (sql === storedSql.current) {
+        const variables = storedVariables.current
+        edit({ kind: 'sql', dataSourceId, sql, ...(variables ? { variables } : {}) })
+      }
     },
     [edit, queryClient],
   )
 
   return (
-    <div className="grid content-start gap-4">
+    <div
+      className={cn(
+        query.kind === 'sql' ? 'grid content-start gap-4' : 'flex h-full min-h-0 flex-col gap-3',
+      )}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid min-w-48 flex-1 gap-1">
           <label htmlFor="query-name" className="text-sm font-medium">
@@ -317,19 +430,35 @@ function QueryEditor({
           {t('documents.queries.refreshOnOpen')}
         </label>
       </div>
-      <div className={TOUCH}>
+      <div className={query.kind === 'sql' ? TOUCH : 'min-h-0 flex-1 overflow-y-auto'}>
         {query.kind === 'sql' ? (
           <SqlWorkbench
             key={`${stored.id}:sql`}
             initial={{ dataSourceId: query.dataSourceId, sql: query.sql }}
             onChange={onSqlChange}
             onResult={onSqlResult}
+            variables={{
+              values: previewParams(query.variables, prompts),
+              controls: (
+                <SqlVariablesPanel
+                  variables={query.variables ?? []}
+                  prompts={prompts}
+                  onChange={onVariablesChange}
+                  onAddPrompt={(prompt) => {
+                    onEdit((d) => appendPrompt(d, prompt))
+                  }}
+                />
+              ),
+            }}
           />
         ) : (
-          <QueryBuilder
+          <QueryDesigner
             key={`${stored.id}:semantic`}
             initial={semanticBody(query)}
-            hideSave
+            prompts={definition.prompts}
+            onAddPrompt={(prompt) => {
+              onEdit((d) => appendPrompt(d, prompt))
+            }}
             onQueryChange={(q) => {
               edit({ kind: 'semantic', measures: [], dimensions: [], ...q })
             }}

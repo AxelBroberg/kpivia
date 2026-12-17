@@ -8,7 +8,7 @@ Rollen **Analyst** eller högre, och minst en modell.
 
 ## Bygg en fråga
 
-1. Välj **Utforska** och sedan **Öppna frågebyggaren**.
+1. Välj **Dokument**, skapa ett dokument (eller öppna ett) och välj **Redigera frågor…**. Lägg till en fråga och välj **Visuell byggare**.
 2. Under **Mått** kryssar du i ett eller flera, till exempel **Revenue** (intäkter).
 3. Under **Gruppera efter** väljer du ett fält i **Lägg till gruppering…**, till exempel **Order date** (orderdatum).
 4. Diagrammet uppdateras vid varje ändring. Ingen "Kör"-knapp behövs.
@@ -49,9 +49,7 @@ När resultatet är grupperat visas kontrollen **Borra i detta …** under diagr
 
 ## Spara frågan
 
-Välj **Spara fråga**, ge den ett namn och spara. Frågan behåller sina mått, grupperingar, filter och diagraminställningar, inte siffrorna, så den är alltid aktuell. Den är privat för dig tills du flyttar den till en [samling](concepts.md#samling). Se [Kom igång](getting-started.md#spara-fragan).
-
-![Dialogrutan för att spara en fråga](../images/sv/09-save-question.png)
+Välj **Spara** i dokumentet. Dokumentet behåller sina frågor (mått, grupperingar och filter), inte siffrorna, så det är alltid aktuellt. Det är privat för dig tills du delar det. Se [Kom igång](getting-started.md#spara-fragan).
 
 ## Om något går fel
 

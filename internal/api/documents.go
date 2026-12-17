@@ -7,9 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+
+	"github.com/google/uuid"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/query"
 )
 
 func toAPIDocument(i content.Item) (gen.Document, error) {
@@ -44,6 +49,9 @@ func (s *Server) CreateDocument(ctx context.Context, req gen.CreateDocumentReque
 	in, err := documentInput(req.Body.Name, req.Body.Description, req.Body.Definition, req.Body.Comment)
 	if err != nil {
 		return nil, contentError(err)
+	}
+	if err := s.requireSQLAuthoring(ctx, in.Definition, nil); err != nil {
+		return nil, err
 	}
 	item, err := svc.CreateItem(ctx, content.KindDocument, req.Body.CollectionId, in)
 	if err != nil {
@@ -85,6 +93,13 @@ func (s *Server) UpdateDocument(ctx context.Context, req gen.UpdateDocumentReque
 	in, err := documentInput(req.Body.Name, req.Body.Description, req.Body.Definition, req.Body.Comment)
 	if err != nil {
 		return nil, contentError(err)
+	}
+	prev, err := svc.GetItem(ctx, content.KindDocument, req.DocumentId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if err := s.requireSQLAuthoring(ctx, in.Definition, prev.Definition); err != nil {
+		return nil, err
 	}
 	item, err := svc.UpdateItem(ctx, content.KindDocument, req.DocumentId, req.Body.Version, in)
 	if err != nil {
@@ -238,4 +253,204 @@ func (s *Server) SetDocumentAccess(ctx context.Context, req gen.SetDocumentAcces
 		return nil, contentError(err)
 	}
 	return gen.SetDocumentAccess204Response{}, nil
+}
+
+// storedDocQuery is a query of a document definition, as stored.
+type storedDocQuery struct {
+	ID    string          `json:"id"`
+	Query json.RawMessage `json:"query"`
+}
+
+// sqlText is the statement and data source of a stored SQL query.
+type sqlText struct {
+	Kind         string `json:"kind"`
+	DataSourceID string `json:"dataSourceId"`
+	SQL          string `json:"sql"`
+}
+
+func storedDocQueries(definition json.RawMessage) []storedDocQuery {
+	var d struct {
+		Queries []storedDocQuery `json:"queries"`
+	}
+	if json.Unmarshal(definition, &d) != nil {
+		return nil
+	}
+	return d.Queries
+}
+
+// storedSQL returns the SQL query when q is one.
+func storedSQL(q storedDocQuery) (sqlText, bool) {
+	var t sqlText
+	if json.Unmarshal(q.Query, &t) != nil || t.Kind != "sql" {
+		return sqlText{}, false
+	}
+	return t, true
+}
+
+// requireSQLAuthoring checks that the caller may store the SQL queries that
+// are new or changed in next compared to prev (nil for a new document).
+// Viewers run stored SQL without query.sql, so saving it needs the permission
+// it would otherwise take to run it: only people who could run the
+// statement themselves can put it in front of others.
+func (s *Server) requireSQLAuthoring(ctx context.Context, next, prev json.RawMessage) error {
+	// Variables are part of what runs: a changed default or prompt link
+	// changes the data a viewer sees, so it takes query.sql as well.
+	type key struct {
+		sqlText
+		variables string
+	}
+	keyOf := func(q storedDocQuery, t sqlText) key {
+		vars, _ := json.Marshal(content.SQLVariables(q.Query))
+		return key{t, string(vars)}
+	}
+	before := map[string]key{}
+	for _, q := range storedDocQueries(prev) {
+		if t, ok := storedSQL(q); ok {
+			before[q.ID] = keyOf(q, t)
+		}
+	}
+	for _, q := range storedDocQueries(next) {
+		t, ok := storedSQL(q)
+		if !ok || before[q.ID] == keyOf(q, t) {
+			continue
+		}
+		return s.checker().Require(ctx, authz.QuerySQL)
+	}
+	return nil
+}
+
+// findStoredQuery returns the query of the stored definition with the id.
+func findStoredQuery(definition json.RawMessage, id string) *storedDocQuery {
+	for _, q := range storedDocQueries(definition) {
+		if q.ID == id {
+			return &q
+		}
+	}
+	return nil
+}
+
+// storedQueryRequest turns a query of the saved document into a query
+// request for the caller in ctx: prompt answers are checked and bound as
+// typed filters, the report's page filters are added (their values are the
+// checked answers or the author's), a drill is applied, and the caller needs a
+// view grant on the data source. Nothing of the request but the answers and
+// the drill steps comes from the client.
+func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, page []pageCondition, drill *drillRequest) (query.Request, error) {
+	prompts := content.DocumentPrompts(item.Definition)
+	if t, ok := storedSQL(stored); ok {
+		if drill != nil {
+			return query.Request{}, clientError(http.StatusBadRequest, "A statement cannot be drilled.")
+		}
+		// The answers are checked; only the variables the statement
+		// declares take them, as bound parameters.
+		answers, err := checkPromptAnswers(prompts, given)
+		if err != nil {
+			return query.Request{}, err
+		}
+		if s.deps.Queries == nil {
+			return query.Request{}, errNoQueries
+		}
+		id, err := uuid.Parse(t.DataSourceID)
+		if err != nil || t.SQL == "" {
+			return query.Request{}, clientError(http.StatusUnprocessableEntity, "The stored query is incomplete.")
+		}
+		if err := s.requireDataSource(ctx, authz.LevelView, id); err != nil {
+			return query.Request{}, err
+		}
+		sqlText, args, err := s.bindSQLVariables(ctx, id, t.SQL, content.SQLVariables(stored.Query), prompts, answers)
+		if err != nil {
+			return query.Request{}, err
+		}
+		return query.Request{DataSourceID: id, SQL: sqlText, Args: args}, nil
+	}
+	raw, err := substitutePrompts(stored.Query, prompts, given)
+	if err != nil {
+		return query.Request{}, err
+	}
+	// Page filters come last, so they narrow whatever the prompts and the drill leave.
+	if raw, err = applyPageFilters(raw, page); err != nil {
+		return query.Request{}, err
+	}
+	if drill != nil {
+		if raw, err = drillQuery(raw, content.DocumentHierarchies(item.Definition), *drill); err != nil {
+			return query.Request{}, err
+		}
+	}
+	var sq gen.SemanticQuery
+	if err := json.Unmarshal(raw, &sq); err != nil {
+		return query.Request{}, clientError(http.StatusUnprocessableEntity, "The stored query is not a semantic query.")
+	}
+	return s.semanticRequest(ctx, sq)
+}
+
+// documentResult writes a document query's result as a QueryResult.
+type documentResult struct{ jsonResult }
+
+func (r documentResult) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
+	return r.VisitRunQueryResponse(w)
+}
+
+// RunDocumentQuery implements gen.StrictServerInterface. The query comes
+// from the saved definition and never from the request, so the permission to
+// read the document is enough to see its data, limited by the caller's own
+// data source access and data policies (ADR-0007).
+func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryRequestObject) (gen.RunDocumentQueryResponseObject, error) {
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	// GetItem needs view access to the document.
+	item, err := svc.GetItem(ctx, content.KindDocument, req.DocumentId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	stored := findStoredQuery(item.Definition, req.QueryId)
+	if stored == nil {
+		return nil, clientError(http.StatusNotFound, "The document has no such query.")
+	}
+	var given []promptAnswer
+	if b := req.Body; b != nil {
+		for _, a := range deref(b.Prompts) {
+			given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
+		}
+	}
+	var pageGiven []pageFilterAnswer
+	var reportID string
+	if b := req.Body; b != nil {
+		reportID = deref(b.ReportId)
+		for _, a := range deref(b.PageFilters) {
+			pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
+		}
+	}
+	page, err := resolvePageFilters(item.Definition, reportID, pageGiven)
+	if err != nil {
+		return nil, err
+	}
+	var drill *drillRequest
+	if b := req.Body; b != nil && b.Drill != nil {
+		drill = &drillRequest{HierarchyID: b.Drill.HierarchyId, Values: b.Drill.Values}
+	}
+	r, err := s.storedQueryRequest(ctx, item, *stored, given, page, drill)
+	if err != nil {
+		return nil, err
+	}
+	if b := req.Body; b != nil {
+		switch deref(b.Cache) {
+		case gen.RunDocumentQueryRequestCacheRefresh:
+			r.Cache = query.CacheRefresh
+		case gen.RunDocumentQueryRequestCacheBypass:
+			r.Cache = query.CacheBypass
+		case "", gen.RunDocumentQueryRequestCacheUse:
+		default:
+			return nil, clientError(http.StatusBadRequest, "cache must be use, refresh or bypass.")
+		}
+		if b.QueryId != nil {
+			r.ID = *b.QueryId
+		}
+	}
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
+	if err != nil {
+		return nil, queryError(err)
+	}
+	return documentResult{jsonResult{x: x, ctx: ctx}}, nil
 }

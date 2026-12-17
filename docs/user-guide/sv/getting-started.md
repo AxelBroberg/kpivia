@@ -38,16 +38,16 @@ Dina källor listas under **Datakällor** med typ, plats och synkstatus.
 
 ## Ställ din första fråga
 
-Välj **Utforska**. Du kan välja mellan två verktyg:
+Välj **Dokument**, skapa ett dokument och välj **Redigera frågor…**. En fråga kan göras med två verktyg:
 
 - **frågebyggaren**, där du väljer mått och grupperingar och får ett diagram, utan SQL;
 - **SQL-redigeraren**, för dig som skriver SQL.
 
-![Utforska-sidan med frågebyggaren och SQL-redigeraren](../images/sv/07-explore.png)
+Utforska, den äldre skärmen för en enskild fråga, har ersatts av dokument; gamla Utforska-adresser öppnar dokumentlistan. Raderna i ett block kan sparas som CSV-fil med nedladdningsknappen på blocket, även i läsläge.
 
 ### Med frågebyggaren
 
-1. Välj **Öppna frågebyggaren**.
+1. Lägg till en fråga och välj **Visuell byggare**.
 2. Under **Mått** kryssar du i **Revenue** (intäkter).
 3. Under **Gruppera efter** väljer du **Order date** (orderdatum) i **Lägg till gruppering…**. Datum grupperas per månad; ändra tidsenhet (dag, vecka, kvartal, år) bredvid fältet.
 4. Diagrammet visas och uppdateras när du ändrar något. Med **Visa som tabell** ser du siffrorna, och i listan **Diagramtyp** byter du diagram.
@@ -60,7 +60,7 @@ För att avgränsa resultatet väljer du **Lägg till filter**, ett fält, ett v
 
 ### Med SQL-redigeraren
 
-1. Välj **Öppna SQL-redigeraren** och välj **Datakälla**.
+1. Lägg till en fråga, byt den till **SQL** och välj **Datakälla**.
 2. Skriv din fråga. Fliken **Schema** till vänster listar tabellerna så att du kan klicka dig fram, och autokomplettering föreslår namn medan du skriver.
 3. Välj **Kör**, eller tryck **Ctrl Enter** (**Cmd Enter**). Bara skrivskyddade frågor körs.
 
@@ -70,13 +70,10 @@ Dina senaste frågor finns under fliken **Historik** och färdiga startpunkter u
 
 ## Spara frågan
 
-1. Välj **Spara fråga** i frågebyggaren.
-2. Ge den ett tydligt **Namn**, till exempel "Intäkter per månad".
-3. Välj **Spara fråga** i dialogrutan.
+1. Välj **Spara** i dokumentet. Frågorna lagras i dokumentet, så det finns inget separat steg.
+2. Ge dokumentet ett tydligt namn, till exempel "Intäkter per månad", när du skapar det.
 
-![Dialogrutan för att spara en fråga](../images/sv/09-save-question.png)
-
-Frågan är först privat för dig. Öppna **Samlingar** för att hitta den igen, och flytta den till en samling för att dela den med andra.
+Dokumentet är först privat för dig. Öppna **Dokument** för att hitta det igen. Frågor som sparats tidigare fungerar som förut och öppnas från **Samlingar**; **Öppna som dokument** på en frågesida gör ett dokument av den.
 
 ![Den sparade frågan i listan över samlingar](../images/sv/11-collections.png)
 
