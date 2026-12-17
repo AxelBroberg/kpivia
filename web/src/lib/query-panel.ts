@@ -31,7 +31,25 @@ export interface PanelFilter {
   values: string[]
   /** The prompt (id) that supplies the value when the document opens; `values` is then unused. */
   prompt?: string
+  /**
+   * The values are the result of another query of the document (ADR-0029):
+   * stored as `in_query` / `not_in_query` for the operators `in` / `not_in`.
+   * `values` is then unused. Only top-level filters may take it.
+   */
+  ofQuery?: QueryFilterSource
 }
+
+/** The query (and its result column, default the first) a filter takes its values from. */
+export interface QueryFilterSource {
+  query: string
+  column?: string
+}
+
+/** The stored operators of a filter on the result of another query. */
+export const QUERY_FILTER_OPS = ['in_query', 'not_in_query'] as const
+
+/** Whether an operator can take its values from another query. */
+export const takesQuerySource = (op: PanelOp): boolean => op === 'in' || op === 'not_in'
 
 /** A group of filters: all of them (`and`) or any of them (`or`) must match. */
 export interface PanelGroup {
@@ -136,6 +154,19 @@ function leafFromStored(f: {
   values?: readonly unknown[]
 }): PanelFilter {
   const prompt = (f as { prompt?: unknown }).prompt
+  if (f.op === 'in_query' || f.op === 'not_in_query') {
+    const { query, column } = f as { query?: unknown; column?: unknown }
+    return {
+      id: crypto.randomUUID(),
+      field: f.field ?? '',
+      op: f.op === 'in_query' ? 'in' : 'not_in',
+      values: [],
+      ofQuery: {
+        query: typeof query === 'string' ? query : '',
+        ...(typeof column === 'string' && column ? { column } : {}),
+      },
+    }
+  }
   return {
     id: crypto.randomUUID(),
     field: f.field ?? '',
@@ -184,6 +215,8 @@ function typedValues(f: PanelFilter, type: DataType): (string | number | boolean
 export function panelFilterComplete(f: PanelFilter, type: DataType): boolean {
   // The value is asked when the document opens, so there is nothing to type yet.
   if (f.prompt) return true
+  // The values come from another query when the document runs.
+  if (f.ofQuery) return takesQuerySource(f.op) && f.ofQuery.query !== ''
   const n = typedValues(f, type).length
   switch (arity(f.op)) {
     case 'none':
@@ -205,6 +238,15 @@ function storedLeaf(
   const field = fields.get(f.field)
   if (!field || !panelFilterComplete(f, field.type)) return undefined
   if (f.prompt) return { field: f.field, op: f.op, prompt: f.prompt } as StoredFilter
+  if (f.ofQuery) {
+    const { query, column } = f.ofQuery
+    return {
+      field: f.field,
+      op: f.op === 'not_in' ? 'not_in_query' : 'in_query',
+      query,
+      ...(column ? { column } : {}),
+    } as unknown as StoredFilter
+  }
   const values = typedValues(f, field.type)
   return { field: f.field, op: f.op, ...(values.length > 0 ? { values } : {}) }
 }
@@ -378,13 +420,41 @@ export function moveFilter(
   id: string,
   into: string | undefined,
 ): PanelNode[] {
-  const moving = findNode(nodes, id)
-  if (!moving || isGroup(moving)) return [...nodes]
+  const found = findNode(nodes, id)
+  if (!found || isGroup(found)) return [...nodes]
+  // Only a top-level filter may take its values from another query.
+  const moving: PanelFilter = into && found.ofQuery ? omitQuery(found) : found
   return addNode(
     mapNode(nodes, id, () => undefined),
     moving,
     into,
   )
+}
+
+/** The filter with its values typed in again, not taken from a query. */
+function omitQuery(f: PanelFilter): PanelFilter {
+  return {
+    id: f.id,
+    field: f.field,
+    op: f.op,
+    values: [],
+    ...(f.prompt ? { prompt: f.prompt } : {}),
+  }
+}
+
+/** The filter's values come from the query `source`, or (undefined) from what is typed. */
+export function withQuerySource(
+  f: PanelFilter,
+  source: QueryFilterSource | undefined,
+): PanelFilter {
+  if (!source) return omitQuery(f)
+  return {
+    id: f.id,
+    field: f.field,
+    op: takesQuerySource(f.op) ? f.op : 'in',
+    values: [],
+    ofQuery: source,
+  }
 }
 
 /** The groups of the tree in reading order, with their depth (the first level is 1) and a number per mode. */
@@ -431,6 +501,8 @@ export function leafFilters(nodes: readonly PanelNode[]): PanelFilter[] {
 
 /** Changes the operator and fits the typed values to what it takes. */
 export function withOp(f: PanelFilter, op: FilterOp, type: DataType): PanelFilter {
+  if (f.ofQuery && takesQuerySource(op)) return { ...f, op }
+  if (f.ofQuery) return withOp(omitQuery(f), op, type)
   const kept = f.values.filter((v) => v.trim() !== '')
   switch (arity(op)) {
     case 'none':

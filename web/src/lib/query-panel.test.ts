@@ -29,6 +29,7 @@ import {
   splitEntries,
   toStoredQuery,
   withOp,
+  withQuerySource,
 } from './query-panel'
 
 const models = [
@@ -51,6 +52,11 @@ const models = [
 
 const fields = buildFields(models)
 const byRef = new Map(fields.map((f) => [f.ref, f]))
+const field = (ref: string): BuilderField => {
+  const f = byRef.get(ref)
+  if (!f) throw new Error(ref)
+  return f
+}
 const f = (ref: string): BuilderField => {
   const found = byRef.get(ref)
   if (!found) throw new Error(ref)
@@ -333,5 +339,65 @@ describe('distinct', () => {
     expect(toStoredQuery(dims, byRef).distinct).toBe(true)
     expect(toStoredQuery({ ...dims, measures: ['orders.revenue'] }, byRef).distinct).toBeUndefined()
     expect(fromPanelQuery(toStoredQuery(dims, byRef)).distinct).toBe(true)
+  })
+})
+
+describe('filters on the result of another query', () => {
+  const stored = {
+    measures: ['orders.revenue'],
+    filters: [
+      { field: 'orders.status', op: 'in_query', query: 'q1', column: 'orders.status' },
+      { field: 'orders.status', op: 'not_in_query', query: 'q2' },
+    ],
+  } as unknown as SemanticQuery
+
+  it('round-trips through the panel as the list operators with a source', () => {
+    const state = fromPanelQuery(stored)
+    const [a, b] = leafFilters(state.filters)
+    expect(a).toMatchObject({
+      op: 'in',
+      values: [],
+      ofQuery: { query: 'q1', column: 'orders.status' },
+    })
+    expect(b).toMatchObject({ op: 'not_in', ofQuery: { query: 'q2' } })
+    expect(b?.ofQuery).not.toHaveProperty('column')
+    expect(toStoredQuery(state, byRef).filters).toEqual(stored.filters)
+  })
+
+  it('is complete with a query and nothing typed, and incomplete without one', () => {
+    const f = { ...newFilter(field('orders.status')), op: 'in' as const, values: [] }
+    expect(panelFilterComplete(f, 'string')).toBe(false)
+    expect(panelFilterComplete({ ...f, ofQuery: { query: 'q1' } }, 'string')).toBe(true)
+    expect(panelFilterComplete({ ...f, ofQuery: { query: '' } }, 'string')).toBe(false)
+    expect(
+      toStoredQuery({ ...EMPTY_PANEL, filters: [{ ...f, ofQuery: { query: '' } }] }, byRef).filters,
+    ).toBeUndefined()
+  })
+
+  it('takes a source only for the list operators, and typed values again without one', () => {
+    const base = { ...newFilter(field('orders.status')), op: 'in' as const, values: ['a', 'b'] }
+    const set = withQuerySource(base, { query: 'q1' })
+    expect(set).toMatchObject({ op: 'in', values: [], ofQuery: { query: 'q1' } })
+    expect(withQuerySource({ ...base, op: 'eq' }, { query: 'q1' }).op).toBe('in')
+    expect(withQuerySource({ ...set, prompt: 'p1' }, { query: 'q1' })).not.toHaveProperty('prompt')
+    // Leaving the list operators, or choosing typed values, drops the source.
+    expect(withOp(set, 'eq', 'string')).not.toHaveProperty('ofQuery')
+    expect(withOp(set, 'not_in', 'string')).toMatchObject({
+      op: 'not_in',
+      ofQuery: { query: 'q1' },
+    })
+    expect(withQuerySource(set, undefined)).not.toHaveProperty('ofQuery')
+  })
+
+  it('stays at the top level: a filter moved into a group is typed again', () => {
+    const group = newGroup('or')
+    const f = withQuerySource(
+      { ...newFilter(field('orders.status')), op: 'in' as const },
+      { query: 'q1' },
+    )
+    const nodes = moveFilter(addNode([f], group), f.id, group.id)
+    const moved = leafFilters(nodes)[0]
+    expect(moved).toBeDefined()
+    expect(moved).not.toHaveProperty('ofQuery')
   })
 })

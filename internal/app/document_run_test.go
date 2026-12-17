@@ -504,4 +504,92 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 			t.Errorf("combined query %s under a row policy = %d %s rows %v (operand alone %s), want no rows", q, code, got, rows, alone)
 		}
 	}
+	// Filters on the result of another query: the inner query runs as the
+	// caller, under their access and data policies, and its values become a
+	// typed in or not_in filter of the outer query. The query, the column and
+	// the values come from the stored document only.
+	modelU := `{"name":"u","data_source":"Shop","table":{"name":"t"},"primary_key":["x"],"dimensions":[{"name":"x","type":"integer"},{"name":"y","type":"integer"}],"measures":[{"name":"total","agg":"sum","column":"x"}]}`
+	if code, m := do(admin, http.MethodPost, "/api/v1/semantic/models", modelU); code != http.StatusCreated {
+		t.Fatalf("create model u: %d %v", code, m)
+	}
+	inQ := func(op string) string {
+		return fmt.Sprintf(`{"kind":"semantic","dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":%q,"query":"qu","column":"u.x"}]}`, op)
+	}
+	fqDoc := func(extra string) string {
+		return `{"name":"Filtered","definition":{"schemaVersion":1,"queries":[
+ {"id":"qu","name":"Inner","query":{"kind":"semantic","dimensions":[{"field":"u.x"}]}},
+ {"id":"qin","name":"In","query":` + inQ("in_query") + `},
+ {"id":"qnot","name":"Not in","query":` + inQ("not_in_query") + `},
+ {"id":"qs","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}` + extra + `],"reports":[]}}`
+	}
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", fqDoc(""))
+	if code != http.StatusCreated {
+		t.Fatalf("create filtered document: %d %v", code, m)
+	}
+	fqdoc := m["id"].(string)
+	// Definitions that cannot be resolved are refused when saved.
+	onQuery := func(q string) string {
+		return `,{"id":"c","name":"C","query":{"kind":"semantic","dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"` + q + `"}]}}`
+	}
+	for name, extra := range map[string]string{
+		"unknown query": onQuery("zz"),
+		"sql query":     onQuery("qs"),
+		"itself":        onQuery("c"),
+		"cycle":         `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"d"}]}},{"id":"d","name":"D","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"c"}]}}`,
+		"too deep":      `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qin"}]}},{"id":"d","name":"D","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"c"}]}}`,
+		"bad column":    `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qu","column":"nope"}]}}`,
+		"with values":   `,{"id":"c","name":"C","query":{"dimensions":[{"field":"t.x"}],"filters":[{"field":"t.x","op":"in_query","query":"qu","values":[1]}]}}`,
+	} {
+		if code, _ := do(editor, http.MethodPost, "/api/v1/documents", fqDoc(extra)); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+			t.Errorf("filtered document %s saved = %d", name, code)
+		}
+	}
+	frunq := func(user uuid.UUID, q, body string) (int, string) {
+		code, m := do(user, http.MethodPost, "/api/v1/documents/"+fqdoc+"/queries/"+q+"/run", body)
+		return code, fmt.Sprint(m["data"])
+	}
+	if code, _ := frunq(viewer, "qin", `{"cache":"bypass"}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("filtered query without document access = %d, want 403 or 404", code)
+	}
+	for _, u := range []uuid.UUID{viewer, stranger} {
+		if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+fqdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, u)); code != http.StatusNoContent {
+			t.Fatalf("share filtered document = %d", code)
+		}
+	}
+	// No view grant on the data source: refused, as running the inner query alone is.
+	aloneCode, _ = frunq(stranger, "qu", `{"cache":"bypass"}`)
+	if code, _ := frunq(stranger, "qin", `{"cache":"bypass"}`); code != http.StatusForbidden || aloneCode != http.StatusForbidden {
+		t.Errorf("filtered query without data source access = %d (inner alone %d), want 403 for both", code, aloneCode)
+	}
+	// With access, the inner values select the outer rows.
+	if code, got := frunq(viewer, "qin", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("in_query = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := frunq(viewer, "qnot", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("not_in_query = %d %s, want no rows", code, got)
+	}
+	// A body cannot supply a query, a column or values.
+	if code, got := frunq(viewer, "qnot", `{"cache":"bypass","query":"qs","column":"y","values":[1],"filters":[{"field":"t.x","op":"in","values":[7]}]}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("body naming a query = %d %s, want the stored result", code, got)
+	}
+	// A row policy on the inner query's model narrows the list the viewer filters by,
+	// and so the outer result, though the outer model has no policy.
+	code, m = do(admin, http.MethodGet, "/api/v1/semantic/policies", "")
+	if code != http.StatusOK {
+		t.Fatalf("get policies: %d %v", code, m)
+	}
+	upol := fmt.Sprintf(`{"version":%v,"policies":{"row_policies":[{"name":"no70u","model":"u","filters":[{"dimension":"y","op":"neq","values":[70]}]}]}}`, m["version"])
+	if code, m := do(admin, http.MethodPut, "/api/v1/semantic/policies", upol); code != http.StatusOK {
+		t.Fatalf("save policies: %d %v", code, m)
+	}
+	if code, got := frunq(viewer, "qu", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("inner alone under the policy = %d %s, want no rows", code, got)
+	}
+	// Empty inner result: in_query matches nothing, not_in_query filters nothing.
+	if code, got := frunq(viewer, "qin", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[]]" {
+		t.Errorf("in_query under a row policy on the inner query = %d %s, want no rows", code, got)
+	}
+	if code, got := frunq(viewer, "qnot", `{"cache":"bypass"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("not_in_query under a row policy on the inner query = %d %s, want 200 [[7]]", code, got)
+	}
 }

@@ -660,7 +660,8 @@ field}]}`: a unique name and at most one column per query, from at least two
   model. Not covered: prompts on SQL queries
   (statements take no prompt values) and prompts on report-level filters.
 - **Combined queries** (union, intersection, minus): done, see "Combined queries"
-  below. **Subqueries** and **filters on the result of another query** are not
+  below. **Filters on the result of another query** (list membership): done, see
+  "Filter on the result of another query" below. **Subqueries** inside a query are not
   supported.
 - **Scope of analysis** (extra detail kept for drill down without a new query):
   none; a drill runs the stored query again with one more filter, see "Drill" below.
@@ -718,6 +719,54 @@ operation (WebI "combined queries"). This is an additive part of schemaVersion 1
   (queries with the same columns are offered for the second operand) and the
   shared columns are listed. All controls are at least 44 px and nothing is
   hover only.
+
+## Filter on the result of another query
+
+A filter of a stored semantic document query may take its values from the result of
+another stored query of the same document (WebI "filter on query result", list
+membership). This is an additive part of schemaVersion 1.
+
+- **Definition.** In the `filters` list of a stored semantic query:
+  `{field, op: "in_query" | "not_in_query", query: "<queryId>", column?: "<result column name>"}`.
+  `column` defaults to the first column of the inner query. The shape may only
+  stand in the flat `filters` list (not in `where` or a filter group), takes no
+  `values` and no `prompt`, and a query has at most 5 of them.
+- **Validation at save** (`internal/content/document_filterquery.go`). The inner
+  query must exist, be an ordinary semantic query (never SQL and never a
+  combined query), not be the query itself, not lead back to it (no cycles), and be
+  at most 2 levels deep (a query filters on one that filters on another). `column`
+  must be a column the inner query selects (names derived from its definition, as
+  for combined queries). The semantic compiler does not know these operators.
+- **Run: resolved in the server before compiling.** `storedQueryRequest`, which the
+  run endpoint, combined queries and the PDF export share, runs the named inner query
+  through the ordinary stored-query path as the caller: the caller's data source
+  access, ADR-0007 row and column policies, prompt answers and page filters apply to
+  it exactly as when it is run alone (a drill belongs to the outer query and is not
+  passed on), and its refusal (403, 404, 400) is the answer to the outer query. The
+  values of the column are de-duplicated in order of first appearance, NULLs are
+  dropped (so `NOT IN` cannot be defeated by a NULL), and at most 1,000 distinct
+  values are accepted: more, or an inner result the engine cut short, is a 422 with
+  a message, never a silent cut. The filter is then replaced by an ordinary typed
+  `in` or `not_in` filter `{field, op, values}` that goes through the usual compile
+  with parameter binding; values stay plain typed values (text, number, boolean,
+  date) and never become SQL. An empty inner result makes `in_query` match nothing
+  (the compiler takes no empty list, so it becomes a never-true pair of conditions,
+  `is_null` and `not_null` on the field) and `not_in_query` no filter. Columns of type
+  `json`, binary or unknown cannot be used (422). At most 20 inner runs start from one
+  outer query.
+- **Security.** Only stored definitions decide which query, which column and which
+  values: a request body cannot supply any of them. The inner query runs as the
+  caller under their own access and data policies, so a viewer can only filter by
+  values they could already read, and a filter never shows a row the outer query
+  would not show them alone. The result size cap (1,000 values) bounds the
+  parameters bound into one statement. `query.sql` rules are unchanged because
+  SQL queries are never used.
+- **Authoring.** The query panel's filter editor offers "Value is in the result of
+  query..." and "Value is not in the result of query...": pick one of the document's
+  other semantic queries and, optionally, a column (default the first). The editor's
+  ad hoc runs cannot resolve this server-side, so they run without the filter and say
+  that it applies after saving (as for combined queries). All controls are at least
+  44 px.
 
 ## Drill
 

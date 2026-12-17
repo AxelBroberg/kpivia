@@ -11,6 +11,7 @@ import type { SemanticQuery } from '@/lib/query-builder'
 
 import { cleanFormat, type BlockFormat } from './block-format'
 import { moveItem, type Point } from './dnd'
+import { withoutFiltersOn } from './filter-query'
 import {
   findKey,
   involvedQueries,
@@ -978,7 +979,13 @@ export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDef
 function removeOne(d: DocumentDefinition, queryId: string): DocumentDefinition {
   return pruneMerged({
     ...d,
-    queries: d.queries.filter((q) => q.id !== queryId),
+    // A filter on this query's result goes with it, so no filter points at a missing query.
+    queries: d.queries
+      .filter((q) => q.id !== queryId)
+      .map((q) => {
+        const query = withoutFiltersOn(q.query, queryId)
+        return query === q.query ? q : { ...q, query }
+      }),
     controls: d.controls?.map((c) => ({
       ...c,
       mappings: c.mappings?.filter((m) => m.queryId !== queryId),

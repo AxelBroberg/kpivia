@@ -578,6 +578,17 @@ export const documentsSv: SectionResources<'documents'> = {
       operation: 'Välj en operation.',
     },
   },
+  filterQuery: {
+    sourceIn: 'Värdet finns i resultatet av en fråga…',
+    sourceNotIn: 'Värdet finns inte i resultatet av en fråga…',
+    query: 'Frågan som ger värdena för {{name}}',
+    column: 'Kolumn i den frågan för {{name}}',
+    firstColumn: 'Första kolumnen',
+    missing: 'Frågan finns inte längre',
+    hint: 'Körs med din egen databehörighet när dokumentet körs. Högst {{max}} unika värden.',
+    adHoc:
+      'Ett filter på resultatet av en annan fråga gäller efter sparande; den här förhandsvisningen körs utan det.',
+  },
   dnd: {
     dragging:
       'Drar {{name}}. Släpp över ett markerat område för att lägga det där, eller tryck Escape för att avbryta.',

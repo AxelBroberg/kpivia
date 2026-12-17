@@ -14,6 +14,7 @@ import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 import type { Drill } from './hierarchies'
 import { adHocSql } from './sql-variables'
 import { effectiveQuery } from './combine'
+import { withoutQueryFilters } from './filter-query'
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
 import {
   applicableFilters,
@@ -210,7 +211,8 @@ function runOptions(
   const resolved =
     query?.kind === 'semantic'
       ? applyPageFilters(
-          applyPrompts(query, ps.prompts, ps.answers),
+          // Filters on the result of another query apply after saving: the server resolves them.
+          withoutQueryFilters(applyPrompts(query, ps.prompts, ps.answers)),
           pf.filters,
           pf.answers,
           sectionId,

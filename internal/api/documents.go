@@ -337,6 +337,15 @@ func findStoredQuery(definition json.RawMessage, id string) *storedDocQuery {
 // view grant on the data source. Nothing of the request but the answers and
 // the drill steps comes from the client.
 func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, page []pageCondition, drill *drillRequest) (query.Request, error) {
+	runs := 0
+	return s.storedQueryRequestAt(ctx, item, stored, given, page, drill, filterQueryState{path: []string{stored.ID}, runs: &runs})
+}
+
+// storedQueryRequestAt is storedQueryRequest for a query reached through the
+// filters of another (st), or the outermost one. Filters on the result of
+// another query are resolved here, before the query is compiled, by running
+// the inner stored query as the caller.
+func (s *Server) storedQueryRequestAt(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, page []pageCondition, drill *drillRequest, st filterQueryState) (query.Request, error) {
 	if _, combined := content.ParseCombination(stored.Query); combined {
 		// Combined queries run through their operands (combineStored).
 		return query.Request{}, clientError(http.StatusUnprocessableEntity, "A combined query runs through its operands.")
@@ -371,6 +380,15 @@ func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stor
 	raw, err := substitutePrompts(stored.Query, prompts, given)
 	if err != nil {
 		return query.Request{}, err
+	}
+	if len(content.StoredQueryFilterRefs(raw)) > 0 {
+		if s.deps.Queries == nil {
+			return query.Request{}, errNoQueries
+		}
+		fetch := s.innerFilterRunner(ctx, item, given, page, st)
+		if raw, err = resolveQueryFilters(raw, item.Definition, st.path, fetch); err != nil {
+			return query.Request{}, err
+		}
 	}
 	// Page filters come last, so they narrow whatever the prompts and the drill leave.
 	if raw, err = applyPageFilters(raw, page); err != nil {

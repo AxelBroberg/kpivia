@@ -588,6 +588,17 @@ export const documentsNl: PartialSectionResources<'documents'> = {
       operation: 'Kies een bewerking.',
     },
   },
+  filterQuery: {
+    sourceIn: 'Waarde komt voor in het resultaat van een query…',
+    sourceNotIn: 'Waarde komt niet voor in het resultaat van een query…',
+    query: 'Query die de waarden voor {{name}} levert',
+    column: 'Kolom van die query voor {{name}}',
+    firstColumn: 'Eerste kolom',
+    missing: 'Query niet meer beschikbaar',
+    hint: 'Wordt uitgevoerd met uw eigen gegevenstoegang wanneer het document draait. Maximaal {{max}} verschillende waarden.',
+    adHoc:
+      'Een filter op het resultaat van een andere query geldt na opslaan; dit voorbeeld draait zonder.',
+  },
   dnd: {
     dragging:
       '{{name}} wordt gesleept. Laat los boven een gemarkeerd gebied om neer te zetten, of druk op Escape om te annuleren.',

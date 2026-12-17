@@ -79,8 +79,10 @@ import {
   runnable,
   setGrain,
   splitEntries,
+  takesQuerySource,
   toStoredQuery,
   withOp,
+  withQuerySource,
   type GroupEntry,
   type GroupId,
   type GroupMode,
@@ -90,6 +92,7 @@ import {
   type PanelNode,
   type PanelOp,
   type PanelState,
+  type QueryFilterSource,
 } from '@/lib/query-panel'
 import { cn } from '@/lib/utils'
 import { withModelFormats } from '@/viz/model-format'
@@ -97,6 +100,8 @@ import { Visualization } from '@/viz/Visualization'
 
 import { AskAssistant } from './ask-assistant'
 import { dropRing, useDraggable, useDropTarget } from './dnd-context'
+import { hasQueryFilters, withoutQueryFilters } from './filter-query'
+import type { FilterQueryChoice } from './filter-query-choices'
 import {
   applyPrompts,
   compatiblePrompts,
@@ -123,6 +128,8 @@ export interface QueryDesignerProps {
   prompts?: readonly DocumentPrompt[]
   /** A prompt made on the fly for a filter ("Ask when opening"). */
   onAddPrompt?: (prompt: DocumentPrompt) => void
+  /** The document's other queries a top-level filter may take its values from; none hides the option. */
+  queryChoices?: readonly FilterQueryChoice[]
 }
 
 export function QueryDesigner({
@@ -130,6 +137,7 @@ export function QueryDesigner({
   onQueryChange,
   prompts,
   onAddPrompt,
+  queryChoices,
 }: QueryDesignerProps) {
   const { t } = useTranslation()
   const models = useQuery(modelsQueryOptions)
@@ -220,6 +228,7 @@ export function QueryDesigner({
           byRef={byRef}
           prompts={onAddPrompt ? (prompts ?? []) : undefined}
           onAddPrompt={onAddPrompt}
+          queryChoices={queryChoices}
           onAdd={addAsFilter}
           onChange={(filters, said) => {
             commit({ ...state, filters }, said)
@@ -669,6 +678,7 @@ function QueryFilters({
   byRef,
   prompts,
   onAddPrompt,
+  queryChoices,
   onAdd,
   onChange,
 }: {
@@ -676,6 +686,7 @@ function QueryFilters({
   byRef: ReadonlyMap<string, BuilderField>
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
+  queryChoices?: readonly FilterQueryChoice[]
   onAdd: (f: BuilderField, groupId?: string) => void
   onChange: (filters: PanelNode[], said?: string) => void
 }) {
@@ -707,6 +718,7 @@ function QueryFilters({
     byRef,
     prompts,
     onAddPrompt,
+    queryChoices,
     groups,
     nameOf,
     parents: parentIds(state.filters),
@@ -775,6 +787,7 @@ interface NodeContext {
   byRef: ReadonlyMap<string, BuilderField>
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
+  queryChoices?: readonly FilterQueryChoice[]
   groups: GroupEntry[]
   nameOf: (groupId: string) => string
   /** Parent group of every node; absent for top-level nodes. */
@@ -810,6 +823,7 @@ function NodeList({
             field={field}
             prompts={ctx.prompts}
             onAddPrompt={ctx.onAddPrompt}
+            queryChoices={ctx.queryChoices}
             groups={ctx.groups}
             nameOf={ctx.nameOf}
             parent={ctx.parents.get(n.id)}
@@ -909,6 +923,64 @@ function GroupBox({ group, depth, ctx }: { group: PanelGroup; depth: number; ctx
   )
 }
 
+/** The query (and column) a filter takes its values from, with what to expect when it runs. */
+function FilterQuerySource({
+  name,
+  source,
+  choices,
+  onChange,
+}: {
+  name: string
+  source: QueryFilterSource
+  choices: readonly FilterQueryChoice[]
+  onChange: (next: QueryFilterSource) => void
+}) {
+  const { t } = useTranslation()
+  const chosen = choices.find((c) => c.query.id === source.query)
+  return (
+    <>
+      <NativeSelect
+        aria-label={t('documents.filterQuery.query', { name })}
+        className="w-64"
+        value={source.query}
+        onChange={(e) => {
+          // Another query has other columns: start again from its first.
+          onChange({ query: e.target.value })
+        }}
+      >
+        {!chosen && <option value={source.query}>{t('documents.filterQuery.missing')}</option>}
+        {choices.map((c) => (
+          <option key={c.query.id} value={c.query.id}>
+            {c.query.name}
+          </option>
+        ))}
+      </NativeSelect>
+      <NativeSelect
+        aria-label={t('documents.filterQuery.column', { name })}
+        className="w-64"
+        value={source.column ?? ''}
+        onChange={(e) => {
+          onChange(
+            e.target.value
+              ? { query: source.query, column: e.target.value }
+              : { query: source.query },
+          )
+        }}
+      >
+        <option value="">{t('documents.filterQuery.firstColumn')}</option>
+        {(chosen?.columns ?? []).map((c) => (
+          <option key={c.name} value={c.name}>
+            {c.name}
+          </option>
+        ))}
+      </NativeSelect>
+      <span className="flex min-h-11 items-center text-sm text-muted-foreground">
+        {t('documents.filterQuery.hint', { max: 1000 })}
+      </span>
+    </>
+  )
+}
+
 function opLabel(t: (k: string) => string, op: PanelOp): string {
   if (op === 'not_between') return t('documents.queryPanel.notBetween')
   if (op === 'ends_with') return t('documents.queryPanel.endsWith')
@@ -920,6 +992,7 @@ function FilterRow({
   field,
   prompts,
   onAddPrompt,
+  queryChoices,
   groups,
   nameOf,
   parent,
@@ -932,6 +1005,8 @@ function FilterRow({
   /** Present when the filter may take its value from a prompt. */
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
+  /** Present when a top-level filter may take its values from another query of the document. */
+  queryChoices?: readonly FilterQueryChoice[]
   /** The groups of the query: the tap alternative to dragging a filter into one. */
   groups: readonly GroupEntry[]
   nameOf: (groupId: string) => string
@@ -947,6 +1022,15 @@ function FilterRow({
   const asks = filter.prompt !== undefined
   // Operators without a value take no prompt.
   const canAsk = prompts !== undefined && ar !== 'none'
+  // Only top-level filters on "is one of" take the result of another query (the server checks the same).
+  const ofQuery = filter.ofQuery
+  const canQuery =
+    queryChoices !== undefined &&
+    queryChoices.length > 0 &&
+    parent === undefined &&
+    takesQuerySource(filter.op)
+  const source = ofQuery ? 'query' : asks ? 'prompt' : 'fixed'
+  const typed = !asks && !ofQuery
   const multi = promptOpTakesList(filter.op)
   const ptype = promptTypeOf(field.type)
   const fitting = prompts ? compatiblePrompts(prompts, ptype, multi) : []
@@ -998,18 +1082,44 @@ function FilterRow({
         ))}
       </NativeSelect>
       <div className="flex min-w-0 flex-wrap items-start gap-2">
-        {canAsk && (
+        {(canAsk || canQuery || ofQuery) && (
           <NativeSelect
             aria-label={t('documents.prompts.filter.source', { name: field.label })}
             className="w-64"
-            value={asks ? 'prompt' : 'fixed'}
+            value={source}
             onChange={(e) => {
-              onChange(e.target.value === 'prompt' ? bind(filter) : unbind(filter))
+              const first = queryChoices?.[0]
+              if (e.target.value === 'query' && first) {
+                onChange(withQuerySource(filter, { query: first.query.id }))
+              } else if (e.target.value === 'prompt') {
+                onChange(bind(withQuerySource(filter, undefined)))
+              } else {
+                onChange(unbind(withQuerySource(filter, undefined)))
+              }
             }}
           >
             <option value="fixed">{t('documents.prompts.filter.fixed')}</option>
-            <option value="prompt">{t('documents.prompts.filter.ask')}</option>
+            {canAsk && <option value="prompt">{t('documents.prompts.filter.ask')}</option>}
+            {(canQuery || ofQuery) && (
+              <option value="query">
+                {t(
+                  filter.op === 'not_in'
+                    ? 'documents.filterQuery.sourceNotIn'
+                    : 'documents.filterQuery.sourceIn',
+                )}
+              </option>
+            )}
           </NativeSelect>
+        )}
+        {ofQuery && (
+          <FilterQuerySource
+            name={field.label}
+            source={ofQuery}
+            choices={queryChoices ?? []}
+            onChange={(next) => {
+              onChange({ ...filter, ofQuery: next })
+            }}
+          />
         )}
         {asks && (
           <>
@@ -1048,7 +1158,7 @@ function FilterRow({
             </span>
           </>
         )}
-        {!asks && ar === 'one' && (
+        {typed && ar === 'one' && (
           <ValueInput
             kind={kind}
             label={t('builder.filterValue', { name: field.label })}
@@ -1058,7 +1168,7 @@ function FilterRow({
             }}
           />
         )}
-        {!asks && ar === 'two' && (
+        {typed && ar === 'two' && (
           <>
             <ValueInput
               kind={kind}
@@ -1078,7 +1188,7 @@ function FilterRow({
             />
           </>
         )}
-        {!asks && ar === 'many' && (
+        {typed && ar === 'many' && (
           <ListEditor
             kind={kind}
             name={field.label}
@@ -1396,10 +1506,12 @@ function PreviewAndRun({
   const ps = useContext(PromptsContext)
   const [size, setSize] = useState<number>(20)
   // Filters that ask a prompt run with the answers given when the document opened.
+  // Filters on the result of another query are resolved by the server from the saved document.
   const query = useMemo(
-    () => applyPrompts(stored, ps.prompts, ps.answers),
+    () => withoutQueryFilters(applyPrompts(stored, ps.prompts, ps.answers)),
     [stored, ps.prompts, ps.answers],
   )
+  const afterSaving = hasQueryFilters(stored)
   const can = runnable(query)
   const previewQuery = useMemo(() => ({ ...query, limit: size }), [query, size])
   const defs = models.map((m) => m.model)
@@ -1472,6 +1584,11 @@ function PreviewAndRun({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t('documents.queryPanel.runHint')}</p>
+      {afterSaving && (
+        <p role="note" data-testid="filter-query-note" className="text-sm text-muted-foreground">
+          {t('documents.filterQuery.adHoc')}
+        </p>
+      )}
       {run.isPending && (
         <p role="status" className="text-sm text-muted-foreground">
           {t('builder.running')}

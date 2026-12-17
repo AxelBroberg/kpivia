@@ -572,6 +572,17 @@ export const documentsEn = {
       operation: 'Choose an operation.',
     },
   },
+  filterQuery: {
+    sourceIn: 'Value is in the result of a query…',
+    sourceNotIn: 'Value is not in the result of a query…',
+    query: 'Query that supplies the values for {{name}}',
+    column: 'Column of that query for {{name}}',
+    firstColumn: 'First column',
+    missing: 'Query no longer available',
+    hint: 'Runs with your own data access when the document runs. Up to {{max}} distinct values.',
+    adHoc:
+      'A filter on the result of another query applies after saving; this preview runs without it.',
+  },
   dnd: {
     dragging:
       'Dragging {{name}}. Release over a highlighted area to drop it, or press Escape to cancel.',
