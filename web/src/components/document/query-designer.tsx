@@ -39,6 +39,7 @@ import {
 import { QueryError } from '@/components/admin/common'
 import { FormError } from '@/components/auth/fields'
 import { FreshnessBadge } from '@/components/explore/freshness-badge'
+import { FreshnessRefresh } from '@/components/explore/freshness-refresh'
 import { EmptyState } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -1483,6 +1484,11 @@ function PreviewAndRun({
             {done.cached ? t('sql.cached') : t('documents.queryPanel.fresh')}
           </Badge>
           <FreshnessBadge freshness={done.freshness} />
+          <FreshnessRefresh
+            freshness={done.freshness}
+            className="min-h-11"
+            label={t('documents.queryPanel.refreshExtract')}
+          />
           {done.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
         </p>
       )}

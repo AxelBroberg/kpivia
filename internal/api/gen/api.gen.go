@@ -5234,6 +5234,10 @@ type DocumentDefinition struct {
 		Name string `json:"name"`
 
 		// Query A semantic query or SQL object, compiled when the document runs.
+		// A SQL object may use `{{name}}` placeholders and declares each in
+		// `variables` (`name`, `type` of text, number, date or boolean,
+		// `default` and optionally a `prompt` id); the server binds the
+		// value as a parameter.
 		Query         map[string]any `json:"query"`
 		RefreshOnOpen *bool          `json:"refreshOnOpen,omitempty"`
 	} `json:"queries"`

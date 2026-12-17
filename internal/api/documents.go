@@ -293,15 +293,25 @@ func storedSQL(q storedDocQuery) (sqlText, bool) {
 // it would otherwise take to run it: only people who could run the
 // statement themselves can put it in front of others.
 func (s *Server) requireSQLAuthoring(ctx context.Context, next, prev json.RawMessage) error {
-	before := map[string]sqlText{}
+	// Variables are part of what runs: a changed default or prompt link
+	// changes the data a viewer sees, so it takes query.sql as well.
+	type key struct {
+		sqlText
+		variables string
+	}
+	keyOf := func(q storedDocQuery, t sqlText) key {
+		vars, _ := json.Marshal(content.SQLVariables(q.Query))
+		return key{t, string(vars)}
+	}
+	before := map[string]key{}
 	for _, q := range storedDocQueries(prev) {
 		if t, ok := storedSQL(q); ok {
-			before[q.ID] = t
+			before[q.ID] = keyOf(q, t)
 		}
 	}
 	for _, q := range storedDocQueries(next) {
 		t, ok := storedSQL(q)
-		if !ok || before[q.ID] == t {
+		if !ok || before[q.ID] == keyOf(q, t) {
 			continue
 		}
 		return s.checker().Require(ctx, authz.QuerySQL)
@@ -331,8 +341,10 @@ func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stor
 		if drill != nil {
 			return query.Request{}, clientError(http.StatusBadRequest, "A statement cannot be drilled.")
 		}
-		// A statement takes no prompt values; the answers are still checked.
-		if _, err := checkPromptAnswers(prompts, given); err != nil {
+		// The answers are checked; only the variables the statement
+		// declares take them, as bound parameters.
+		answers, err := checkPromptAnswers(prompts, given)
+		if err != nil {
 			return query.Request{}, err
 		}
 		if s.deps.Queries == nil {
@@ -345,7 +357,11 @@ func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stor
 		if err := s.requireDataSource(ctx, authz.LevelView, id); err != nil {
 			return query.Request{}, err
 		}
-		return query.Request{DataSourceID: id, SQL: t.SQL}, nil
+		sqlText, args, err := s.bindSQLVariables(ctx, id, t.SQL, content.SQLVariables(stored.Query), prompts, answers)
+		if err != nil {
+			return query.Request{}, err
+		}
+		return query.Request{DataSourceID: id, SQL: sqlText, Args: args}, nil
 	}
 	raw, err := substitutePrompts(stored.Query, prompts, given)
 	if err != nil {

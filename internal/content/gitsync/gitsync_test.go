@@ -60,7 +60,8 @@ func TestPortableReferencesRoundTrip(t *testing.T) {
 func TestDocumentReferencesRoundTrip(t *testing.T) {
 	n := testNames()
 	doc := map[string]any{"queries": []any{
-		map[string]any{"id": "q1", "query": map[string]any{"kind": "sql", "dataSourceId": wh.String(), "sql": "select 1"}},
+		map[string]any{"id": "q1", "query": map[string]any{"kind": "sql", "dataSourceId": wh.String(), "sql": "select {{y}}",
+			"variables": []any{map[string]any{"name": "y", "type": "number", "default": int64(2026), "prompt": "p1"}}}},
 		map[string]any{"id": "q2", "query": map[string]any{"kind": "semantic", "measures": []any{"orders.revenue"}}},
 	}}
 	n.ToPortable("document", doc)
@@ -70,6 +71,10 @@ func TestDocumentReferencesRoundTrip(t *testing.T) {
 	}
 	if err := n.FromPortable("document", doc); err != nil || q1["dataSourceId"] != wh.String() || q1["dataSource"] != nil {
 		t.Fatalf("not restored: %v %v", err, q1)
+	}
+	// The statement and its variables travel unchanged.
+	if v := q1["variables"].([]any)[0].(map[string]any); q1["sql"] != "select {{y}}" || v["prompt"] != "p1" || v["default"] != int64(2026) {
+		t.Fatalf("variables changed: %v", q1)
 	}
 	q1["dataSource"], q1["dataSourceId"] = "nowhere", nil
 	delete(q1, "dataSourceId")

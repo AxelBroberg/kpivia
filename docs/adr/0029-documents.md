@@ -93,7 +93,7 @@ except the ones marked as a gap, which the product owner accepted. Status:
 | SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench`                                                                                                                                                                                                                                                  | done                                                                     |
 | Result table with row limit, truncation, cached and error states                  | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                                     |
 | Chart type switch, number formats                                                 | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel                                                                                                                                                                      | done in panel; per-block formats are a gap                                 |
-| Freshness badge and extract refresh                                               | Extract badge on the run summary; refreshing an extract is not in the panel                                                                                                                                                                                                       | partly                                                                   |
+| Freshness badge and extract refresh                                               | Extract badge on the run summary, and a 44 px Refresh extract action next to it (the same hook and endpoint as before, so it is hidden once the server answers 403)                                                                                                                                                                                                                                  | done (#368)                                                              |
 | Run without placing a block                                                       | Run in the panel                                                                                                                                                                                                                                                                  | done                                                                     |
 | Save as question                                                                  | Save the document (queries are stored in it)                                                                                                                                                                                                                                      | done (by design)                                                         |
 | Export CSV | A download button on each block (shown when the block is selected, always in Reading mode, 44 px): the rows the block shows, in its own columns, as a UTF-8 CSV with a byte order mark; cells are quoted and text starting with `=`, `+`, `-` or `@` is neutralised against spreadsheet formula injection. Made in the browser from the result the viewer loaded, so it holds only what they may see | done (#368) |
@@ -104,14 +104,12 @@ except the ones marked as a gap, which the product owner accepted. Status:
 | Top / Bottom N                                                                    | Ranking by a measure on the block (Analyse Rank), client-side                                                                                                                                                                                                                     | done, client-side only                                                   |
 | Group a result by a dimension and repeat a layout per value                       | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview                                                                                                                                                         | done in the editor; PDF output of sections follows the print engine work |
 | Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks ("Page filters and input controls", below)                                                      | prompts and page filters done (#368)                                       |
-| SQL variables in blocks                                                           | Blocks run the stored statement; `{{variables}}` need a value from controls                                                                                                                                                                                                       | gap                                                                  |
+| SQL variables in blocks                                                           | Declared on the stored query, bound as parameters by the server; answered through prompts (see "SQL variables")                                                                                                                                                                                                                                                                                      | done (#368)                                                              |
 
 Gaps that remain after Explore was retired, kept here so they are not
 forgotten (see also "Gaps against the classic tool"):
 
-- `{{variables}}` in SQL blocks.
 - Per-block number formats and chart switching beyond the block kinds.
-- Refreshing an extract from the editor (the badge shows freshness only).
 - A sort that must apply before a row limit (sorting is client-side).
 - Saving a result as a separate saved question: the editor saves the document,
   and the former "Save as question" dialog has no screen any more. Existing
@@ -120,6 +118,33 @@ forgotten (see also "Gaps against the classic tool"):
 Notes: a query set to refresh on open always asks the server again; other
 queries reuse a result up to five minutes old in the browser (the server cache
 still applies). Blocks run only with the viewer's own permissions.
+
+SQL variables: a stored SQL query may contain `{{name}}` placeholders and
+declares each one in `variables` on the query object: `{name, type, default,
+prompt}` with a type of text, number, date or boolean, a default of that type
+and optionally the id of a prompt of the same type that takes one value. The
+declaration, not the viewer, decides the type. Saving checks that every
+placeholder is declared and every declaration is used (at most 50 per query),
+that a variable has a default or a prompt, and that a placeholder does not sit
+inside a string, quoted name, dollar-quoted string or comment, where a value
+could not be a parameter. At run time (the run endpoint and PDF export share
+`storedQueryRequest`) the viewer sends only prompt answers; the server checks
+them like any prompt answer, takes the answer or else the default, and
+replaces each placeholder with the parameter marker of the data source's
+dialect through `semantic.BindParams`, the mechanism compiled semantic queries
+use. Values travel as arguments of the query request (text, integer or
+decimal numbers, true or false, dates), never as text in the statement, and
+they are part of the result cache key. A variable without answer or default is
+a 400 and nothing runs; unknown prompts are a 400 as for other queries and
+unknown fields are ignored. A statement still cannot be drilled. Because a
+default or prompt link changes which rows a viewer sees, changing the
+variables of a stored statement needs `query.sql`, like changing the
+statement. The portable form of git sync keeps the variables unchanged. In the
+editor the query panel lists the detected variables with type, default and an
+"Ask when opening" choice that binds a prompt (or makes one); the data
+preview of an edited statement runs ad hoc with the defaults written out as
+escaped literals, since the ad hoc endpoint takes only text, and only for
+authors with `query.sql`; saved statements are always bound by the server.
 
 Running stored queries: `POST /api/v1/documents/{id}/queries/{queryId}/run`
 (permission `content.read`) loads the query from the saved definition on the

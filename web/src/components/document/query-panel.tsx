@@ -35,6 +35,7 @@ import {
   setRefreshOnOpen,
   type DocQuery,
   type DocumentDefinition,
+  type SqlVariable,
   type StoredQuery,
 } from './model'
 import { MergeDialog } from './merge-dialog'
@@ -42,6 +43,8 @@ import { QueryDesigner } from './query-designer'
 import { appendPrompt } from './prompts'
 import { questionQuery } from './question'
 import { QuestionPicker } from './question-picker'
+import { SqlVariablesPanel } from './sql-variables-panel'
+import { previewParams, reconcileVariables } from './sql-variables'
 import { resultKey } from './use-results'
 
 /**
@@ -306,9 +309,31 @@ function QueryEditor({
   )
 
   const storedSql = useRef('')
+  const storedVariables = useRef<SqlVariable[] | undefined>(undefined)
   useEffect(() => {
     storedSql.current = query.kind === 'sql' ? query.sql : ''
+    storedVariables.current = query.kind === 'sql' ? query.variables : undefined
   })
+  const prompts = definition.prompts ?? []
+  // A statement opened with `{{names}}` that were never declared declares them now.
+  const sqlText = query.kind === 'sql' ? query.sql : undefined
+  useEffect(() => {
+    if (sqlText === undefined) return
+    const variables = reconcileVariables(sqlText, storedVariables.current)
+    if (variables === storedVariables.current) return
+    storedVariables.current = variables
+    latest.current((d) => {
+      const cur = parseQuery(findQuery(d, stored.id)?.query ?? {})
+      if (cur?.kind !== 'sql') return d
+      const { dataSourceId, sql } = cur
+      return setQuery(d, stored.id, {
+        kind: 'sql',
+        dataSourceId,
+        sql,
+        ...(variables ? { variables } : {}),
+      })
+    })
+  }, [sqlText, stored.id])
 
   const switchTo = (kind: DocQuery['kind']) => {
     if (kind === query.kind) return
@@ -319,15 +344,26 @@ function QueryEditor({
 
   const onSqlChange = useCallback(
     (v: { dataSourceId: string; sql: string }) => {
-      edit({ kind: 'sql', ...v })
+      // The declared variables follow the `{{names}}` the statement uses.
+      const variables = reconcileVariables(v.sql, storedVariables.current)
+      storedVariables.current = variables
+      edit({ kind: 'sql', ...v, ...(variables ? { variables } : {}) })
     },
     [edit],
   )
+  const onVariablesChange = (variables: SqlVariable[]) => {
+    if (query.kind !== 'sql') return
+    storedVariables.current = variables
+    edit({ ...query, variables })
+  }
   // A run in the panel also fills the cache the blocks read, so it is not run twice.
   const onSqlResult = useCallback(
     (result: ApiResult, sql: string, dataSourceId: string) => {
       queryClient.setQueryData(resultKey({ kind: 'sql', dataSourceId, sql }), result as QueryResult)
-      if (sql === storedSql.current) edit({ kind: 'sql', dataSourceId, sql })
+      if (sql === storedSql.current) {
+        const variables = storedVariables.current
+        edit({ kind: 'sql', dataSourceId, sql, ...(variables ? { variables } : {}) })
+      }
     },
     [edit, queryClient],
   )
@@ -401,6 +437,19 @@ function QueryEditor({
             initial={{ dataSourceId: query.dataSourceId, sql: query.sql }}
             onChange={onSqlChange}
             onResult={onSqlResult}
+            variables={{
+              values: previewParams(query.variables, prompts),
+              controls: (
+                <SqlVariablesPanel
+                  variables={query.variables ?? []}
+                  prompts={prompts}
+                  onChange={onVariablesChange}
+                  onAddPrompt={(prompt) => {
+                    onEdit((d) => appendPrompt(d, prompt))
+                  }}
+                />
+              ),
+            }}
           />
         ) : (
           <QueryDesigner
