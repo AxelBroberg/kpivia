@@ -34,7 +34,7 @@ var (
 		"reportHeader": true, "pageHeader": true, "groupHeader": true, "detail": true,
 		"groupFooter": true, "pageFooter": true, "reportFooter": true,
 	}
-	elementTypes = map[string]bool{"text": true, "field": true, "summary": true, "expression": true, "line": true, "box": true, "subreport": true}
+	elementTypes = map[string]bool{"text": true, "field": true, "summary": true, "expression": true, "line": true, "box": true, "wedge": true, "subreport": true}
 	// singleBands may appear at most once.
 	singleBands = map[string]bool{"reportHeader": true, "pageHeader": true, "detail": true, "pageFooter": true, "reportFooter": true}
 )

@@ -122,7 +122,7 @@ export function BlockData({
   )
   const storedList = ids.map((id) => findQuery(definition, id))
   const present = storedList.filter((s): s is StoredQuery => s !== undefined)
-  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill)
+  const results = useQueryResults(ids.length > 0 ? storedList : [undefined], drill, block.sectionId)
   const waiting = present.some((s) => promptRun(s.query, ps).waiting)
   // The section's value first, then ranking and the block's sorts; a cell shows the filtered total.
   const shaped = useMemo(() => {
@@ -444,6 +444,28 @@ function CrossTable({
       measure && rows.length + columns.length > 0 ? pivot(result, rows, columns, measure) : null,
     [result, rows, columns, measure],
   )
+  // Conditional rules colour the measure cells with the same evaluation as vertical tables.
+  const styleAt = useMemo(() => {
+    const rules = (format.conditional ?? [])
+      .filter((r) => r.column === measure)
+      .map((r) => (r.kind === 'threshold' ? { ...r, wholeRow: false } : r))
+    if (!table || !measure || rules.length === 0) return undefined
+    const values: Cell[] = []
+    table.rowKeys.forEach((_, r) => {
+      table.colKeys.forEach((__, c) => values.push(table.cell(r, c)))
+    })
+    const styler = createCellStyler(
+      {
+        columns: [getColumn(result, measure)],
+        data: [values],
+        rowCount: values.length,
+        truncated: false,
+      },
+      rules,
+      getVizPalette(),
+    )
+    return (r: number, c: number) => styler(r * table.colKeys.length + c, measure)
+  }, [format.conditional, table, measure, result])
   if (!table || !measure) {
     return <p className="p-3 text-xs text-muted-foreground">{t('documents.blockData.needCross')}</p>
   }
@@ -532,19 +554,23 @@ function CrossTable({
                   ''
                 )}
               </th>
-              {table.colKeys.map((_, c) => (
-                <td
-                  key={c}
-                  className={cn(
-                    lines(c === table.colKeys.length - 1 && !layout.rowTotals),
-                    'px-2 py-1 tabular-nums',
-                    body.className,
-                  )}
-                  style={body.css}
-                >
-                  {fmt(table.cell(r, c))}
-                </td>
-              ))}
+              {table.colKeys.map((_, c) => {
+                const st = styleAt?.(r, c)
+                return (
+                  <td
+                    key={c}
+                    className={cn(
+                      lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                      'px-2 py-1 tabular-nums',
+                      body.className,
+                    )}
+                    style={{ ...body.css, ...cellCss(st) }}
+                  >
+                    {st?.status && <StatusMark status={st.status} />}
+                    {fmt(table.cell(r, c))}
+                  </td>
+                )
+              })}
               {layout.rowTotals && (
                 <td
                   className={cn(lines(true), 'px-2 py-1 font-medium tabular-nums', total.className)}
