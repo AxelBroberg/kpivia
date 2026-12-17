@@ -6,11 +6,10 @@ package scim
 import (
 	"context"
 	"log/slog"
-
-	"github.com/jackc/pgx/v5"
-
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
