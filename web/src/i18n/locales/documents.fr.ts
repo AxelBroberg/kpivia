@@ -346,6 +346,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     previewHint: 'L’aperçu des données utilise les valeurs par défaut.',
   },
   queryPanel: {
+    ask: {
+      title: 'Poser une question',
+      placeholder: "p. ex. Chiffre d'affaires par mois en 2025",
+      button: 'Demander',
+      asking: 'Question en cours…',
+      privacy:
+        "Votre question et les noms des champs que vous pouvez interroger sont envoyés à {{provider}}. Aucune ligne de données n'est envoyée.",
+      applied: "Requête remplie à partir de votre question. Vérifiez-la avant de l'exécuter.",
+    },
     refreshExtract: 'Actualiser l’extrait',
     objects: 'Objets',
     model: 'Modèle',

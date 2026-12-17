@@ -349,6 +349,15 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     previewHint: 'Die Datenvorschau verwendet die Standardwerte.',
   },
   queryPanel: {
+    ask: {
+      title: 'Frage stellen',
+      placeholder: 'z. B. Umsatz pro Monat 2025',
+      button: 'Fragen',
+      asking: 'Frage läuft …',
+      privacy:
+        'Ihre Frage und die Namen der Felder, die Sie abfragen dürfen, werden an {{provider}} gesendet. Es werden keine Datenzeilen gesendet.',
+      applied: 'Abfrage aus Ihrer Frage ausgefüllt. Prüfen Sie sie, bevor Sie sie ausführen.',
+    },
     refreshExtract: 'Extrakt aktualisieren',
     objects: 'Objekte',
     model: 'Modell',
