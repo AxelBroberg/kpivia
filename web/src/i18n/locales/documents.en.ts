@@ -149,6 +149,8 @@ export const documentsEn = {
     cell: 'This block has nothing to format. Turn it into a number cell to format a measure.',
     column: 'Column to format',
     chartType: 'Chart type',
+    chartRulesEmpty:
+      'No rules yet. A rule colours the bars, markers or slices whose value meets a condition, and names its status in the tooltip.',
     stack: 'Stacking',
     stackNone: 'Not stacked',
     stackNormal: 'Stacked',

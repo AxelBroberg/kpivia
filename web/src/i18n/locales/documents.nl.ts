@@ -153,6 +153,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     cell: 'Dit blok heeft niets om op te maken. Zet het om naar een getalcel om een maat op te maken.',
     column: 'Kolom om op te maken',
     chartType: 'Grafiektype',
+    chartRulesEmpty:
+      'Nog geen regels. Een regel kleurt de balken, markeringen of segmenten waarvan de waarde aan een voorwaarde voldoet en toont de status in de tooltip.',
     stack: 'Stapelen',
     stackNone: 'Niet gestapeld',
     stackNormal: 'Gestapeld',

@@ -152,6 +152,8 @@ export const documentsSv: SectionResources<'documents'> = {
     cell: 'Det här blocket har inget att formatera. Gör om det till en sifferruta för att formatera ett mått.',
     column: 'Kolumn att formatera',
     chartType: 'Diagramtyp',
+    chartRulesEmpty:
+      'Inga regler än. En regel färgar staplar, markörer eller sektorer vars värde uppfyller ett villkor och anger statusen i verktygstipset.',
     stack: 'Staplning',
     stackNone: 'Inte staplat',
     stackNormal: 'Staplat',

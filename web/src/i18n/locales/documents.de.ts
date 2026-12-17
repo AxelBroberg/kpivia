@@ -155,6 +155,8 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     cell: 'Dieser Block hat nichts zu formatieren. Wandeln Sie ihn in eine Zahlenzelle um, um eine Kennzahl zu formatieren.',
     column: 'Zu formatierende Spalte',
     chartType: 'Diagrammtyp',
+    chartRulesEmpty:
+      'Noch keine Regeln. Eine Regel färbt die Balken, Marker oder Segmente, deren Wert eine Bedingung erfüllt, und nennt ihren Status im Tooltip.',
     stack: 'Stapelung',
     stackNone: 'Nicht gestapelt',
     stackNormal: 'Gestapelt',

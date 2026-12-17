@@ -155,6 +155,8 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     cell: 'Ce bloc n’a rien à mettre en forme. Convertissez-le en cellule numérique pour mettre en forme une mesure.',
     column: 'Colonne à mettre en forme',
     chartType: 'Type de graphique',
+    chartRulesEmpty:
+      "Aucune règle pour l'instant. Une règle colore les barres, marqueurs ou secteurs dont la valeur remplit une condition et indique son statut dans l'infobulle.",
     stack: 'Empilement',
     stackNone: 'Non empilé',
     stackNormal: 'Empilé',
