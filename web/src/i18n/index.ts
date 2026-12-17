@@ -36,6 +36,14 @@ export function detectLanguage(): Language {
   return 'en'
 }
 
+type LanguageSaver = (language: Language) => void
+let languageSaver: LanguageSaver | undefined
+
+/** Registers the function that also stores a chosen language on the server (set by the API layer to avoid an import cycle). */
+export function setLanguageSaver(saver: LanguageSaver | undefined) {
+  languageSaver = saver
+}
+
 export async function changeLanguage(language: Language, persist = true) {
   await ensureLoaded(language)
   try {
@@ -43,6 +51,7 @@ export async function changeLanguage(language: Language, persist = true) {
   } catch {
     // Not persisted; the choice still applies to this page.
   }
+  if (persist) languageSaver?.(language)
   await i18n.changeLanguage(language)
 }
 

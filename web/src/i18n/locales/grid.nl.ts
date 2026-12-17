@@ -55,6 +55,17 @@ export const gridNl: PartialSectionResources<'grid'> = {
     pivot: 'Draaitabel',
     formula: 'Formule',
   },
+  saveDimension: {
+    title: 'Groep opslaan als dimensie',
+    hint: 'Iedereen die het model {{model}} bevraagt, kan hier daarna op groeperen. Het wordt opgeslagen als nieuwe modelversie en vastgelegd in het auditlogboek.',
+    label: 'Label',
+    name: 'Naam',
+    nameHint: 'Kleine letters, cijfers en underscores.',
+    save: 'Opslaan',
+    cancel: 'Annuleren',
+    saved: 'Dimensie {{name}} opgeslagen.',
+    failed: 'De dimensie kon niet worden opgeslagen.',
+  },
   formatDialog: {
     title: '{{name}} opmaken',
     hint: 'Wijzigt hoe de getallen in dit raster eruitzien. De notatie wordt met de analyse opgeslagen.',
@@ -111,6 +122,7 @@ export const gridNl: PartialSectionResources<'grid'> = {
     window: 'Lopend en vorige',
   },
   steps: {
+    saveDimension: 'Opslaan als dimensie in het model',
     title: 'Analysestappen',
     empty:
       'Alles wat u doet wordt hier bewaard. U kunt elke stap wijzigen, verplaatsen, uitschakelen of ongedaan maken.',

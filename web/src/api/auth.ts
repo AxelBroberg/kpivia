@@ -3,6 +3,7 @@
 
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
+import { changeLanguage, isLanguage, LANGUAGE_STORAGE_KEY, setLanguageSaver } from '@/i18n'
 import { setFormatRegion } from '@/lib/format-region'
 
 import { api, ApiError, unwrap } from './client'
@@ -75,6 +76,22 @@ export const sessionQueryOptions = queryOptions({
     setCsrfToken(session.csrfToken)
     // The saved region follows the person across devices.
     if (session.user.formatRegion !== undefined) setFormatRegion(session.user.formatRegion)
+    // So does the language: a choice saved on the server wins over this
+    // browser's; a choice made here before the first sign-in is saved instead.
+    const saved = session.user.language
+    if (isLanguage(saved)) {
+      if (localStorage.getItem(LANGUAGE_STORAGE_KEY) !== saved)
+        void changeLanguage(saved, false).then(() => {
+          try {
+            localStorage.setItem(LANGUAGE_STORAGE_KEY, saved)
+          } catch {
+            /* not persisted */
+          }
+        })
+    } else {
+      const local = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+      if (isLanguage(local)) void saveLanguage(local).catch(() => undefined)
+    }
     return session
   },
   staleTime: 60 * 1000,
@@ -130,3 +147,13 @@ export function tokenFromHash(hash: string): string {
 export async function saveFormatRegion(formatRegion: string): Promise<User> {
   return unwrap(await api.PUT('/api/v1/auth/preferences', { body: { formatRegion } }))
 }
+
+/** Saves the signed-in person's interface language on the server. */
+export async function saveLanguage(language: string): Promise<User> {
+  return unwrap(await api.PUT('/api/v1/auth/preferences', { body: { language } }))
+}
+
+// A language picked while signed in follows the person across devices.
+setLanguageSaver((language) => {
+  if (csrfToken) void saveLanguage(language).catch(() => undefined)
+})

@@ -52,3 +52,24 @@ func TestIntegrationFormatRegionRejectsUnsupportedValues(t *testing.T) {
 		}
 	}
 }
+
+func TestIntegrationLanguageIsSavedPerUser(t *testing.T) {
+	e := newLifeEnv(t)
+	u, err := e.svc.SetLanguage(e.admin, "nl-BE")
+	if err != nil || u.Language != "nl-BE" {
+		t.Fatalf("set: %v, %q", err, u.Language)
+	}
+	got, err := e.svc.GetUser(e.admin, u.ID)
+	if err != nil || got.Language != "nl-BE" {
+		t.Fatalf("stored: %v, %q", err, got.Language)
+	}
+	other := e.activeUser(t, "carol@example.com")
+	if ob, err := e.svc.GetUser(e.admin, other); err != nil || ob.Language != "" {
+		t.Fatalf("other user's language = %q (%v), want empty", ob.Language, err)
+	}
+	for _, bad := range []string{"xx", "sv-SE", "SV", "sv; DROP"} {
+		if _, err := e.svc.SetLanguage(e.admin, bad); !errors.Is(err, auth.ErrInvalidLanguage) {
+			t.Errorf("%q: err = %v, want ErrInvalidLanguage", bad, err)
+		}
+	}
+}
