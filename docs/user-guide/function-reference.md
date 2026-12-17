@@ -136,6 +136,8 @@ Example: `DATE_TRUNC(order_date, "month")`
 
 Adds (or subtracts, with a negative number) days, months and so on. Month ends are respected.
 
+Example: `DATEADD(day, 30, invoice_date)`
+
 ### DATEDIFF
 
 `DATEDIFF(start, end, "day")`
@@ -150,11 +152,15 @@ Example: `DATEDIFF(signup_date, order_date, "day")`
 
 The day of the month.
 
+Example: `DAY(order_date)`
+
 ### END_OF_QUARTER
 
 `END_OF_QUARTER(date)`
 
 The last day of the date's quarter.
+
+Example: `END_OF_QUARTER(order_date)`
 
 ### END_OF_WEEK
 
@@ -162,11 +168,15 @@ The last day of the date's quarter.
 
 The Sunday of the date's week.
 
+Example: `END_OF_WEEK(order_date)`
+
 ### END_OF_YEAR
 
 `END_OF_YEAR(date)`
 
 The last day of the date's year.
+
+Example: `END_OF_YEAR(order_date)`
 
 ### EOMONTH
 
@@ -174,11 +184,31 @@ The last day of the date's year.
 
 The last day of the month, optionally some months away.
 
+Example: `EOMONTH(order_date)`
+
 ### HOUR
 
 `HOUR(date)`
 
 The hour (0 to 23) of a timestamp.
+
+Example: `HOUR(created_at)`
+
+### IS_AFTER
+
+`IS_AFTER(date, other)`
+
+True when the first date is later than the second.
+
+Example: `IS_AFTER(shipped, due)`
+
+### IS_BEFORE
+
+`IS_BEFORE(date, other)`
+
+True when the first date is earlier than the second.
+
+Example: `IS_BEFORE(shipped, due)`
 
 ### ISWEEKEND
 
@@ -186,11 +216,15 @@ The hour (0 to 23) of a timestamp.
 
 True for Saturday and Sunday.
 
+Example: `ISWEEKEND(order_date)`
+
 ### MONTH
 
 `MONTH(date)`
 
 The month (1 to 12) of a date.
+
+Example: `MONTH(order_date)`
 
 ### QUARTER
 
@@ -198,11 +232,15 @@ The month (1 to 12) of a date.
 
 The quarter (1 to 4) of a date.
 
+Example: `QUARTER(order_date)`
+
 ### START_OF_MONTH
 
 `START_OF_MONTH(date)`
 
 The first day of the date's month.
+
+Example: `START_OF_MONTH(order_date)`
 
 ### START_OF_QUARTER
 
@@ -210,17 +248,23 @@ The first day of the date's month.
 
 The first day of the date's quarter.
 
+Example: `START_OF_QUARTER(order_date)`
+
 ### START_OF_WEEK
 
 `START_OF_WEEK(date)`
 
 The Monday of the date's week.
 
+Example: `START_OF_WEEK(order_date)`
+
 ### START_OF_YEAR
 
 `START_OF_YEAR(date)`
 
 The first day of the date's year.
+
+Example: `START_OF_YEAR(order_date)`
 
 ### TODAY
 
@@ -236,17 +280,23 @@ Example: `DATEDIFF(order_date, TODAY(), "day")`
 
 The ISO week number.
 
+Example: `WEEK(order_date)`
+
 ### WEEKDAY
 
 `WEEKDAY(date)`
 
 The weekday, Monday = 1 to Sunday = 7.
 
+Example: `WEEKDAY(order_date)`
+
 ### YEAR
 
 `YEAR(date)`
 
 The year of a date.
+
+Example: `YEAR(order_date)`
 
 ## logical
 
@@ -255,6 +305,8 @@ The year of a date.
 `AND(condition1, condition2, ...)`
 
 True when every condition is true.
+
+Example: `AND(revenue > 100, qty > 1)`
 
 ### BETWEEN
 
@@ -269,6 +321,16 @@ Example: `BETWEEN(revenue, 100, 500)`
 `COALESCE(value1, value2, ...)`
 
 The first value that is not empty.
+
+Example: `COALESCE(mobile, phone, email)`
+
+### FLAG
+
+`FLAG(condition)`
+
+1 when the condition is true, otherwise 0. Handy for counting with SUM.
+
+Example: `SUM(FLAG(revenue > 100))`
 
 ### IF
 
@@ -308,17 +370,23 @@ Example: `IN(country, "SE", "NO", "DK")`
 
 True when the value is empty (NULL).
 
+Example: `ISBLANK(revenue)`
+
 ### ISNOTBLANK
 
 `ISNOTBLANK(value)`
 
 True when the value is not empty.
 
+Example: `ISNOTBLANK(revenue)`
+
 ### NOT
 
 `NOT(condition)`
 
 Reverses a condition.
+
+Example: `NOT(region = "North")`
 
 ### NOT_IN
 
@@ -342,6 +410,8 @@ Example: `NULLIF(status, "unknown")`
 
 True when any condition is true.
 
+Example: `OR(region = "North", region = "South")`
+
 ### SWITCH
 
 `SWITCH(value, match1, result1, [match2, result2, ...], [default])`
@@ -355,6 +425,8 @@ Example: `SWITCH(country, "SE", "Nordics", "NO", "Nordics", "Other")`
 `XOR(condition1, condition2)`
 
 True when exactly one of two conditions is true.
+
+Example: `XOR(revenue > 100, qty > 1)`
 
 ## Lookup
 
@@ -374,11 +446,23 @@ Example: `XLOOKUP(region, region, budget)`
 
 Absolute value.
 
+Example: `ABS(balance)`
+
+### ABS_DIFF
+
+`ABS_DIFF(a, b)`
+
+The distance between two numbers, never negative.
+
+Example: `ABS_DIFF(actual, budget)`
+
 ### ACOS
 
 `ACOS(number)`
 
 Arccosine, in radians.
+
+Example: `ACOS(0.5)`
 
 ### ASIN
 
@@ -386,17 +470,23 @@ Arccosine, in radians.
 
 Arcsine, in radians.
 
+Example: `ASIN(0.5)`
+
 ### ATAN
 
 `ATAN(number)`
 
 Arctangent, in radians.
 
+Example: `ATAN(1)`
+
 ### CEILING
 
 `CEILING(number)`
 
 Rounds up to a whole number.
+
+Example: `CEILING(qty / 12)`
 
 ### CLAMP
 
@@ -412,11 +502,23 @@ Example: `CLAMP(score, 0, 100)`
 
 Cosine of an angle in radians.
 
+Example: `COS(angle)`
+
+### CUBE
+
+`CUBE(number)`
+
+A number times itself twice.
+
+Example: `CUBE(side)`
+
 ### DEGREES
 
 `DEGREES(number)`
 
 Radians to degrees.
+
+Example: `DEGREES(angle)`
 
 ### EXP
 
@@ -424,11 +526,15 @@ Radians to degrees.
 
 e raised to a power.
 
+Example: `EXP(rate)`
+
 ### FLOOR
 
 `FLOOR(number)`
 
 Rounds down to a whole number.
+
+Example: `FLOOR(revenue)`
 
 ### GREATEST
 
@@ -444,17 +550,47 @@ Example: `GREATEST(revenue, 100)`
 
 Rounds down to a whole number.
 
+Example: `INT(revenue)`
+
 ### ISEVEN
 
 `ISEVEN(number)`
 
 True for even whole numbers.
 
+Example: `ISEVEN(qty)`
+
+### ISNEGATIVE
+
+`ISNEGATIVE(number)`
+
+True when the number is below zero.
+
+Example: `ISNEGATIVE(balance)`
+
 ### ISODD
 
 `ISODD(number)`
 
 True for odd whole numbers.
+
+Example: `ISODD(qty)`
+
+### ISPOSITIVE
+
+`ISPOSITIVE(number)`
+
+True when the number is above zero.
+
+Example: `ISPOSITIVE(balance)`
+
+### ISZERO
+
+`ISZERO(number)`
+
+True when the number is exactly zero.
+
+Example: `ISZERO(balance)`
 
 ### LEAST
 
@@ -470,17 +606,31 @@ Example: `LEAST(revenue, 100)`
 
 Natural logarithm.
 
+Example: `LN(revenue)`
+
 ### LOG
 
 `LOG(number, [base])`
 
 Logarithm to a base (10 by default).
 
+Example: `LOG(revenue, 2)`
+
 ### LOG10
 
 `LOG10(number)`
 
 Base-10 logarithm.
+
+Example: `LOG10(revenue)`
+
+### MARGIN
+
+`MARGIN(revenue, cost)`
+
+Profit as a fraction of revenue; empty when revenue is zero.
+
+Example: `MARGIN(revenue, cost)`
 
 ### MOD
 
@@ -490,11 +640,21 @@ The remainder after dividing. Empty when dividing by zero.
 
 Example: `MOD(order_no, 2)`
 
+### PERCENT_DIFF
+
+`PERCENT_DIFF(a, b)`
+
+How far a is from b as a fraction of b; empty when b is zero.
+
+Example: `PERCENT_DIFF(actual, budget)`
+
 ### PI
 
 `PI()`
 
 The number pi.
+
+Example: `PI() * radius * radius`
 
 ### POWER
 
@@ -502,11 +662,23 @@ The number pi.
 
 A number raised to a power. Same as ^.
 
+Example: `POWER(1 + rate, years)`
+
 ### RADIANS
 
 `RADIANS(number)`
 
 Degrees to radians.
+
+Example: `RADIANS(degrees)`
+
+### RECIPROCAL
+
+`RECIPROCAL(number)`
+
+One divided by the number; empty when it is zero.
+
+Example: `RECIPROCAL(price)`
 
 ### ROUND
 
@@ -522,11 +694,15 @@ Example: `ROUND(revenue / orders, 2)`
 
 Divides, giving empty instead of an error when the divisor is zero. The / operator already does this.
 
+Example: `SAFE_DIVIDE(revenue, qty)`
+
 ### SIGN
 
 `SIGN(number)`
 
 -1, 0 or 1 by the sign of the number.
+
+Example: `SIGN(revenue - budget)`
 
 ### SIN
 
@@ -534,11 +710,15 @@ Divides, giving empty instead of an error when the divisor is zero. The / operat
 
 Sine of an angle in radians.
 
+Example: `SIN(angle)`
+
 ### SQRT
 
 `SQRT(number)`
 
 Square root.
+
+Example: `SQRT(area)`
 
 ### SQUARE
 
@@ -546,17 +726,23 @@ Square root.
 
 A number times itself.
 
+Example: `SQUARE(side)`
+
 ### TAN
 
 `TAN(number)`
 
 Tangent of an angle in radians.
 
+Example: `TAN(angle)`
+
 ### TRUNC
 
 `TRUNC(number)`
 
 Drops the decimals without rounding.
+
+Example: `TRUNC(revenue / 7)`
 
 ### ZN
 
@@ -786,11 +972,15 @@ Example: `CONTAINS(product, "pro")`
 
 True when the text ends with the fixed text, ignoring capitals.
 
+Example: `ENDSWITH(email, "@example.com")`
+
 ### EXACT
 
 `EXACT(text1, text2)`
 
 True when two texts are identical, capitals included.
+
+Example: `EXACT(code, "aB1")`
 
 ### FIND
 
@@ -799,6 +989,22 @@ True when two texts are identical, capitals included.
 Position of the first match of the search text, counting from 1. 0 when not found.
 
 Example: `FIND("@", email)`
+
+### ISEMPTY
+
+`ISEMPTY(text)`
+
+True when the text is missing or has no characters.
+
+Example: `ISEMPTY(comment)`
+
+### ISNOTEMPTY
+
+`ISNOTEMPTY(text)`
+
+True when the text has at least one character.
+
+Example: `ISNOTEMPTY(comment)`
 
 ### LEFT
 
@@ -814,11 +1020,15 @@ Example: `LEFT(sku, 3)`
 
 Number of characters.
 
+Example: `LEN(sku)`
+
 ### LOWER
 
 `LOWER(text)`
 
 Lower-case text.
+
+Example: `LOWER(email)`
 
 ### LTRIM
 
@@ -826,11 +1036,15 @@ Lower-case text.
 
 Removes spaces at the start.
 
+Example: `LTRIM(name)`
+
 ### MID
 
 `MID(text, start, count)`
 
 Characters from the middle of the text. The first character is position 1.
+
+Example: `MID(sku, 2, 3)`
 
 ### RIGHT
 
@@ -838,11 +1052,15 @@ Characters from the middle of the text. The first character is position 1.
 
 The last characters of the text.
 
+Example: `RIGHT(sku, 2)`
+
 ### RTRIM
 
 `RTRIM(text)`
 
 Removes spaces at the end.
+
+Example: `RTRIM(name)`
 
 ### STARTSWITH
 
@@ -850,11 +1068,15 @@ Removes spaces at the end.
 
 True when the text starts with the fixed text, ignoring capitals.
 
+Example: `STARTSWITH(sku, "AB")`
+
 ### SUBSTITUTE
 
 `SUBSTITUTE(text, old, new)`
 
 Replaces text.
+
+Example: `SUBSTITUTE(phone, "-", "")`
 
 ### TEXT
 
@@ -862,11 +1084,15 @@ Replaces text.
 
 Turns any value into text.
 
+Example: `TEXT(qty) & " pcs"`
+
 ### TRIM
 
 `TRIM(text)`
 
 Removes spaces at both ends.
+
+Example: `TRIM(name)`
 
 ### UPPER
 
@@ -874,11 +1100,15 @@ Removes spaces at both ends.
 
 Upper-case text.
 
+Example: `UPPER(country)`
+
 ### VALUE
 
 `VALUE(text)`
 
 Turns text such as "12.5" into a number. Empty when it is not a number.
+
+Example: `VALUE("12.5") + 1`
 
 ## Running totals and previous rows
 
