@@ -202,7 +202,7 @@ type Embed struct {
 	MicrosoftScope string
 }
 
-// AI configures the optional AI query assistant (internal/ai, ADR-0032). It
+// AI configures the optional AI query assistant (internal/ai, ADR-0030). It
 // is off by default; nothing is sent anywhere until Enabled is set.
 type AI struct {
 	Enabled bool
