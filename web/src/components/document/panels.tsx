@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
+  Sigma,
   Link2,
   Pencil,
   Plus,
@@ -37,8 +38,11 @@ import { isMergedItem, type MergeKey } from './merge'
 import type { Ranking, SortDir, SortSpec } from './shape'
 import { type DataObject } from './objects'
 import { readSlots, slotsFor, slotTakes, type Classify, type SlotDef, type SlotId } from './slots'
+import { isVariableItem, variableIdOf, variableItem, type Variable } from './variables'
 
 export const TURN_INTO_ID = 'document-turn-into'
+
+const NO_VARIABLES: readonly Variable[] = []
 
 function Section({
   title,
@@ -96,6 +100,9 @@ interface InspectorProps {
   onSectionSort: (sectionId: string, sort: SortDir | undefined) => void
   onSectionBreak: (sectionId: string) => void
   onSectionRemove: (sectionId: string) => void
+  /** The document's variables, for the slot menus; and edit one's formula in the formula bar. */
+  variables?: readonly Variable[]
+  onEditVariable?: (id: string) => void
 }
 
 /** Turn into, data assignment, document structure and format, for the selected block. */
@@ -130,6 +137,8 @@ export function Inspector({
   onSectionSort,
   onSectionBreak,
   onSectionRemove,
+  variables = NO_VARIABLES,
+  onEditVariable,
 }: InspectorProps) {
   const { t } = useTranslation()
   const applyId = useId()
@@ -217,6 +226,8 @@ export function Inspector({
                 queryName={queryName}
                 classify={classify}
                 objectLabel={objectLabel}
+                variables={variables}
+                onEditVariable={onEditVariable}
                 onPut={onPutField}
                 onRemove={onRemoveField}
               />
@@ -310,6 +321,7 @@ const slotLabel = (block: Pick<DocumentBlock, 'kind'>, id: SlotId) =>
 /** The kind of what a drag carries, for slots that take only dimensions or only measures. */
 function kindOfPayload(p: DragPayload, block: DocumentBlock, classify: Classify) {
   if (p.type === 'merged') return 'dimension'
+  if (p.type === 'variable') return 'measure'
   if (p.type === 'object') return classify(p.queryId, p.field)
   if ((p.type === 'slot' || p.type === 'column') && block.queryId) {
     return classify(block.queryId, p.field)
@@ -329,6 +341,8 @@ function SlotZone({
   queryName,
   classify,
   objectLabel,
+  variables,
+  onEditVariable,
   onPut,
   onRemove,
 }: {
@@ -342,6 +356,8 @@ function SlotZone({
   queryName: (queryId: string) => string
   classify: Classify
   objectLabel: (field: string) => string
+  variables: readonly Variable[]
+  onEditVariable?: ((id: string) => void) | undefined
   onPut: (slot: SlotId, payload: DragPayload, index?: number) => void
   onRemove: (field: string) => void
 }) {
@@ -362,6 +378,11 @@ function SlotZone({
   )
   const addableMerged =
     def.accepts === 'measure' ? [] : mergeKeys.filter((k) => !items.includes(`m:${k.name}`))
+  // A variable is a number: it goes in slots that take measures, or any.
+  const addableVariables =
+    def.accepts === 'dimension' || (block.queryId === undefined && queryId === undefined)
+      ? []
+      : variables.filter((v) => !items.includes(variableItem(v.id)))
   return (
     <div
       ref={dropRef}
@@ -399,6 +420,13 @@ function SlotZone({
               index={i}
               label={objectLabel(f)}
               merged={isMergedItem(f) ? mergeKeys.find((k) => k.name === f.slice(2)) : undefined}
+              onEditVariable={
+                isVariableItem(f) && onEditVariable
+                  ? () => {
+                      onEditVariable(variableIdOf(f))
+                    }
+                  : undefined
+              }
               queryName={queryName}
               readOnly={readOnly}
               accepts={accepts}
@@ -408,38 +436,52 @@ function SlotZone({
           ))}
         </ul>
       )}
-      {!readOnly && (queryId !== undefined || addableMerged.length > 0) && (
-        <NativeSelect
-          className="h-11"
-          aria-label={t('documents.panel.slotAdd', { slot: name })}
-          value=""
-          disabled={addable.length === 0 && addableMerged.length === 0}
-          onChange={(e) => {
-            const field = e.target.value
-            if (!field) return
-            if (field.startsWith('m:'))
-              onPut(def.id, { type: 'merged', name: field.slice(2) }, items.length)
-            else if (queryId) onPut(def.id, { type: 'object', queryId, field }, items.length)
-          }}
-        >
-          <option value="">{t('documents.panel.slotAddPlaceholder')}</option>
-          {addableMerged.length > 0 && (
-            <optgroup label={t('documents.merge.slotGroup')}>
-              {addableMerged.map((k) => (
-                <option key={k.name} value={`m:${k.name}`}>
-                  {k.name}
+      {!readOnly &&
+        (queryId !== undefined || addableMerged.length > 0 || addableVariables.length > 0) && (
+          <NativeSelect
+            className="h-11"
+            aria-label={t('documents.panel.slotAdd', { slot: name })}
+            value=""
+            disabled={
+              addable.length === 0 && addableMerged.length === 0 && addableVariables.length === 0
+            }
+            onChange={(e) => {
+              const field = e.target.value
+              if (!field) return
+              if (isVariableItem(field))
+                onPut(def.id, { type: 'variable', id: variableIdOf(field) }, items.length)
+              else if (field.startsWith('m:'))
+                onPut(def.id, { type: 'merged', name: field.slice(2) }, items.length)
+              else if (queryId) onPut(def.id, { type: 'object', queryId, field }, items.length)
+            }}
+          >
+            <option value="">{t('documents.panel.slotAddPlaceholder')}</option>
+            {addableMerged.length > 0 && (
+              <optgroup label={t('documents.merge.slotGroup')}>
+                {addableMerged.map((k) => (
+                  <option key={k.name} value={`m:${k.name}`}>
+                    {k.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {addableVariables.length > 0 && (
+              <optgroup label={t('documents.variables.slotGroup')}>
+                {addableVariables.map((v) => (
+                  <option key={v.id} value={variableItem(v.id)}>
+                    {v.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {queryId &&
+              addable.map((o) => (
+                <option key={o.name} value={o.name}>
+                  {o.label}
                 </option>
               ))}
-            </optgroup>
-          )}
-          {queryId &&
-            addable.map((o) => (
-              <option key={o.name} value={o.name}>
-                {o.label}
-              </option>
-            ))}
-        </NativeSelect>
-      )}
+          </NativeSelect>
+        )}
     </div>
   )
 }
@@ -451,6 +493,7 @@ function SlotItem({
   index,
   label,
   merged,
+  onEditVariable,
   queryName,
   readOnly,
   accepts,
@@ -462,6 +505,8 @@ function SlotItem({
   field: string
   index: number
   label: string
+  /** Set on a calculated column: opens its formula in the formula bar. */
+  onEditVariable: (() => void) | undefined
   /** The merged dimension this item is, shown with a link icon and its source queries. */
   merged: MergeKey | undefined
   queryName: (queryId: string) => string
@@ -499,7 +544,19 @@ function SlotItem({
     >
       <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       {merged && <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />}
+      {onEditVariable && <Sigma aria-hidden="true" className="size-4 shrink-0 text-primary" />}
       <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+      {onEditVariable && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0"
+          aria-label={t('documents.variables.editFormula', { name: label })}
+          onClick={onEditVariable}
+        >
+          <Pencil aria-hidden="true" />
+        </Button>
+      )}
       {merged && (
         <Button
           variant="ghost"
@@ -796,6 +853,11 @@ interface ObjectsPanelProps {
   onMerge?: () => void
   /** Absent when the caller may not edit queries (no query builder). */
   onEditQueries?: () => void
+  /** The document's variables; tapping one adds it to the selected block as a calculated column. */
+  variables?: readonly Variable[]
+  onAddVariable?: (id: string) => void
+  /** Opens the dialog that creates, renames, edits and deletes variables; absent when read only. */
+  onManageVariables?: () => void
 }
 
 /** Dimensions and measures of the selected query: search, tap to add, drag onto the page, a block or a slot. */
@@ -811,6 +873,9 @@ export function ObjectsPanel({
   onAddMerged,
   onMerge,
   onEditQueries,
+  variables = NO_VARIABLES,
+  onAddVariable,
+  onManageVariables,
 }: ObjectsPanelProps) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
@@ -868,6 +933,45 @@ export function ObjectsPanel({
             <Button variant="outline" className="min-h-11 justify-start" onClick={onMerge}>
               <Link2 aria-hidden="true" />
               {t('documents.merge.open')}
+            </Button>
+          )}
+        </section>
+      )}
+      {(variables.length > 0 || onManageVariables) && (
+        <section
+          aria-label={t('documents.variables.title')}
+          className="grid gap-1 border-b p-3"
+          data-testid="document-variables"
+        >
+          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('documents.variables.title')}
+          </h2>
+          {variables.length > 0 && (
+            <ul className="grid gap-0.5" aria-label={t('documents.variables.title')}>
+              {variables.map((v) => (
+                <li key={v.id}>
+                  <VariableRow
+                    variable={v}
+                    readOnly={readOnly}
+                    onAdd={(id) => {
+                      onAddVariable?.(id)
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {variables.length === 0 && (
+            <p className="text-xs text-muted-foreground">{t('documents.variables.none')}</p>
+          )}
+          {onManageVariables && (
+            <Button
+              variant="outline"
+              className="min-h-11 justify-start"
+              onClick={onManageVariables}
+            >
+              <Sigma aria-hidden="true" />
+              {t('documents.variables.manage')}
             </Button>
           )}
         </section>
@@ -998,6 +1102,42 @@ function MergedItem({
       <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
       <span className="min-w-0 flex-1 truncate">{name}</span>
+      <Plus aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  )
+}
+
+/** A document variable: drag it like a measure, or tap to add it to the selected block. */
+function VariableRow({
+  variable,
+  readOnly,
+  onAdd,
+}: {
+  variable: Variable
+  readOnly: boolean
+  onAdd: (id: string) => void
+}) {
+  const { t } = useTranslation()
+  const drag = useDraggable({ type: 'variable', id: variable.id }, variable.name, readOnly)
+  return (
+    <button
+      type="button"
+      disabled={readOnly}
+      aria-label={t('documents.variables.add', { name: variable.name })}
+      {...drag}
+      onClick={() => {
+        onAdd(variable.id)
+      }}
+      className="flex min-h-11 w-full touch-manipulation items-center gap-2 rounded-md px-2 text-left text-sm outline-none select-none [-webkit-touch-callout:none] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+    >
+      <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <Sigma aria-hidden="true" className="size-4 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{variable.name}</span>
+        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+          {variable.formula}
+        </span>
+      </span>
       <Plus aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     </button>
   )

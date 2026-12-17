@@ -24,6 +24,16 @@ import {
 } from './merge'
 import type { DocumentPrompt } from './prompts'
 import {
+  addVariable,
+  findVariable,
+  removeVariable,
+  renameVariable,
+  updateVariable,
+  variableItem,
+  MAX_VARIABLES,
+  type Variable,
+} from './variables'
+import {
   MAX_RANK,
   MAX_SORTS,
   setSortDir,
@@ -144,7 +154,8 @@ export interface DocumentDefinition {
     default?: unknown
     mappings?: { queryId: string; field: string }[]
   }[]
-  variables?: { id: string; name: string; formula: string }[]
+  /** Named formulas that blocks use as calculated columns (see variables.ts). */
+  variables?: Variable[]
   reports: DocumentReport[]
 }
 
@@ -1127,7 +1138,11 @@ export function renameMergeKey(
 }
 
 /** What a drag or tap puts in a block: a column of a query or a merged dimension. */
-export type ObjectRef = { queryId: string; field: string } | { merged: string }
+export type ObjectRef =
+  | { queryId: string; field: string }
+  | { merged: string }
+  /** A document variable, as a calculated column. */
+  | { variable: string }
 
 /** Why an object was not put in a block: the block would need a merged dimension that covers this query. */
 export interface Refusal {
@@ -1150,10 +1165,24 @@ export function assignObject(
   reportId: string,
   blockId: string,
   ref: ObjectRef,
-  opts: { slot?: SlotId; index?: number; classify?: Classify } = {},
+  opts: { slot?: SlotId; index?: number; classify?: Classify; queryId?: string } = {},
 ): { definition: DocumentDefinition; refused?: Refusal } {
   const block = findBlock(d, reportId, blockId)
   if (!block) return { definition: d }
+  if ('variable' in ref) {
+    if (!findVariable(d.variables, ref.variable)) return { definition: d }
+    // A calculated column reads the block's own query; a block without one takes the given or first.
+    const base =
+      block.queryId ??
+      (opts.queryId && findQuery(d, opts.queryId) ? opts.queryId : d.queries[0]?.id)
+    if (!base) return { definition: d }
+    const classify = opts.classify ? withItems(opts.classify) : undefined
+    return {
+      definition: updateBlock(d, reportId, blockId, (b) =>
+        putField(b, base, variableItem(ref.variable), { ...opts, classify }),
+      ),
+    }
+  }
   const classify = opts.classify ? withItems(opts.classify) : undefined
   const o = { ...opts, classify }
   const items = assignedFields(block)
@@ -1198,3 +1227,77 @@ export function assignObject(
   }
   return { definition: d, refused: { reason: 'needsMerge', queryId: ref.queryId } }
 }
+
+// Variables.
+
+export function addDocumentVariable(d: DocumentDefinition, name: string, formula: string): Result {
+  const r = addVariable(d.variables, name, formula)
+  return r.id ? { definition: { ...d, variables: r.variables }, id: r.id } : { definition: d }
+}
+
+const withVariables = (d: DocumentDefinition, variables: Variable[]): DocumentDefinition => {
+  if (variables.length > 0) return { ...d, variables }
+  const next: Partial<DocumentDefinition> = { ...d }
+  delete next.variables
+  return next as DocumentDefinition
+}
+
+export function editVariable(
+  d: DocumentDefinition,
+  id: string,
+  patch: { name?: string; formula?: string },
+): DocumentDefinition {
+  const variables = updateVariable(d.variables, id, patch)
+  return JSON.stringify(variables) === JSON.stringify(d.variables ?? [])
+    ? d
+    : withVariables(d, variables)
+}
+
+export function renameDocumentVariable(
+  d: DocumentDefinition,
+  id: string,
+  name: string,
+): DocumentDefinition {
+  const variables = renameVariable(d.variables, id, name)
+  return JSON.stringify(variables) === JSON.stringify(d.variables ?? [])
+    ? d
+    : withVariables(d, variables)
+}
+
+/** Deletes a variable and the calculated columns, sorts and rankings that used it. */
+export function deleteVariable(d: DocumentDefinition, id: string): DocumentDefinition {
+  if (!findVariable(d.variables, id)) return d
+  const item = variableItem(id)
+  const clean = (b: DocumentBlock): DocumentBlock => {
+    let next = b
+    if (next.assignment) {
+      // Items of any slot, including legacy `fields` lists on blocks that have other slots.
+      const assignment = Object.fromEntries(
+        Object.entries(next.assignment).map(([k, v]) => [
+          k,
+          Array.isArray(v) ? v.filter((x) => x !== item) : v,
+        ]),
+      )
+      next = writeSlotsClean(next, assignment)
+    }
+    if (next.sorts?.some((s) => s.field === item)) {
+      const sorts = next.sorts.filter((s) => s.field !== item)
+      next = { ...next, sorts }
+      if (sorts.length === 0) delete next.sorts
+    }
+    if (next.ranking?.measure === item) {
+      next = { ...next }
+      delete next.ranking
+    }
+    return next
+  }
+  return withVariables(
+    {
+      ...d,
+      reports: d.reports.map((r) => ({ ...r, blocks: r.blocks.map(clean) })),
+    },
+    removeVariable(d.variables, id),
+  )
+}
+
+export { MAX_VARIABLES }
