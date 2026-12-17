@@ -93,9 +93,9 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
 }
 
-// Normalize validates s and returns it with colours in lowercase and text
+// Normalise validates s and returns it with colours in lowercase and text
 // trimmed.
-func Normalize(s Settings) (Settings, error) {
+func Normalise(s Settings) (Settings, error) {
 	s.ProductName = strings.TrimSpace(s.ProductName)
 	s.EmailHeader = strings.TrimSpace(s.EmailHeader)
 	s.EmailFooter = strings.TrimSpace(s.EmailFooter)
@@ -136,7 +136,7 @@ func Normalize(s Settings) (Settings, error) {
 	return s, nil
 }
 
-const selectPublic = `SELECT product_name, primary_color, primary_color_dark, font, email_header, email_footer, logo_version, updated_at FROM branding`
+const selectPublic = `SELECT product_name, primary_colour, primary_colour_dark, font, email_header, email_footer, logo_version, updated_at FROM branding`
 
 // Get returns the branding, with defaults when none was saved. Reads are
 // cached for a few seconds (and refreshed on change), as every page load and
@@ -169,7 +169,7 @@ func (s *Service) invalidate() {
 
 // Update saves the settings; the logo is left alone.
 func (s *Service) Update(ctx context.Context, in Settings) (Public, error) {
-	in, err := Normalize(in)
+	in, err := Normalise(in)
 	if err != nil {
 		return Public{}, err
 	}
@@ -180,16 +180,16 @@ func (s *Service) Update(ctx context.Context, in Settings) (Public, error) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	_, err = tx.Exec(ctx, `
-INSERT INTO branding (singleton, product_name, primary_color, primary_color_dark, font, email_header, email_footer, updated_by)
+INSERT INTO branding (singleton, product_name, primary_colour, primary_colour_dark, font, email_header, email_footer, updated_by)
 VALUES (true, $1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (singleton) DO UPDATE SET product_name = $1, primary_color = $2, primary_color_dark = $3,
+ON CONFLICT (singleton) DO UPDATE SET product_name = $1, primary_colour = $2, primary_colour_dark = $3,
   font = $4, email_header = $5, email_footer = $6, updated_by = $7, updated_at = now()`,
 		in.ProductName, in.PrimaryColor, in.PrimaryColorDark, in.Font, in.EmailHeader, in.EmailFooter, actorUser(actor))
 	if err != nil {
 		return Public{}, fmt.Errorf("branding: save: %w", err)
 	}
 	if err := s.record(ctx, tx, "branding.update", map[string]any{
-		"productName": in.ProductName != "", "color": in.PrimaryColor != "", "font": in.Font,
+		"productName": in.ProductName != "", "colour": in.PrimaryColor != "", "font": in.Font,
 		"emailHeader": in.EmailHeader != "", "emailFooter": in.EmailFooter != "",
 	}); err != nil {
 		return Public{}, err

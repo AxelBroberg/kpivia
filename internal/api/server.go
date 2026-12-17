@@ -21,8 +21,8 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
-	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"

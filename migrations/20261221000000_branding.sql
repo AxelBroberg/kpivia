@@ -6,8 +6,8 @@ CREATE TABLE branding (
     singleton           boolean     PRIMARY KEY DEFAULT true CHECK (singleton),
     product_name        text        NOT NULL DEFAULT '' CHECK (char_length(product_name) <= 60),
     -- #rrggbb, or empty for the default colour.
-    primary_color       text        NOT NULL DEFAULT '' CHECK (primary_color ~ '^(#[0-9a-f]{6})?$'),
-    primary_color_dark  text        NOT NULL DEFAULT '' CHECK (primary_color_dark ~ '^(#[0-9a-f]{6})?$'),
+    primary_colour       text        NOT NULL DEFAULT '' CHECK (primary_colour ~ '^(#[0-9a-f]{6})?$'),
+    primary_colour_dark  text        NOT NULL DEFAULT '' CHECK (primary_colour_dark ~ '^(#[0-9a-f]{6})?$'),
     -- A preset key, see internal/branding; empty is the default font.
     font                text        NOT NULL DEFAULT '' CHECK (font ~ '^[a-z]{0,20}$'),
     email_header        text        NOT NULL DEFAULT '' CHECK (char_length(email_header) <= 500),

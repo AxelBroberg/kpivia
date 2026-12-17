@@ -19,10 +19,10 @@ func TestMain(m *testing.M) { pgtest.Main(m) }
 
 var png = append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 32)...)
 
-func TestNormalize(t *testing.T) {
-	got, err := branding.Normalize(branding.Settings{ProductName: "  Acme BI ", PrimaryColor: "#AABBCC", Font: "serif"})
+func TestNormalise(t *testing.T) {
+	got, err := branding.Normalise(branding.Settings{ProductName: "  Acme BI ", PrimaryColor: "#AABBCC", Font: "serif"})
 	if err != nil || got.ProductName != "Acme BI" || got.PrimaryColor != "#aabbcc" {
-		t.Fatalf("Normalize = %+v, %v", got, err)
+		t.Fatalf("Normalise = %+v, %v", got, err)
 	}
 	for name, s := range map[string]branding.Settings{
 		"bad colour":   {PrimaryColor: "red"},
@@ -32,7 +32,7 @@ func TestNormalize(t *testing.T) {
 		"long name":    {ProductName: strings.Repeat("a", 61)},
 		"long footer":  {EmailFooter: strings.Repeat("a", 1001)},
 	} {
-		if _, err := branding.Normalize(s); !errors.Is(err, branding.ErrInvalid) {
+		if _, err := branding.Normalise(s); !errors.Is(err, branding.ErrInvalid) {
 			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
 		}
 	}
