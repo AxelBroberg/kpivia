@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/documents_/$documentId')({
-  loader: () => ensureSections('documents', 'format'),
+  loader: () => ensureSections('documents', 'format', 'reports'),
   component: DocumentPage,
 })
 

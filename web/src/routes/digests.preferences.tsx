@@ -12,8 +12,10 @@ import { AuthLayout } from '@/components/auth/auth-layout'
 import { FormError } from '@/components/auth/fields'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/digests/preferences')({
+  loader: () => ensureSections('schedules'),
   component: DigestPreferencesPage,
 })
 
