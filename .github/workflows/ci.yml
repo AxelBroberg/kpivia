@@ -106,6 +106,8 @@ jobs:
           # on shared runners ("unexpected container status removing"), so it
           # is disabled here; local runs keep it.
           TESTCONTAINERS_RYUK_DISABLED: "true"
+          # Test databases pull through mirror.gcr.io (Docker Hub quota).
+          KPIVIA_TEST_IMAGE_MIRROR: mirror.gcr.io
         run: |
           if make -n test-integration >/dev/null 2>&1; then
             make test-integration
@@ -215,6 +217,9 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Redocly lint
         # Image pinned by digest in the Makefile; rules in redocly.yaml.
+        env:
+          # Pulled through mirror.gcr.io (Docker Hub quota); same tag and digest.
+          REDOCLY_IMAGE: mirror.gcr.io/redocly/cli:2.93.0@sha256:2c27fb71165caf9d6d5ccbe85e04b25369da51adc44f41759f9e11259e8f6667
         run: make lint-api REDOCLY_FLAGS=--format=github-actions
 
   spdx:
