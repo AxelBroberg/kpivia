@@ -12,9 +12,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
+	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/report/layout"
 	"github.com/AxelBroberg/kpivia/internal/report/pdf"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
@@ -87,18 +90,28 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		if stored == nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "A block refers to a query the document does not have.")
 		}
-		r, err := s.storedQueryRequest(ctx, item, *stored, given, page, nil)
-		if err != nil {
-			return nil, err
-		}
-		r.MaxRows = content.MaxPrintRows
-		x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
-		if err != nil {
-			return nil, queryError(err)
-		}
-		tbl, err := schedule.CollectTable(ctx, x)
-		if err != nil {
-			return nil, queryError(err)
+		var tbl *schedule.Table
+		if _, combined := content.ParseCombination(stored.Query); combined {
+			// The same code as running it: each operand as the caller, then the set operation.
+			run := s.storedOperandRunner(ctx, item, given, page, nil, query.CacheUse, content.MaxPrintRows, uuid.Nil)
+			part, err := combineStored(item.Definition, *stored, run, content.MaxPrintRows, 1)
+			if err != nil {
+				return nil, err
+			}
+			tbl = part.table()
+		} else {
+			r, err := s.storedQueryRequest(ctx, item, *stored, given, page, nil)
+			if err != nil {
+				return nil, err
+			}
+			r.MaxRows = content.MaxPrintRows
+			x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
+			if err != nil {
+				return nil, queryError(err)
+			}
+			if tbl, err = schedule.CollectTable(ctx, x); err != nil {
+				return nil, queryError(err)
+			}
 		}
 		if tbl.Truncated {
 			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("A query of the document has more than %d rows; narrow it before printing.", content.MaxPrintRows))

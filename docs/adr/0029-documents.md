@@ -632,14 +632,65 @@ field}]}`: a unique name and at most one column per query, from at least two
   (a list narrowed by another prompt's answer) are done for `field` lists of one
   model. Not covered: prompts on SQL queries
   (statements take no prompt values) and prompts on report-level filters.
-- **Combined queries** (union, intersection, minus), **subqueries** and
-  **filters on the result of another query** are not supported.
+- **Combined queries** (union, intersection, minus): done, see "Combined queries"
+  below. **Subqueries** and **filters on the result of another query** are not
+  supported.
 - **Scope of analysis** (extra detail kept for drill down without a new query):
   none; a drill runs the stored query again with one more filter, see "Drill" below.
 - **Merged dimensions**: done, see "Merged dimensions" below. Not covered: merging on
   several columns of one query, a merged dimension over different data types, and
   server-side joins (the join is done in the client, capped at 10,000 rows per query).
 - **Sample preview size** is a view setting and is not stored.
+
+## Combined queries
+
+A combined query is a stored document query of kind `combine` that joins the
+results of two other stored semantic queries of the same document with a set
+operation (WebI "combined queries"). This is an additive part of schemaVersion 1.
+
+- **Definition.** `{kind: "combine", op, left, right}` where `op` is `union`
+  (distinct rows of both), `union_all` (every row), `intersect` (distinct rows
+  of the left that the right also has) or `except` (distinct rows of the left
+  that the right does not have), and `left` and `right` are ids of other queries
+  of the document. It appears in the Data list like any query and blocks, prompts
+  and merged dimensions can use it.
+- **Validation at save** (`internal/content/document_combine.go`). Both operands
+  must exist and be semantic queries (a SQL query is never an operand, so no SQL
+  is accepted through a combination and `query.sql` rules are unchanged), must
+  not lead back to the combined query (no cycles), and may themselves be
+  combinations only up to depth 2 (a combination of combinations). The operands
+  must select the same columns: the same result column names, each a dimension
+  or a measure alike, in the same order, derived from their definitions (a time
+  grain is part of the name, `field__grain`). Editing an operand re-validates
+  every combination that uses it when the document is saved.
+- **Run: set operations are done in the server, per operand, under the
+  caller's policies.** The run endpoint (`POST /documents/{id}/queries/{queryId}/run`,
+  same `x-kpivia-permission`) runs each operand through the ordinary stored-query
+  path as the caller: the caller's data source access, ADR-0007 row and column
+  policies, prompt answers, page filters and drill apply to each operand exactly
+  as when it is run alone, and a refusal of either operand (403, 404, 400) is the
+  answer to the whole combination. No SQL text is compiled across the operands
+  and nothing runs with a service account, so the operands may be on different
+  data sources and a combination never shows anyone a row they could not see
+  through its operands. The PDF export runs combined queries through the same
+  code.
+- **Combining** (`internal/query/setop`, pure and tested). The two finished
+  results are combined in memory. Rows keep the order of their first appearance
+  (the left operand's rows, then the right's). Two rows are equal when each pair
+  of cells is equal; a NULL equals a NULL, as in SQL set operations. Numbers
+  (integer, decimal and float) compare by value, other values only within the
+  same type (text exactly), and a run whose operands return different column
+  counts or types, such as text against a number, is refused with 422 and not
+  coerced. The result has the column names of the left operand. At most 10,000
+  rows (the engine's cap) are returned; the result is marked `truncated` when
+  more were produced or when an operand was itself cut short, in which case
+  `intersect` and `except` may be incomplete. It is reported as cached only when
+  every operand was.
+- **Authoring.** The query panel's "Combine queries" entry (query designer) makes
+  a combination: pick the operation and two of the document's semantic queries
+  (queries with the same columns are offered for the second operand) and the
+  shared columns are listed. All controls are at least 44 px and nothing is
+  hover only.
 
 ## Drill
 

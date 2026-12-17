@@ -173,6 +173,9 @@ func ValidateDocument(definition json.RawMessage) error {
 			return err
 		}
 	}
+	if err := validateCombinations(&d); err != nil {
+		return err
+	}
 	if err := validateHierarchies(&d); err != nil {
 		return err
 	}

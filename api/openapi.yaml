@@ -11518,6 +11518,14 @@ components:
                   `variables` (`name`, `type` of text, number, date or boolean,
                   `default` and optionally a `prompt` id); the server binds the
                   value as a parameter.
+                  A combined query is `{kind: combine, op, left, right}`: `op` is
+                  `union`, `union_all`, `intersect` or `except` and `left` and
+                  `right` are ids of two other semantic queries of the document
+                  (never SQL) that select the same columns (names and dimension
+                  or measure, in the same order). Combinations nest at most two
+                  levels and have no cycles. Saving checks this. Running it
+                  runs each operand as the caller, under the caller's data
+                  policies, and combines the rows in the server (at most 10,000).
               refreshOnOpen:
                 type: boolean
             required: [id, name, query]

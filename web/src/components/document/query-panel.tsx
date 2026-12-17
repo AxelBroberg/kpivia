@@ -2,7 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Code2, Copy, Link2, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import {
+  BookOpen,
+  Code2,
+  Combine,
+  Copy,
+  Link2,
+  Plus,
+  SlidersHorizontal,
+  TriangleAlert,
+  Trash2,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,6 +48,8 @@ import {
   type SqlVariable,
   type StoredQuery,
 } from './model'
+import { brokenCombinations, canCombine } from './combine'
+import { CombineDialog, CombineForm } from './combine-editor'
 import { MergeDialog } from './merge-dialog'
 import { QueryDesigner } from './query-designer'
 import { appendPrompt } from './prompts'
@@ -81,6 +93,9 @@ export function QueryPanel({
   const atMax = definition.queries.length >= MAX_QUERIES
   const [picking, setPicking] = useState(false)
   const [merging, setMerging] = useState(false)
+  const [combining, setCombining] = useState(false)
+  const broken = new Set(brokenCombinations(definition))
+  const kindOf = (q: StoredQuery) => parseQuery(q.query)?.kind
 
   // Fall back to the first query when the selected one is gone or nothing is selected.
   useEffect(() => {
@@ -133,12 +148,23 @@ export function QueryPanel({
                         : 'hover:bg-accent',
                     )}
                   >
-                    {parseQuery(q.query)?.kind === 'sql' ? (
+                    {kindOf(q) === 'sql' ? (
                       <Code2 aria-hidden="true" className="size-4 shrink-0" />
+                    ) : kindOf(q) === 'combine' ? (
+                      <Combine aria-hidden="true" className="size-4 shrink-0" />
                     ) : (
                       <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
                     )}
                     <span className="truncate">{q.name}</span>
+                    {broken.has(q.id) && (
+                      <>
+                        <TriangleAlert
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-destructive"
+                        />
+                        <span className="sr-only">{t('documents.combine.needsAttention')}</span>
+                      </>
+                    )}
                   </button>
                   <Button
                     variant="ghost"
@@ -183,6 +209,23 @@ export function QueryPanel({
               <Plus aria-hidden="true" />
               {t('documents.queries.add')}
             </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full justify-start"
+              disabled={!canCombine(definition)}
+              aria-describedby={canCombine(definition) ? undefined : 'combine-hint'}
+              onClick={() => {
+                setCombining(true)
+              }}
+            >
+              <Combine aria-hidden="true" />
+              {t('documents.combine.open')}
+            </Button>
+            {!canCombine(definition) && (
+              <p id="combine-hint" className="text-xs text-muted-foreground">
+                {t('documents.combine.none')}
+              </p>
+            )}
             <Button
               variant="outline"
               className="min-h-11 w-full justify-start"
@@ -255,6 +298,18 @@ export function QueryPanel({
             onCommit={onCommit}
             onClose={() => {
               setMerging(false)
+            }}
+          />
+        )}
+        {combining && (
+          <CombineDialog
+            definition={definition}
+            onCreate={(next, id) => {
+              onCommit(next)
+              onSelect(id)
+            }}
+            onClose={() => {
+              setCombining(false)
             }}
           />
         )}
@@ -394,30 +449,32 @@ function QueryEditor({
             }}
           />
         </div>
-        <div
-          role="group"
-          aria-label={t('documents.queries.title')}
-          className="flex rounded-md border p-0.5"
-        >
-          {(['semantic', 'sql'] as const).map((kind) => (
-            <Button
-              key={kind}
-              variant={query.kind === kind ? 'default' : 'ghost'}
-              className="min-h-11"
-              aria-pressed={query.kind === kind}
-              onClick={() => {
-                switchTo(kind)
-              }}
-            >
-              {kind === 'sql' ? (
-                <Code2 aria-hidden="true" />
-              ) : (
-                <SlidersHorizontal aria-hidden="true" />
-              )}
-              {t(kind === 'sql' ? 'documents.queries.modeSql' : 'documents.queries.modeBuilder')}
-            </Button>
-          ))}
-        </div>
+        {query.kind !== 'combine' && (
+          <div
+            role="group"
+            aria-label={t('documents.queries.title')}
+            className="flex rounded-md border p-0.5"
+          >
+            {(['semantic', 'sql'] as const).map((kind) => (
+              <Button
+                key={kind}
+                variant={query.kind === kind ? 'default' : 'ghost'}
+                className="min-h-11"
+                aria-pressed={query.kind === kind}
+                onClick={() => {
+                  switchTo(kind)
+                }}
+              >
+                {kind === 'sql' ? (
+                  <Code2 aria-hidden="true" />
+                ) : (
+                  <SlidersHorizontal aria-hidden="true" />
+                )}
+                {t(kind === 'sql' ? 'documents.queries.modeSql' : 'documents.queries.modeBuilder')}
+              </Button>
+            ))}
+          </div>
+        )}
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"
@@ -431,7 +488,20 @@ function QueryEditor({
         </label>
       </div>
       <div className={query.kind === 'sql' ? TOUCH : 'min-h-0 flex-1 overflow-y-auto'}>
-        {query.kind === 'sql' ? (
+        {query.kind === 'combine' ? (
+          <div className="grid max-w-xl content-start gap-3">
+            <CombineForm
+              definition={definition}
+              selfId={stored.id}
+              value={{ op: query.op, left: query.left, right: query.right }}
+              onChange={(next) => {
+                edit({ kind: 'combine', ...next })
+              }}
+            />
+            <p className="text-sm text-muted-foreground">{t('documents.combine.saveToRun')}</p>
+            <p className="text-sm text-muted-foreground">{t('documents.combine.operandsHint')}</p>
+          </div>
+        ) : query.kind === 'sql' ? (
           <SqlWorkbench
             key={`${stored.id}:sql`}
             initial={{ dataSourceId: query.dataSourceId, sql: query.sql }}

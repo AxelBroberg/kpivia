@@ -824,6 +824,22 @@ export function documentTree(d: DocumentDefinition, reportId: string): TreeNode 
 export type DocQuery =
   | ({ kind: 'semantic' } & SemanticQuery)
   | { kind: 'sql'; dataSourceId: string; sql: string; variables?: SqlVariable[] }
+  | CombineQuery
+
+/** The set operations of a combined query (ADR-0029, "Combined queries"). */
+export const COMBINE_OPS = ['union', 'union_all', 'intersect', 'except'] as const
+export type CombineOp = (typeof COMBINE_OPS)[number]
+
+/**
+ * A combined query: two other semantic queries of the document, combined in
+ * the server with a set operation, each operand run as the viewer.
+ */
+export interface CombineQuery {
+  kind: 'combine'
+  op: CombineOp
+  left: string
+  right: string
+}
 
 /**
  * A `{{name}}` variable of a stored statement. The viewer only answers the
@@ -861,6 +877,14 @@ export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
         : {}),
     }
   }
+  if (raw.kind === 'combine') {
+    return {
+      kind: 'combine',
+      op: COMBINE_OPS.find((o) => o === raw.op) ?? 'union',
+      left: typeof raw.left === 'string' ? raw.left : '',
+      right: typeof raw.right === 'string' ? raw.right : '',
+    }
+  }
   // Documents written before the discriminator existed hold a bare semantic query.
   if (raw.kind === 'semantic' || raw.kind === undefined) return { ...raw, kind: 'semantic' }
   return undefined
@@ -869,6 +893,7 @@ export function parseQuery(raw: Record<string, unknown>): DocQuery | undefined {
 /** Whether a query has what it needs to run. */
 export function isRunnable(q: DocQuery): boolean {
   if (q.kind === 'sql') return q.dataSourceId !== '' && q.sql.trim() !== ''
+  if (q.kind === 'combine') return q.left !== '' && q.right !== ''
   return (q.measures?.length ?? 0) > 0 || (q.dimensions?.length ?? 0) > 0
 }
 
@@ -942,6 +967,15 @@ export function duplicateQuery(d: DocumentDefinition, queryId: string): Result {
  */
 export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDefinition {
   if (!findQuery(d, queryId)) return d
+  // A combined query cannot outlive an operand: it goes with it (and what used it).
+  const users = d.queries.filter((q) => {
+    const c = parseQuery(q.query)
+    return c?.kind === 'combine' && (c.left === queryId || c.right === queryId)
+  })
+  return users.reduce((acc, q) => removeQuery(acc, q.id), removeOne(d, queryId))
+}
+
+function removeOne(d: DocumentDefinition, queryId: string): DocumentDefinition {
   return pruneMerged({
     ...d,
     queries: d.queries.filter((q) => q.id !== queryId),

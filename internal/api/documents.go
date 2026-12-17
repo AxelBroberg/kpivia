@@ -337,6 +337,10 @@ func findStoredQuery(definition json.RawMessage, id string) *storedDocQuery {
 // view grant on the data source. Nothing of the request but the answers and
 // the drill steps comes from the client.
 func (s *Server) storedQueryRequest(ctx context.Context, item content.Item, stored storedDocQuery, given []promptAnswer, page []pageCondition, drill *drillRequest) (query.Request, error) {
+	if _, combined := content.ParseCombination(stored.Query); combined {
+		// Combined queries run through their operands (combineStored).
+		return query.Request{}, clientError(http.StatusUnprocessableEntity, "A combined query runs through its operands.")
+	}
 	prompts := content.DocumentPrompts(item.Definition)
 	if t, ok := storedSQL(stored); ok {
 		if drill != nil {
@@ -432,16 +436,20 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 	if b := req.Body; b != nil && b.Drill != nil {
 		drill = &drillRequest{HierarchyID: b.Drill.HierarchyId, Values: b.Drill.Values}
 	}
-	r, err := s.storedQueryRequest(ctx, item, *stored, given, page, drill)
-	if err != nil {
-		return nil, err
+	_, combined := content.ParseCombination(stored.Query)
+	var r query.Request
+	if !combined {
+		if r, err = s.storedQueryRequest(ctx, item, *stored, given, page, drill); err != nil {
+			return nil, err
+		}
 	}
+	var cache query.CacheMode
 	if b := req.Body; b != nil {
 		switch deref(b.Cache) {
 		case gen.RunDocumentQueryRequestCacheRefresh:
-			r.Cache = query.CacheRefresh
+			cache = query.CacheRefresh
 		case gen.RunDocumentQueryRequestCacheBypass:
-			r.Cache = query.CacheBypass
+			cache = query.CacheBypass
 		case "", gen.RunDocumentQueryRequestCacheUse:
 		default:
 			return nil, clientError(http.StatusBadRequest, "cache must be use, refresh or bypass.")
@@ -450,6 +458,21 @@ func (s *Server) RunDocumentQuery(ctx context.Context, req gen.RunDocumentQueryR
 			r.ID = *b.QueryId
 		}
 	}
+	if combined {
+		if s.deps.Queries == nil {
+			return nil, errNoQueries
+		}
+		run := s.storedOperandRunner(ctx, item, given, page, drill, cache, 0, r.ID)
+		part, err := combineStored(item.Definition, *stored, run, maxCombinedRows, 1)
+		if err != nil {
+			return nil, err
+		}
+		if part.id == uuid.Nil {
+			part.id, _ = uuid.NewV7()
+		}
+		return combinedResult{part: part, meta: s.columnMeta(ctx)}, nil
+	}
+	r.Cache = cache
 	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
 	if err != nil {
 		return nil, queryError(err)

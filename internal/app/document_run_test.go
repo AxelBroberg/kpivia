@@ -414,4 +414,94 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badPF); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
 		t.Errorf("bad page filter saved = %d, want 400 or 422", code)
 	}
+
+	// Combined queries: each operand runs as the caller and the rows are
+	// combined in the server. The combination adds no access of its own.
+	qa := `{"kind":"semantic","dimensions":[{"field":"t.x"}],"measures":["t.total"]}`
+	qb := `{"kind":"semantic","dimensions":[{"field":"t.x"}],"measures":["t.total"],"filters":[{"field":"t.x","op":"gte","values":[8]}]}`
+	combo := func(op, l, r string) string {
+		return fmt.Sprintf(`{"kind":"combine","op":%q,"left":%q,"right":%q}`, op, l, r)
+	}
+	combineDoc := func(extra string) string {
+		return `{"name":"Combined","definition":{"schemaVersion":1,"queries":[
+ {"id":"qa","name":"All","query":` + qa + `},{"id":"qb","name":"Big","query":` + qb + `},
+ {"id":"qs","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}},
+ {"id":"qn","name":"Narrow","query":{"kind":"semantic","measures":["t.total"]}}` + extra + `],"reports":[]}}`
+	}
+	good := `,{"id":"cu","name":"Union","query":` + combo("union", "qa", "qb") + `},
+ {"id":"cua","name":"Union all","query":` + combo("union_all", "qa", "qa") + `},
+ {"id":"ci","name":"Intersect","query":` + combo("intersect", "qa", "qb") + `},
+ {"id":"ce","name":"Except","query":` + combo("except", "qa", "qb") + `},
+ {"id":"cr","name":"Except reversed","query":` + combo("except", "qb", "qa") + `},
+ {"id":"cn","name":"Nested","query":` + combo("union", "cu", "qa") + `}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", combineDoc(good))
+	if code != http.StatusCreated {
+		t.Fatalf("create combined document: %d %v", code, m)
+	}
+	cdoc := m["id"].(string)
+	// Invalid combinations are refused when saved.
+	for name, extra := range map[string]string{
+		"sql operand":    `,{"id":"c","name":"C","query":` + combo("union", "qa", "qs") + `}`,
+		"missing":        `,{"id":"c","name":"C","query":` + combo("union", "qa", "zz") + `}`,
+		"other columns":  `,{"id":"c","name":"C","query":` + combo("union", "qa", "qn") + `}`,
+		"cycle":          `,{"id":"c","name":"C","query":` + combo("union", "qa", "d") + `},{"id":"d","name":"D","query":` + combo("union", "qa", "c") + `}`,
+		"unknown op":     `,{"id":"c","name":"C","query":` + combo("minus", "qa", "qb") + `}`,
+		"too deep":       good + `,{"id":"c","name":"C","query":` + combo("union", "cn", "qa") + `}`,
+		"statement body": `,{"id":"c","name":"C","query":{"kind":"combine","op":"union","left":"qa","right":"qb","sql":"SELECT 1"}}`,
+	} {
+		body := combineDoc(extra)
+		want := name == "statement body" // extra fields are ignored; the stored shape is still valid
+		code, _ := do(editor, http.MethodPost, "/api/v1/documents", body)
+		if want && code != http.StatusCreated || !want && code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+			t.Errorf("combined document %s saved = %d", name, code)
+		}
+	}
+	crun := func(user uuid.UUID, q string) (int, string, any) {
+		code, m := do(user, http.MethodPost, "/api/v1/documents/"+cdoc+"/queries/"+q+"/run", `{"cache":"bypass"}`)
+		return code, fmt.Sprint(m["data"]), m["rowCount"]
+	}
+	// Not shared: nothing.
+	if code, _, _ := crun(viewer, "cu"); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("combined query without document access = %d, want 403 or 404", code)
+	}
+	for _, u := range []uuid.UUID{viewer, stranger} {
+		if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+cdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, u)); code != http.StatusNoContent {
+			t.Fatalf("share combined document = %d", code)
+		}
+	}
+	// Without a view grant on the data source the combination is refused, as each operand is alone.
+	aloneCode, _, _ := crun(stranger, "qa")
+	if code, _, _ := crun(stranger, "cu"); code != http.StatusForbidden || aloneCode != http.StatusForbidden {
+		t.Errorf("combined query without data source access = %d (operand alone %d), want 403 for both", code, aloneCode)
+	}
+	for q, want := range map[string]string{"cu": "[[7] [7]]", "ci": "[]", "ce": "[[7] [7]]", "cr": "[]", "cn": "[[7] [7]]"} {
+		code, got, _ := crun(viewer, q)
+		if want == "[]" {
+			want = "[[] []]"
+		}
+		if code != http.StatusOK || got != want {
+			t.Errorf("combined query %s = %d %s, want 200 %s", q, code, got, want)
+		}
+	}
+	// Column-major data: union all keeps both copies.
+	if code, got, rows := crun(viewer, "cua"); code != http.StatusOK || got != "[[7 7] [7 7]]" || fmt.Sprint(rows) != "2" {
+		t.Errorf("union all = %d %s %v, want 2 rows", code, got, rows)
+	}
+	// A body cannot supply operands, an operation or SQL.
+	if code, m := do(viewer, http.MethodPost, "/api/v1/documents/"+cdoc+"/queries/ci/run", `{"cache":"bypass","op":"union","left":"qa","right":"qa","query":{"kind":"sql","sql":"SELECT 99"}}`); code != http.StatusOK || fmt.Sprint(m["rowCount"]) != "0" {
+		t.Errorf("combined query with a body that names operands = %d %v, want the stored intersection", code, m)
+	}
+	// Data policies apply to each operand, as the caller: a row policy that
+	// leaves the viewer no row leaves the combination none, like the operand.
+	pol := `{"version":0,"policies":{"row_policies":[{"name":"no70","model":"t","filters":[{"dimension":"y","op":"neq","values":[70]}]}]}}`
+	if code, m := do(admin, http.MethodPut, "/api/v1/semantic/policies", pol); code != http.StatusOK {
+		t.Fatalf("save policies: %d %v", code, m)
+	}
+	_, alone, _ := crun(viewer, "qa")
+	for _, q := range []string{"cu", "cua", "cn"} {
+		code, got, rows := crun(viewer, q)
+		if code != http.StatusOK || fmt.Sprint(rows) != "0" || alone != "[[] []]" {
+			t.Errorf("combined query %s under a row policy = %d %s rows %v (operand alone %s), want no rows", q, code, got, rows, alone)
+		}
+	}
 }
