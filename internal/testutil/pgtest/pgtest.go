@@ -35,6 +35,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -52,6 +53,30 @@ import (
 
 // Image is the PostgreSQL image used for integration tests.
 const Image = "postgres:18"
+
+// ImageMirrorEnvVar names a registry mirror of Docker Hub (for example
+// "mirror.gcr.io") through which test images are pulled. CI sets it to stay
+// within Docker Hub's pull quota; local runs leave it unset.
+const ImageMirrorEnvVar = "KPIVIA_TEST_IMAGE_MIRROR"
+
+// MirrorImage rewrites a Docker Hub image reference to pull through the
+// mirror named by ImageMirrorEnvVar. References to other registries, and all
+// references when the variable is unset, are returned unchanged.
+func MirrorImage(ref string) string {
+	mirror := os.Getenv(ImageMirrorEnvVar)
+	if mirror == "" {
+		return ref
+	}
+	first, _, hasSlash := strings.Cut(ref, "/")
+	switch {
+	case !hasSlash:
+		return mirror + "/library/" + ref
+	case strings.ContainsAny(first, ".:") || first == "localhost":
+		return ref
+	default:
+		return mirror + "/" + ref
+	}
+}
 
 // EnvVar enables integration tests when set to a non-empty value.
 const EnvVar = "KPIVIA_INTEGRATION"
@@ -204,7 +229,7 @@ func startServer() (*server, error) {
 		s := &server{baseURL: u}
 		return s, s.prepareTemplate(ctx)
 	}
-	c, err := tcpostgres.Run(ctx, Image,
+	c, err := tcpostgres.Run(ctx, MirrorImage(Image),
 		tcpostgres.WithDatabase("postgres"),
 		tcpostgres.WithUsername("postgres"),
 		tcpostgres.WithPassword("postgres"),
