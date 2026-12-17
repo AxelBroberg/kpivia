@@ -66,6 +66,7 @@
 //	KPIVIA_SMTP_PASSWORD              (unset)           SMTP password (or _FILE)
 //	KPIVIA_SMTP_PASSWORD_FILE         (unset)           file containing the SMTP password
 //	KPIVIA_SMTP_FROM                  (unset)           sender address, e.g. "Kpivia <bi@example.com>"; required with SMTP_HOST
+//	KPIVIA_ENCRYPTION_PROVIDERS       (unset)           JSON array of external KEK providers (vault, awskms, azurekv, gcpkms; first is active); the keyring above then only decrypts
 //	KPIVIA_ENCRYPTION_KEYS_FILE       (unset)           file with one "id:base64key" per line (first is active); alternative to ENCRYPTION_KEYS
 //	KPIVIA_DATA_DIR                   (unset)           directory for file-based data sources (SQLite, uploads); unset disables them
 //	KPIVIA_DATASOURCE_EGRESS_ALLOW    (unset)           comma-separated CIDRs data sources may reach; unset allows all but the denied
@@ -388,6 +389,10 @@ func (s SMTP) LogValue() slog.Value {
 type Encryption struct {
 	Keys     string
 	KeysFile string
+	// Providers is a JSON array of external KEK providers (Vault Transit,
+	// AWS KMS, Azure Key Vault, GCP KMS); see internal/crypto/kms. It holds
+	// no secrets, only file paths and addresses.
+	Providers string
 }
 
 // LogValue implements slog.LogValuer without exposing key material.
@@ -395,6 +400,7 @@ func (e Encryption) LogValue() slog.Value {
 	return slog.GroupValue(
 		slog.Bool("keys_set", e.Keys != ""),
 		slog.String("keys_file", e.KeysFile),
+		slog.Bool("providers_set", e.Providers != ""),
 	)
 }
 
@@ -686,6 +692,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("SMTP_FROM", &cfg.SMTP.From)
 	p.string("ENCRYPTION_KEYS", &cfg.Encryption.Keys)
 	p.string("ENCRYPTION_KEYS_FILE", &cfg.Encryption.KeysFile)
+	p.string("ENCRYPTION_PROVIDERS", &cfg.Encryption.Providers)
 	p.string("DATA_DIR", &cfg.DataSource.DataDir)
 	p.list("DATASOURCE_EGRESS_ALLOW", &cfg.DataSource.EgressAllow)
 	p.list("DATASOURCE_EGRESS_DENY", &cfg.DataSource.EgressDeny)
