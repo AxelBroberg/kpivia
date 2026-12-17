@@ -64,6 +64,8 @@ func authProblem(err error) (p problem.Details, ok bool) {
 		return mk(http.StatusUnprocessableEntity, "invalid_email", "Enter a valid email address.")
 	case errors.Is(err, auth.ErrInvalidName):
 		return mk(http.StatusUnprocessableEntity, "invalid_name", "Enter a name of 1 to 200 characters.")
+	case errors.Is(err, auth.ErrInvalidLanguage):
+		return mk(http.StatusUnprocessableEntity, "invalid_language", "Choose one of the supported languages.")
 	case errors.Is(err, auth.ErrInvalidRegion):
 		return mk(http.StatusUnprocessableEntity, "invalid_region", "Choose one of the supported format regions.")
 	case errors.Is(err, auth.ErrNotFound):
@@ -116,6 +118,7 @@ func toAPIUser(u auth.User) gen.User {
 		Status:       gen.UserStatus(u.Status),
 		HasPassword:  u.HasPassword,
 		FormatRegion: &u.FormatRegion,
+		Language:     &u.Language,
 		MfaEnabled:   &u.MFAEnabled,
 		LastLoginAt:  u.LastLoginAt,
 		CreatedAt:    u.CreatedAt,
@@ -281,9 +284,19 @@ func (s *Server) UpdatePreferences(ctx context.Context, r gen.UpdatePreferencesR
 	if err != nil {
 		return nil, err
 	}
-	u, err := a.SetFormatRegion(ctx, r.Body.FormatRegion)
-	if err != nil {
-		return nil, err
+	var u auth.User
+	if r.Body.FormatRegion == nil && r.Body.Language == nil {
+		return nil, clientError(http.StatusUnprocessableEntity, "Send formatRegion, language or both.")
+	}
+	if r.Body.FormatRegion != nil {
+		if u, err = a.SetFormatRegion(ctx, *r.Body.FormatRegion); err != nil {
+			return nil, err
+		}
+	}
+	if r.Body.Language != nil {
+		if u, err = a.SetLanguage(ctx, *r.Body.Language); err != nil {
+			return nil, err
+		}
 	}
 	return gen.UpdatePreferences200JSONResponse(toAPIUser(u)), nil
 }
