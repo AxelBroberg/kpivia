@@ -22,8 +22,10 @@ import { ReportDesigner } from '@/components/reports/designer'
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/reports_/$reportId')({
+  loader: () => ensureSections('reports'),
   component: ReportPage,
 })
 

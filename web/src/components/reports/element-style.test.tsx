@@ -4,12 +4,17 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import '@/i18n'
+import { ensureSections } from '@/i18n/sections'
 
 import { ElementStyleFields } from './element-style'
 import type { ReportElement } from './model'
+
+beforeAll(async () => {
+  await ensureSections('reports')
+})
 
 function Harness({ initial }: { initial: ReportElement }) {
   const [el, setEl] = useState(initial)

@@ -13,8 +13,10 @@ import { RefreshTab } from '@/components/schedules/refresh-tab'
 import { ReportsTab } from '@/components/schedules/reports-tab'
 import { useScheduleAccess } from '@/components/schedules/access'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/schedules')({
+  loader: () => ensureSections('schedules', 'reports'),
   component: SchedulesPage,
 })
 
