@@ -17,7 +17,7 @@ export interface DataObject {
 export function objectsOf(result: QueryResult | undefined): DataObject[] {
   return (result?.columns ?? []).map((c) => ({
     name: c.name,
-    label: c.label ?? c.name,
+    label: c.label ?? readableName(c.name),
     kind: isMeasure(c) ? 'measure' : 'dimension',
   }))
 }
@@ -29,3 +29,11 @@ export const classifyIn =
     const c = result.columns.find((x) => x.name === field)
     return c ? (isMeasure(c) ? 'measure' : 'dimension') : undefined
   }
+
+/** A readable name for a column that has no label: "orders.ordered_at__month" becomes "Ordered at (month)". */
+export function readableName(name: string): string {
+  const [base = name, grain] = (name.split('.').pop() ?? name).split('__')
+  const words = base.replace(/_/g, ' ').trim()
+  const text = words ? words.charAt(0).toUpperCase() + words.slice(1) : name
+  return grain ? `${text} (${grain})` : text
+}

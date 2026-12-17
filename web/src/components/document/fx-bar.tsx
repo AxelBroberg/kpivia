@@ -87,9 +87,6 @@ export function FxBar({
 
   return (
     <div className="flex min-w-48 flex-1 flex-wrap items-center gap-2">
-      <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
-        fx
-      </span>
       {!disabled && (
         <>
           <label htmlFor={selectId} className="sr-only">

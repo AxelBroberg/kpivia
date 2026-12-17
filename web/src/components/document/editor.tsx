@@ -92,7 +92,7 @@ import {
   type Refusal,
 } from './model'
 import { parseItem, withItems, type MergeKey } from './merge'
-import { objectsOf, type DataObject } from './objects'
+import { objectsOf, readableName, type DataObject } from './objects'
 import { isMeasure } from '@/viz/result'
 import type { BlockFormat } from './block-format'
 import type { FormatTarget } from './format-section'
@@ -455,7 +455,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       (ref.queryId
         ? cachedResult(ref.queryId)?.columns.find((c) => c.name === ref.field)?.label
         : undefined) ??
-      ref.field
+      readableName(ref.field)
     return ref.queryId && ref.queryId !== primary && queryName(ref.queryId) !== label
       ? t('documents.merge.queryField', { label, query: queryName(ref.queryId) })
       : label
