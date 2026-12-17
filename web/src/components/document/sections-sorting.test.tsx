@@ -95,10 +95,12 @@ function setup(def: unknown) {
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
     'GET /api/v1/permissions/mine': () =>
       jsonResponse({
-        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
-          key,
-          description: key,
-        })),
+        permissions: ['content.read', 'content.create', 'query.builder', 'query.sql'].map(
+          (key) => ({
+            key,
+            description: key,
+          }),
+        ),
       }),
     [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
@@ -144,6 +146,7 @@ const objectButton = async (name: string) =>
   must((await screen.findAllByRole('button', { name: new RegExp(`^add ${name}$`, 'i') }))[0])
 
 beforeEach(async () => {
+  globalThis.history.replaceState(null, '', '/')
   localStorage.clear()
   vi.stubGlobal('matchMedia', (q: string) => ({
     matches: q.includes('1280px'),

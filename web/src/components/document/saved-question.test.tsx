@@ -70,7 +70,7 @@ const handlers = () => ({
   [`GET /api/v1/documents/${docId}`]: () => jsonResponse(doc),
   'GET /api/v1/permissions/mine': () =>
     jsonResponse({
-      permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
+      permissions: ['content.read', 'content.create', 'query.builder', 'query.sql'].map((key) => ({
         key,
         description: key,
       })),

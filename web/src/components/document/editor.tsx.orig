@@ -1,0 +1,1182 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  Database,
+  ListFilter,
+  PanelRight,
+  PanelRightClose,
+  PanelRightOpen,
+  Pencil,
+  Redo2,
+  RefreshCw,
+  Save,
+  Share2,
+  Undo2,
+} from 'lucide-react'
+import { lazy, Suspense, useCallback, useContext, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { saveDocument, type Document } from '@/api/documents'
+import { FormError } from '@/components/auth/fields'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useDocumentTitle } from '@/lib/use-document-title'
+
+import { DocumentCanvas } from './canvas'
+import type { DragPayload, Point } from './dnd'
+import { DragProvider } from './dnd-react'
+import {
+  canRedo,
+  canUndo,
+  checkpoint,
+  commit,
+  createHistory,
+  dropIdleCheckpoint,
+  redo,
+  replace,
+  undo,
+  type History,
+} from './history'
+import {
+  addBlock,
+  addDocumentVariable,
+  addReport,
+  addSection,
+  assignedFields,
+  assignObject,
+  autoAssign,
+  bringToFront,
+  documentTree,
+  duplicateBlock,
+  editVariable,
+  findBlock,
+  findQuery,
+  findReport,
+  findSection,
+  isRunnable,
+  MAX_VARIABLES,
+  moveBlock,
+  moveInStack,
+  moveToSection,
+  setBlockRanking,
+  setBlockSort,
+  setBlockSorts,
+  setSectionDimension,
+  setSectionSort,
+  pasteBlock,
+  removeBlock,
+  removeReport,
+  removeSection,
+  parseQuery,
+  renameReport,
+  sendToBack,
+  setFormula,
+  setText,
+  snap,
+  takesData,
+  toggleSectionBreak,
+  turnInto,
+  unassignField,
+  type BlockSpec,
+  type DocumentBlock,
+  type DocumentDefinition,
+  type ObjectRef,
+  type Refusal,
+} from './model'
+import { parseItem, withItems, type MergeKey } from './merge'
+import { objectsOf, type DataObject } from './objects'
+import { isMeasure } from '@/viz/result'
+import type { QueryResult } from '@/viz/types'
+import type { Classify, SlotId } from './slots'
+import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
+import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
+import { ReportTabs } from './report-tabs'
+import { Ribbon, type RibbonActions } from './ribbon'
+import { FxBar, FX_INPUT_ID } from './fx-bar'
+import { DrillProvider } from './drill-state'
+import { PromptDialog } from './prompt-dialog'
+import {
+  answersFromSearch,
+  applyPrompts,
+  defaultAnswers,
+  type DocumentPrompt,
+  searchWithAnswers,
+  unanswered,
+  type Answers,
+} from './prompts'
+import {
+  markStale,
+  promptRun,
+  PromptsContext,
+  refreshAll,
+  resultKey,
+  RunsPausedContext,
+  SavedDocumentContext,
+  savedResultKey,
+  savedDocument,
+  useCanQuery,
+  useQueryResult,
+  type PromptState,
+} from './use-results'
+import { useWide } from './use-wide'
+import {
+  findVariable,
+  isVariableItem,
+  itemVariables,
+  nameProblem,
+  variableIdOf,
+  type Variable,
+} from './variables'
+
+// The builder and the SQL editor are large: they load when the query panel first opens.
+const QueryPanel = lazy(() => import('./query-panel').then((m) => ({ default: m.QueryPanel })))
+const MergeDialog = lazy(() => import('./merge-dialog').then((m) => ({ default: m.MergeDialog })))
+const VariablesDialog = lazy(() =>
+  import('./variables-dialog').then((m) => ({ default: m.VariablesDialog })),
+)
+const HierarchiesDialog = lazy(() =>
+  import('./hierarchies-dialog').then((m) => ({ default: m.HierarchiesDialog })),
+)
+const PromptsManager = lazy(() =>
+  import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
+)
+
+type Mode = 'design' | 'reading'
+type SheetName = 'properties' | 'objects' | null
+
+const toolbarButton = 'min-h-11 min-w-11'
+const NO_PROMPT_LIST: DocumentPrompt[] = []
+const NO_KEYS: MergeKey[] = []
+const NO_VARIABLES: Variable[] = []
+
+export function DocumentEditor({ document: doc }: { document: Document }) {
+  // Saved queries run through the document's own endpoint (viewers need only read access).
+  const saved = useMemo(
+    () =>
+      savedDocument(
+        doc.id,
+        doc.version,
+        doc.definition.queries,
+        doc.definition.prompts ?? [],
+        doc.definition.hierarchies ?? [],
+      ),
+    [
+      doc.id,
+      doc.version,
+      doc.definition.queries,
+      doc.definition.prompts,
+      doc.definition.hierarchies,
+    ],
+  )
+  return (
+    <SavedDocumentContext.Provider value={saved}>
+      <EditorBody document={doc} />
+    </SavedDocumentContext.Provider>
+  )
+}
+
+function EditorBody({ document: doc }: { document: Document }) {
+  const saved = useContext(SavedDocumentContext)
+  const { t } = useTranslation()
+  const canQuery = useCanQuery()
+  const queryClient = useQueryClient()
+  const wide = useWide()
+
+  const [name, setName] = useState(doc.name)
+  const [history, setHistory] = useState<History<DocumentDefinition>>(() =>
+    // The API types prompt answers and list sources loosely; the validator keeps them in shape.
+    createHistory<DocumentDefinition>(doc.definition as DocumentDefinition),
+  )
+  const definition = history.present
+  const [reportId, setReportId] = useState(definition.reports[0]?.id ?? '')
+  const [blockId, setBlockId] = useState<string | undefined>()
+  const [sectionId, setSectionId] = useState<string | undefined>()
+  const [clipboard, setClipboard] = useState<DocumentBlock | undefined>()
+  const [mode, setMode] = useState<Mode>('design')
+  const [instantApply, setInstantApply] = useState(true)
+  const [sheet, setSheet] = useState<SheetName>(null)
+  // Side panels beside the page (from 1280 px); below that they are in the bottom sheet.
+  const [propertiesOpen, setPropertiesOpen] = useState(true)
+  const [objectsOpen, setObjectsOpen] = useState(true)
+  const [queriesOpen, setQueriesOpen] = useState(false)
+  const [queryId, setQueryId] = useState<string | undefined>(definition.queries[0]?.id)
+
+  useDocumentTitle(name || t('documents.defaultName'))
+
+  // Prompts: asked when the document opens and on every refresh. Answers live in this
+  // session (and the URL), never in the document.
+  const prompts = definition.prompts ?? NO_PROMPT_LIST
+  const [initial] = useState(() => {
+    const given = answersFromSearch(prompts, new URLSearchParams(globalThis.location.search))
+    const full = { ...defaultAnswers(prompts), ...given }
+    // A link that already answers every required prompt opens without asking.
+    const done =
+      prompts.length > 0 && Object.keys(given).length > 0 && unanswered(prompts, full).length === 0
+    return { answers: done ? full : given, confirmed: done }
+  })
+  const [answers, setAnswers] = useState<Answers>(initial.answers)
+  const [confirmed, setConfirmed] = useState(initial.confirmed)
+  // Asked when the document opens; Refresh asks again.
+  const [asking, setAsking] = useState(prompts.length > 0 && !initial.confirmed)
+  const [managing, setManaging] = useState(false)
+  const [merging, setMerging] = useState(false)
+  const [drilling, setDrilling] = useState(false)
+  // The variables dialog (open on this variable id, or on a new one with ''), and the calculated column of the formula bar.
+  const [varsOpen, setVarsOpen] = useState<string | undefined>()
+  const [fxTarget, setFxTarget] = useState<string | undefined>()
+  const promptState = useMemo<PromptState>(
+    () => ({
+      prompts,
+      // Until the viewer has been asked, nothing runs that needs an answer.
+      answers: confirmed ? answers : {},
+      ready: prompts.length === 0 || confirmed,
+    }),
+    [prompts, answers, confirmed],
+  )
+
+  const report = findReport(definition, reportId) ?? definition.reports[0]
+  const activeReportId = report?.id ?? ''
+  const block = blockId ? findBlock(definition, activeReportId, blockId) : undefined
+  const tree = useMemo(() => documentTree(definition, activeReportId), [definition, activeReportId])
+  const readOnly = mode === 'reading'
+  const selectedQuery = findQuery(definition, queryId ?? '') ?? definition.queries[0]
+  const queryResult = useQueryResult(selectedQuery, queriesOpen, promptState)
+  const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
+  const refreshing = useIsFetching({
+    predicate: (q) =>
+      q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql' || q.queryKey[1] === 'run',
+  })
+  const dirty = name !== doc.name || JSON.stringify(definition) !== JSON.stringify(doc.definition)
+
+  const submitPrompts = (next: Answers) => {
+    // New answers change what the blocks run, which refreshes them; the same ones run again.
+    const same = confirmed && JSON.stringify(next) === JSON.stringify(answers)
+    if (same) void refreshAll(queryClient)
+    else void markStale(queryClient)
+    setAnswers(next)
+    setConfirmed(true)
+    setAsking(false)
+    globalThis.history.replaceState(
+      globalThis.history.state as unknown,
+      '',
+      `${globalThis.location.pathname}${searchWithAnswers(globalThis.location.search, prompts, next)}${globalThis.location.hash}`,
+    )
+  }
+  const refresh = () => {
+    if (prompts.length > 0) setAsking(true)
+    else void refreshAll(queryClient)
+  }
+
+  const save = useMutation({
+    mutationFn: () =>
+      saveDocument({
+        id: doc.id,
+        version: doc.version,
+        name: name.trim() || t('documents.defaultName'),
+        definition,
+      }),
+    onSuccess: async () => {
+      toast.success(t('documents.saved'))
+      await queryClient.invalidateQueries({ queryKey: ['document', doc.id] })
+      await queryClient.invalidateQueries({ queryKey: ['content', 'document'] })
+    },
+  })
+
+  /** One undoable change; also reselects after an edit that creates a block. */
+  const apply = useCallback((next: DocumentDefinition) => {
+    setHistory((h) => commit(h, next))
+  }, [])
+  const select = useCallback((id: string | undefined) => {
+    setBlockId(id)
+    setSectionId(undefined)
+    setFxTarget(undefined)
+  }, [])
+
+  /** The cached result of a stored query: an edited one has its own, an unchanged one the saved run's. */
+  const cachedResult = (qid: string) => {
+    const stored = findQuery(definition, qid)
+    const q = stored && parseQuery(stored.query)
+    if (!q || !isRunnable(q)) return undefined
+    const asked = promptRun(stored.query, promptState).asked
+    const resolved = q.kind === 'semantic' ? applyPrompts(q, prompts, promptState.answers) : q
+    return (
+      queryClient.getQueryData<QueryResult>(resultKey(resolved)) ??
+      (saved ? queryClient.getQueryData<QueryResult>(savedResultKey(saved, qid, asked)) : undefined)
+    )
+  }
+  /** What an object of a stored query (or a merged dimension) is, from its cached result. */
+  const classify: Classify = withItems((qid, field) => {
+    const col = cachedResult(qid)?.columns.find((c) => c.name === field)
+    return col ? (isMeasure(col) ? 'measure' : 'dimension') : undefined
+  })
+  const mergeKeys = definition.mergeKeys ?? NO_KEYS
+  const variables = definition.variables ?? NO_VARIABLES
+  const queryName = (id: string) => findQuery(definition, id)?.name ?? id
+  /** The label of an assignment item: a merged dimension's name, a column's label (with its query when it is another one's). */
+  const labelOf = (item: string) => {
+    const primary = block?.queryId ?? selectedQuery?.id
+    if (isVariableItem(item)) return findVariable(variables, variableIdOf(item))?.name ?? item
+    const ref = parseItem(item, primary)
+    if (ref.kind === 'merged') return ref.name
+    const own =
+      ref.queryId === selectedQuery?.id
+        ? objects.find((o) => o.name === ref.field)?.label
+        : undefined
+    const label =
+      own ??
+      (ref.queryId
+        ? cachedResult(ref.queryId)?.columns.find((c) => c.name === ref.field)?.label
+        : undefined) ??
+      ref.field
+    return ref.queryId && ref.queryId !== primary && queryName(ref.queryId) !== label
+      ? t('documents.merge.queryField', { label, query: queryName(ref.queryId) })
+      : label
+  }
+  const objectInfos = objects.map((o) => ({ name: o.name, kind: o.kind }))
+
+  /** A new block; with a query, it gets its first dimension and first measure. */
+  const create = (spec: BlockSpec, at?: Point, inSection?: string) => {
+    const r = addBlock(definition, activeReportId, spec, at, inSection)
+    if (!r.id) return
+    const next = selectedQuery
+      ? autoAssign(r.definition, activeReportId, r.id, selectedQuery.id, objectInfos)
+      : r.definition
+    apply(next)
+    select(r.id)
+  }
+  const add = (spec: BlockSpec) => {
+    create(spec)
+  }
+  const dropSpec = (spec: BlockSpec, at: Point, inSection?: string) => {
+    create(spec, at, inSection)
+  }
+  /** An object dropped on empty page space: a dimension becomes a table, a measure a number. */
+  const dropObject = (p: DragPayload, at: Point, inSection?: string) => {
+    const ref = refOf(p, undefined)
+    if (!ref) return
+    const kind =
+      'merged' in ref
+        ? 'dimension'
+        : 'variable' in ref
+          ? 'measure'
+          : classify(ref.queryId, ref.field)
+    const spec: BlockSpec =
+      kind === 'measure' ? { type: 'cell', kind: 'number' } : { type: 'table', kind: 'vertical' }
+    const r = addBlock(definition, activeReportId, spec, at, inSection)
+    if (!r.id) return
+    apply(
+      assignObject(r.definition, activeReportId, r.id, ref, {
+        classify,
+        queryId: selectedQuery?.id,
+      }).definition,
+    )
+    select(r.id)
+  }
+  const openQueries = () => {
+    setHistory(checkpoint)
+    setQueriesOpen(true)
+  }
+  /** The object a drag carries (a column of a query or a merged dimension), for the block it lands on. */
+  const refOf = (p: DragPayload, onBlock: DocumentBlock | undefined): ObjectRef | undefined => {
+    if (p.type === 'object') return { queryId: p.queryId, field: p.field }
+    if (p.type === 'merged') return { merged: p.name }
+    if (p.type === 'variable') return { variable: p.id }
+    if ((p.type === 'slot' || p.type === 'column') && onBlock?.queryId) {
+      if (isVariableItem(p.field)) return { variable: variableIdOf(p.field) }
+      const ref = parseItem(p.field, onBlock.queryId)
+      if (ref.kind === 'merged') return { merged: ref.name }
+      return { queryId: ref.queryId ?? onBlock.queryId, field: ref.field }
+    }
+    return undefined
+  }
+  /** Says why a drop was refused and offers to merge, in one tap. */
+  const refuse = (r: Refusal) => {
+    toast.info(t('documents.merge.refused', { query: queryName(r.queryId) }), {
+      duration: 12000,
+      action: {
+        label: t('documents.merge.refusedAction'),
+        onClick: () => {
+          setMerging(true)
+        },
+      },
+      classNames: { actionButton: 'min-h-11 min-w-11' },
+    })
+  }
+  const putInBlock = (id: string, p: DragPayload, opts: { slot?: SlotId; index?: number } = {}) => {
+    const ref = refOf(p, findBlock(definition, activeReportId, id))
+    if (!ref) return
+    const r = assignObject(definition, activeReportId, id, ref, {
+      ...opts,
+      classify,
+      queryId: selectedQuery?.id,
+    })
+    if (r.refused) refuse(r.refused)
+    else apply(r.definition)
+  }
+  const addObject = (o: DataObject) => {
+    if (!selectedQuery) return
+    if (!block || !takesData(block)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(block.id, { type: 'object', queryId: selectedQuery.id, field: o.name })
+  }
+  const addVariableToBlock = (id: string) => {
+    if (!block || !takesData(block)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(block.id, { type: 'variable', id })
+  }
+  /** The formula bar's "add": a new variable named after the block, put in the selected block. */
+  const createCalculation = (formula: string) => {
+    if (!block) return
+    let n = variables.length + 1
+    while (nameProblem(t('documents.variables.defaultName', { n }), variables)) n++
+    const added = addDocumentVariable(
+      definition,
+      t('documents.variables.defaultName', { n }),
+      formula,
+    )
+    if (!added.id) {
+      toast.info(t('documents.variables.limit', { max: MAX_VARIABLES }))
+      return
+    }
+    const r = assignObject(
+      added.definition,
+      activeReportId,
+      block.id,
+      { variable: added.id },
+      { classify, queryId: selectedQuery?.id },
+    )
+    apply(r.definition)
+    setFxTarget(added.id)
+  }
+  const addMerged = (name: string) => {
+    if (!block || !takesData(block)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(block.id, { type: 'merged', name })
+  }
+  const openMerge = () => {
+    setMerging(true)
+  }
+  const dropField = (id: string, p: DragPayload) => {
+    const target = findBlock(definition, activeReportId, id)
+    if (!target || !takesData(target)) {
+      toast.info(t('documents.objects.selectBlock'))
+      return
+    }
+    putInBlock(id, p)
+    select(id)
+  }
+  const insertField = (id: string, p: DragPayload, index: number) => {
+    putInBlock(id, p, { slot: 'fields', index })
+  }
+  const withBlock = (fn: (id: string) => DocumentDefinition) => () => {
+    if (blockId) apply(fn(blockId))
+  }
+  const openProperties = () => {
+    if (!wide) setSheet('properties')
+    // The select is in the sheet on small screens: focus it once it has mounted.
+    setTimeout(() => {
+      globalThis.document.getElementById(TURN_INTO_ID)?.focus()
+    }, 50)
+  }
+  const lastSection = report?.sections?.[report.sections.length - 1]
+  const breakTarget = sectionId ?? lastSection?.id
+  const selectedSection = sectionId ? findSection(definition, activeReportId, sectionId) : undefined
+  const isDimension = (p: DragPayload) =>
+    p.type === 'merged' || (p.type === 'object' && classify(p.queryId, p.field) !== 'measure')
+  const selectSection = (id: string) => {
+    setBlockId(undefined)
+    setSectionId(id)
+  }
+  /** The dimension of a drag, as a section stores it (a merged dimension has no query). */
+  const sectionDim = (p: DragPayload) => {
+    if (!isDimension(p)) return undefined
+    if (p.type === 'merged') return { dimension: `m:${p.name}`, queryId: undefined }
+    if (p.type === 'object') return { dimension: p.field, queryId: p.queryId }
+    return undefined
+  }
+  /** A dimension dropped on the page header makes a section of it. */
+  const dropSection = (p: DragPayload) => {
+    const dim = sectionDim(p)
+    if (!dim) return
+    const r = addSection(definition, activeReportId, dim.dimension, dim.queryId)
+    if (!r.id) {
+      toast.info(t('documents.panel.sectionNeedQuery'))
+      return
+    }
+    apply(r.definition)
+    selectSection(r.id)
+  }
+  const setDimension = (id: string, p: DragPayload) => {
+    const dim = sectionDim(p)
+    if (!dim) return
+    apply(setSectionDimension(definition, activeReportId, id, dim.dimension, dim.queryId))
+    selectSection(id)
+  }
+  /** Opens the properties and puts the cursor in the sort or ranking controls. */
+  const openAnalyse = (id: string) => {
+    if (wide) setPropertiesOpen(true)
+    else setSheet('properties')
+    setTimeout(() => {
+      globalThis.document.getElementById(id)?.focus()
+    }, 50)
+  }
+
+  const actions: RibbonActions = {
+    add,
+    addSection: () => {
+      // The first dimension of the selected query; without a query, a placeholder to rename.
+      const first = objects.find((o) => o.kind === 'dimension')
+      const r = addSection(
+        definition,
+        activeReportId,
+        first?.name ?? t('documents.ribbon.sectionDimension'),
+        first ? selectedQuery?.id : undefined,
+      )
+      apply(r.definition)
+      setBlockId(undefined)
+      setSectionId(r.id)
+    },
+    sort: () => {
+      openAnalyse(SORT_PANEL_ID)
+    },
+    rank: () => {
+      openAnalyse(RANK_PANEL_ID)
+    },
+    toggleBreak: () => {
+      if (breakTarget) apply(toggleSectionBreak(definition, activeReportId, breakTarget))
+    },
+    turnInto: openProperties,
+    copy: () => {
+      if (block) setClipboard(block)
+    },
+    paste: () => {
+      if (!clipboard) return
+      const r = pasteBlock(definition, activeReportId, clipboard)
+      apply(r.definition)
+      select(r.id)
+    },
+    duplicate: () => {
+      if (!blockId) return
+      const r = duplicateBlock(definition, activeReportId, blockId)
+      apply(r.definition)
+      select(r.id)
+    },
+    remove: () => {
+      if (blockId) {
+        apply(removeBlock(definition, activeReportId, blockId))
+        select(undefined)
+      } else if (sectionId) {
+        apply(removeSection(definition, activeReportId, sectionId))
+        setSectionId(undefined)
+      }
+    },
+    position: withBlock((id) => {
+      const b = findBlock(definition, activeReportId, id)
+      return b ? moveBlock(definition, activeReportId, id, snap(b.x), snap(b.y)) : definition
+    }),
+    front: withBlock((id) => bringToFront(definition, activeReportId, id)),
+    back: withBlock((id) => sendToBack(definition, activeReportId, id)),
+    prompts: () => {
+      setManaging(true)
+    },
+    hierarchies: () => {
+      setDrilling(true)
+    },
+  }
+
+  const doUndo = () => {
+    setHistory(undo)
+  }
+  const doRedo = () => {
+    setHistory(redo)
+  }
+
+  // Shortcuts, except while typing in a field.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const el = e.target as HTMLElement
+    if (el.closest('input, textarea, select')) return
+    const mod = e.ctrlKey || e.metaKey
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      setHistory(e.shiftKey ? redo : undo)
+    } else if (mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault()
+      setHistory(redo)
+    } else if (
+      !readOnly &&
+      (e.key === 'Delete' || e.key === 'Backspace') &&
+      el.closest('[data-block-id]')
+    ) {
+      e.preventDefault()
+      actions.remove()
+    }
+  }
+
+  const fxValue = block?.type === 'cell' ? (block.formula ?? block.text ?? '') : ''
+  const fxEnabled = block?.type === 'cell' && !readOnly
+  const onFx = (value: string) => {
+    if (!blockId || block?.type !== 'cell') return
+    const useFormula = block.kind === 'formula' || value.startsWith('=')
+    setHistory((h) =>
+      replace(
+        h,
+        useFormula
+          ? setFormula(h.present, activeReportId, blockId, value)
+          : setText(h.present, activeReportId, blockId, value),
+      ),
+    )
+  }
+  // Tables, charts and number cells take calculated columns: the formula bar edits those.
+  const calcBlock = block !== undefined && takesData(block)
+  const blockVariables = block ? itemVariables(assignedFields(block), variables) : []
+  const fxColumn = blockVariables.find((v) => v.id === fxTarget)
+  const fxResult = block?.queryId ? cachedResult(block.queryId) : queryResult.data
+  const focusFx = (id: string) => {
+    setFxTarget(id)
+    setTimeout(() => {
+      globalThis.document.getElementById(FX_INPUT_ID)?.focus()
+    }, 50)
+  }
+
+  const inspector = (
+    <Inspector
+      block={block}
+      tree={tree}
+      selectedId={blockId}
+      selectedSectionId={sectionId}
+      instantApply={instantApply}
+      readOnly={readOnly}
+      onInstantApply={setInstantApply}
+      onTurnInto={(spec) => {
+        if (blockId) apply(turnInto(definition, activeReportId, blockId, spec, classify))
+      }}
+      onSelectBlock={(id) => {
+        select(id)
+      }}
+      onSelectSection={selectSection}
+      onSelectReport={() => {
+        select(undefined)
+      }}
+      objectLabel={labelOf}
+      objects={objects}
+      queryId={selectedQuery?.id}
+      mergeKeys={mergeKeys}
+      queryName={queryName}
+      classify={classify}
+      onPutField={(slot, p, index) => {
+        if (blockId) putInBlock(blockId, p, { slot, index })
+      }}
+      onRemoveField={(field) => {
+        if (blockId) apply(unassignField(definition, activeReportId, blockId, field, classify))
+      }}
+      onReorderBlock={(id, toIndex) => {
+        apply(moveInStack(definition, activeReportId, id, toIndex))
+      }}
+      onRemoveBlock={(id) => {
+        apply(removeBlock(definition, activeReportId, id))
+        if (id === blockId) select(undefined)
+      }}
+      onMoveToSection={(id, to) => {
+        apply(moveToSection(definition, activeReportId, id, to))
+      }}
+      sections={report?.sections ?? []}
+      selectedSection={selectedSection}
+      onSorts={(sorts) => {
+        if (blockId) apply(setBlockSorts(definition, activeReportId, blockId, sorts))
+      }}
+      onRanking={(ranking) => {
+        if (blockId) apply(setBlockRanking(definition, activeReportId, blockId, ranking))
+      }}
+      onSectionDimension={(id, field) => {
+        apply(setSectionDimension(definition, activeReportId, id, field, selectedQuery?.id))
+      }}
+      onSectionSort={(id, sort) => {
+        apply(setSectionSort(definition, activeReportId, id, sort))
+      }}
+      onSectionBreak={(id) => {
+        apply(toggleSectionBreak(definition, activeReportId, id))
+      }}
+      onSectionRemove={(id) => {
+        apply(removeSection(definition, activeReportId, id))
+        setSectionId(undefined)
+      }}
+      variables={variables}
+      onEditVariable={focusFx}
+    />
+  )
+
+  const objectsPanel = (
+    <ObjectsPanel
+      queries={definition.queries}
+      queryId={selectedQuery?.id}
+      objects={objects}
+      status={
+        !selectedQuery
+          ? 'idle'
+          : queryResult.isError
+            ? 'error'
+            : queryResult.data
+              ? 'ready'
+              : queryResult.fetchStatus === 'fetching'
+                ? 'loading'
+                : 'idle'
+      }
+      readOnly={readOnly}
+      onSelectQuery={setQueryId}
+      onAdd={addObject}
+      mergeKeys={mergeKeys}
+      onAddMerged={addMerged}
+      onMerge={definition.queries.length > 1 && !readOnly ? openMerge : undefined}
+      onEditQueries={canQuery ? openQueries : undefined}
+      variables={variables}
+      onAddVariable={addVariableToBlock}
+      onManageVariables={
+        readOnly
+          ? undefined
+          : () => {
+              setVarsOpen('')
+            }
+      }
+    />
+  )
+
+  return (
+    <PromptsContext.Provider value={promptState}>
+      <DrillProvider>
+        <DragProvider>
+          {/* Keyboard shortcuts (undo, redo, delete) are caught on the whole editor. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+          <div
+            role="region"
+            aria-label={t('documents.editor.label')}
+            onKeyDown={onKeyDown}
+            className="flex h-[calc(100dvh-5.5rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background"
+          >
+            <h1 className="sr-only">{name || t('documents.defaultName')}</h1>
+
+            {/* Top bar */}
+            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+              <Input
+                aria-label={t('documents.nameLabel')}
+                value={name}
+                maxLength={200}
+                className="h-11 w-full max-w-72 min-w-40 flex-1"
+                onChange={(e) => {
+                  setName(e.target.value)
+                }}
+              />
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={toolbarButton}
+                  aria-label={t('documents.editor.undo')}
+                  disabled={!canUndo(history)}
+                  onClick={doUndo}
+                >
+                  <Undo2 aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={toolbarButton}
+                  aria-label={t('documents.editor.redo')}
+                  disabled={!canRedo(history)}
+                  onClick={doRedo}
+                >
+                  <Redo2 aria-hidden="true" />
+                </Button>
+              </div>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label={t('documents.editor.mode')}
+                  className="flex rounded-md border p-0.5"
+                >
+                  {(['reading', 'design'] as const).map((m) => (
+                    <Button
+                      key={m}
+                      variant={mode === m ? 'default' : 'ghost'}
+                      className={toolbarButton}
+                      aria-pressed={mode === m}
+                      onClick={() => {
+                        setMode(m)
+                      }}
+                    >
+                      {t(`documents.editor.${m}`)}
+                    </Button>
+                  ))}
+                </div>
+                {readOnly || !canQuery ? null : (
+                  <Button variant="outline" className={toolbarButton} onClick={openQueries}>
+                    <Pencil aria-hidden="true" />
+                    {t('documents.editor.editQueries')}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  disabled={definition.queries.length === 0}
+                  aria-busy={refreshing > 0}
+                  onClick={refresh}
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    className={refreshing > 0 ? 'animate-spin' : undefined}
+                  />
+                  {t('documents.editor.refresh')}
+                </Button>
+                <Button
+                  className={toolbarButton}
+                  disabled={!dirty || save.isPending}
+                  onClick={() => {
+                    save.mutate()
+                  }}
+                >
+                  <Save aria-hidden="true" />
+                  {t('documents.save')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className={toolbarButton}
+                  onClick={() => {
+                    toast.info(t('documents.shareSoon'))
+                  }}
+                >
+                  <Share2 aria-hidden="true" />
+                  {t('documents.share')}
+                </Button>
+              </div>
+            </div>
+
+            {readOnly ? null : (
+              <Ribbon
+                actions={actions}
+                hasSelection={Boolean(blockId ?? sectionId)}
+                canAnalyse={Boolean(block && block.type !== 'cell')}
+                canPaste={Boolean(clipboard)}
+                hasSections={Boolean(lastSection)}
+                disabled={false}
+              />
+            )}
+
+            {/* Formula bar */}
+            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+              <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
+                fx
+              </span>
+              {calcBlock ? (
+                <FxBar
+                  key={block.id}
+                  columns={blockVariables}
+                  variables={variables}
+                  result={fxResult}
+                  targetId={fxColumn?.id}
+                  onTarget={setFxTarget}
+                  onEdit={(id, formula) => {
+                    setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
+                  }}
+                  onCreate={createCalculation}
+                  disabled={readOnly}
+                  onFocus={() => {
+                    setHistory(checkpoint)
+                  }}
+                  onBlur={() => {
+                    setHistory(dropIdleCheckpoint)
+                  }}
+                  placeholder={t('documents.fx.placeholder')}
+                />
+              ) : (
+                <Input
+                  aria-label={t('documents.editor.fx')}
+                  className="h-11 min-w-48 flex-1 font-mono"
+                  disabled={!fxEnabled}
+                  placeholder={
+                    block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
+                  }
+                  value={fxValue}
+                  onFocus={() => {
+                    setHistory(checkpoint)
+                  }}
+                  onChange={(e) => {
+                    onFx(e.target.value)
+                  }}
+                  onBlur={() => {
+                    setHistory(dropIdleCheckpoint)
+                  }}
+                />
+              )}
+              <Button variant="outline" className={toolbarButton} disabled>
+                <ListFilter aria-hidden="true" />
+                {t('documents.editor.filterPage')}
+              </Button>
+              <span className="hidden text-sm text-muted-foreground 2xl:inline">
+                {t('documents.editor.inputControls')}
+              </span>
+              {wide && (
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={toolbarButton}
+                    aria-expanded={objectsOpen}
+                    aria-label={t(
+                      objectsOpen ? 'documents.editor.hideObjects' : 'documents.editor.showObjects',
+                    )}
+                    onClick={() => {
+                      setObjectsOpen((o) => !o)
+                    }}
+                  >
+                    <Database aria-hidden="true" />
+                    {objectsOpen ? null : t('documents.editor.openObjects')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={toolbarButton}
+                    aria-expanded={propertiesOpen}
+                    aria-label={t(
+                      propertiesOpen
+                        ? 'documents.editor.hideProperties'
+                        : 'documents.editor.showProperties',
+                    )}
+                    onClick={() => {
+                      setPropertiesOpen((o) => !o)
+                    }}
+                  >
+                    {propertiesOpen ? (
+                      <PanelRightClose aria-hidden="true" />
+                    ) : (
+                      <PanelRightOpen aria-hidden="true" />
+                    )}
+                    {propertiesOpen ? null : t('documents.editor.openProperties')}
+                  </Button>
+                </div>
+              )}
+              {!wide && (
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={toolbarButton}
+                    onClick={() => {
+                      setSheet('properties')
+                    }}
+                  >
+                    <PanelRight aria-hidden="true" />
+                    {t('documents.editor.openProperties')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={toolbarButton}
+                    onClick={() => {
+                      setSheet('objects')
+                    }}
+                  >
+                    <Database aria-hidden="true" />
+                    {t('documents.editor.openObjects')}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex min-h-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
+                {report && (
+                  <RunsPausedContext.Provider value={queriesOpen}>
+                    <DocumentCanvas
+                      definition={definition}
+                      report={report}
+                      selectedId={blockId}
+                      readOnly={readOnly}
+                      onSelect={select}
+                      onGestureStart={() => {
+                        setHistory(checkpoint)
+                      }}
+                      onChange={(d) => {
+                        setHistory((h) => replace(h, d))
+                      }}
+                      onGestureEnd={() => {
+                        setHistory(dropIdleCheckpoint)
+                      }}
+                      onDropField={dropField}
+                      onInsertField={insertField}
+                      onDropSpec={dropSpec}
+                      onDropObject={dropObject}
+                      onSortField={(id, field, dir) => {
+                        apply(setBlockSort(definition, activeReportId, id, field, dir))
+                      }}
+                      onDropSection={dropSection}
+                      onSetSectionDimension={setDimension}
+                      selectedSectionId={sectionId}
+                      onSelectSection={selectSection}
+                      isDimension={isDimension}
+                      hasQueries={definition.queries.length > 0}
+                      onOpenQueries={canQuery ? openQueries : undefined}
+                    />
+                  </RunsPausedContext.Provider>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {readOnly ? t('documents.editor.readingHint') : t('documents.editor.canvasHint')}
+                </p>
+                <FormError error={save.error} />
+              </div>
+
+              {wide && propertiesOpen && (
+                <aside
+                  aria-label={t('documents.editor.openProperties')}
+                  className="flex w-64 shrink-0 flex-col overflow-y-auto border-l"
+                >
+                  {inspector}
+                </aside>
+              )}
+              {wide && objectsOpen && (
+                <aside
+                  aria-label={t('documents.editor.openObjects')}
+                  className="flex w-52 shrink-0 flex-col overflow-y-auto border-l"
+                >
+                  {objectsPanel}
+                </aside>
+              )}
+            </div>
+
+            <ReportTabs
+              reports={definition.reports}
+              activeId={activeReportId}
+              readOnly={readOnly}
+              onSelect={(id) => {
+                setReportId(id)
+                select(undefined)
+              }}
+              onAdd={() => {
+                const r = addReport(definition)
+                apply(r.definition)
+                if (r.id) {
+                  setReportId(r.id)
+                  select(undefined)
+                }
+              }}
+              onRename={(id, value) => {
+                apply(renameReport(definition, id, value))
+              }}
+              onRemove={(id) => {
+                const next = removeReport(definition, id)
+                apply(next)
+                setReportId(next.reports[0]?.id ?? '')
+                select(undefined)
+              }}
+            />
+
+            {!wide && (
+              <Sheet
+                open={sheet !== null}
+                onOpenChange={(open) => {
+                  if (!open) setSheet(null)
+                }}
+              >
+                <SheetContent side="bottom" className="max-h-[75dvh] gap-0">
+                  <SheetTitle className="px-4 pt-4">
+                    {sheet === 'objects'
+                      ? t('documents.editor.openObjects')
+                      : t('documents.editor.openProperties')}
+                  </SheetTitle>
+                  <SheetDescription className="sr-only">
+                    {t('documents.editor.panels')}
+                  </SheetDescription>
+                  <div className="min-h-0 overflow-y-auto">
+                    {sheet === 'objects' ? objectsPanel : inspector}
+                  </div>
+                </SheetContent>
+              </Sheet>
+            )}
+            {queriesOpen && (
+              <Suspense fallback={null}>
+                <QueryPanel
+                  open
+                  onOpenChange={(open) => {
+                    if (!open) {
+                      setQueriesOpen(false)
+                      setHistory(dropIdleCheckpoint)
+                    }
+                  }}
+                  definition={definition}
+                  queryId={selectedQuery?.id}
+                  onSelect={setQueryId}
+                  onCommit={apply}
+                  onEdit={(fn) => {
+                    setHistory((h) => replace(h, fn(h.present)))
+                  }}
+                />
+              </Suspense>
+            )}
+            {asking && (
+              <PromptDialog
+                prompts={prompts}
+                answers={confirmed ? answers : { ...defaultAnswers(prompts), ...answers }}
+                definition={definition}
+                onSubmit={submitPrompts}
+                onCancel={() => {
+                  setAsking(false)
+                }}
+              />
+            )}
+            {merging && (
+              <Suspense fallback={null}>
+                <MergeDialog
+                  definition={definition}
+                  readOnly={readOnly}
+                  onCommit={apply}
+                  onClose={() => {
+                    setMerging(false)
+                  }}
+                />
+              </Suspense>
+            )}
+            {varsOpen !== undefined && (
+              <Suspense fallback={null}>
+                <VariablesDialog
+                  definition={definition}
+                  result={queryResult.data}
+                  initialId={varsOpen || undefined}
+                  onCommit={apply}
+                  onClose={() => {
+                    setVarsOpen(undefined)
+                  }}
+                />
+              </Suspense>
+            )}
+            {drilling && (
+              <Suspense fallback={null}>
+                <HierarchiesDialog
+                  definition={definition}
+                  onCommit={apply}
+                  onClose={() => {
+                    setDrilling(false)
+                  }}
+                />
+              </Suspense>
+            )}
+            {managing && (
+              <Suspense fallback={null}>
+                <PromptsManager
+                  definition={definition}
+                  onChange={apply}
+                  onClose={() => {
+                    setManaging(false)
+                  }}
+                />
+              </Suspense>
+            )}
+          </div>
+        </DragProvider>
+      </DrillProvider>
+    </PromptsContext.Provider>
+  )
+}

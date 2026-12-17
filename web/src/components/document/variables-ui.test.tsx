@@ -95,7 +95,10 @@ function setup(def: unknown) {
     [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
     'GET /api/v1/permissions/mine': () =>
       jsonResponse({
-        permissions: ['content.read', 'query.builder'].map((key) => ({ key, description: key })),
+        permissions: ['content.read', 'content.create', 'query.builder'].map((key) => ({
+          key,
+          description: key,
+        })),
       }),
     [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(sales),
     'GET /api/v1/semantic/models': () => jsonResponse(models),

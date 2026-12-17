@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import {
+  ArrowLeft,
   Database,
   ListFilter,
+  Maximize,
+  Minimize,
   PanelRight,
   PanelRightClose,
   PanelRightOpen,
@@ -15,7 +19,7 @@ import {
   Share2,
   Undo2,
 } from 'lucide-react'
-import { lazy, Suspense, useCallback, useContext, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -99,6 +103,14 @@ import { Ribbon, type RibbonActions } from './ribbon'
 import { FxBar, FX_INPUT_ID } from './fx-bar'
 import { DrillProvider } from './drill-state'
 import { PromptDialog } from './prompt-dialog'
+import { ReadingBar } from './reading-bar'
+import {
+  modeFromSearch,
+  searchWithMode,
+  useCanEdit,
+  useFullscreen,
+  type Mode,
+} from './reading-mode'
 import {
   answersFromSearch,
   applyPrompts,
@@ -145,7 +157,6 @@ const PromptsManager = lazy(() =>
   import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
 )
 
-type Mode = 'design' | 'reading'
 type SheetName = 'properties' | 'objects' | null
 
 const toolbarButton = 'min-h-11 min-w-11'
@@ -153,7 +164,14 @@ const NO_PROMPT_LIST: DocumentPrompt[] = []
 const NO_KEYS: MergeKey[] = []
 const NO_VARIABLES: Variable[] = []
 
-export function DocumentEditor({ document: doc }: { document: Document }) {
+export function DocumentEditor({
+  document: doc,
+  initialMode,
+}: {
+  document: Document
+  /** Reading when the address says `?mode=read`. */
+  initialMode?: 'read'
+}) {
   // Saved queries run through the document's own endpoint (viewers need only read access).
   const saved = useMemo(
     () =>
@@ -174,17 +192,18 @@ export function DocumentEditor({ document: doc }: { document: Document }) {
   )
   return (
     <SavedDocumentContext.Provider value={saved}>
-      <EditorBody document={doc} />
+      <EditorBody document={doc} initialMode={initialMode} />
     </SavedDocumentContext.Provider>
   )
 }
 
-function EditorBody({ document: doc }: { document: Document }) {
+function EditorBody({ document: doc, initialMode }: { document: Document; initialMode?: 'read' }) {
   const saved = useContext(SavedDocumentContext)
   const { t } = useTranslation()
   const canQuery = useCanQuery()
   const queryClient = useQueryClient()
   const wide = useWide()
+  const navigate = useNavigate()
 
   const [name, setName] = useState(doc.name)
   const [history, setHistory] = useState<History<DocumentDefinition>>(() =>
@@ -196,7 +215,14 @@ function EditorBody({ document: doc }: { document: Document }) {
   const [blockId, setBlockId] = useState<string | undefined>()
   const [sectionId, setSectionId] = useState<string | undefined>()
   const [clipboard, setClipboard] = useState<DocumentBlock | undefined>()
-  const [mode, setMode] = useState<Mode>('design')
+  // Reading is the only mode for people who cannot edit, and `?mode=read` opens it for anyone.
+  const canEdit = useCanEdit()
+  const [asked, setAsked] = useState<Mode>(
+    () => (initialMode ? 'reading' : modeFromSearch(globalThis.location.search)) ?? 'design',
+  )
+  const mode: Mode = canEdit ? asked : 'reading'
+  const root = useRef<HTMLDivElement>(null)
+  const screen = useFullscreen(root)
   const [instantApply, setInstantApply] = useState(true)
   const [sheet, setSheet] = useState<SheetName>(null)
   // Side panels beside the page (from 1280 px); below that they are in the bottom sheet.
@@ -214,8 +240,11 @@ function EditorBody({ document: doc }: { document: Document }) {
     const given = answersFromSearch(prompts, new URLSearchParams(globalThis.location.search))
     const full = { ...defaultAnswers(prompts), ...given }
     // A link that already answers every required prompt opens without asking.
+    const complete = unanswered(prompts, full).length === 0
+    // Reading does not interrupt with a dialog when nothing is required: the answers can be
+    // changed from the filter bar.
     const done =
-      prompts.length > 0 && Object.keys(given).length > 0 && unanswered(prompts, full).length === 0
+      prompts.length > 0 && complete && (Object.keys(given).length > 0 || mode === 'reading')
     return { answers: done ? full : given, confirmed: done }
   })
   const [answers, setAnswers] = useState<Answers>(initial.answers)
@@ -295,6 +324,15 @@ function EditorBody({ document: doc }: { document: Document }) {
     setSectionId(undefined)
     setFxTarget(undefined)
   }, [])
+  const setMode = (m: Mode) => {
+    setAsked(m)
+    select(undefined)
+    globalThis.history.replaceState(
+      globalThis.history.state as unknown,
+      '',
+      `${globalThis.location.pathname}${searchWithMode(globalThis.location.search, m)}${globalThis.location.hash}`,
+    )
+  }
 
   /** The cached result of a stored query: an edited one has its own, an unchanged one the saved run's. */
   const cachedResult = (qid: string) => {
@@ -757,66 +795,103 @@ function EditorBody({ document: doc }: { document: Document }) {
           {/* Keyboard shortcuts (undo, redo, delete) are caught on the whole editor. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <div
+            ref={root}
             role="region"
             aria-label={t('documents.editor.label')}
             onKeyDown={onKeyDown}
-            className="flex h-[calc(100dvh-5.5rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background"
+            className={
+              readOnly
+                ? // Reading uses the whole window, over the app chrome (dialogs and menus stay above it).
+                  'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background'
+                : 'flex h-[calc(100dvh-5.5rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background'
+            }
           >
             <h1 className="sr-only">{name || t('documents.defaultName')}</h1>
 
             {/* Top bar */}
             <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-              <Input
-                aria-label={t('documents.nameLabel')}
-                value={name}
-                maxLength={200}
-                className="h-11 w-full max-w-72 min-w-40 flex-1"
-                onChange={(e) => {
-                  setName(e.target.value)
-                }}
-              />
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={toolbarButton}
-                  aria-label={t('documents.editor.undo')}
-                  disabled={!canUndo(history)}
-                  onClick={doUndo}
-                >
-                  <Undo2 aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={toolbarButton}
-                  aria-label={t('documents.editor.redo')}
-                  disabled={!canRedo(history)}
-                  onClick={doRedo}
-                >
-                  <Redo2 aria-hidden="true" />
-                </Button>
-              </div>
-              <div className="ml-auto flex flex-wrap items-center gap-2">
-                <div
-                  role="group"
-                  aria-label={t('documents.editor.mode')}
-                  className="flex rounded-md border p-0.5"
-                >
-                  {(['reading', 'design'] as const).map((m) => (
-                    <Button
-                      key={m}
-                      variant={mode === m ? 'default' : 'ghost'}
-                      className={toolbarButton}
-                      aria-pressed={mode === m}
-                      onClick={() => {
-                        setMode(m)
-                      }}
-                    >
-                      {t(`documents.editor.${m}`)}
-                    </Button>
-                  ))}
+              {readOnly ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    className={toolbarButton}
+                    aria-label={t('documents.reading.back')}
+                    onClick={() => {
+                      void navigate({ to: '/documents' })
+                    }}
+                  >
+                    <ArrowLeft aria-hidden="true" />
+                  </Button>
+                  <p className="min-w-0 flex-1 truncate text-base font-semibold" aria-hidden="true">
+                    {name || t('documents.defaultName')}
+                  </p>
+                </>
+              ) : (
+                <Input
+                  aria-label={t('documents.nameLabel')}
+                  value={name}
+                  maxLength={200}
+                  className="h-11 w-full max-w-72 min-w-40 flex-1"
+                  onChange={(e) => {
+                    setName(e.target.value)
+                  }}
+                />
+              )}
+              {!readOnly && (
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={toolbarButton}
+                    aria-label={t('documents.editor.undo')}
+                    disabled={!canUndo(history)}
+                    onClick={doUndo}
+                  >
+                    <Undo2 aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={toolbarButton}
+                    aria-label={t('documents.editor.redo')}
+                    disabled={!canRedo(history)}
+                    onClick={doRedo}
+                  >
+                    <Redo2 aria-hidden="true" />
+                  </Button>
                 </div>
+              )}
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {readOnly && (
+                  <ReadingBar
+                    prompts={prompts}
+                    answers={confirmed ? answers : {}}
+                    onOpen={() => {
+                      setAsking(true)
+                    }}
+                  />
+                )}
+                {canEdit && (
+                  <div
+                    role="group"
+                    aria-label={t('documents.editor.mode')}
+                    className="flex rounded-md border p-0.5"
+                  >
+                    {(['reading', 'design'] as const).map((m) => (
+                      <Button
+                        key={m}
+                        variant={mode === m ? 'default' : 'ghost'}
+                        className={toolbarButton}
+                        aria-pressed={mode === m}
+                        onClick={() => {
+                          setMode(m)
+                        }}
+                      >
+                        {t(`documents.editor.${m}`)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
                 {readOnly || !canQuery ? null : (
                   <Button variant="outline" className={toolbarButton} onClick={openQueries}>
                     <Pencil aria-hidden="true" />
@@ -836,26 +911,42 @@ function EditorBody({ document: doc }: { document: Document }) {
                   />
                   {t('documents.editor.refresh')}
                 </Button>
-                <Button
-                  className={toolbarButton}
-                  disabled={!dirty || save.isPending}
-                  onClick={() => {
-                    save.mutate()
-                  }}
-                >
-                  <Save aria-hidden="true" />
-                  {t('documents.save')}
-                </Button>
-                <Button
-                  variant="outline"
-                  className={toolbarButton}
-                  onClick={() => {
-                    toast.info(t('documents.shareSoon'))
-                  }}
-                >
-                  <Share2 aria-hidden="true" />
-                  {t('documents.share')}
-                </Button>
+                {readOnly && screen.supported && (
+                  <Button variant="outline" className={toolbarButton} onClick={screen.toggle}>
+                    {screen.full ? (
+                      <Minimize aria-hidden="true" />
+                    ) : (
+                      <Maximize aria-hidden="true" />
+                    )}
+                    {screen.full
+                      ? t('documents.reading.exitFullscreen')
+                      : t('documents.reading.fullscreen')}
+                  </Button>
+                )}
+                {canEdit && (
+                  <Button
+                    className={toolbarButton}
+                    disabled={!dirty || save.isPending}
+                    onClick={() => {
+                      save.mutate()
+                    }}
+                  >
+                    <Save aria-hidden="true" />
+                    {t('documents.save')}
+                  </Button>
+                )}
+                {canEdit && (
+                  <Button
+                    variant="outline"
+                    className={toolbarButton}
+                    onClick={() => {
+                      toast.info(t('documents.shareSoon'))
+                    }}
+                  >
+                    <Share2 aria-hidden="true" />
+                    {t('documents.share')}
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -871,121 +962,125 @@ function EditorBody({ document: doc }: { document: Document }) {
             )}
 
             {/* Formula bar */}
-            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
-              <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
-                fx
-              </span>
-              {calcBlock ? (
-                <FxBar
-                  key={block.id}
-                  columns={blockVariables}
-                  variables={variables}
-                  result={fxResult}
-                  targetId={fxColumn?.id}
-                  onTarget={setFxTarget}
-                  onEdit={(id, formula) => {
-                    setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
-                  }}
-                  onCreate={createCalculation}
-                  disabled={readOnly}
-                  onFocus={() => {
-                    setHistory(checkpoint)
-                  }}
-                  onBlur={() => {
-                    setHistory(dropIdleCheckpoint)
-                  }}
-                  placeholder={t('documents.fx.placeholder')}
-                />
-              ) : (
-                <Input
-                  aria-label={t('documents.editor.fx')}
-                  className="h-11 min-w-48 flex-1 font-mono"
-                  disabled={!fxEnabled}
-                  placeholder={
-                    block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
-                  }
-                  value={fxValue}
-                  onFocus={() => {
-                    setHistory(checkpoint)
-                  }}
-                  onChange={(e) => {
-                    onFx(e.target.value)
-                  }}
-                  onBlur={() => {
-                    setHistory(dropIdleCheckpoint)
-                  }}
-                />
-              )}
-              <Button variant="outline" className={toolbarButton} disabled>
-                <ListFilter aria-hidden="true" />
-                {t('documents.editor.filterPage')}
-              </Button>
-              <span className="hidden text-sm text-muted-foreground 2xl:inline">
-                {t('documents.editor.inputControls')}
-              </span>
-              {wide && (
-                <div className="ml-auto flex gap-2">
-                  <Button
-                    variant="outline"
-                    className={toolbarButton}
-                    aria-expanded={objectsOpen}
-                    aria-label={t(
-                      objectsOpen ? 'documents.editor.hideObjects' : 'documents.editor.showObjects',
-                    )}
-                    onClick={() => {
-                      setObjectsOpen((o) => !o)
+            {!readOnly && (
+              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+                <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
+                  fx
+                </span>
+                {calcBlock ? (
+                  <FxBar
+                    key={block.id}
+                    columns={blockVariables}
+                    variables={variables}
+                    result={fxResult}
+                    targetId={fxColumn?.id}
+                    onTarget={setFxTarget}
+                    onEdit={(id, formula) => {
+                      setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
                     }}
-                  >
-                    <Database aria-hidden="true" />
-                    {objectsOpen ? null : t('documents.editor.openObjects')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className={toolbarButton}
-                    aria-expanded={propertiesOpen}
-                    aria-label={t(
-                      propertiesOpen
-                        ? 'documents.editor.hideProperties'
-                        : 'documents.editor.showProperties',
-                    )}
-                    onClick={() => {
-                      setPropertiesOpen((o) => !o)
+                    onCreate={createCalculation}
+                    disabled={readOnly}
+                    onFocus={() => {
+                      setHistory(checkpoint)
                     }}
-                  >
-                    {propertiesOpen ? (
-                      <PanelRightClose aria-hidden="true" />
-                    ) : (
-                      <PanelRightOpen aria-hidden="true" />
-                    )}
-                    {propertiesOpen ? null : t('documents.editor.openProperties')}
-                  </Button>
-                </div>
-              )}
-              {!wide && (
-                <div className="ml-auto flex gap-2">
-                  <Button
-                    variant="outline"
-                    className={toolbarButton}
-                    onClick={() => {
-                      setSheet('properties')
+                    onBlur={() => {
+                      setHistory(dropIdleCheckpoint)
                     }}
-                  >
-                    <PanelRight aria-hidden="true" />
-                    {t('documents.editor.openProperties')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className={toolbarButton}
-                    onClick={() => {
-                      setSheet('objects')
+                    placeholder={t('documents.fx.placeholder')}
+                  />
+                ) : (
+                  <Input
+                    aria-label={t('documents.editor.fx')}
+                    className="h-11 min-w-48 flex-1 font-mono"
+                    disabled={!fxEnabled}
+                    placeholder={
+                      block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
+                    }
+                    value={fxValue}
+                    onFocus={() => {
+                      setHistory(checkpoint)
                     }}
-                  >
-                    <Database aria-hidden="true" />
-                    {t('documents.editor.openObjects')}
-                  </Button>
-                </div>
-              )}
-            </div>
+                    onChange={(e) => {
+                      onFx(e.target.value)
+                    }}
+                    onBlur={() => {
+                      setHistory(dropIdleCheckpoint)
+                    }}
+                  />
+                )}
+                <Button variant="outline" className={toolbarButton} disabled>
+                  <ListFilter aria-hidden="true" />
+                  {t('documents.editor.filterPage')}
+                </Button>
+                <span className="hidden text-sm text-muted-foreground 2xl:inline">
+                  {t('documents.editor.inputControls')}
+                </span>
+                {wide && (
+                  <div className="ml-auto flex gap-2">
+                    <Button
+                      variant="outline"
+                      className={toolbarButton}
+                      aria-expanded={objectsOpen}
+                      aria-label={t(
+                        objectsOpen
+                          ? 'documents.editor.hideObjects'
+                          : 'documents.editor.showObjects',
+                      )}
+                      onClick={() => {
+                        setObjectsOpen((o) => !o)
+                      }}
+                    >
+                      <Database aria-hidden="true" />
+                      {objectsOpen ? null : t('documents.editor.openObjects')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className={toolbarButton}
+                      aria-expanded={propertiesOpen}
+                      aria-label={t(
+                        propertiesOpen
+                          ? 'documents.editor.hideProperties'
+                          : 'documents.editor.showProperties',
+                      )}
+                      onClick={() => {
+                        setPropertiesOpen((o) => !o)
+                      }}
+                    >
+                      {propertiesOpen ? (
+                        <PanelRightClose aria-hidden="true" />
+                      ) : (
+                        <PanelRightOpen aria-hidden="true" />
+                      )}
+                      {propertiesOpen ? null : t('documents.editor.openProperties')}
+                    </Button>
+                  </div>
+                )}
+                {!wide && (
+                  <div className="ml-auto flex gap-2">
+                    <Button
+                      variant="outline"
+                      className={toolbarButton}
+                      onClick={() => {
+                        setSheet('properties')
+                      }}
+                    >
+                      <PanelRight aria-hidden="true" />
+                      {t('documents.editor.openProperties')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className={toolbarButton}
+                      onClick={() => {
+                        setSheet('objects')
+                      }}
+                    >
+                      <Database aria-hidden="true" />
+                      {t('documents.editor.openObjects')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex min-h-0 flex-1">
               <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
@@ -1023,13 +1118,15 @@ function EditorBody({ document: doc }: { document: Document }) {
                     />
                   </RunsPausedContext.Provider>
                 )}
-                <p className="text-xs text-muted-foreground">
-                  {readOnly ? t('documents.editor.readingHint') : t('documents.editor.canvasHint')}
-                </p>
+                {!readOnly && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('documents.editor.canvasHint')}
+                  </p>
+                )}
                 <FormError error={save.error} />
               </div>
 
-              {wide && propertiesOpen && (
+              {wide && !readOnly && propertiesOpen && (
                 <aside
                   aria-label={t('documents.editor.openProperties')}
                   className="flex w-64 shrink-0 flex-col overflow-y-auto border-l"
@@ -1037,7 +1134,7 @@ function EditorBody({ document: doc }: { document: Document }) {
                   {inspector}
                 </aside>
               )}
-              {wide && objectsOpen && (
+              {wide && !readOnly && objectsOpen && (
                 <aside
                   aria-label={t('documents.editor.openObjects')}
                   className="flex w-52 shrink-0 flex-col overflow-y-auto border-l"
@@ -1074,7 +1171,7 @@ function EditorBody({ document: doc }: { document: Document }) {
               }}
             />
 
-            {!wide && (
+            {!wide && !readOnly && (
               <Sheet
                 open={sheet !== null}
                 onOpenChange={(open) => {

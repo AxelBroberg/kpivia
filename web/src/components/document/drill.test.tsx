@@ -134,10 +134,12 @@ function setup(def: unknown, run?: (body: { drill?: unknown } | null) => unknown
       }),
     'GET /api/v1/permissions/mine': () =>
       jsonResponse({
-        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
-          key,
-          description: key,
-        })),
+        permissions: ['content.read', 'content.create', 'query.builder', 'query.sql'].map(
+          (key) => ({
+            key,
+            description: key,
+          }),
+        ),
       }),
     [`POST ${runPath}`]: async (req) => {
       const body = (await req.clone().json()) as { drill?: unknown } | null

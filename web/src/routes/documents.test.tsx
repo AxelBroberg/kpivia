@@ -43,6 +43,14 @@ const document = {
 function route(url: string, init?: RequestInit) {
   const path = new URL(url).pathname
   if (path === '/api/v1/collections') return jsonResponse({ items: [] })
+  if (path === '/api/v1/permissions/mine') {
+    return jsonResponse({
+      permissions: ['content.read', 'content.create', 'query.builder'].map((key) => ({
+        key,
+        description: key,
+      })),
+    })
+  }
   if (path === '/api/v1/content') return jsonResponse({ items: [item] })
   if (path === `/api/v1/documents/${id}`) {
     if (init?.method === 'PUT') return jsonResponse({ ...document, version: 3 })
@@ -52,6 +60,7 @@ function route(url: string, init?: RequestInit) {
 }
 
 beforeEach(async () => {
+  globalThis.history.replaceState(null, '', '/')
   // The side panels sit beside the page from 1280 px.
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('1280px'),
