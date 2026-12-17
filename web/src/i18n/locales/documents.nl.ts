@@ -153,6 +153,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     cell: 'Dit blok heeft niets om op te maken. Zet het om naar een getalcel om een maat op te maken.',
     column: 'Kolom om op te maken',
     chartType: 'Grafiektype',
+    chartRulesEmpty:
+      'Nog geen regels. Een regel kleurt de balken, markeringen of segmenten waarvan de waarde aan een voorwaarde voldoet en toont de status in de tooltip.',
     stack: 'Stapelen',
     stackNone: 'Niet gestapeld',
     stackNormal: 'Gestapeld',
@@ -339,6 +341,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     previewHint: 'Het gegevensvoorbeeld gebruikt de standaardwaarden.',
   },
   queryPanel: {
+    ask: {
+      title: 'Stel een vraag',
+      placeholder: 'bijv. Omzet per maand in 2025',
+      button: 'Vragen',
+      asking: 'Bezig met vragen…',
+      privacy:
+        'Je vraag en de namen van de velden die je mag bevragen worden naar {{provider}} gestuurd. Er worden geen gegevensrijen gestuurd.',
+      applied: 'Query ingevuld op basis van je vraag. Controleer haar voordat je haar uitvoert.',
+    },
     refreshExtract: 'Extract vernieuwen',
     objects: 'Objecten',
     model: 'Model',

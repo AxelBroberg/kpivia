@@ -155,3 +155,8 @@ SharePoint (after the steps above):
 | 14 | Set a wrong API resource | A readable error in the frame, no data |
 | 15 | Switch the SharePoint site theme to dark | The embedded page follows it |
 | 16 | Edit the page, change the address to a server not in the frame ancestor list | The browser blocks the frame; nothing is rendered |
+
+## Branding
+
+Embedded pages show the instance branding (see [branding.md](branding.md)). The
+host can set `accent` and `font` in the page URL to match its own look.

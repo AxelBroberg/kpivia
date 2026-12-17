@@ -34,4 +34,5 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0028](0028-paginated-reports.md) | Paginated reports: banded definition, native layout engine and PDF | Accepted |
 | [0029](0029-documents.md) | Documents: one authoring unit for queries, reports, variables and controls | Accepted |
 | [0030](0030-ai-query-assistant.md) | AI query assistant: provider, privacy and validation | Accepted |
+| [0031](0031-grid-planner-and-previews.md) | Grid planning: extract routing, sampled previews and cancellation | Accepted |
 | [0036](0036-pwa-and-offline-snapshots.md) | Installable PWA and opt-in encrypted offline dashboard snapshots | Accepted |

@@ -10,6 +10,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { isApplePlatform } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 
+import { useBranding } from '@/lib/branding-provider'
+
 import { Logo } from './logo'
 import { SidebarNav } from './sidebar-nav'
 
@@ -21,6 +23,7 @@ interface AppSidebarProps {
 /** Desktop sidebar (md and up). On small screens the same nav opens in a sheet. */
 export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
   const { t } = useTranslation()
+  const { productName } = useBranding()
   const toggleLabel = collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')
   const shortcut = isApplePlatform() ? '⌘B' : 'Ctrl+B'
 
@@ -38,7 +41,7 @@ export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
           className="flex items-center justify-center gap-2 rounded-md text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <Logo />
-          <span className={cn(collapsed && 'sr-only')}>{t('app.name')}</span>
+          <span className={cn(collapsed && 'sr-only')}>{productName}</span>
         </Link>
       </div>
 
