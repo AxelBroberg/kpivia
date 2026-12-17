@@ -44,6 +44,12 @@ export function useCanEdit(): boolean {
   return perms.data?.includes('content.create') === true
 }
 
+/** Whether the person may share content; the server still checks the document itself. */
+export function useCanShare(): boolean {
+  const perms = useQuery(myPermissionsQueryOptions)
+  return perms.data?.includes('content.share') === true
+}
+
 const text = (v: PromptValue) => (typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v))
 
 /** What a prompt is currently answered with, for a chip; undefined when skipped. */
