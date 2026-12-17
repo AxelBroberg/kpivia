@@ -412,6 +412,8 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	pd, _ := layoutPrint(t, cross(""), printResults())
 	if err := ValidateReport(pd.Definition); err != nil {
 		t.Fatalf("definition: %v", err)
+	}
+}
 
 func TestPrintQueryRefsBySection(t *testing.T) {
 	refs, err := PrintQueryRefs([]byte(printDocument), "r1")
