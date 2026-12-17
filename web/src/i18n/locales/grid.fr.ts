@@ -6,11 +6,31 @@
 import type { PartialSectionResources } from '../sections'
 
 export const gridFr: PartialSectionResources<'grid'> = {
+  save: {
+    save: 'Enregistrer',
+    open: 'Ouvrir',
+    title: 'Enregistrer cette analyse',
+    body: 'Enregistre les étapes, jamais les résultats. Chaque enregistrement ajoute une version, et toute personne qui l’ouvre ne voit que les données qu’elle est autorisée à voir.',
+    name: 'Nom',
+    asNew: 'Enregistrer comme nouvelle analyse',
+    saved: 'Analyse enregistrée.',
+    openTitle: 'Ouvrir une analyse',
+    openBody: 'Vos analyses enregistrées et celles partagées avec vous.',
+    none: 'Aucune analyse enregistrée pour l’instant.',
+  },
+  data: {
+    hint: 'Choisissez les indicateurs et les dimensions de départ. Regroupez, filtrez et calculez ensuite dans la grille.',
+    measures: 'Indicateurs',
+    dimensions: 'Dimensions',
+    open: 'Ouvrir dans la grille',
+    none: 'Aucun modèle pour l’instant. Créez d’abord un modèle sémantique, ou essayez les données d’exemple.',
+    sample: 'Essayer les commandes d’exemple',
+    change: 'Changer de données',
+  },
   title: 'Grille d’analyse',
   description:
     'Explorez les données comme dans un tableur : formules, regroupements, seuils et tableaux croisés dynamiques, étape par étape.',
-  sampleNote:
-    'Affiche des commandes d’exemple. Les données réelles se branchent avec le moteur de grille.',
+  sampleNote: 'Ou explorez un échantillon intégré, sans source de données.',
   toolbarLabel: 'Actions d’analyse',
   undo: 'Annuler',
   redo: 'Rétablir',
@@ -35,6 +55,11 @@ export const gridFr: PartialSectionResources<'grid'> = {
     pivot: 'Tableau croisé',
     formula: 'Formule',
   },
+  formatDialog: {
+    title: 'Mettre en forme {{name}}',
+    hint: 'Modifie l’aspect des nombres dans cette grille. Le format est enregistré avec l’analyse.',
+    done: 'Terminé',
+  },
   menu: {
     sortAsc: 'Tri croissant',
     sortDesc: 'Tri décroissant',
@@ -46,6 +71,7 @@ export const gridFr: PartialSectionResources<'grid'> = {
     topn: 'Top ou flop N…',
     quick: 'Calcul rapide',
     hide: 'Masquer la colonne',
+    format: 'Format des nombres…',
     formula: 'Ajouter une colonne de formule',
   },
   quick: {
@@ -206,6 +232,12 @@ export const gridFr: PartialSectionResources<'grid'> = {
     lumpBy: 'Regrouper par',
     within: 'Dans chaque',
     withinNone: 'Toute la table',
+    quickTitle: 'Calcul rapide',
+    quickDesc:
+      'Ajoute une colonne calculée. Les calculs cumulés et ceux sur la ligne précédente doivent savoir ce qui ordonne les lignes.',
+    orderBy: 'Ordonner les lignes par',
+    orderByHint: 'Par exemple une date, afin que le cumul suive le temps.',
+    perGroup: 'Recommencer dans chaque',
     pivotTitle: 'Tableau croisé',
     pivotDesc: 'Des lignes en haut, des colonnes sur le côté et une synthèse au milieu.',
     pivotRows: 'Lignes',

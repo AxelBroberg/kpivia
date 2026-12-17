@@ -16,8 +16,9 @@ import (
 )
 
 // SaveGridGroupAsDimension adds a group made in the grid to a semantic model
-// as a dimension. The change is an ordinary model update: versioned, checked
-// by the model validator and audited by the store.
+// as a dimension. The change is an ordinary model update, versioned, checked by the
+// model validator and audited by the store, plus a dedicated audit event that
+// names the dimension and the method that made it.
 func (s *Server) SaveGridGroupAsDimension(ctx context.Context, r gen.SaveGridGroupAsDimensionRequestObject) (gen.SaveGridGroupAsDimensionResponseObject, error) {
 	st, err := s.semanticStore()
 	if err != nil {
@@ -58,7 +59,8 @@ func (s *Server) SaveGridGroupAsDimension(ctx context.Context, r gen.SaveGridGro
 	if err := s.requireRawSQL(ctx, next); err != nil {
 		return nil, err
 	}
-	stored, warnings, err := st.Update(ctx, cur.ID, r.Body.Version, next, actorID(ctx))
+	stored, warnings, err := st.UpdateWithEvent(ctx, cur.ID, r.Body.Version, next, actorID(ctx),
+		"semantic.dimension.create_from_group", map[string]any{"dimension": dim.Name, "method": string(bk.Method)})
 	if err != nil {
 		return nil, err
 	}

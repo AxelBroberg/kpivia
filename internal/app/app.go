@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AxelBroberg/kpivia/internal/ai"
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/auth"
@@ -106,6 +107,8 @@ type App struct {
 	// Input manages governed input tables (write-back); nil without a
 	// database.
 	Input *input.Service
+	// AI is the optional query assistant; nil unless KPIVIA_AI_ENABLED.
+	AI *ai.Assistant
 	// DataApp runs approval requests and webhooks of data apps; nil without a
 	// database.
 	DataApp *dataapp.Service
@@ -329,6 +332,10 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	a.Auth = authSvc
 	a.SCIM = a.newSCIM()
 	a.Input = a.newInput()
+	if a.AI, err = a.newAI(); err != nil {
+		_ = tel.Shutdown(context.Background())
+		return nil, err
+	}
 	if a.DataApp, err = a.newDataApp(); err != nil {
 		_ = tel.Shutdown(context.Background())
 		return nil, err
@@ -419,6 +426,7 @@ func (a *App) routes() (http.Handler, error) {
 		Content:               a.Content,
 		Sharing:               a.Sharing,
 		Schedule:              a.Schedule,
+		AI:                    a.AI,
 		Extracts:              a.ExtractDefs,
 		Input:                 a.Input,
 		DataApp:               a.DataApp,

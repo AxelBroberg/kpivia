@@ -75,6 +75,11 @@
 //	KPIVIA_DELIVERY_EGRESS_ALLOW      (unset)           comma-separated CIDRs/IPs that Slack, Teams and webhook deliveries may reach although private (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_SSO_EGRESS_ALLOW           (unset)           comma-separated CIDRs/IPs that single sign-on (OIDC discovery, keys, tokens, SAML metadata) may reach although private, e.g. an internal Keycloak (loopback, private and link-local ranges are denied; metadata always)
 //	KPIVIA_DELIVERY_MAX_ATTACHMENT_MB 10                largest report attachment (1 to 100); larger results are sent as a link
+//	KPIVIA_AI_ENABLED                 false             turn on the AI query assistant; sends questions and field names (never data rows) to the provider below, and needs AI_URL and AI_MODEL
+//	KPIVIA_AI_URL                     (unset)           base URL of an OpenAI-compatible API (Ollama http://ollama:11434/v1, vLLM, OpenAI https://api.openai.com/v1); plain http only for localhost and private addresses
+//	KPIVIA_AI_MODEL                   (unset)           model name sent to the provider
+//	KPIVIA_AI_API_KEY                 (unset)           bearer token for the provider (or KPIVIA_AI_API_KEY_FILE); unset for self-hosted models
+//	KPIVIA_AI_TIMEOUT                 60s               how long to wait for the provider
 //	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
 //	KPIVIA_SCHEDULE_ALLOWED_EMAIL_DOMAINS (unset)       comma-separated domains that report emails may go to when the address has no Kpivia account (e.g. example.com); unset allows any address
@@ -173,10 +178,11 @@ type Config struct {
 	PublicLinks    PublicLinks
 	QueryCache     QueryCache
 	Extracts       Extracts
+	AI             AI
 }
 
 // PublicLinks configures links that show one dashboard to anyone who holds
-// them (ADR-0030). Off by default.
+// them (ADR-0031). Off by default.
 type PublicLinks struct {
 	// Enabled lets people with the share permission create public links.
 	// When false no link can be created and every existing one stops working.
@@ -194,6 +200,18 @@ type Embed struct {
 	MicrosoftAudiences []string
 	// MicrosoftScope is the delegated scope an Entra token must carry.
 	MicrosoftScope string
+}
+
+// AI configures the optional AI query assistant (internal/ai, ADR-0031). It
+// is off by default; nothing is sent anywhere until Enabled is set.
+type AI struct {
+	Enabled bool
+	// URL is the base URL of an OpenAI-compatible chat API.
+	URL    string
+	Model  string
+	APIKey string
+	// Timeout bounds one request to the provider.
+	Timeout time.Duration
 }
 
 // Lineage configures lineage and impact analysis (internal/lineage).
@@ -603,6 +621,7 @@ func Default() Config {
 			DiskMB:     2048,
 			MaxEntryMB: 64,
 		},
+		AI: AI{Timeout: 60 * time.Second},
 		Extracts: Extracts{
 			QuotaMB:        10240,
 			MaxExtractMB:   2048,
@@ -711,6 +730,11 @@ func Load(lookup LookupFunc) (Config, error) {
 		cfg.Schedule.AllowedEmailDomains[i] = strings.ToLower(strings.TrimPrefix(d, "@"))
 	}
 	p.bool("LINEAGE_BLOCK_CERTIFIED", &cfg.Lineage.BlockCertified)
+	p.bool("AI_ENABLED", &cfg.AI.Enabled)
+	p.string("AI_URL", &cfg.AI.URL)
+	p.string("AI_MODEL", &cfg.AI.Model)
+	p.secret("AI_API_KEY", &cfg.AI.APIKey)
+	p.duration("AI_TIMEOUT", &cfg.AI.Timeout)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
 	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)
 	p.int("DELIVERY_MAX_ATTACHMENT_MB", &cfg.Delivery.MaxAttachmentMB)
@@ -801,6 +825,19 @@ func (c Config) Validate() error {
 	}
 	if c.Extracts.Dir != "" && !filepath.IsAbs(c.Extracts.Dir) {
 		add("EXTRACTS_DIR", "must be an absolute path")
+	}
+	if c.AI.Enabled {
+		// The URL's scheme and host rules are checked by internal/ai when the
+		// provider is created, which stops the server from starting.
+		if c.AI.URL == "" {
+			add("AI_URL", "is required when AI_ENABLED is true")
+		}
+		if c.AI.Model == "" {
+			add("AI_MODEL", "is required when AI_ENABLED is true")
+		}
+		if c.AI.Timeout < time.Second || c.AI.Timeout > 10*time.Minute {
+			add("AI_TIMEOUT", "must be between 1s and 10m, got %s", c.AI.Timeout)
+		}
 	}
 	if c.Extracts.QuotaMB < 1 || c.Extracts.QuotaMB > 1<<24 {
 		add("EXTRACTS_QUOTA_MB", "must be between 1 and %d, got %d", 1<<24, c.Extracts.QuotaMB)

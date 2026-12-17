@@ -17,6 +17,7 @@ import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery }
 import {
   applicableFilters,
   applyPageFilters,
+  filterSection,
   pageFilterPayload,
   type PageFilter,
 } from './page-filters'
@@ -119,13 +120,19 @@ export const NO_PAGE_FILTERS: PageFilterState = { reportId: '', filters: [], ans
 export const PageFiltersContext = createContext<PageFilterState>(NO_PAGE_FILTERS)
 
 /** What a stored query runs with from the page filters: the answers to send and the cache key part. */
-export function pageRun(query: Record<string, unknown>, pf: PageFilterState) {
-  const applies = applicableFilters(query, pf.filters).length > 0
-  const payload = pageFilterPayload(query, pf.filters, pf.answers)
+export function pageRun(query: Record<string, unknown>, pf: PageFilterState, sectionId?: string) {
+  const applicable = applicableFilters(query, pf.filters, sectionId)
+  const applies = applicable.length > 0
+  const payload = pageFilterPayload(query, pf.filters, pf.answers, sectionId)
+  // The section is named to the server only when a filter scoped to it applies.
+  const section = applicable.some((f) => filterSection(f) !== undefined) ? sectionId : undefined
   return {
     applies,
     payload,
-    asked: applies ? `|page:${pf.reportId}:${JSON.stringify(payload)}` : '',
+    section,
+    asked: applies
+      ? `|page:${pf.reportId}${section ? `:${section}` : ''}:${JSON.stringify(payload)}`
+      : '',
   }
 }
 
@@ -167,10 +174,15 @@ function useRunEnv(pausedNow?: boolean, promptState?: PromptState, pageState?: P
 type RunEnv = ReturnType<typeof useRunEnv>
 
 /** The query options (key, run and when) of one stored query. */
-function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill) {
+function runOptions(
+  env: RunEnv,
+  stored: StoredQuery | undefined,
+  drill?: Drill,
+  sectionId?: string,
+) {
   const { ps, pf, saved, canQuery } = env
   const run = stored ? promptRun(stored.query, ps) : undefined
-  const page = stored ? pageRun(stored.query, pf) : undefined
+  const page = stored ? pageRun(stored.query, pf, sectionId) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
   // An edited statement with `{{variables}}` is written out with the answers (or the defaults).
@@ -178,7 +190,12 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
     query?.kind === 'sql' ? adHocSql(query.sql, query.variables, ps.prompts, ps.answers) : undefined
   const resolved =
     query?.kind === 'semantic'
-      ? applyPageFilters(applyPrompts(query, ps.prompts, ps.answers), pf.filters, pf.answers)
+      ? applyPageFilters(
+          applyPrompts(query, ps.prompts, ps.answers),
+          pf.filters,
+          pf.answers,
+          sectionId,
+        )
       : query?.kind === 'sql'
         ? adHoc === undefined
           ? undefined
@@ -217,7 +234,9 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
           signal,
           run?.payload,
           drill,
-          page?.applies ? { reportId: pf.reportId, answers: page.payload } : undefined,
+          page?.applies
+            ? { reportId: pf.reportId, answers: page.payload, sectionId: page.section }
+            : undefined,
         )) as VizResult
         return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
       }
@@ -256,16 +275,25 @@ export function useQueryResult(
   pausedNow?: boolean,
   promptState?: PromptState,
   pageState?: PageFilterState,
+  sectionId?: string,
 ) {
   const env = useRunEnv(pausedNow, promptState, pageState)
-  return useQuery(runOptions(env, stored))
+  return useQuery(runOptions(env, stored, undefined, sectionId))
 }
 
-/** The results of several stored queries (a block that merges queries), in the order given. */
-export function useQueryResults(stored: readonly (StoredQuery | undefined)[], drill?: Drill) {
+/**
+ * The results of several stored queries (a block that merges queries), in the
+ * order given. `sectionId` is the section of the block, so that the page
+ * filters scoped to it apply.
+ */
+export function useQueryResults(
+  stored: readonly (StoredQuery | undefined)[],
+  drill?: Drill,
+  sectionId?: string,
+) {
   const env = useRunEnv()
   return useQueries({
-    queries: stored.map((s) => runOptions(env, s, drill)),
+    queries: stored.map((s) => runOptions(env, s, drill, sectionId)),
     combine: (results) => ({
       data: results.map((r) => r.data),
       isError: results.some((r) => r.isError),

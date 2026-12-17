@@ -25,6 +25,7 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
   tabs: {
     reports: 'Rapports',
     alerts: 'Alertes',
+    follows: 'Indicateurs suivis',
     channels: 'Canaux',
     refresh: 'Tâches d’actualisation',
   },
@@ -39,6 +40,7 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     none: 'Aucune pièce jointe (lien uniquement)',
     csv: 'CSV',
     xlsx: 'Excel (xlsx)',
+    pdf: 'PDF',
   },
   recipientKind: {
     user: 'Utilisateur',
@@ -49,6 +51,11 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     name: 'Nom',
     question: 'Question enregistrée',
     questionSearch: 'Trouver une question',
+    targetKind: 'Cible',
+    kindQuestion: 'Question enregistrée',
+    kindReport: 'Rapport paginé',
+    report: 'Rapport paginé',
+    reportPlaceholder: 'Choisir un rapport',
     questionPlaceholder: 'Choisir une question',
     questionFixed: 'La question ne peut plus être modifiée après la création.',
     schedule: 'Planification',
@@ -106,6 +113,31 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     skipped: 'Ignoré',
     failed: 'Échoué',
   },
+  follows: {
+    add: 'Suivre un indicateur',
+    addTitle: 'Suivre un indicateur',
+    editTitle: 'Modifier l’indicateur suivi',
+    formDescription:
+      'Recevez un récapitulatif avec la valeur, l’évolution depuis la période précédente, une tendance et les principaux facteurs. Chaque destinataire reçoit des chiffres construits uniquement à partir de ses propres accès.',
+    emptyTitle: 'Aucun indicateur suivi',
+    emptyBody:
+      'Suivez un indicateur pour recevoir régulièrement un récapitulatif de son évolution et de ses causes.',
+    saved: '{{name}} enregistré.',
+    deleted: 'Le suivi de {{name}} est arrêté.',
+    sendNow: 'Envoyer {{name}} maintenant',
+    sendQueued: 'Envoi du récapitulatif de {{name}} mis en file d’attente.',
+    metric: 'Indicateur',
+    timeDimension: 'Dimension temporelle',
+    choose: 'Choisir…',
+    frequency: 'Fréquence',
+    frequencies: { daily: 'Quotidienne', weekly: 'Hebdomadaire', monthly: 'Mensuelle' },
+    hour: 'Heure de la journée',
+    recipients: 'Destinataires',
+    recipientCount_one: '{{count}} destinataire',
+    recipientCount_other: '{{count}} destinataires',
+    recipientsHint:
+      'Laissez les destinataires vides pour un récapitulatif personnel. Chaque message contient des liens pour modifier la fréquence ou se désabonner.',
+  },
   alerts: {
     add: 'Nouvelle alerte',
     addTitle: 'Nouvelle alerte',
@@ -125,8 +157,11 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
       threshold: 'Seuil',
       change: 'Variation',
       missing: 'Données manquantes',
+      anomaly: 'Anomalie',
     },
     kindHints: {
+      anomaly:
+        'Se déclenche quand le dernier point d’une série temporelle est inhabituel pour son jour de la semaine ou son heure. La question doit renvoyer une colonne de temps et une colonne de valeur.',
       threshold: 'Se déclenche quand la valeur se compare comme choisi à un nombre fixe.',
       change:
         'Se déclenche quand la valeur change depuis la vérification précédente. La première vérification sert de référence.',
@@ -159,6 +194,15 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     describeThreshold: '{{target}} {{op}} {{value}}',
     describeChange: '{{target}} : {{direction}} de {{percent}} % ou plus',
     describeMissing: 'Aucune donnée',
+    describeAnomaly:
+      '{{column}} sur {{timeColumn}} : valeurs inhabituelles (sensibilité {{sensitivity}})',
+    timeColumn: 'Colonne de temps',
+    sensitivity: 'Sensibilité',
+    sensitivities: {
+      low: 'Faible (uniquement les écarts importants)',
+      medium: 'Moyenne',
+      high: 'Élevée (écarts plus faibles aussi)',
+    },
     repeatMinutes: 'Répéter toutes les (minutes)',
     repeatHint: '0 notifie une seule fois par changement.',
     notifyOnRecovery: 'Notifier au retour à la normale',

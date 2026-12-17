@@ -1,4 +1,4 @@
-# ADR-0030: Public dashboard links
+# ADR-0031: Public dashboard links
 
 - Status: Accepted
 - Date: 2026-12-17

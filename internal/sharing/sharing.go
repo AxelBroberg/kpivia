@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package sharing holds public dashboard links (ADR-0030): a secret URL that
+// Package sharing holds public dashboard links (ADR-0031): a secret URL that
 // shows one dashboard to anyone who has it. Links are off unless an
 // administrator enables them, always expire, can be protected by a password
 // and can be revoked. The package only manages and checks links; showing the

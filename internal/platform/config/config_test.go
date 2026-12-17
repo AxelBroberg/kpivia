@@ -134,6 +134,8 @@ func TestLoadInvalid(t *testing.T) {
 		env  map[string]string
 		want []string
 	}{
+		{"ai needs url and model", map[string]string{"KPIVIA_AI_ENABLED": "true"}, []string{"KPIVIA_AI_URL", "KPIVIA_AI_MODEL"}},
+		{"ai timeout", map[string]string{"KPIVIA_AI_ENABLED": "true", "KPIVIA_AI_URL": "http://localhost:11434/v1", "KPIVIA_AI_MODEL": "m", "KPIVIA_AI_TIMEOUT": "0s"}, []string{"KPIVIA_AI_TIMEOUT"}},
 		{"bad level", map[string]string{"KPIVIA_LOG_LEVEL": "loud"}, []string{"KPIVIA_LOG_LEVEL"}},
 		{"bad format", map[string]string{"KPIVIA_LOG_FORMAT": "xml"}, []string{"KPIVIA_LOG_FORMAT"}},
 		{"bad addr", map[string]string{"KPIVIA_HTTP_ADDR": "localhost"}, []string{"KPIVIA_HTTP_ADDR"}},
@@ -359,5 +361,25 @@ func TestSSOEgressAllowConfig(t *testing.T) {
 	}
 	if _, err := Load(env(map[string]string{"KPIVIA_SSO_EGRESS_ALLOW": "internal.example.com"})); err == nil {
 		t.Fatal("hostname accepted")
+	}
+}
+
+func TestAIOffByDefaultAndLoads(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil || cfg.AI.Enabled {
+		t.Fatalf("default: enabled=%v err=%v", cfg.AI.Enabled, err)
+	}
+	// Settings without the switch are accepted and do nothing.
+	if _, err := Load(env(map[string]string{"KPIVIA_AI_URL": "https://x"})); err != nil {
+		t.Errorf("AI_URL alone: %v", err)
+	}
+	cfg, err = Load(env(map[string]string{
+		"KPIVIA_AI_ENABLED": "true", "KPIVIA_AI_URL": "http://ollama:11434/v1", "KPIVIA_AI_MODEL": "llama3", "KPIVIA_AI_API_KEY": "k", "KPIVIA_AI_TIMEOUT": "90s",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.AI.Enabled || cfg.AI.URL != "http://ollama:11434/v1" || cfg.AI.Model != "llama3" || cfg.AI.APIKey != "k" || cfg.AI.Timeout != 90*time.Second {
+		t.Errorf("AI = %+v", cfg.AI)
 	}
 }

@@ -27,7 +27,7 @@ export const PUBLIC_PATHS = [
   '/digests/preferences',
   // Embedded pages get their identity from the host (ADR-0022).
   '/embed',
-  // A public dashboard link: the secret in the path is the credential (ADR-0030).
+  // A public dashboard link: the secret in the path is the credential (ADR-0031).
   '/p',
 ] as const
 
