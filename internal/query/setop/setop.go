@@ -105,11 +105,22 @@ func Combine(op Op, left, right Input, maxRows int) (Output, error) {
 	if !op.Valid() {
 		return Output{}, fmt.Errorf("unknown set operation %q", op)
 	}
-	types, err := MergeTypes(left.Types, right.Types)
+	nl, nr := rows(left), rows(right)
+	// A result without rows carries no reliable types (a driver may report
+	// an unknown type for an empty column), so the other operand's types are
+	// used. The column count must still match.
+	lt, rt := left.Types, right.Types
+	switch {
+	case len(lt) != len(rt):
+	case nl == 0 && nr > 0:
+		lt = rt
+	case nr == 0:
+		rt = lt
+	}
+	types, err := MergeTypes(lt, rt)
 	if err != nil {
 		return Output{}, err
 	}
-	nl, nr := rows(left), rows(right)
 	if err := checkData(left, nl); err != nil {
 		return Output{}, err
 	}

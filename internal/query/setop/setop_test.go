@@ -182,3 +182,24 @@ func TestCombineTypes(t *testing.T) {
 		t.Errorf("ragged input: %v", err)
 	}
 }
+
+func TestCombineEmptyOperandTypesDoNotCount(t *testing.T) {
+	full := Input{Types: []string{"integer", "decimal"}, Data: [][]any{{int64(7)}, {"7"}}}
+	empty := Input{Types: []string{"text", "text"}, Data: [][]any{{}, {}}}
+	for _, op := range []Op{Union, UnionAll, Intersect, Except} {
+		for _, in := range [][2]Input{{full, empty}, {empty, full}, {empty, empty}} {
+			if _, err := Combine(op, in[0], in[1], 100); err != nil {
+				t.Errorf("%s: an empty operand with other types was refused: %v", op, err)
+			}
+		}
+	}
+	// With rows on both sides a type mismatch is still refused, and so is a different column count.
+	other := Input{Types: []string{"text", "decimal"}, Data: [][]any{{"a"}, {"7"}}}
+	if _, err := Combine(Union, full, other, 100); !errors.Is(err, ErrShape) {
+		t.Errorf("type mismatch with rows: %v, want ErrShape", err)
+	}
+	one := Input{Types: []string{"integer"}, Data: [][]any{{}}}
+	if _, err := Combine(Union, full, one, 100); !errors.Is(err, ErrShape) {
+		t.Errorf("column count mismatch: %v, want ErrShape", err)
+	}
+}
