@@ -700,7 +700,12 @@ bundle) and their strings live in the lazy `documents` and `format` sections
     scale, data bars) through the existing rules editor.
   - Horizontal and form tables: number and date formats, conditional rules,
     hidden columns and striping. Cross tables: the format of the measure and of
-    the row and column keys.
+    the row and column keys, and conditional rules (colour by condition with a
+    status icon and text, colour scale, data bars) on the measure cells, stored
+    in `format.conditional` with the same shape, validation and cap of 20 rules
+    as vertical tables, evaluated by the same `createCellStyler`; the Format
+    section offers them with the measure as the only column and without
+    "Colour the whole row". Row totals are not coloured.
   - Charts: the chart type among the kinds that keep the assigned data (the
     same Turn into operation as the select in the panel), series colours, axis
     titles, axis range, log scale, gridlines, legend position and visibility,
@@ -715,7 +720,7 @@ bundle) and their strings live in the lazy `documents` and `format` sections
   cells take alignment and bold only. Formats of merged dimensions of another
   query (the Format section lists the columns of the block's own query and
   its variables are not listed, so a calculated column keeps its default
-  format). Conditional rules on cross tables and charts. CSV export keeps the
+  format). Conditional rules on charts. CSV export keeps the
   raw values and all columns (it is data, not presentation).
 - **PDF.** Tables and number cells print the block's number format as an
   Excel-style pattern (decimals, percent, currency as a code suffix, prefix and
