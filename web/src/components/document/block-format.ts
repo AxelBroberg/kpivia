@@ -8,7 +8,7 @@
  * The limits mirror internal/content/document_format.go.
  */
 
-import type { VizSettings } from '@/viz/settings'
+import { CROSS_ZONES, type CrossStyle, type CrossZoneStyle, type VizSettings } from '@/viz/settings'
 
 import type { DocumentBlock } from './model'
 
@@ -22,6 +22,7 @@ const KEYS = [
   'striped',
   'density',
   'totalsRow',
+  'crossStyle',
   'conditional',
   'seriesColors',
   'valueAxis',
@@ -49,6 +50,38 @@ export function formatOf(block: Pick<DocumentBlock, 'format'> | undefined): Bloc
   return out
 }
 
+const HEX = /^#[0-9a-fA-F]{6}$/
+const BORDERS = ['none', 'horizontal', 'vertical', 'grid']
+const TOTALS = ['none', 'row', 'column', 'both']
+const ALIGNS = ['left', 'center', 'right']
+
+function cleanZone(z: CrossZoneStyle | undefined): CrossZoneStyle | undefined {
+  if (!z) return undefined
+  const out: CrossZoneStyle = {}
+  if (z.bold) out.bold = true
+  if (z.italic) out.italic = true
+  if (z.align && ALIGNS.includes(z.align)) out.align = z.align
+  if (z.fill && HEX.test(z.fill)) out.fill = z.fill
+  if (z.color && HEX.test(z.color)) out.color = z.color
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/** A cross table style with only valid, non-default values, or undefined. */
+export function cleanCrossStyle(c: CrossStyle | undefined): CrossStyle | undefined {
+  if (!c) return undefined
+  const out: CrossStyle = {}
+  if (c.borders && BORDERS.includes(c.borders)) out.borders = c.borders
+  if (c.totals && TOTALS.includes(c.totals)) out.totals = c.totals
+  if (c.separators === false) out.separators = false
+  const zones: NonNullable<CrossStyle['zones']> = {}
+  for (const z of CROSS_ZONES) {
+    const v = cleanZone(c.zones?.[z])
+    if (v) zones[z] = v
+  }
+  if (Object.keys(zones).length > 0) out.zones = zones
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 const take = <T>(o: Record<string, T> | undefined, n: number): Record<string, T> | undefined =>
   o ? Object.fromEntries(Object.entries(o).slice(0, n)) : undefined
 
@@ -64,6 +97,7 @@ export function cleanFormat(f: BlockFormat | undefined): BlockFormat | undefined
     columnStyle: take(f.columnStyle, MAX_FORMAT_COLUMNS),
     conditional: f.conditional?.slice(0, MAX_FORMAT_RULES),
     seriesColors: take(f.seriesColors, MAX_FORMAT_SERIES_COLORS),
+    crossStyle: cleanCrossStyle(f.crossStyle),
   }
   const out: Record<string, unknown> = {}
   for (const k of KEYS) if (!isEmpty(src[k])) out[k] = src[k]
