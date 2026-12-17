@@ -6,7 +6,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -125,12 +124,7 @@ func (s *Service) Invite(ctx context.Context, email, name string) (*Invitation, 
 	}
 	inv := &Invitation{User: u, Link: s.link(invitePath, token)}
 	if inv.Link != "" && s.mailer != nil {
-		inv.Emailed = s.send(ctx, kmail.Message{
-			To:      email,
-			Subject: fmt.Sprintf("You're invited to %s", s.cfg.ProductName),
-			Text: fmt.Sprintf("Hello %s,\n\nYou have been invited to %s. Open this link to choose a password and sign in:\n\n%s\n\nThe link works once and expires in %s.\n",
-				name, s.cfg.ProductName, inv.Link, humanDuration(s.cfg.InviteTTL)),
-		})
+		inv.Emailed = s.send(ctx, s.inviteMessage(email, name, inv.Link, ""))
 	}
 	return inv, nil
 }
@@ -158,12 +152,7 @@ func (s *Service) ResendInvite(ctx context.Context, id uuid.UUID) (*Invitation, 
 	}
 	inv := &Invitation{User: u, Link: s.link(invitePath, token)}
 	if inv.Link != "" && s.mailer != nil {
-		inv.Emailed = s.send(ctx, kmail.Message{
-			To:      u.Email,
-			Subject: fmt.Sprintf("You're invited to %s", s.cfg.ProductName),
-			Text: fmt.Sprintf("Hello %s,\n\nYou have been invited to %s. Open this link to choose a password and sign in:\n\n%s\n\nThe link works once and expires in %s.\n",
-				u.DisplayName, s.cfg.ProductName, inv.Link, humanDuration(s.cfg.InviteTTL)),
-		})
+		inv.Emailed = s.send(ctx, s.inviteMessage(u.Email, u.DisplayName, inv.Link, u.Language))
 	}
 	return inv, nil
 }
@@ -356,12 +345,7 @@ func (s *Service) sendResetMail(ctx context.Context, email string) error {
 	}); err != nil {
 		return err
 	}
-	s.send(ctx, kmail.Message{
-		To:      email,
-		Subject: fmt.Sprintf("Reset your %s password", s.cfg.ProductName),
-		Text: fmt.Sprintf("Hello %s,\n\nSomeone, hopefully you, asked to reset your %s password. Open this link to choose a new one:\n\n%s\n\nThe link works once and expires in %s. If you did not ask for this, ignore this email; your password stays the same.\n",
-			row.DisplayName, s.cfg.ProductName, s.link(resetPath, token), humanDuration(s.cfg.ResetTTL)),
-	})
+	s.send(ctx, s.resetMessage(email, row.DisplayName, s.link(resetPath, token), row.Language, acceptLanguageFrom(ctx)))
 	return nil
 }
 
@@ -547,17 +531,6 @@ func (s *Service) RevokeUserSessions(ctx context.Context, id uuid.UUID) (int64, 
 	return n, err
 }
 
-func humanDuration(d time.Duration) string {
-	switch {
-	case d >= 48*time.Hour:
-		return fmt.Sprintf("%d days", int(d.Hours()/24))
-	case d >= 2*time.Hour:
-		return fmt.Sprintf("%d hours", int(d.Hours()))
-	default:
-		return fmt.Sprintf("%d minutes", int(d.Minutes()))
-	}
-}
-
 // DirectoryUser is the limited view of a user that the share dialog gets.
 type DirectoryUser struct {
 	ID          uuid.UUID
@@ -592,6 +565,31 @@ func (s *Service) SearchUsers(ctx context.Context, q string, limit int, withEmai
 var FormatRegions = []string{
 	"", "en-US", "en-GB", "sv-SE", "de-DE", "de-CH", "fr-FR", "fr-CH",
 	"nl-NL", "nl-BE", "nb-NO", "da-DK", "fi-FI",
+}
+
+// Languages are the interface languages a person can choose (keep in sync
+// with config.SupportedLanguages). The empty string means not chosen.
+var Languages = []string{"", "en", "sv", "de", "fr", "nl", "nl-BE", "fr-BE", "de-BE"}
+
+// SetLanguage saves the signed-in person's interface language.
+func (s *Service) SetLanguage(ctx context.Context, language string) (User, error) {
+	p, ok := PrincipalFrom(ctx)
+	if !ok {
+		return User{}, ErrUnauthenticated
+	}
+	if !slices.Contains(Languages, language) {
+		return User{}, ErrInvalidLanguage
+	}
+	var out User
+	err := s.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		row, err := q.SetUserLanguage(ctx, queries.SetUserLanguageParams{ID: p.User.ID, Language: language})
+		if err != nil {
+			return err
+		}
+		out = toUser(row)
+		return s.record(ctx, tx, audit.Event{Actor: actorOf(p.User), Action: "user.preferences.update", Target: userTarget(p.User.ID), Outcome: audit.Success, Details: map[string]any{"fields": []string{"language"}}})
+	})
+	return out, err
 }
 
 // SetFormatRegion saves the signed-in person's format region.
