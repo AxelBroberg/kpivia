@@ -457,6 +457,8 @@ export const documentsSv: SectionResources<'documents'> = {
     error: 'Frågan kunde inte köras.',
     add: 'Lägg till {{name}}',
     selectBlock: 'Välj först ett tabell-, diagram- eller sifferblock.',
+    added: 'Tillagd i blocket.',
+    alreadyThere: 'Finns redan i blocket.',
     dragHint:
       'Dra ett objekt till sidan, ett block eller en plats, eller tryck på det för att lägga till det i det valda blocket.',
   },

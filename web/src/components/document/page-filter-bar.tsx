@@ -41,7 +41,7 @@ export function PageFilterBar({
     <div
       role="group"
       aria-label={t('documents.pageFilters.bar')}
-      className="flex flex-wrap items-center gap-1"
+      className="flex shrink-0 flex-wrap items-center gap-1"
     >
       {filters.map((f) => {
         const text = `${t(`builder.op.${f.op}`)} ${
@@ -84,7 +84,7 @@ export function PageFilterBar({
       {design && (
         <Button variant="outline" className="min-h-11 min-w-11" onClick={onOpen}>
           <Plus aria-hidden="true" />
-          {t('documents.pageFilters.add')}
+          <span className="max-xl:sr-only">{t('documents.pageFilters.add')}</span>
         </Button>
       )}
     </div>

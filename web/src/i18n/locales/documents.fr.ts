@@ -471,6 +471,8 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     error: 'La requête n’a pas pu être exécutée.',
     add: 'Ajouter {{name}}',
     selectBlock: 'Sélectionnez d’abord un bloc tableau, graphique ou nombre.',
+    added: 'Ajouté au bloc.',
+    alreadyThere: 'Déjà dans le bloc.',
     dragHint:
       'Faites glisser un objet sur la page, un bloc ou un emplacement, ou touchez-le pour l’ajouter au bloc sélectionné.',
   },

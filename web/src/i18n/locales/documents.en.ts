@@ -452,6 +452,8 @@ export const documentsEn = {
     error: 'The query could not run.',
     add: 'Add {{name}}',
     selectBlock: 'Select a table, chart or number block first.',
+    added: 'Added to the block.',
+    alreadyThere: 'Already in the block.',
     dragHint:
       'Drag an object onto the page, a block or a slot, or tap it to add it to the selected block.',
   },

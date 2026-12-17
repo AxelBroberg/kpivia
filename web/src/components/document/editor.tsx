@@ -534,7 +534,11 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       classNames: { actionButton: 'min-h-11 min-w-11' },
     })
   }
-  const putInBlock = (id: string, p: DragPayload, opts: { slot?: SlotId; index?: number } = {}) => {
+  const putInBlock = (
+    id: string,
+    p: DragPayload,
+    opts: { slot?: SlotId; index?: number; tap?: boolean } = {},
+  ) => {
     const ref = refOf(p, findBlock(definition, activeReportId, id))
     if (!ref) return
     const r = assignObject(definition, activeReportId, id, ref, {
@@ -542,8 +546,20 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       classify,
       queryId: selectedQuery?.id,
     })
-    if (r.refused) refuse(r.refused)
-    else apply(r.definition)
+    if (r.refused) {
+      refuse(r.refused)
+      return
+    }
+    if (opts.tap) {
+      // A tap has no visible target like a drop does: say what happened.
+      if (JSON.stringify(r.definition) === JSON.stringify(definition)) {
+        toast.info(t('documents.objects.alreadyThere'))
+        return
+      }
+      toast.success(t('documents.objects.added'))
+      if (!wide) setSheet(null)
+    }
+    apply(r.definition)
   }
   const addObject = (o: DataObject) => {
     if (!selectedQuery) return
@@ -551,14 +567,18 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       toast.info(t('documents.objects.selectBlock'))
       return
     }
-    putInBlock(block.id, { type: 'object', queryId: selectedQuery.id, field: o.name })
+    putInBlock(
+      block.id,
+      { type: 'object', queryId: selectedQuery.id, field: o.name },
+      { tap: true },
+    )
   }
   const addVariableToBlock = (id: string) => {
     if (!block || !takesData(block)) {
       toast.info(t('documents.objects.selectBlock'))
       return
     }
-    putInBlock(block.id, { type: 'variable', id })
+    putInBlock(block.id, { type: 'variable', id }, { tap: true })
   }
   /** The formula bar's "add": a new variable named after the block, put in the selected block. */
   const createCalculation = (formula: string) => {
@@ -589,7 +609,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       toast.info(t('documents.objects.selectBlock'))
       return
     }
-    putInBlock(block.id, { type: 'merged', name })
+    putInBlock(block.id, { type: 'merged', name }, { tap: true })
   }
   const openMerge = () => {
     setMerging(true)
@@ -1122,51 +1142,56 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
 
               {/* Formula bar */}
               {!readOnly && (
-                <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
-                  <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
-                    fx
-                  </span>
-                  {calcBlock ? (
-                    <FxBar
-                      key={block.id}
-                      columns={blockVariables}
-                      variables={variables}
-                      result={fxResult}
-                      targetId={fxColumn?.id}
-                      onTarget={setFxTarget}
-                      onEdit={(id, formula) => {
-                        setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
-                      }}
-                      onCreate={createCalculation}
-                      disabled={readOnly}
-                      onFocus={() => {
-                        setHistory(checkpoint)
-                      }}
-                      onBlur={() => {
-                        setHistory(dropIdleCheckpoint)
-                      }}
-                      placeholder={t('documents.fx.placeholder')}
-                    />
-                  ) : (
-                    <Input
-                      aria-label={t('documents.editor.fx')}
-                      className="h-11 min-w-48 flex-1 font-mono"
-                      disabled={!fxEnabled}
-                      placeholder={
-                        block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
-                      }
-                      value={fxValue}
-                      onFocus={() => {
-                        setHistory(checkpoint)
-                      }}
-                      onChange={(e) => {
-                        onFx(e.target.value)
-                      }}
-                      onBlur={() => {
-                        setHistory(dropIdleCheckpoint)
-                      }}
-                    />
-                  )}
+                <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5 lg:flex-nowrap">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:basis-full">
+                    <span
+                      aria-hidden="true"
+                      className="w-6 shrink-0 text-sm font-semibold text-brand italic"
+                    >
+                      fx
+                    </span>
+                    {calcBlock ? (
+                      <FxBar
+                        key={block.id}
+                        columns={blockVariables}
+                        variables={variables}
+                        result={fxResult}
+                        targetId={fxColumn?.id}
+                        onTarget={setFxTarget}
+                        onEdit={(id, formula) => {
+                          setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
+                        }}
+                        onCreate={createCalculation}
+                        disabled={readOnly}
+                        onFocus={() => {
+                          setHistory(checkpoint)
+                        }}
+                        onBlur={() => {
+                          setHistory(dropIdleCheckpoint)
+                        }}
+                        placeholder={t('documents.fx.placeholder')}
+                      />
+                    ) : (
+                      <Input
+                        aria-label={t('documents.editor.fx')}
+                        className="h-11 min-w-0 flex-1 font-mono"
+                        disabled={!fxEnabled}
+                        placeholder={
+                          block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
+                        }
+                        value={fxValue}
+                        onFocus={() => {
+                          setHistory(checkpoint)
+                        }}
+                        onChange={(e) => {
+                          onFx(e.target.value)
+                        }}
+                        onBlur={() => {
+                          setHistory(dropIdleCheckpoint)
+                        }}
+                      />
+                    )}
+                  </div>
                   <PageFilterBar
                     filters={pageFilters}
                     sections={report?.sections}
@@ -1192,7 +1217,11 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         }}
                       >
                         <Database aria-hidden="true" />
-                        {objectsOpen ? null : t('documents.editor.openObjects')}
+                        {objectsOpen ? null : (
+                          <span className="max-xl:sr-only">
+                            {t('documents.editor.openObjects')}
+                          </span>
+                        )}
                       </Button>
                       <Button
                         variant="outline"
@@ -1212,7 +1241,11 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         ) : (
                           <PanelRightOpen aria-hidden="true" />
                         )}
-                        {propertiesOpen ? null : t('documents.editor.openProperties')}
+                        {propertiesOpen ? null : (
+                          <span className="max-xl:sr-only">
+                            {t('documents.editor.openProperties')}
+                          </span>
+                        )}
                       </Button>
                     </div>
                   )}
@@ -1226,7 +1259,9 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         }}
                       >
                         <PanelRight aria-hidden="true" />
-                        {t('documents.editor.openProperties')}
+                        <span className="max-xl:sr-only">
+                          {t('documents.editor.openProperties')}
+                        </span>
                       </Button>
                       <Button
                         variant="outline"
@@ -1236,7 +1271,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         }}
                       >
                         <Database aria-hidden="true" />
-                        {t('documents.editor.openObjects')}
+                        <span className="max-xl:sr-only">{t('documents.editor.openObjects')}</span>
                       </Button>
                     </div>
                   )}

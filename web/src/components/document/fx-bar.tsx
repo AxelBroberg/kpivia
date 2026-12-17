@@ -86,7 +86,7 @@ export function FxBar({
   }
 
   return (
-    <div className="flex min-w-48 flex-1 flex-wrap items-center gap-2">
+    <div className="relative flex min-w-0 flex-1 items-center gap-2">
       {!disabled && (
         <>
           <label htmlFor={selectId} className="sr-only">
@@ -94,7 +94,7 @@ export function FxBar({
           </label>
           <NativeSelect
             id={selectId}
-            className="h-11 w-44"
+            className="h-11 w-56 shrink-0"
             value={target?.id ?? NEW}
             onChange={(e) => {
               onTarget(e.target.value === NEW ? undefined : e.target.value)
@@ -112,7 +112,7 @@ export function FxBar({
       <Input
         id={FX_INPUT_ID}
         aria-label={t('documents.editor.fx')}
-        className="h-11 min-w-48 flex-1 font-mono"
+        className="h-11 min-w-0 flex-1 font-mono"
         disabled={disabled}
         placeholder={placeholder}
         value={draft}
@@ -136,15 +136,19 @@ export function FxBar({
       {!disabled && creating && (
         <Button
           type="button"
-          className="min-h-11"
+          className="min-h-11 shrink-0"
           disabled={draft === '' || invalid}
           onClick={create}
         >
           <Plus aria-hidden="true" />
-          {t('documents.fx.add')}
+          <span className="max-xl:sr-only">{t('documents.fx.add')}</span>
         </Button>
       )}
-      <div id={errorId} aria-live="polite" className="basis-full pl-8 text-xs empty:hidden">
+      <div
+        id={errorId}
+        aria-live="polite"
+        className="absolute top-full left-0 z-10 max-w-full rounded-b-md bg-background px-2 pb-1 text-xs empty:hidden"
+      >
         {invalid && (
           <p role="alert" className="text-destructive">
             {status.message}

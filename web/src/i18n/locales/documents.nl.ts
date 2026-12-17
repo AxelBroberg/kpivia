@@ -466,6 +466,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     error: 'De query kon niet worden uitgevoerd.',
     add: '{{name}} toevoegen',
     selectBlock: 'Selecteer eerst een tabel-, grafiek- of getalblok.',
+    added: 'Toegevoegd aan het blok.',
+    alreadyThere: 'Staat al in het blok.',
     dragHint:
       'Sleep een object naar de pagina, een blok of een vak, of tik erop om het aan het geselecteerde blok toe te voegen.',
   },
