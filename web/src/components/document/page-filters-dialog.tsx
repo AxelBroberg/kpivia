@@ -416,7 +416,7 @@ function FilterInput({
   if (filter.control === 'daterange') {
     return <DateRange label={label} values={values} onChange={onChange} />
   }
-  // The distinct values need the query builder; without it the value is typed.
+  // Without a list of values (not saved yet, or not allowed) the value is typed.
   const usable = choices && choices.status !== 'error'
   return (
     <PromptControl

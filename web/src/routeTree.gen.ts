@@ -35,6 +35,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminAuditRouteImport } from './routes/admin_.audit'
 import { Route as AdminBrandingRouteImport } from './routes/admin_.branding'
+import { Route as AdminGovernanceRouteImport } from './routes/admin_.governance'
 import { Route as AdminGroupsRouteImport } from './routes/admin_.groups'
 import { Route as AdminRolesRouteImport } from './routes/admin_.roles'
 import { Route as AdminSamlRouteImport } from './routes/admin_.saml'
@@ -189,6 +190,11 @@ const AdminAuditRoute = AdminAuditRouteImport.update({
 const AdminBrandingRoute = AdminBrandingRouteImport.update({
   id: '/admin_/branding',
   path: '/admin/branding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGovernanceRoute = AdminGovernanceRouteImport.update({
+  id: '/admin_/governance',
+  path: '/admin/governance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminGroupsRoute = AdminGroupsRouteImport.update({
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/branding': typeof AdminBrandingRoute
+  '/admin/governance': typeof AdminGovernanceRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
@@ -399,6 +406,7 @@ export interface FileRoutesByTo {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/branding': typeof AdminBrandingRoute
+  '/admin/governance': typeof AdminGovernanceRoute
   '/admin/groups': typeof AdminGroupsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/saml': typeof AdminSamlRoute
@@ -453,6 +461,7 @@ export interface FileRoutesById {
   '/account_/security': typeof AccountSecurityRoute
   '/admin_/audit': typeof AdminAuditRoute
   '/admin_/branding': typeof AdminBrandingRoute
+  '/admin_/governance': typeof AdminGovernanceRoute
   '/admin_/groups': typeof AdminGroupsRoute
   '/admin_/roles': typeof AdminRolesRoute
   '/admin_/saml': typeof AdminSamlRoute
@@ -508,6 +517,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/branding'
+    | '/admin/governance'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
@@ -561,6 +571,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/branding'
+    | '/admin/governance'
     | '/admin/groups'
     | '/admin/roles'
     | '/admin/saml'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/account_/security'
     | '/admin_/audit'
     | '/admin_/branding'
+    | '/admin_/governance'
     | '/admin_/groups'
     | '/admin_/roles'
     | '/admin_/saml'
@@ -668,6 +680,7 @@ export interface RootRouteChildren {
   AccountSecurityRoute: typeof AccountSecurityRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminBrandingRoute: typeof AdminBrandingRoute
+  AdminGovernanceRoute: typeof AdminGovernanceRoute
   AdminGroupsRoute: typeof AdminGroupsRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSamlRoute: typeof AdminSamlRoute
@@ -873,6 +886,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/branding'
       fullPath: '/admin/branding'
       preLoaderRoute: typeof AdminBrandingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/governance': {
+      id: '/admin_/governance'
+      path: '/admin/governance'
+      fullPath: '/admin/governance'
+      preLoaderRoute: typeof AdminGovernanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin_/groups': {
@@ -1096,6 +1116,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountSecurityRoute: AccountSecurityRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminBrandingRoute: AdminBrandingRoute,
+  AdminGovernanceRoute: AdminGovernanceRoute,
   AdminGroupsRoute: AdminGroupsRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminSamlRoute: AdminSamlRoute,

@@ -87,7 +87,7 @@ export default {
     h1a: 'Svar från din data.', h1b: 'På dina villkor.',
     sub: 'En modern BI-plattform som körs i din egen infrastruktur. En definition per nyckeltal, dashboards som folk gillar att använda och inget lämnar dina servrar.',
     shotAlt: 'Kpivia-dashboard med nyckeltalskort, mätare och stapeldiagram i mörkt läge',
-    trust: ['Öppen källkod (AGPL-3.0)', 'PostgreSQL är enda beroendet', 'Ingen telemetri om du inte väljer det', 'Gränssnitt på svenska och engelska'],
+    trust: ['Öppen källkod (AGPL-3.0)', 'PostgreSQL är enda beroendet', 'Ingen telemetri om du inte väljer det', 'Gränssnitt på svenska, engelska, tyska, franska och nederländska'],
     bentoTitle: 'Byggd för att köras på dina egna servrar',
     bento: [
       ['Semantiskt lager', 'Definiera ett mått en gång. Alla diagram, dashboards och exporter använder samma siffra.', 'model'],

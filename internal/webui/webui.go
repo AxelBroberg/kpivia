@@ -85,6 +85,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			} else {
 				w.Header().Set("Cache-Control", cacheRevalid)
 			}
+			if path.Ext(name) == ".webmanifest" {
+				// Not in Go's built-in MIME table; nosniff needs the right type.
+				w.Header().Set("Content-Type", "application/manifest+json")
+			}
 			// name is cleaned and rooted above, and fs.FS rejects ".." elements.
 			http.ServeFileFS(w, r, h.fsys, name) //nolint:gosec // G703: see above
 			return

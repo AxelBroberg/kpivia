@@ -36,6 +36,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 	"github.com/AxelBroberg/kpivia/internal/extract"
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
+	"github.com/AxelBroberg/kpivia/internal/governance"
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
@@ -128,6 +129,9 @@ type App struct {
 	// SCIM provisions people and groups for an identity provider; nil
 	// without a database.
 	SCIM *scim.Service
+	// Governance computes usage and access review reports; nil without a
+	// database.
+	Governance *governance.Service
 	// Branding holds the white-label settings; nil without a database.
 	Branding *branding.Service
 	// Semantic stores semantic models and data policies; nil without a
@@ -256,6 +260,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		}
 		a.AuthzService = authz.NewService(a.DB, a.subject, txRec)
 		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
+		a.Governance = governance.New(a.DB, a.Audit, a.auditActor)
 		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
 	}
 
@@ -443,6 +448,7 @@ func (a *App) routes() (http.Handler, error) {
 		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
+		Governance:            a.Governance,
 		Branding:              a.Branding,
 	}
 	if a.Authz != nil {
