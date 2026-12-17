@@ -15,6 +15,12 @@ import type { Drill } from './hierarchies'
 import { adHocSql } from './sql-variables'
 import { isRunnable, parseQuery, semanticBody, type DocQuery, type StoredQuery } from './model'
 import {
+  applicableFilters,
+  applyPageFilters,
+  pageFilterPayload,
+  type PageFilter,
+} from './page-filters'
+import {
   applyPrompts,
   promptPayload,
   queryPromptIds,
@@ -48,6 +54,8 @@ export interface SavedDocument {
   prompts: string
   /** The saved hierarchies, as JSON: the server drills by these. */
   hierarchies: string
+  /** The saved page filters of each report, as JSON: the server filters by these. */
+  pageFilters: ReadonlyMap<string, string>
 }
 
 export const SavedDocumentContext = createContext<SavedDocument | undefined>(undefined)
@@ -58,6 +66,7 @@ export function savedDocument(
   queries: readonly { id: string; query: unknown }[],
   prompts: readonly unknown[] = [],
   hierarchies: readonly unknown[] = [],
+  reports: readonly { id: string; pageFilters?: readonly unknown[] }[] = [],
 ): SavedDocument {
   return {
     id,
@@ -65,6 +74,7 @@ export function savedDocument(
     queries: new Map(queries.map((q) => [q.id, JSON.stringify(q.query)])),
     prompts: JSON.stringify(prompts),
     hierarchies: JSON.stringify(hierarchies),
+    pageFilters: new Map(reports.map((r) => [r.id, JSON.stringify(r.pageFilters ?? [])])),
   }
 }
 
@@ -94,6 +104,31 @@ export function promptRun(query: Record<string, unknown>, ps: PromptState) {
   return { waiting, payload, asked: payload.length > 0 ? JSON.stringify(payload) : '' }
 }
 
+/**
+ * The page filters of the shown report tab and the viewer's answers to them
+ * (session state, never stored). Every block query that uses a filter's model
+ * runs with the filter added.
+ */
+export interface PageFilterState {
+  reportId: string
+  filters: readonly PageFilter[]
+  answers: Answers
+}
+
+export const NO_PAGE_FILTERS: PageFilterState = { reportId: '', filters: [], answers: {} }
+export const PageFiltersContext = createContext<PageFilterState>(NO_PAGE_FILTERS)
+
+/** What a stored query runs with from the page filters: the answers to send and the cache key part. */
+export function pageRun(query: Record<string, unknown>, pf: PageFilterState) {
+  const applies = applicableFilters(query, pf.filters).length > 0
+  const payload = pageFilterPayload(query, pf.filters, pf.answers)
+  return {
+    applies,
+    payload,
+    asked: applies ? `|page:${pf.reportId}:${JSON.stringify(payload)}` : '',
+  }
+}
+
 /** Whether the caller may use the query builder; false until known. */
 export function useCanQuery() {
   const perms = useQuery(myPermissionsQueryOptions)
@@ -109,9 +144,10 @@ export function resultKey(q: DocQuery) {
 }
 
 /** What every run of a stored query depends on, read once per component. */
-function useRunEnv(pausedNow?: boolean, promptState?: PromptState) {
+function useRunEnv(pausedNow?: boolean, promptState?: PromptState, pageState?: PageFilterState) {
   const inherited = useContext(RunsPausedContext)
   const inheritedPrompts = useContext(PromptsContext)
+  const inheritedPage = useContext(PageFiltersContext)
   const saved = useContext(SavedDocumentContext)
   const perms = useQuery(myPermissionsQueryOptions)
   const canQuery = perms.data?.includes('query.builder') === true
@@ -119,6 +155,7 @@ function useRunEnv(pausedNow?: boolean, promptState?: PromptState) {
   return {
     paused: pausedNow ?? inherited,
     ps: promptState ?? inheritedPrompts,
+    pf: pageState ?? inheritedPage,
     saved,
     canQuery,
     permsPending: perms.isPending,
@@ -131,8 +168,9 @@ type RunEnv = ReturnType<typeof useRunEnv>
 
 /** The query options (key, run and when) of one stored query. */
 function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill) {
-  const { ps, saved, canQuery } = env
+  const { ps, pf, saved, canQuery } = env
   const run = stored ? promptRun(stored.query, ps) : undefined
+  const page = stored ? pageRun(stored.query, pf) : undefined
   // An edited query runs ad hoc with the answers already in its filters.
   const query = stored ? parseQuery(stored.query) : undefined
   // An edited statement with `{{variables}}` is written out with the answers (or the defaults).
@@ -140,7 +178,7 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
     query?.kind === 'sql' ? adHocSql(query.sql, query.variables, ps.prompts, ps.answers) : undefined
   const resolved =
     query?.kind === 'semantic'
-      ? applyPrompts(query, ps.prompts, ps.answers)
+      ? applyPageFilters(applyPrompts(query, ps.prompts, ps.answers), pf.filters, pf.answers)
       : query?.kind === 'sql'
         ? adHoc === undefined
           ? undefined
@@ -155,6 +193,8 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
     stored !== undefined &&
     saved.queries.has(stored.id) &&
     (!usesPrompts || saved.prompts === JSON.stringify(ps.prompts)) &&
+    // The same holds for page filters: the server filters by the saved ones.
+    (!page?.applies || saved.pageFilters.get(pf.reportId) === JSON.stringify(pf.filters)) &&
     (saved.queries.get(stored.id) === JSON.stringify(stored.query) || !canQuery)
   const needsModels = resolved?.kind !== 'sql' && canQuery
   // A drill is built by the server from the saved query and hierarchies: it never runs ad hoc.
@@ -162,7 +202,7 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
   const key =
     resolved && runnable
       ? useSaved
-        ? savedResultKey(saved, stored.id, (run?.asked ?? '') + drillKey)
+        ? savedResultKey(saved, stored.id, (run?.asked ?? '') + (page?.asked ?? '') + drillKey)
         : resultKey(resolved)
       : (['document', 'idle'] as const)
   return {
@@ -177,6 +217,7 @@ function runOptions(env: RunEnv, stored: StoredQuery | undefined, drill?: Drill)
           signal,
           run?.payload,
           drill,
+          page?.applies ? { reportId: pf.reportId, answers: page.payload } : undefined,
         )) as VizResult
         return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
       }
@@ -214,8 +255,9 @@ export function useQueryResult(
   stored: StoredQuery | undefined,
   pausedNow?: boolean,
   promptState?: PromptState,
+  pageState?: PageFilterState,
 ) {
-  const env = useRunEnv(pausedNow, promptState)
+  const env = useRunEnv(pausedNow, promptState, pageState)
   return useQuery(runOptions(env, stored))
 }
 

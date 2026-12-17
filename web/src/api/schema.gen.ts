@@ -5836,6 +5836,53 @@ export interface components {
       definition: components['schemas']['ReportDefinition']
     }
     /**
+     * @description A page filter of a report tab (ADR-0029). It is applied, as an AND
+     *     condition, to every stored semantic query of the document that uses
+     *     a field of the same model as `field` (the part before the first
+     *     dot), whenever a block of the tab runs. The stored definition holds
+     *     the field, the operator and the type; a run only supplies values
+     *     (see `RunDocumentQueryRequest`), so a client never chooses a field
+     *     or an operator. `value` is the author's value: the fixed value of a
+     *     filter without `control`, the default of one with it. Operators that
+     *     take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+     *     (exactly two for `between`), the others exactly one. Filter IDs are
+     *     unique in the whole document.
+     */
+    DocumentPageFilter: {
+      id: string
+      /** @description A semantic field as `model.field`. */
+      field: string
+      /** @enum {string} */
+      op:
+        | 'eq'
+        | 'neq'
+        | 'in'
+        | 'not_in'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'between'
+        | 'contains'
+        | 'not_contains'
+        | 'starts_with'
+      /**
+       * @description Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+       * @enum {string}
+       */
+      type: 'text' | 'number' | 'date' | 'boolean'
+      value?: components['schemas']['SemanticValue'][]
+      label?: string
+      /**
+       * @description The input control a viewer answers the filter with. Without one
+       *     the filter is fixed. `dropdown` needs an operator that takes one
+       *     value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+       *     date, and `text` a text and an operator that takes one value.
+       * @enum {string}
+       */
+      control?: 'dropdown' | 'multiselect' | 'daterange' | 'text'
+    }
+    /**
      * @description A prompt of a document. `default` is one value, or a list of 1 to 1000
      *     values when `multi`. Text values hold at most 1000 characters, dates
      *     are YYYY-MM-DD or RFC 3339, a true or false prompt is never `multi`.
@@ -5945,6 +5992,8 @@ export interface components {
         filters?: {
           [key: string]: unknown
         }[]
+        /** @description Page filters of this tab; see `DocumentPageFilter`. */
+        pageFilters?: components['schemas']['DocumentPageFilter'][]
         sections?: {
           id: string
           dimension: string
@@ -7817,7 +7866,7 @@ export interface components {
     }
     /**
      * @description Which report tab to print and the viewer's answers to the document's
-     *     prompts; it never carries a query or a layout.
+     *     prompts and the tab's page filters; it never carries a query or a layout.
      */
     ExportDocumentRequest: {
       /** @description ID of a report (tab) of the stored document. */
@@ -7826,6 +7875,19 @@ export interface components {
       format: 'pdf'
       /** @description Answers to prompts, as for `runDocumentQuery`. */
       prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /**
+       * @description Answers to the page filters of the printed report,
+       *     by filter ID. Only a filter that has a `control` can be
+       *     answered. Values are checked against the filter's type and
+       *     operator (as for prompt answers) and set on the stored semantic
+       *     queries that use the filter's model; the field and operator
+       *     always come from the stored definition. An answer with no
+       *     values falls back to the filter's own value.
+       */
+      pageFilters?: {
         id: string
         values: components['schemas']['SemanticValue'][]
       }[]
@@ -7844,6 +7906,25 @@ export interface components {
        *     query names and that has no values is refused (400).
        */
       prompts?: {
+        id: string
+        values: components['schemas']['SemanticValue'][]
+      }[]
+      /**
+       * @description The report tab the query runs for: its page filters (with the
+       *     answers in `pageFilters`) are applied. Without it no page
+       *     filter applies.
+       */
+      reportId?: string
+      /**
+       * @description Answers to the page filters of the report named by `reportId`,
+       *     by filter ID. Only a filter that has a `control` can be
+       *     answered. Values are checked against the filter's type and
+       *     operator (as for prompt answers) and set on the stored semantic
+       *     queries that use the filter's model; the field and operator
+       *     always come from the stored definition. An answer with no
+       *     values falls back to the filter's own value.
+       */
+      pageFilters?: {
         id: string
         values: components['schemas']['SemanticValue'][]
       }[]

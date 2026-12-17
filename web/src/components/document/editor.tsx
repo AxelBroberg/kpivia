@@ -6,7 +6,6 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
   Database,
-  ListFilter,
   Maximize,
   Minimize,
   PanelRight,
@@ -105,6 +104,15 @@ import { Ribbon, type RibbonActions } from './ribbon'
 import { FxBar, FX_INPUT_ID } from './fx-bar'
 import { DrillProvider } from './drill-state'
 import { PromptDialog } from './prompt-dialog'
+import { PageFilterBar } from './page-filter-bar'
+import {
+  applyPageFilters,
+  exportPageFilters,
+  pageAnswersFromSearch,
+  pageFiltersOf,
+  searchWithPageAnswers,
+  setPageFilters,
+} from './page-filters'
 import { ReadingBar } from './reading-bar'
 import {
   modeFromSearch,
@@ -124,6 +132,9 @@ import {
 } from './prompts'
 import {
   markStale,
+  NO_PAGE_FILTERS,
+  pageRun,
+  PageFiltersContext,
   promptRun,
   PromptsContext,
   refreshAll,
@@ -134,6 +145,7 @@ import {
   savedDocument,
   useCanQuery,
   useQueryResult,
+  type PageFilterState,
   type PromptState,
 } from './use-results'
 import { useWide } from './use-wide'
@@ -157,6 +169,9 @@ const HierarchiesDialog = lazy(() =>
 )
 const PrintSetupDialog = lazy(() =>
   import('./print-setup-dialog').then((m) => ({ default: m.PrintSetupDialog })),
+)
+const PageFiltersDialog = lazy(() =>
+  import('./page-filters-dialog').then((m) => ({ default: m.PageFiltersDialog })),
 )
 const PromptsManager = lazy(() =>
   import('./prompts-manager').then((m) => ({ default: m.PromptsManager })),
@@ -186,6 +201,7 @@ export function DocumentEditor({
         doc.definition.queries,
         doc.definition.prompts ?? [],
         doc.definition.hierarchies ?? [],
+        doc.definition.reports,
       ),
     [
       doc.id,
@@ -193,6 +209,7 @@ export function DocumentEditor({
       doc.definition.queries,
       doc.definition.prompts,
       doc.definition.hierarchies,
+      doc.definition.reports,
     ],
   )
   return (
@@ -275,11 +292,28 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
 
   const report = findReport(definition, reportId) ?? definition.reports[0]
   const activeReportId = report?.id ?? ''
+  // Page filters of the shown tab. A viewer's answers are session state (and the URL as
+  // `f.<id>`), never saved; the filters themselves are part of the document.
+  const pageFilters = pageFiltersOf(report)
+  const [pageAnswers, setPageAnswers] = useState<Answers>(() =>
+    pageAnswersFromSearch(
+      definition.reports.flatMap(pageFiltersOf),
+      new URLSearchParams(globalThis.location.search),
+    ),
+  )
+  const [pageDialog, setPageDialog] = useState(false)
+  const pageState = useMemo<PageFilterState>(
+    () =>
+      pageFilters.length === 0
+        ? NO_PAGE_FILTERS
+        : { reportId: activeReportId, filters: pageFilters, answers: pageAnswers },
+    [pageFilters, activeReportId, pageAnswers],
+  )
   const block = blockId ? findBlock(definition, activeReportId, blockId) : undefined
   const tree = useMemo(() => documentTree(definition, activeReportId), [definition, activeReportId])
   const readOnly = mode === 'reading'
   const selectedQuery = findQuery(definition, queryId ?? '') ?? definition.queries[0]
-  const queryResult = useQueryResult(selectedQuery, queriesOpen, promptState)
+  const queryResult = useQueryResult(selectedQuery, queriesOpen, promptState, pageState)
   const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
   const refreshing = useIsFetching({
     predicate: (q) =>
@@ -299,6 +333,38 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       globalThis.history.state as unknown,
       '',
       `${globalThis.location.pathname}${searchWithAnswers(globalThis.location.search, prompts, next)}${globalThis.location.hash}`,
+    )
+  }
+  const submitPageFilters = (next: { definition: DocumentDefinition; answers: Answers }) => {
+    const before = pageFilters
+    let answersNext = next.answers
+    if (next.definition !== definition) {
+      const edited = setPageFilters(
+        definition,
+        activeReportId,
+        pageFiltersOf(findReport(next.definition, activeReportId)),
+      )
+      apply(edited)
+      // An answer to a filter that was changed or removed no longer means what it did.
+      const after = pageFiltersOf(findReport(edited, activeReportId))
+      answersNext = Object.fromEntries(
+        Object.entries(next.answers).filter(([id]) => {
+          const a = after.find((f) => f.id === id)
+          const b = before.find((f) => f.id === id)
+          return a && b && JSON.stringify(a) === JSON.stringify(b)
+        }),
+      )
+    }
+    setPageAnswers(answersNext)
+    setPageDialog(false)
+    globalThis.history.replaceState(
+      globalThis.history.state as unknown,
+      '',
+      `${globalThis.location.pathname}${searchWithPageAnswers(
+        globalThis.location.search,
+        definition.reports.flatMap(pageFiltersOf),
+        answersNext,
+      )}${globalThis.location.hash}`,
     )
   }
   const refresh = () => {
@@ -346,10 +412,21 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     const q = stored && parseQuery(stored.query)
     if (!q || !isRunnable(q)) return undefined
     const asked = promptRun(stored.query, promptState).asked
-    const resolved = q.kind === 'semantic' ? applyPrompts(q, prompts, promptState.answers) : q
+    const resolved =
+      q.kind === 'semantic'
+        ? applyPageFilters(
+            applyPrompts(q, prompts, promptState.answers),
+            pageState.filters,
+            pageState.answers,
+          )
+        : q
     return (
       queryClient.getQueryData<QueryResult>(resultKey(resolved)) ??
-      (saved ? queryClient.getQueryData<QueryResult>(savedResultKey(saved, qid, asked)) : undefined)
+      (saved
+        ? queryClient.getQueryData<QueryResult>(
+            savedResultKey(saved, qid, asked + pageRun(stored.query, pageState).asked),
+          )
+        : undefined)
     )
   }
   /** What an object of a stored query (or a merged dimension) is, from its cached result. */
@@ -799,516 +876,547 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
 
   return (
     <PromptsContext.Provider value={promptState}>
-      <DrillProvider>
-        <DragProvider>
-          {/* Keyboard shortcuts (undo, redo, delete) are caught on the whole editor. */}
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-          <div
-            ref={root}
-            role="region"
-            aria-label={t('documents.editor.label')}
-            onKeyDown={onKeyDown}
-            className={
-              readOnly
-                ? // Reading uses the whole window, over the app chrome (dialogs and menus stay above it).
-                  'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background'
-                : 'flex h-[calc(100dvh-5.5rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background'
-            }
-          >
-            <h1 className="sr-only">{name || t('documents.defaultName')}</h1>
+      <PageFiltersContext.Provider value={pageState}>
+        <DrillProvider>
+          <DragProvider>
+            {/* Keyboard shortcuts (undo, redo, delete) are caught on the whole editor. */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+            <div
+              ref={root}
+              role="region"
+              aria-label={t('documents.editor.label')}
+              onKeyDown={onKeyDown}
+              className={
+                readOnly
+                  ? // Reading uses the whole window, over the app chrome (dialogs and menus stay above it).
+                    'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background'
+                  : 'flex h-[calc(100dvh-5.5rem)] min-h-[34rem] flex-col overflow-hidden rounded-lg border bg-background'
+              }
+            >
+              <h1 className="sr-only">{name || t('documents.defaultName')}</h1>
 
-            {/* Top bar */}
-            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-              {readOnly ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    className={toolbarButton}
-                    aria-label={t('documents.reading.back')}
-                    onClick={() => {
-                      void navigate({ to: '/documents' })
-                    }}
-                  >
-                    <ArrowLeft aria-hidden="true" />
-                  </Button>
-                  <p className="min-w-0 flex-1 truncate text-base font-semibold" aria-hidden="true">
-                    {name || t('documents.defaultName')}
-                  </p>
-                </>
-              ) : (
-                <Input
-                  aria-label={t('documents.nameLabel')}
-                  value={name}
-                  maxLength={200}
-                  className="h-11 w-full max-w-72 min-w-40 flex-1"
-                  onChange={(e) => {
-                    setName(e.target.value)
-                  }}
-                />
-              )}
-              {!readOnly && (
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={toolbarButton}
-                    aria-label={t('documents.editor.undo')}
-                    disabled={!canUndo(history)}
-                    onClick={doUndo}
-                  >
-                    <Undo2 aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={toolbarButton}
-                    aria-label={t('documents.editor.redo')}
-                    disabled={!canRedo(history)}
-                    onClick={doRedo}
-                  >
-                    <Redo2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )}
-              <div className="ml-auto flex flex-wrap items-center gap-2">
-                {readOnly && (
-                  <ReadingBar
-                    prompts={prompts}
-                    answers={confirmed ? answers : {}}
-                    onOpen={() => {
-                      setAsking(true)
+              {/* Top bar */}
+              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+                {readOnly ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      className={toolbarButton}
+                      aria-label={t('documents.reading.back')}
+                      onClick={() => {
+                        void navigate({ to: '/documents' })
+                      }}
+                    >
+                      <ArrowLeft aria-hidden="true" />
+                    </Button>
+                    <p
+                      className="min-w-0 flex-1 truncate text-base font-semibold"
+                      aria-hidden="true"
+                    >
+                      {name || t('documents.defaultName')}
+                    </p>
+                  </>
+                ) : (
+                  <Input
+                    aria-label={t('documents.nameLabel')}
+                    value={name}
+                    maxLength={200}
+                    className="h-11 w-full max-w-72 min-w-40 flex-1"
+                    onChange={(e) => {
+                      setName(e.target.value)
                     }}
                   />
                 )}
-                {canEdit && (
-                  <div
-                    role="group"
-                    aria-label={t('documents.editor.mode')}
-                    className="flex rounded-md border p-0.5"
-                  >
-                    {(['reading', 'design'] as const).map((m) => (
-                      <Button
-                        key={m}
-                        variant={mode === m ? 'default' : 'ghost'}
-                        className={toolbarButton}
-                        aria-pressed={mode === m}
-                        onClick={() => {
-                          setMode(m)
-                        }}
-                      >
-                        {t(`documents.editor.${m}`)}
-                      </Button>
-                    ))}
+                {!readOnly && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={toolbarButton}
+                      aria-label={t('documents.editor.undo')}
+                      disabled={!canUndo(history)}
+                      onClick={doUndo}
+                    >
+                      <Undo2 aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={toolbarButton}
+                      aria-label={t('documents.editor.redo')}
+                      disabled={!canRedo(history)}
+                      onClick={doRedo}
+                    >
+                      <Redo2 aria-hidden="true" />
+                    </Button>
                   </div>
                 )}
-                {readOnly || !canQuery ? null : (
-                  <Button variant="outline" className={toolbarButton} onClick={openQueries}>
-                    <Pencil aria-hidden="true" />
-                    {t('documents.editor.editQueries')}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  className={toolbarButton}
-                  disabled={definition.queries.length === 0}
-                  aria-busy={refreshing > 0}
-                  onClick={refresh}
-                >
-                  <RefreshCw
-                    aria-hidden="true"
-                    className={refreshing > 0 ? 'animate-spin' : undefined}
-                  />
-                  {t('documents.editor.refresh')}
-                </Button>
-                {report && (
-                  <ExportPdfButton
-                    documentId={doc.id}
-                    documentName={name}
-                    reportId={report.id}
-                    reportName={report.name}
-                    prompts={prompts}
-                    answers={confirmed ? answers : {}}
-                    ready={prompts.length === 0 || confirmed}
-                    dirty={dirty}
-                  />
-                )}
-                {readOnly && screen.supported && (
-                  <Button variant="outline" className={toolbarButton} onClick={screen.toggle}>
-                    {screen.full ? (
-                      <Minimize aria-hidden="true" />
-                    ) : (
-                      <Maximize aria-hidden="true" />
-                    )}
-                    {screen.full
-                      ? t('documents.reading.exitFullscreen')
-                      : t('documents.reading.fullscreen')}
-                  </Button>
-                )}
-                {canEdit && (
-                  <Button
-                    className={toolbarButton}
-                    disabled={!dirty || save.isPending}
-                    onClick={() => {
-                      save.mutate()
-                    }}
-                  >
-                    <Save aria-hidden="true" />
-                    {t('documents.save')}
-                  </Button>
-                )}
-                {canEdit && (
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  {readOnly && (
+                    <PageFilterBar
+                      filters={pageFilters}
+                      answers={pageAnswers}
+                      design={false}
+                      onOpen={() => {
+                        setPageDialog(true)
+                      }}
+                    />
+                  )}
+                  {readOnly && (
+                    <ReadingBar
+                      prompts={prompts}
+                      answers={confirmed ? answers : {}}
+                      onOpen={() => {
+                        setAsking(true)
+                      }}
+                    />
+                  )}
+                  {canEdit && (
+                    <div
+                      role="group"
+                      aria-label={t('documents.editor.mode')}
+                      className="flex rounded-md border p-0.5"
+                    >
+                      {(['reading', 'design'] as const).map((m) => (
+                        <Button
+                          key={m}
+                          variant={mode === m ? 'default' : 'ghost'}
+                          className={toolbarButton}
+                          aria-pressed={mode === m}
+                          onClick={() => {
+                            setMode(m)
+                          }}
+                        >
+                          {t(`documents.editor.${m}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  {readOnly || !canQuery ? null : (
+                    <Button variant="outline" className={toolbarButton} onClick={openQueries}>
+                      <Pencil aria-hidden="true" />
+                      {t('documents.editor.editQueries')}
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     className={toolbarButton}
-                    onClick={() => {
-                      toast.info(t('documents.shareSoon'))
-                    }}
+                    disabled={definition.queries.length === 0}
+                    aria-busy={refreshing > 0}
+                    onClick={refresh}
                   >
-                    <Share2 aria-hidden="true" />
-                    {t('documents.share')}
+                    <RefreshCw
+                      aria-hidden="true"
+                      className={refreshing > 0 ? 'animate-spin' : undefined}
+                    />
+                    {t('documents.editor.refresh')}
                   </Button>
-                )}
-              </div>
-            </div>
-
-            {readOnly ? null : (
-              <Ribbon
-                actions={actions}
-                hasSelection={Boolean(blockId ?? sectionId)}
-                canAnalyse={Boolean(block && block.type !== 'cell')}
-                canPaste={Boolean(clipboard)}
-                hasSections={Boolean(lastSection)}
-                disabled={false}
-              />
-            )}
-
-            {/* Formula bar */}
-            {!readOnly && (
-              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
-                <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
-                  fx
-                </span>
-                {calcBlock ? (
-                  <FxBar
-                    key={block.id}
-                    columns={blockVariables}
-                    variables={variables}
-                    result={fxResult}
-                    targetId={fxColumn?.id}
-                    onTarget={setFxTarget}
-                    onEdit={(id, formula) => {
-                      setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
-                    }}
-                    onCreate={createCalculation}
-                    disabled={readOnly}
-                    onFocus={() => {
-                      setHistory(checkpoint)
-                    }}
-                    onBlur={() => {
-                      setHistory(dropIdleCheckpoint)
-                    }}
-                    placeholder={t('documents.fx.placeholder')}
-                  />
-                ) : (
-                  <Input
-                    aria-label={t('documents.editor.fx')}
-                    className="h-11 min-w-48 flex-1 font-mono"
-                    disabled={!fxEnabled}
-                    placeholder={
-                      block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
-                    }
-                    value={fxValue}
-                    onFocus={() => {
-                      setHistory(checkpoint)
-                    }}
-                    onChange={(e) => {
-                      onFx(e.target.value)
-                    }}
-                    onBlur={() => {
-                      setHistory(dropIdleCheckpoint)
-                    }}
-                  />
-                )}
-                <Button variant="outline" className={toolbarButton} disabled>
-                  <ListFilter aria-hidden="true" />
-                  {t('documents.editor.filterPage')}
-                </Button>
-                <span className="hidden text-sm text-muted-foreground 2xl:inline">
-                  {t('documents.editor.inputControls')}
-                </span>
-                {wide && (
-                  <div className="ml-auto flex gap-2">
-                    <Button
-                      variant="outline"
-                      className={toolbarButton}
-                      aria-expanded={objectsOpen}
-                      aria-label={t(
-                        objectsOpen
-                          ? 'documents.editor.hideObjects'
-                          : 'documents.editor.showObjects',
-                      )}
-                      onClick={() => {
-                        setObjectsOpen((o) => !o)
-                      }}
-                    >
-                      <Database aria-hidden="true" />
-                      {objectsOpen ? null : t('documents.editor.openObjects')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className={toolbarButton}
-                      aria-expanded={propertiesOpen}
-                      aria-label={t(
-                        propertiesOpen
-                          ? 'documents.editor.hideProperties'
-                          : 'documents.editor.showProperties',
-                      )}
-                      onClick={() => {
-                        setPropertiesOpen((o) => !o)
-                      }}
-                    >
-                      {propertiesOpen ? (
-                        <PanelRightClose aria-hidden="true" />
+                  {report && (
+                    <ExportPdfButton
+                      documentId={doc.id}
+                      documentName={name}
+                      reportId={report.id}
+                      reportName={report.name}
+                      prompts={prompts}
+                      answers={confirmed ? answers : {}}
+                      pageFilters={exportPageFilters(pageFilters, pageAnswers)}
+                      ready={prompts.length === 0 || confirmed}
+                      dirty={dirty}
+                    />
+                  )}
+                  {readOnly && screen.supported && (
+                    <Button variant="outline" className={toolbarButton} onClick={screen.toggle}>
+                      {screen.full ? (
+                        <Minimize aria-hidden="true" />
                       ) : (
-                        <PanelRightOpen aria-hidden="true" />
+                        <Maximize aria-hidden="true" />
                       )}
-                      {propertiesOpen ? null : t('documents.editor.openProperties')}
+                      {screen.full
+                        ? t('documents.reading.exitFullscreen')
+                        : t('documents.reading.fullscreen')}
                     </Button>
-                  </div>
-                )}
-                {!wide && (
-                  <div className="ml-auto flex gap-2">
+                  )}
+                  {canEdit && (
+                    <Button
+                      className={toolbarButton}
+                      disabled={!dirty || save.isPending}
+                      onClick={() => {
+                        save.mutate()
+                      }}
+                    >
+                      <Save aria-hidden="true" />
+                      {t('documents.save')}
+                    </Button>
+                  )}
+                  {canEdit && (
                     <Button
                       variant="outline"
                       className={toolbarButton}
                       onClick={() => {
-                        setSheet('properties')
+                        toast.info(t('documents.shareSoon'))
                       }}
                     >
-                      <PanelRight aria-hidden="true" />
-                      {t('documents.editor.openProperties')}
+                      <Share2 aria-hidden="true" />
+                      {t('documents.share')}
                     </Button>
-                    <Button
-                      variant="outline"
-                      className={toolbarButton}
-                      onClick={() => {
-                        setSheet('objects')
-                      }}
-                    >
-                      <Database aria-hidden="true" />
-                      {t('documents.editor.openObjects')}
-                    </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            )}
 
-            <div className="flex min-h-0 flex-1">
-              <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
-                {report && (
-                  <RunsPausedContext.Provider value={queriesOpen}>
-                    <DocumentCanvas
-                      definition={definition}
-                      report={report}
-                      selectedId={blockId}
-                      readOnly={readOnly}
-                      onSelect={select}
-                      onGestureStart={() => {
+              {readOnly ? null : (
+                <Ribbon
+                  actions={actions}
+                  hasSelection={Boolean(blockId ?? sectionId)}
+                  canAnalyse={Boolean(block && block.type !== 'cell')}
+                  canPaste={Boolean(clipboard)}
+                  hasSections={Boolean(lastSection)}
+                  disabled={false}
+                />
+              )}
+
+              {/* Formula bar */}
+              {!readOnly && (
+                <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+                  <span aria-hidden="true" className="w-6 text-sm font-semibold text-brand italic">
+                    fx
+                  </span>
+                  {calcBlock ? (
+                    <FxBar
+                      key={block.id}
+                      columns={blockVariables}
+                      variables={variables}
+                      result={fxResult}
+                      targetId={fxColumn?.id}
+                      onTarget={setFxTarget}
+                      onEdit={(id, formula) => {
+                        setHistory((h) => replace(h, editVariable(h.present, id, { formula })))
+                      }}
+                      onCreate={createCalculation}
+                      disabled={readOnly}
+                      onFocus={() => {
                         setHistory(checkpoint)
                       }}
-                      onChange={(d) => {
-                        setHistory((h) => replace(h, d))
-                      }}
-                      onGestureEnd={() => {
+                      onBlur={() => {
                         setHistory(dropIdleCheckpoint)
                       }}
-                      onDropField={dropField}
-                      onInsertField={insertField}
-                      onDropSpec={dropSpec}
-                      onDropObject={dropObject}
-                      onSortField={(id, field, dir) => {
-                        apply(setBlockSort(definition, activeReportId, id, field, dir))
-                      }}
-                      onDropSection={dropSection}
-                      onSetSectionDimension={setDimension}
-                      selectedSectionId={sectionId}
-                      onSelectSection={selectSection}
-                      isDimension={isDimension}
-                      hasQueries={definition.queries.length > 0}
-                      onOpenQueries={canQuery ? openQueries : undefined}
+                      placeholder={t('documents.fx.placeholder')}
                     />
-                  </RunsPausedContext.Provider>
+                  ) : (
+                    <Input
+                      aria-label={t('documents.editor.fx')}
+                      className="h-11 min-w-48 flex-1 font-mono"
+                      disabled={!fxEnabled}
+                      placeholder={
+                        block ? t('documents.editor.fxPlaceholder') : t('documents.editor.fxNone')
+                      }
+                      value={fxValue}
+                      onFocus={() => {
+                        setHistory(checkpoint)
+                      }}
+                      onChange={(e) => {
+                        onFx(e.target.value)
+                      }}
+                      onBlur={() => {
+                        setHistory(dropIdleCheckpoint)
+                      }}
+                    />
+                  )}
+                  <PageFilterBar
+                    filters={pageFilters}
+                    answers={pageAnswers}
+                    design
+                    onOpen={() => {
+                      setPageDialog(true)
+                    }}
+                  />
+                  {wide && (
+                    <div className="ml-auto flex gap-2">
+                      <Button
+                        variant="outline"
+                        className={toolbarButton}
+                        aria-expanded={objectsOpen}
+                        aria-label={t(
+                          objectsOpen
+                            ? 'documents.editor.hideObjects'
+                            : 'documents.editor.showObjects',
+                        )}
+                        onClick={() => {
+                          setObjectsOpen((o) => !o)
+                        }}
+                      >
+                        <Database aria-hidden="true" />
+                        {objectsOpen ? null : t('documents.editor.openObjects')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className={toolbarButton}
+                        aria-expanded={propertiesOpen}
+                        aria-label={t(
+                          propertiesOpen
+                            ? 'documents.editor.hideProperties'
+                            : 'documents.editor.showProperties',
+                        )}
+                        onClick={() => {
+                          setPropertiesOpen((o) => !o)
+                        }}
+                      >
+                        {propertiesOpen ? (
+                          <PanelRightClose aria-hidden="true" />
+                        ) : (
+                          <PanelRightOpen aria-hidden="true" />
+                        )}
+                        {propertiesOpen ? null : t('documents.editor.openProperties')}
+                      </Button>
+                    </div>
+                  )}
+                  {!wide && (
+                    <div className="ml-auto flex gap-2">
+                      <Button
+                        variant="outline"
+                        className={toolbarButton}
+                        onClick={() => {
+                          setSheet('properties')
+                        }}
+                      >
+                        <PanelRight aria-hidden="true" />
+                        {t('documents.editor.openProperties')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className={toolbarButton}
+                        onClick={() => {
+                          setSheet('objects')
+                        }}
+                      >
+                        <Database aria-hidden="true" />
+                        {t('documents.editor.openObjects')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex min-h-0 flex-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
+                  {report && (
+                    <RunsPausedContext.Provider value={queriesOpen}>
+                      <DocumentCanvas
+                        definition={definition}
+                        report={report}
+                        selectedId={blockId}
+                        readOnly={readOnly}
+                        onSelect={select}
+                        onGestureStart={() => {
+                          setHistory(checkpoint)
+                        }}
+                        onChange={(d) => {
+                          setHistory((h) => replace(h, d))
+                        }}
+                        onGestureEnd={() => {
+                          setHistory(dropIdleCheckpoint)
+                        }}
+                        onDropField={dropField}
+                        onInsertField={insertField}
+                        onDropSpec={dropSpec}
+                        onDropObject={dropObject}
+                        onSortField={(id, field, dir) => {
+                          apply(setBlockSort(definition, activeReportId, id, field, dir))
+                        }}
+                        onDropSection={dropSection}
+                        onSetSectionDimension={setDimension}
+                        selectedSectionId={sectionId}
+                        onSelectSection={selectSection}
+                        isDimension={isDimension}
+                        hasQueries={definition.queries.length > 0}
+                        onOpenQueries={canQuery ? openQueries : undefined}
+                      />
+                    </RunsPausedContext.Provider>
+                  )}
+                  {!readOnly && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('documents.editor.canvasHint')}
+                    </p>
+                  )}
+                  <FormError error={save.error} />
+                </div>
+
+                {wide && !readOnly && propertiesOpen && (
+                  <aside
+                    aria-label={t('documents.editor.openProperties')}
+                    className="flex w-64 shrink-0 flex-col overflow-y-auto border-l"
+                  >
+                    {inspector}
+                  </aside>
                 )}
-                {!readOnly && (
-                  <p className="text-xs text-muted-foreground">
-                    {t('documents.editor.canvasHint')}
-                  </p>
+                {wide && !readOnly && objectsOpen && (
+                  <aside
+                    aria-label={t('documents.editor.openObjects')}
+                    className="flex w-52 shrink-0 flex-col overflow-y-auto border-l"
+                  >
+                    {objectsPanel}
+                  </aside>
                 )}
-                <FormError error={save.error} />
               </div>
 
-              {wide && !readOnly && propertiesOpen && (
-                <aside
-                  aria-label={t('documents.editor.openProperties')}
-                  className="flex w-64 shrink-0 flex-col overflow-y-auto border-l"
-                >
-                  {inspector}
-                </aside>
-              )}
-              {wide && !readOnly && objectsOpen && (
-                <aside
-                  aria-label={t('documents.editor.openObjects')}
-                  className="flex w-52 shrink-0 flex-col overflow-y-auto border-l"
-                >
-                  {objectsPanel}
-                </aside>
-              )}
-            </div>
-
-            <ReportTabs
-              reports={definition.reports}
-              activeId={activeReportId}
-              readOnly={readOnly}
-              onSelect={(id) => {
-                setReportId(id)
-                select(undefined)
-              }}
-              onAdd={() => {
-                const r = addReport(definition)
-                apply(r.definition)
-                if (r.id) {
-                  setReportId(r.id)
+              <ReportTabs
+                reports={definition.reports}
+                activeId={activeReportId}
+                readOnly={readOnly}
+                onSelect={(id) => {
+                  setReportId(id)
                   select(undefined)
-                }
-              }}
-              onRename={(id, value) => {
-                apply(renameReport(definition, id, value))
-              }}
-              onRemove={(id) => {
-                const next = removeReport(definition, id)
-                apply(next)
-                setReportId(next.reports[0]?.id ?? '')
-                select(undefined)
-              }}
-            />
-
-            {!wide && !readOnly && (
-              <Sheet
-                open={sheet !== null}
-                onOpenChange={(open) => {
-                  if (!open) setSheet(null)
                 }}
-              >
-                <SheetContent side="bottom" className="max-h-[75dvh] gap-0">
-                  <SheetTitle className="px-4 pt-4">
-                    {sheet === 'objects'
-                      ? t('documents.editor.openObjects')
-                      : t('documents.editor.openProperties')}
-                  </SheetTitle>
-                  <SheetDescription className="sr-only">
-                    {t('documents.editor.panels')}
-                  </SheetDescription>
-                  <div className="min-h-0 overflow-y-auto">
-                    {sheet === 'objects' ? objectsPanel : inspector}
-                  </div>
-                </SheetContent>
-              </Sheet>
-            )}
-            {queriesOpen && (
-              <Suspense fallback={null}>
-                <QueryPanel
-                  open
-                  onOpenChange={(open) => {
-                    if (!open) {
-                      setQueriesOpen(false)
-                      setHistory(dropIdleCheckpoint)
-                    }
-                  }}
-                  definition={definition}
-                  queryId={selectedQuery?.id}
-                  onSelect={setQueryId}
-                  onCommit={apply}
-                  onEdit={(fn) => {
-                    setHistory((h) => replace(h, fn(h.present)))
-                  }}
-                />
-              </Suspense>
-            )}
-            {asking && (
-              <PromptDialog
-                prompts={prompts}
-                answers={confirmed ? answers : { ...defaultAnswers(prompts), ...answers }}
-                definition={definition}
-                onSubmit={submitPrompts}
-                onCancel={() => {
-                  setAsking(false)
+                onAdd={() => {
+                  const r = addReport(definition)
+                  apply(r.definition)
+                  if (r.id) {
+                    setReportId(r.id)
+                    select(undefined)
+                  }
+                }}
+                onRename={(id, value) => {
+                  apply(renameReport(definition, id, value))
+                }}
+                onRemove={(id) => {
+                  const next = removeReport(definition, id)
+                  apply(next)
+                  setReportId(next.reports[0]?.id ?? '')
+                  select(undefined)
                 }}
               />
-            )}
-            {merging && (
-              <Suspense fallback={null}>
-                <MergeDialog
+
+              {!wide && !readOnly && (
+                <Sheet
+                  open={sheet !== null}
+                  onOpenChange={(open) => {
+                    if (!open) setSheet(null)
+                  }}
+                >
+                  <SheetContent side="bottom" className="max-h-[75dvh] gap-0">
+                    <SheetTitle className="px-4 pt-4">
+                      {sheet === 'objects'
+                        ? t('documents.editor.openObjects')
+                        : t('documents.editor.openProperties')}
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">
+                      {t('documents.editor.panels')}
+                    </SheetDescription>
+                    <div className="min-h-0 overflow-y-auto">
+                      {sheet === 'objects' ? objectsPanel : inspector}
+                    </div>
+                  </SheetContent>
+                </Sheet>
+              )}
+              {queriesOpen && (
+                <Suspense fallback={null}>
+                  <QueryPanel
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) {
+                        setQueriesOpen(false)
+                        setHistory(dropIdleCheckpoint)
+                      }
+                    }}
+                    definition={definition}
+                    queryId={selectedQuery?.id}
+                    onSelect={setQueryId}
+                    onCommit={apply}
+                    onEdit={(fn) => {
+                      setHistory((h) => replace(h, fn(h.present)))
+                    }}
+                  />
+                </Suspense>
+              )}
+              {asking && (
+                <PromptDialog
+                  prompts={prompts}
+                  answers={confirmed ? answers : { ...defaultAnswers(prompts), ...answers }}
                   definition={definition}
-                  readOnly={readOnly}
-                  onCommit={apply}
-                  onClose={() => {
-                    setMerging(false)
+                  onSubmit={submitPrompts}
+                  onCancel={() => {
+                    setAsking(false)
                   }}
                 />
-              </Suspense>
-            )}
-            {varsOpen !== undefined && (
-              <Suspense fallback={null}>
-                <VariablesDialog
-                  definition={definition}
-                  result={queryResult.data}
-                  initialId={varsOpen || undefined}
-                  onCommit={apply}
-                  onClose={() => {
-                    setVarsOpen(undefined)
-                  }}
-                />
-              </Suspense>
-            )}
-            {drilling && (
-              <Suspense fallback={null}>
-                <HierarchiesDialog
-                  definition={definition}
-                  onCommit={apply}
-                  onClose={() => {
-                    setDrilling(false)
-                  }}
-                />
-              </Suspense>
-            )}
-            {pageSetup && report && (
-              <Suspense fallback={null}>
-                <PrintSetupDialog
-                  print={report.print}
-                  reportName={report.name}
-                  onApply={(settings) => {
-                    apply(setReportPrint(definition, report.id, settings))
-                  }}
-                  onClose={() => {
-                    setPageSetup(false)
-                  }}
-                />
-              </Suspense>
-            )}
-            {managing && (
-              <Suspense fallback={null}>
-                <PromptsManager
-                  definition={definition}
-                  onChange={apply}
-                  onClose={() => {
-                    setManaging(false)
-                  }}
-                />
-              </Suspense>
-            )}
-          </div>
-        </DragProvider>
-      </DrillProvider>
+              )}
+              {merging && (
+                <Suspense fallback={null}>
+                  <MergeDialog
+                    definition={definition}
+                    readOnly={readOnly}
+                    onCommit={apply}
+                    onClose={() => {
+                      setMerging(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {varsOpen !== undefined && (
+                <Suspense fallback={null}>
+                  <VariablesDialog
+                    definition={definition}
+                    result={queryResult.data}
+                    initialId={varsOpen || undefined}
+                    onCommit={apply}
+                    onClose={() => {
+                      setVarsOpen(undefined)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {drilling && (
+                <Suspense fallback={null}>
+                  <HierarchiesDialog
+                    definition={definition}
+                    onCommit={apply}
+                    onClose={() => {
+                      setDrilling(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {pageSetup && report && (
+                <Suspense fallback={null}>
+                  <PrintSetupDialog
+                    print={report.print}
+                    reportName={report.name}
+                    onApply={(settings) => {
+                      apply(setReportPrint(definition, report.id, settings))
+                    }}
+                    onClose={() => {
+                      setPageSetup(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {pageDialog && report && (
+                <Suspense fallback={null}>
+                  <PageFiltersDialog
+                    mode={readOnly ? 'reading' : 'design'}
+                    definition={definition}
+                    reportId={report.id}
+                    answers={pageAnswers}
+                    onSubmit={submitPageFilters}
+                    onCancel={() => {
+                      setPageDialog(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {managing && (
+                <Suspense fallback={null}>
+                  <PromptsManager
+                    definition={definition}
+                    onChange={apply}
+                    onClose={() => {
+                      setManaging(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+            </div>
+          </DragProvider>
+        </DrillProvider>
+      </PageFiltersContext.Provider>
     </PromptsContext.Provider>
   )
 }

@@ -100,7 +100,7 @@ describe('documents', () => {
       expect(within(toolbar).getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('textbox', { name: 'Formula' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Filter the page' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Dimensions' })).toBeInTheDocument()
     expect(screen.getAllByText('No data yet').length).toBeGreaterThan(0)

@@ -23,6 +23,7 @@ import {
   type MergeKey,
 } from './merge'
 import type { DocumentHierarchy } from './hierarchies'
+import type { PageFilter } from './page-filters'
 import type { DocumentPrompt } from './prompts'
 import {
   addVariable,
@@ -130,6 +131,8 @@ export interface DocumentReport {
   name: string
   layout: 'canvas' | 'print'
   filters?: Record<string, unknown>[]
+  /** Page filters of the tab (see page-filters.ts); applied to the queries of the same model. */
+  pageFilters?: PageFilter[]
   sections?: DocumentSection[]
   blocks: DocumentBlock[]
   print?: Record<string, unknown>
