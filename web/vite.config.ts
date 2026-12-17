@@ -79,9 +79,17 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 40,
+            },
             { name: 'vendor-tanstack', test: /node_modules[\\/]@tanstack[\\/]/, priority: 30 },
-            { name: 'vendor-ui', test: /node_modules[\\/](@radix-ui|radix-ui|lucide-react|class-variance-authority|clsx|tailwind-merge|sonner|aria-hidden|react-remove-scroll[^\\/]*|use-callback-ref|use-sidecar|get-nonce)[\\/]/, priority: 20 },
+            {
+              name: 'vendor-ui',
+              test: /node_modules[\\/](@radix-ui|radix-ui|lucide-react|class-variance-authority|clsx|tailwind-merge|sonner|aria-hidden|react-remove-scroll[^\\/]*|use-callback-ref|use-sidecar|get-nonce)[\\/]/,
+              priority: 20,
+            },
             // The route definitions themselves (a few hundred bytes each); the page
             // components behind them stay separate and load on navigation.
             { name: 'routes', test: /src[\\/]routes[\\/][^?]*$/, priority: 10 },
