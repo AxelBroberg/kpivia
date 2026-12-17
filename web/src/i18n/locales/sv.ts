@@ -125,7 +125,7 @@ export const sv: Resources = {
   },
   nav: {
     home: 'Hem',
-    explore: 'Utforska',
+    analysis: 'Analys',
     dashboards: 'Instrumentpaneler',
     inputTables: 'Inmatning',
     apps: 'Appar',
@@ -1747,20 +1747,6 @@ export const sv: Resources = {
       autoTitle: 'Valt automatiskt',
       autoDescription:
         'Ingen diagramtyp eller inställning angiven: diagrammet följer resultatets form.',
-    },
-    explore: {
-      title: 'Utforska',
-      description: 'Ställ frågor till dina data med en visuell frågebyggare eller SQL.',
-      emptyTitle: 'Inget att utforska än',
-      emptyBody: 'Anslut en datakälla först och starta sedan en ny fråga här.',
-      action: 'Lägg till en datakälla',
-      sqlBody: 'Skriv SQL med autokomplettering från ditt schema, variabler och frågehistorik.',
-      sqlAction: 'Öppna SQL-redigeraren',
-      gridBody:
-        'Gruppera, summera, filtrera och sätt tröskelvärden som i ett kalkylblad, med formler och stegvis historik.',
-      gridAction: 'Öppna analysrutnätet',
-      builderBody: 'Välj mått, grupperingar och filter och få ett diagram utan att skriva SQL.',
-      builderAction: 'Öppna frågebyggaren',
     },
     dashboards: {
       title: 'Instrumentpaneler',

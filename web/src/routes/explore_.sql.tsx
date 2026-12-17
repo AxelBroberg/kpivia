@@ -1,33 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { OpenAsDocument } from '@/components/document/open-as-document'
-import { SqlWorkbench } from '@/components/explore/sql-workbench'
-import { PageHeader } from '@/components/shell/page'
-import { ensureSections } from '@/i18n/sections'
-
+/**
+ * Explore was retired in favour of documents (ADR-0029). The old address stays
+ * so bookmarks and links still land somewhere useful: it replaces itself with the
+ * new-document entry. Explore kept no state in its address, so there is none to carry over.
+ */
 export const Route = createFileRoute('/explore_/sql')({
-  loader: () => ensureSections('documents'),
-  component: SqlPage,
+  beforeLoad: () => {
+    redirect({ to: '/documents/new', replace: true, throw: true })
+  },
 })
-
-function SqlPage() {
-  const { t } = useTranslation()
-  const [value, setValue] = useState<{ dataSourceId: string; sql: string } | undefined>()
-  return (
-    <>
-      <PageHeader
-        title={t('sql.title')}
-        description={t('sql.description')}
-        actions={
-          <OpenAsDocument query={value && { kind: 'sql', ...value }} name={t('sql.title')} />
-        }
-      />
-      <SqlWorkbench onChange={setValue} />
-    </>
-  )
-}

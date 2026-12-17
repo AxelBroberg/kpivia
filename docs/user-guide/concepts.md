@@ -29,7 +29,7 @@ A **dashboard** arranges several questions on one page, with shared filters, so 
 | Where | What you do there |
 | --- | --- |
 | **Home** | See the three steps to get started. |
-| **Explore** | Ask a question with the query builder or the SQL editor. |
+| **Documents** | Ask questions with the query builder or the SQL editor and shape the results into tables, charts and numbers. |
 | **Dashboards** | Open and build dashboards. |
 | **Collections** | Find saved questions and dashboards. |
 | **Schedules** | Reports and alerts sent to you. |

@@ -47,21 +47,6 @@ test.describe('spreadsheet grid', () => {
   })
 })
 
-test('the SQL editor tells iPadOS not to autocorrect or capitalise', async ({ page }) => {
-  await page.goto('/explore/sql')
-  const editor = page.locator('.cm-content')
-  await expect(editor).toBeVisible()
-  await expect(editor).toHaveAttribute('autocapitalize', 'off')
-  await expect(editor).toHaveAttribute('autocorrect', 'off')
-  await expect(editor).toHaveAttribute('spellcheck', 'false')
-  await editor.tap()
-  await page.keyboard.type('select 1')
-  await expect(editor).toContainText('select 1')
-  expect(
-    await editor.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-  ).toBeGreaterThanOrEqual(16)
-})
-
 test.describe('dashboard on narrow screens', () => {
   test('cards stack in one column below 640px and can be reordered by tap', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })

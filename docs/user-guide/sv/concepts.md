@@ -29,7 +29,7 @@ En **instrumentpanel** ordnar flera frågor på en sida, med gemensamma filter, 
 | Var | Vad du gör där |
 | --- | --- |
 | **Hem** | Se de tre stegen för att komma igång. |
-| **Utforska** | Ställ en fråga med frågebyggaren eller SQL-redigeraren. |
+| **Dokument** | Ställ frågor med frågebyggaren eller SQL-redigeraren och forma resultaten till tabeller, diagram och tal. |
 | **Instrumentpaneler** | Öppna och bygg instrumentpaneler. |
 | **Samlingar** | Hitta sparade frågor och instrumentpaneler. |
 | **Scheman** | Rapporter och larm som skickas till dig. |

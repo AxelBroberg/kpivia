@@ -3,12 +3,12 @@
 SQL-redigeraren är till för dig som kan SQL. Du skriver en fråga mot en datakälla, kör den och ser resultatet som diagram eller tabell. Frågor kan bara läsa: allt som skulle ändra data avvisas.
 
 ::: tip Det här behöver du
-Rollen **Editor** (behörigheten att köra SQL) och åtkomst till minst en datakälla. Saknas **Öppna SQL-redigeraren** ber du din administratör.
+Rollen **Editor** (behörigheten att köra SQL) och åtkomst till minst en datakälla. Saknas valet **SQL** ber du din administratör.
 :::
 
 ## Kör en fråga
 
-1. Välj **Utforska** och sedan **Öppna SQL-redigeraren**.
+1. Välj **Dokument**, skapa ett dokument (eller öppna ett) och välj **Redigera frågor…**. Lägg till en fråga och byt den till **SQL**.
 2. Välj **Datakälla**.
 3. Skriv din fråga. Fliken **Schema** till vänster listar tabeller; fäll ut en för att se dess kolumner. Autokomplettering föreslår tabell- och kolumnnamn medan du skriver.
 4. Välj **Kör**, eller tryck **Ctrl Enter** (**Cmd Enter** på Mac). Vill du bara köra en del markerar du den först och väljer **Kör markering**.

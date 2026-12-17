@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 
 import { EmptyState, PageHeader } from './page'
 
-export type Section = 'explore' | 'dashboards' | 'collections' | 'dataSources' | 'admin'
+export type Section = 'dashboards' | 'collections' | 'dataSources' | 'admin'
 
 interface SectionPageProps {
   section: Section

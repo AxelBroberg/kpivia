@@ -38,16 +38,16 @@ Your sources are listed under **Data sources** with their type, location and syn
 
 ## Ask your first question
 
-Select **Explore**. You can choose between two tools:
+Select **Documents**, create a document and choose **Edit queries…**. A query can be made with either of two tools:
 
 - the **query builder**, where you pick metrics and groupings and get a chart, no SQL needed;
 - the **SQL editor**, for people who write SQL.
 
-![The Explore page with the query builder and the SQL editor](images/en/07-explore.png)
+Explore, the older single-query screen, has been replaced by documents; old Explore addresses open the document list. Any block's rows can be saved as a CSV file with the download button on the block, also in Reading mode.
 
 ### With the query builder
 
-1. Select **Open the query builder**.
+1. Add a query and choose **Visual builder**.
 2. Under **Metrics**, tick **Revenue**.
 3. Under **Group by**, choose **Order date** from **Add a grouping…**. Dates are grouped by month; change the bucket (day, week, quarter, year) next to the field.
 4. The chart appears and updates as you change anything. Use **Show as table** to see the numbers, and the **Chart type** list to change the chart.
@@ -60,7 +60,7 @@ To narrow the result, select **Add a filter**, choose a field, a condition such 
 
 ### With the SQL editor
 
-1. Select **Open the SQL editor** and choose the **Data source**.
+1. Add a query, switch it to **SQL** and choose the **Data source**.
 2. Type your query. The **Schema** tab on the left lists the tables to click through, and autocomplete suggests names as you type.
 3. Select **Run**, or press **Ctrl Enter** (**Cmd Enter**). Only read-only queries run.
 
@@ -70,13 +70,10 @@ Your recent queries are on the **History** tab and ready-made starting points ar
 
 ## Save the question
 
-1. In the query builder, select **Save question**.
-2. Give it a clear **Name**, for example "Revenue by month".
-3. Select **Save question** in the dialog.
+1. Select **Save** in the document. The queries are stored in the document, so there is no separate step.
+2. Give the document a clear name, for example "Revenue by month", when you create it.
 
-![The dialog for saving a question](images/en/09-save-question.png)
-
-The question is private to you at first. Open **Collections** to find it again, and move it into a collection to share it with others.
+The document is private to you at first. Open **Documents** to find it again. Questions saved earlier keep working and open from **Collections**; **Open as document** on a question page makes a document from it.
 
 ![The saved question in the list of collections](images/en/11-collections.png)
 

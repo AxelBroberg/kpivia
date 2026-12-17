@@ -14,8 +14,7 @@ import { guideUrl, helpTopicFor } from './topics'
 describe('help topics', () => {
   it('maps screens to guide pages, longest prefix first', () => {
     expect(helpTopicFor('/')?.page).toBe('getting-started')
-    expect(helpTopicFor('/explore')?.page).toBe('asking-questions')
-    expect(helpTopicFor('/explore/sql')?.page).toBe('sql-editor')
+    expect(helpTopicFor('/analysis')?.page).toBe('spreadsheet-analysis')
     expect(helpTopicFor('/dashboards/abc')?.page).toBe('dashboards')
     expect(helpTopicFor('/admin')).toBeUndefined()
     expect(helpTopicFor('/dashboardsX')).toBeUndefined()
