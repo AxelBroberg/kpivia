@@ -80,25 +80,26 @@ cells, adds formulas and filters, and optionally prints the result.
 Explore is retired only when every row below is "done". Status after sorting,
 sections, saved-question import and variables (issue #368, `Refs #368`):
 
-| Explore capability | In the document editor | Status |
-| --- | --- | --- |
-| Visual query builder (metrics, group by, filters, sort, limit) | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder` | done |
-| Variables and formulas (calculated columns, aggregates) | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas") | done |
-| Drill into a value | Not in the query panel: blocks show the result and sections group it; drilling is the one Explore feature the panel does not carry | gap (small) |
-| SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench` | done |
-| Result table with row limit, truncation, cached and error states | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh) | done |
-| Chart type switch, number formats | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel | done in panel; per-block formats next PR |
-| Freshness badge and extract refresh | Extract badge on the run summary; refreshing an extract is not in the panel | partly |
-| Run without placing a block | Run in the panel | done |
-| Save as question | Save the document (queries are stored in it) | done (by design) |
-| Export CSV | Not yet in the editor | next PR |
-| Open from a saved question | Query panel "Add saved question…" copies the query; `/documents/new?fromQuestion=<id>` makes a one-query document with a block of the matching kind; "Open as document" on the question page and on the Explore builder and SQL pages. The saved question is never changed | done |
-| Use a result in a chart or table | Data panel, tap or drag; all table kinds, number cells and all chart kinds draw data | done |
-| Sort a result | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only |
-| Top / Bottom N | Ranking by a measure on the block (Analyse Rank), client-side | done, client-side only |
-| Group a result by a dimension and repeat a layout per value | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview | done in the editor; PDF output of sections follows the print engine work |
-| Page filters and prompts | Prompts (below): questions asked on open and on refresh, used as the value of a query filter. Page filters and input controls bound to blocks | prompts done (#368); page filters next PR |
-| SQL variables in blocks | Blocks run the stored statement; `{{variables}}` need a value from controls | next PR |
+| Explore capability                                                                | In the document editor                                                                                                                                                                                                                                                            | Status                                                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Visual query builder (metrics, group by, filters, sort, limit)                    | Query panel (below); the semantic logic is shared with Explore through `lib/query-builder`                                                                                                                                                                                        | done                                                                     |
+| Variables and formulas (calculated columns, aggregates)                           | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas")                                                                                                                       | done                                                                     |
+| Drill into a value                                                                | Not in the query panel: blocks show the result and sections group it; drilling is the one Explore feature the panel does not carry                                                                                                                                                | gap (small)                                                              |
+| SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench`                                                                                                                                                                                                                                                  | done                                                                     |
+| Result table with row limit, truncation, cached and error states                  | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                                     |
+| Chart type switch, number formats                                                 | Same result pane in the panel; blocks pick the chart by block kind (Turn into), formats via the format panel                                                                                                                                                                      | done in panel; per-block formats next PR                                 |
+| Freshness badge and extract refresh                                               | Extract badge on the run summary; refreshing an extract is not in the panel                                                                                                                                                                                                       | partly                                                                   |
+| Run without placing a block                                                       | Run in the panel                                                                                                                                                                                                                                                                  | done                                                                     |
+| Save as question                                                                  | Save the document (queries are stored in it)                                                                                                                                                                                                                                      | done (by design)                                                         |
+| Export CSV                                                                        | Not yet in the editor                                                                                                                                                                                                                                                             | next PR                                                                  |
+| Reading mode, open from a dashboard                                               | Reading / Design toggle, `?mode=read`, viewers get Reading only; "Convert to document" on dashboards (see "Reading mode" and "Converting dashboards and questions")                                                                                                               | done                                                                     |
+| Open from a saved question                                                        | Query panel "Add saved question…" copies the query; `/documents/new?fromQuestion=<id>` makes a one-query document with a block of the matching kind; "Open as document" on the question page and on the Explore builder and SQL pages. The saved question is never changed        | done                                                                     |
+| Use a result in a chart or table                                                  | Data panel, tap or drag; all table kinds, number cells and all chart kinds draw data                                                                                                                                                                                              | done                                                                     |
+| Sort a result                                                                     | Column header menu (ascending, descending, clear; several keys in order) and the ribbon Analyse Sort panel; charts sort by category or value. Client-side, on the fetched rows: the stored query is not changed, so it does not replace a sort that must apply before a row limit | done, client-side only                                                   |
+| Top / Bottom N                                                                    | Ranking by a measure on the block (Analyse Rank), client-side                                                                                                                                                                                                                     | done, client-side only                                                   |
+| Group a result by a dimension and repeat a layout per value                       | Sections: drop a dimension on the page header, blocks in the band repeat per value, Break for print; Reading mode preview                                                                                                                                                         | done in the editor; PDF output of sections follows the print engine work |
+| Page filters and prompts                                                          | Prompts (below): questions asked on open and on refresh, used as the value of a query filter; the Reading mode filter bar changes the answers. Page filters and input controls bound to blocks                                                                                    | prompts done (#368); page filters next PR                                |
+| SQL variables in blocks                                                           | Blocks run the stored statement; `{{variables}}` need a value from controls                                                                                                                                                                                                       | next PR                                                                  |
 
 Notes: a query set to refresh on open always asks the server again; other
 queries reuse a result up to five minutes old in the browser (the server cache
@@ -115,6 +116,79 @@ a document needs `query.sql`; only authors who could run the statement
 themselves can put it in front of others. Edited, unsaved queries in the editor
 use the ad hoc endpoints and so need `query.builder`; the editor hides Edit
 queries without it (`GET /api/v1/permissions/mine`).
+
+## Reading mode
+
+Reading is the document as a viewer sees it. Status: done (issue #368).
+
+- **Who gets it.** The page has a Reading / Design toggle for people who hold
+  `content.create` (`GET /api/v1/permissions/mine`); everyone else gets Reading
+  only, with no Design button, ribbon, panels, formula bar, Save or Share. This
+  only hides controls: the server still checks every save against the
+  document's own grant, so a person with `content.create` but a view grant sees
+  Design and is refused on Save. The page waits for the permissions before it
+  opens, so viewers never see editing controls flash.
+- **By address.** `/documents/<id>?mode=read` opens in Reading for anyone, so a
+  document can be linked or embedded in Reading; the toggle keeps the address
+  in step (Design removes `mode`, other parameters such as `p.<id>` stay).
+- **What it shows.** Report tabs, Refresh document, the page filters (one 44 px
+  button per prompt with its current answer, opening the prompts dialog) and
+  the pages themselves, over the whole window (`fixed inset-0`, below dialogs
+  and menus) with a Full screen button (Fullscreen API) and a way back to the
+  document list. No ribbon, panels, formula bar, selection chrome, drag or
+  resize. A document whose prompts are all optional opens straight onto its
+  data in Reading (Design still asks first, as before).
+- **Code.** `reading-mode.ts` (mode in the address, `useCanEdit`, full screen),
+  `reading-bar.tsx`, and the toggle in `editor.tsx`.
+
+## Converting dashboards and questions
+
+Status: done (issue #368). The old kinds stay; conversion always creates a NEW
+document and never changes the source.
+
+- **Dashboard.** "Convert to document" on the dashboard page (shown to people
+  with `content.create`) loads the questions the cards use, converts in the
+  browser and creates the document through the ordinary
+  `POST /api/v1/documents`, so there is no new server surface and that
+  endpoint's permission, validation and `query.sql` rule apply. It then opens
+  the new document in Reading (`?mode=read`). The converter is a pure function
+  (`web/src/components/document/from-dashboard.ts`) loaded on click, so it adds
+  nothing to the entry chunk. A converted example is a golden fixture
+  (`internal/content/testdata/document_from_dashboard.json`) that the web test
+  regenerates and compares, and that the Go validator accepts
+  (`TestValidateDocumentFromDashboard`).
+- **Mapping.**
+  - Each tab becomes a report (`canvas`), cards are laid out from the 12-column
+    grid (80 px per column, 40 px per row, 8 px gutter, on the 8 px canvas
+    grid) ordered by row then column.
+  - A question card becomes a copy of the question's query plus one block of the
+    kind its chart type gives (as "Open as document"), with the card title (or
+    the question name) as a heading cell above it. Cards that show the same
+    question share one query. SQL cards take all the columns the statement
+    returns.
+  - A text card becomes a blank cell holding its title and text.
+  - A dashboard filter (ADR-0023) becomes an optional prompt (`multi` for `in`,
+    `not_in` and `between`) with its default, and a prompt filter
+    `{field, op, prompt}` is added to every converted query whose model the
+    filter maps; a filter no converted query can use is not converted.
+- **`query.sql` rule.** Saving SQL into a document needs `query.sql`. Without it
+  SQL-backed cards are skipped; semantic cards convert. Skipped cards are
+  reported in a toast and in a note cell at the bottom of the report they were
+  on, so nothing disappears silently.
+- **Saved question.** "Open as document" on the question page and on the Explore
+  pages (and `/documents/new?fromQuestion=<id>`) make a one-query document with
+  one table or chart block, unchanged by this work.
+- **Not mapped.** Input form and input table cards (no block writes to input
+  tables yet); what-if parameters (ADR-0023: the document has no slider, and
+  queries keep the question's own values); filter widgets are prompts, not page
+  filter controls, so they are asked on open and from the filter bar; filter
+  mappings for models no converted question uses; markdown in text cards is kept
+  as plain text; the dashboard's tab order and card stacking are kept but not
+  responsive reflow; per-card visualisation settings beyond the chart type
+  (colours, axis choices) and card sizes that exceed the canvas grid; cards
+  beyond the document's limit of 20 queries; ids are not aliased, so links to
+  the dashboard still open the dashboard. Dashboard sharing and embedding
+  (`/embed/dashboards/...`) are unchanged.
 
 ## Query panel
 
@@ -158,7 +232,7 @@ it is refreshed; the answer is the value of a query filter. This is an
 additive part of schemaVersion 1 (no migration).
 
 - **Definition.** `prompts` (at most 20) holds `{id, label, type, multi,
-  optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
+optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
   (a true or false prompt is never `multi`). `default` is one value, or a list
   of 1 to 1000 for a `multi` prompt. `values` is an optional list of values:
   `static` (up to 1000 `{value, label}` items), `query` (a column of one of the

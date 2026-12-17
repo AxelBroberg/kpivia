@@ -72,10 +72,12 @@ function setup(cached = false) {
     [`PUT /api/v1/documents/${id}`]: () => jsonResponse({ ...base, version: 3, definition }),
     'GET /api/v1/permissions/mine': () =>
       jsonResponse({
-        permissions: ['content.read', 'query.builder', 'query.sql'].map((key) => ({
-          key,
-          description: key,
-        })),
+        permissions: ['content.read', 'content.create', 'query.builder', 'query.sql'].map(
+          (key) => ({
+            key,
+            description: key,
+          }),
+        ),
       }),
     'GET /api/v1/semantic/models': () => jsonResponse(models),
     'POST /api/v1/semantic/query': () => jsonResponse({ ...result, cached }),
