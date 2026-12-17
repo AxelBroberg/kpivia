@@ -663,6 +663,12 @@ export const documentsEn = {
     scope: 'Applies to',
     scope_report: 'Whole tab',
     scope_section: 'Section {{n}}: {{dimension}}',
+    valuesQuery: 'Values from query',
+    valuesQuery_none: 'None (distinct values of the field)',
+    valuesFallback:
+      'The choices from the query "{{query}}" are available once the document is saved. The distinct values of the field are shown for now.',
+    valuesTruncated: 'Showing the first {{max}} values of the query.',
+    valuesError: 'The choices could not be loaded from the query.',
     scopeChip: 'Section {{n}}',
     control_text: 'Text',
     value: 'Value',

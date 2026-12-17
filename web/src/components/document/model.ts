@@ -959,6 +959,14 @@ export function removeQuery(d: DocumentDefinition, queryId: string): DocumentDef
       : {}),
     reports: d.reports.map((r) => ({
       ...r,
+      // A page filter's list of values read from this query is lost with it.
+      ...(r.pageFilters
+        ? {
+            pageFilters: r.pageFilters.map((f) =>
+              f.valuesQueryId === queryId ? omit(f, ['valuesQueryId']) : f,
+            ),
+          }
+        : {}),
       sections: r.sections?.map((s) => (s.queryId === queryId ? omit(s, ['queryId']) : s)),
       blocks: r.blocks.map((b) => {
         if (b.queryId !== queryId) return b

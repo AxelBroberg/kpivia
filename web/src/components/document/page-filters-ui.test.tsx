@@ -296,3 +296,93 @@ describe('page filters and input controls', () => {
     })
   })
 })
+
+describe('values from a stored query', () => {
+  const valuesQuery = {
+    id: 'q2',
+    name: 'Status list',
+    query: { kind: 'sql', dataSourceId: '01940000-0000-7000-8000-0000000000aa', sql: 'SELECT 1' },
+  }
+  const queryFilter = { ...statusFilter, valuesQueryId: 'q2' }
+  const withValues = (pageFilters: unknown[]) => ({
+    ...definition(pageFilters),
+    queries: [query, valuesQuery],
+  })
+  const valuesPath = `/api/v1/documents/${id}/page-filters/f1/values`
+  const setupValues = (def: unknown) =>
+    mockApi({
+      [`GET /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition: def }),
+      'GET /api/v1/permissions/mine': () =>
+        jsonResponse({
+          permissions: ['content.read', 'content.create', 'query.builder'].map((key) => ({
+            key,
+            description: key,
+          })),
+        }),
+      [`POST /api/v1/documents/${id}/queries/q1/run`]: () => jsonResponse(result),
+      [`POST ${valuesPath}`]: () =>
+        jsonResponse({
+          values: [
+            { value: 'gold', label: 'Gold customers' },
+            { value: 'silver', label: 'Silver customers' },
+          ],
+          truncated: true,
+        }),
+      'GET /api/v1/semantic/models': () => jsonResponse(models),
+      'POST /api/v1/semantic/query': () => jsonResponse(result),
+      'GET /api/v1/datasources': () => jsonResponse({ items: [] }),
+      'GET /api/v1/query-history': () => jsonResponse({ items: [] }),
+    })
+
+  it('asks the server for the choices, naming only the report, and answers with the chosen value', async () => {
+    const user = userEvent.setup()
+    const fetchMock = setupValues(withValues([queryFilter]))
+    globalThis.history.replaceState(null, '', '/?mode=read')
+    await renderApp(`/documents/${id}?mode=read`)
+    await user.click(await screen.findByRole('button', { name: /Status is one of All/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Page filters' })
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'Gold customers' }))
+    expect(within(dialog).queryByRole('checkbox', { name: 'paid' })).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Showing the first 1000 values of the query.')).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+    // The client names neither a query nor a field: they come from the saved document.
+    const asked = calls(fetchMock, 'POST', valuesPath)
+    expect(asked).toHaveLength(1)
+    expect(await body(asked[0])).toEqual({ reportId: 'r1' })
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
+    await waitFor(() => {
+      expect(globalThis.location.search).toBe('?mode=read&f.f1=gold')
+    })
+  })
+
+  it('lets the author choose the query, and shows the field values with a note until it is saved', async () => {
+    const user = userEvent.setup()
+    const fetchMock = setupValues(withValues([statusFilter]))
+    await renderApp(`/documents/${id}`)
+    await user.click(await screen.findByRole('button', { name: /Status is one of All/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Page filters' })
+    const row = await within(dialog).findByTestId('page-filter-f1')
+    const select = within(row).getByRole('combobox', { name: 'Values from query' })
+    expect(select).toHaveValue('')
+    expect(within(select).getByRole('option', { name: /None/ })).toBeInTheDocument()
+    await user.selectOptions(select, 'q2')
+    expect(select).toHaveValue('q2')
+    expect(await within(row).findByText(/once the document is saved/)).toBeVisible()
+    // Not saved: nothing is asked of the server, the field's distinct values are listed.
+    expect(await within(row).findByRole('checkbox', { name: 'paid' })).toBeVisible()
+    expect(calls(fetchMock, 'POST', valuesPath)).toHaveLength(0)
+    expect(await axeViolations()).toEqual([])
+    await user.selectOptions(select, '')
+    expect(within(row).queryByText(/once the document is saved/)).not.toBeInTheDocument()
+  })
+
+  it('offers the query only for a list control', async () => {
+    const user = userEvent.setup()
+    setupValues(withValues([{ ...statusFilter, control: undefined }]))
+    await renderApp(`/documents/${id}`)
+    await user.click(await screen.findByRole('button', { name: /Status is one of/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Page filters' })
+    const row = await within(dialog).findByTestId('page-filter-f1')
+    expect(within(row).queryByRole('combobox', { name: 'Values from query' })).toBeNull()
+  })
+})

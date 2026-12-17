@@ -667,6 +667,12 @@ export const documentsSv: SectionResources<'documents'> = {
     scope: 'Gäller',
     scope_report: 'Hela fliken',
     scope_section: 'Avsnitt {{n}}: {{dimension}}',
+    valuesQuery: 'Värden från fråga',
+    valuesQuery_none: 'Ingen (fältets distinkta värden)',
+    valuesFallback:
+      'Valen från frågan "{{query}}" finns när dokumentet har sparats. Tills dess visas fältets distinkta värden.',
+    valuesTruncated: 'Visar de första {{max}} värdena från frågan.',
+    valuesError: 'Valen kunde inte hämtas från frågan.',
     scopeChip: 'Avsnitt {{n}}',
     control_text: 'Text',
     value: 'Värde',

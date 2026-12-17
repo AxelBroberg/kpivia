@@ -58,6 +58,12 @@ export interface PageFilter {
   label?: string
   /** How a viewer answers the filter; absent means the filter is fixed. */
   control?: PageFilterControl
+  /**
+   * A stored query of the document whose first column (and optional second,
+   * the label) lists the choices of a dropdown or multiselect; absent means
+   * the distinct values of the field. It only supplies the choices.
+   */
+  valuesQueryId?: string
   /** Absent (or `'report'`) means the whole tab. */
   scope?: PageFilterScope
 }
@@ -341,6 +347,9 @@ export function updatePageFilter(
         }
       }
       if ('control' in patch && patch.control === undefined) delete next.control
+      // Only a list control has choices to supply.
+      if (next.control !== 'dropdown' && next.control !== 'multiselect') delete next.valuesQueryId
+      if ('valuesQueryId' in patch && !patch.valuesQueryId) delete next.valuesQueryId
       if ('scope' in patch && (patch.scope === undefined || patch.scope === 'report'))
         delete next.scope
       if (patch.value?.length === 0) delete next.value

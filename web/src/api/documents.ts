@@ -121,6 +121,27 @@ export async function runDocumentQuery(
 }
 
 /**
+ * The choices of a page filter control whose saved definition names a values
+ * query, run as the caller. The server finds the filter and the query in the
+ * saved document; only the report and an optional search are sent.
+ */
+export async function listPageFilterValues(
+  documentId: string,
+  reportId: string,
+  filterId: string,
+  signal?: AbortSignal,
+  search?: string,
+) {
+  return unwrap(
+    await api.POST('/api/v1/documents/{documentId}/page-filters/{filterId}/values', {
+      params: { path: { documentId, filterId } },
+      body: { reportId, ...(search ? { search } : {}) },
+      signal,
+    }),
+  )
+}
+
+/**
  * Prints one report tab of the saved document as a PDF, as the caller. Only the
  * report id and the prompt answers are sent: the server loads the stored
  * document, runs its stored queries and lays it out with the paginated report

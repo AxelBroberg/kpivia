@@ -656,6 +656,12 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     scope: 'Geldt voor',
     scope_report: 'Hele tabblad',
     scope_section: 'Sectie {{n}}: {{dimension}}',
+    valuesQuery: 'Waarden uit query',
+    valuesQuery_none: 'Geen (unieke waarden van het veld)',
+    valuesFallback:
+      'De keuzes uit de query "{{query}}" zijn beschikbaar zodra het document is opgeslagen. Tot dan worden de unieke waarden van het veld getoond.',
+    valuesTruncated: 'De eerste {{max}} waarden van de query worden getoond.',
+    valuesError: 'De keuzes konden niet uit de query worden geladen.',
     scopeChip: 'Sectie {{n}}',
     bar: 'Paginafilters',
     title: 'Paginafilters',

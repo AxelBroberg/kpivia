@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { listPageFilterValues } from '@/api/documents'
 import { runSemanticQuery } from '@/api/semantic'
 
 import { findQuery, type DocumentDefinition } from './model'
@@ -24,6 +25,8 @@ export interface Choice {
 export interface Choices {
   items: Choice[]
   status: 'ready' | 'loading' | 'error'
+  /** The source had more values than are listed. */
+  truncated?: boolean
 }
 
 /** A value read from a result cell, in the prompt's type; undefined when it does not fit. */
@@ -95,4 +98,40 @@ export function useChoices(
       items: distinct(idx >= 0 ? q.data.data[idx] : undefined),
     }
   }, [source, prompt.type, fromQuery, fromField, canQuery])
+}
+
+/**
+ * The choices of a page filter from its values query, asked of the server as
+ * the viewer: the server reads the filter and the query from the saved
+ * document and runs it with the viewer's own access and data policies, so only
+ * the report and the filter are named here. Disabled (undefined) when `enabled`
+ * is false.
+ */
+export function usePageFilterValues(
+  documentId: string,
+  version: number,
+  reportId: string,
+  filterId: string,
+  type: PromptType,
+  enabled: boolean,
+): Choices | undefined {
+  const q = useQuery({
+    queryKey: ['document', 'page-filter-values', documentId, version, reportId, filterId],
+    queryFn: ({ signal }) => listPageFilterValues(documentId, reportId, filterId, signal),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
+  })
+  return useMemo(() => {
+    if (!enabled) return undefined
+    if (q.isError) return { status: 'error', items: [] }
+    if (!q.data) return { status: 'loading', items: [] }
+    const items: Choice[] = []
+    for (const v of q.data.values) {
+      const value = coerce(type, v.value)
+      if (value !== undefined) items.push({ value, label: v.label })
+    }
+    return { status: 'ready', items, truncated: q.data.truncated }
+  }, [enabled, q.isError, q.data, type])
 }

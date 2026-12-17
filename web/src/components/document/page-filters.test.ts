@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { emptyDocument, removeSection } from './model'
+import { emptyDocument, removeQuery, removeSection } from './model'
 import {
   addPageFilter,
   applicableFilters,
@@ -253,5 +253,42 @@ describe('page filters scoped to a section', () => {
       's1',
     )
     expect(only.reports[0]).not.toHaveProperty('pageFilters')
+  })
+})
+
+describe('page filter values from a query', () => {
+  const withQuery = () => {
+    let d = addPageFilter(emptyDocument(), 'r1', 'sales.region', 'text').definition
+    d = {
+      ...d,
+      queries: [
+        { id: 'qv', name: 'Regions', query: { kind: 'sql', dataSourceId: 'd', sql: 'SELECT 1' } },
+      ],
+    }
+    return updatePageFilter(d, 'r1', 'f1', { valuesQueryId: 'qv' })
+  }
+  const first = (d: ReturnType<typeof withQuery>) => pageFiltersOf(d.reports[0])[0]
+
+  it('names the query on a list control and clears it with None', () => {
+    let d = withQuery()
+    expect(first(d)).toMatchObject({ control: 'dropdown', valuesQueryId: 'qv' })
+    d = updatePageFilter(d, 'r1', 'f1', { valuesQueryId: undefined })
+    expect(first(d)).not.toHaveProperty('valuesQueryId')
+  })
+
+  it('drops the query when the control is no longer a list or the query is removed', () => {
+    const d = withQuery()
+    expect(first(updatePageFilter(d, 'r1', 'f1', { control: 'text' }))).not.toHaveProperty(
+      'valuesQueryId',
+    )
+    expect(first(updatePageFilter(d, 'r1', 'f1', { control: undefined }))).not.toHaveProperty(
+      'valuesQueryId',
+    )
+    // A change of operator to a list one keeps a list control, so the query stays.
+    expect(first(updatePageFilter(d, 'r1', 'f1', { op: 'in' }))).toMatchObject({
+      control: 'multiselect',
+      valuesQueryId: 'qv',
+    })
+    expect(first(removeQuery(d, 'qv'))).not.toHaveProperty('valuesQueryId')
   })
 })
