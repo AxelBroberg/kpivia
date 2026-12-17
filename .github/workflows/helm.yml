@@ -59,7 +59,8 @@ jobs:
             echo "::error::chart rendered without secrets.database.existingSecret"; exit 1
           fi
       - name: Build image
-        run: docker build --build-arg VERSION=ci -t kpivia:ci .
+        # Base images pull through mirror.gcr.io (Docker Hub quota).
+        run: docker build $(scripts/ci-build-args.sh) --build-arg VERSION=ci -t kpivia:ci .
       - name: Extract encryption smoke test (required mode, read-only image)
         run: |
           docker run --rm --read-only --tmpfs /tmp kpivia:ci extracts check
@@ -69,7 +70,7 @@ jobs:
         run: |
           set -eu
           kind load docker-image kpivia:ci
-          kubectl apply -f deploy/helm/ci/postgres.yaml
+          sed "s#image: postgres:#image: mirror.gcr.io/library/postgres:#" deploy/helm/ci/postgres.yaml | kubectl apply -f -
           kubectl rollout status deployment/postgres --timeout=180s
           docker run --rm kpivia:ci keys generate > keyring
           kubectl create secret generic kpivia-keys --from-file=encryption-keys=keyring
