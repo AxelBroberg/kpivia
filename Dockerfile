@@ -44,7 +44,11 @@ COPY web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY web/ ./
-RUN pnpm build
+# Node's default heap limit is derived from the machine's RAM and is too small for
+# the Vite build on a 2 GB server (the public demo); this raises it. Override with
+# --build-arg WEB_BUILD_HEAP_MB=... where more or less is wanted.
+ARG WEB_BUILD_HEAP_MB=1536
+RUN NODE_OPTIONS="--max-old-space-size=${WEB_BUILD_HEAP_MB}" pnpm build
 
 # ---------------------------------------------------------------------------
 # DuckDB extensions (httpfs), fetched once at build time for the target
