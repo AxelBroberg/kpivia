@@ -474,7 +474,7 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, _, _ := crun(stranger, "cu"); code != http.StatusForbidden || aloneCode != http.StatusForbidden {
 		t.Errorf("combined query without data source access = %d (operand alone %d), want 403 for both", code, aloneCode)
 	}
-	for q, want := range map[string]string{"cu": "[[7 7]]", "ci": "[]", "ce": "[[7 7]]", "cr": "[]", "cn": "[[7 7]]"} {
+	for q, want := range map[string]string{"cu": "[[7] [7]]", "ci": "[]", "ce": "[[7] [7]]", "cr": "[]", "cn": "[[7] [7]]"} {
 		code, got, _ := crun(viewer, q)
 		if want == "[]" {
 			want = "[[] []]"
