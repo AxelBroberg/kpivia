@@ -17,7 +17,9 @@
    public/theme-init.js and kept in sync by src/lib/theme.tsx. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+:root,
+/* The document page is paper: it keeps the light palette in dark mode. */
+.dark .paper {
   color-scheme: light;
 
   /* Shape */
