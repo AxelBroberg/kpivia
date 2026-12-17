@@ -156,3 +156,15 @@ SELECT id, kind, collection_id, name, definition, created_by, updated_at
 FROM content_items
 WHERE kind = ANY(@kinds::text[])
 ORDER BY id;
+
+-- name: GetOfflineSettings :one
+SELECT dashboard_id, enabled, allow_restricted, updated_by, updated_at
+FROM dashboard_offline_settings WHERE dashboard_id = @dashboard_id;
+
+-- name: UpsertOfflineSettings :one
+INSERT INTO dashboard_offline_settings (dashboard_id, enabled, allow_restricted, updated_by)
+VALUES (@dashboard_id, @enabled, @allow_restricted, @actor)
+ON CONFLICT (dashboard_id) DO UPDATE
+SET enabled = EXCLUDED.enabled, allow_restricted = EXCLUDED.allow_restricted,
+    updated_by = EXCLUDED.updated_by, updated_at = now()
+RETURNING dashboard_id, enabled, allow_restricted, updated_by, updated_at;
