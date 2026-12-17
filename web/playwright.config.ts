@@ -30,6 +30,23 @@ function ipad(width: number, height: number, scale = 2) {
   }
 }
 
+/**
+ * Phone profile: the narrowest supported width (360 px) and an iPhone 15, with
+ * touch, a mobile viewport and a Safari user agent (WebKit in CI).
+ */
+function phone(width: number, height: number) {
+  const { userAgent, isMobile, hasTouch, deviceScaleFactor } = devices['iPhone 15']
+  return {
+    userAgent,
+    isMobile,
+    hasTouch,
+    viewport: { width, height },
+    screen: { width, height },
+    deviceScaleFactor,
+    ...(useChromium ? {} : { defaultBrowserType: 'webkit' as const }),
+  }
+}
+
 export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/.results',
@@ -52,6 +69,9 @@ export default defineConfig({
     { name: 'ipad-pro-landscape', use: ipad(1376, 1032) },
     // Split View / Slide Over: Safari gets a narrow, phone-like column.
     { name: 'ipad-split-view', use: ipad(507, 1080) },
+    // Phones: 360 px is the narrowest supported width (WCAG 1.4.10 reflow).
+    { name: 'phone-360', use: phone(360, 740) },
+    { name: 'phone-iphone', use: phone(393, 852) },
   ],
   webServer: {
     command: 'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',

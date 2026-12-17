@@ -1,6 +1,6 @@
-# Tablet end-to-end tests
+# Tablet and phone end-to-end tests
 
-Playwright specs that run the built UI with **iPad device profiles** (touch, Safari user agent, real iPad CSS viewports: 10th/11th gen portrait and landscape, mini, Pro 13" and a narrow Split View column). CI runs them in **WebKit**, the engine behind every browser on iPadOS.
+Playwright specs that run the built UI with **iPad device profiles** (touch, Safari user agent, real iPad CSS viewports: 10th/11th gen portrait and landscape, mini, Pro 13" and a narrow Split View column) and **phone profiles** (360 px, the narrowest supported width, and an iPhone 15). `phone.spec.ts` checks that dashboards stack into one column that fits the screen and that cards can be reordered by tapping. CI runs them in **WebKit**, the engine behind every browser on iPadOS.
 
 The API is answered in the browser from `api-mock.ts`, which generates responses from `api/openapi.yaml` and overrides a few fixtures, so no Go server or database is needed.
 
