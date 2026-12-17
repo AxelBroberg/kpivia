@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 
 import { saveDocument, type Document } from '@/api/documents'
 import { FormError } from '@/components/auth/fields'
+import { ShareDocumentDialog } from '@/components/share/share-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -121,6 +122,7 @@ import {
   modeFromSearch,
   searchWithMode,
   useCanEdit,
+  useCanShare,
   useFullscreen,
   type Mode,
 } from './reading-mode'
@@ -243,6 +245,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   const [clipboard, setClipboard] = useState<DocumentBlock | undefined>()
   // Reading is the only mode for people who cannot edit, and `?mode=read` opens it for anyone.
   const canEdit = useCanEdit()
+  const canShare = useCanShare()
   const [asked, setAsked] = useState<Mode>(
     () => (initialMode ? 'reading' : modeFromSearch(globalThis.location.search)) ?? 'design',
   )
@@ -306,6 +309,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     ),
   )
   const [pageDialog, setPageDialog] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const pageState = useMemo<PageFilterState>(
     () =>
       pageFilters.length === 0
@@ -1092,12 +1096,12 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       {t('documents.save')}
                     </Button>
                   )}
-                  {canEdit && (
+                  {canShare && (
                     <Button
                       variant="outline"
                       className={toolbarButton}
                       onClick={() => {
-                        toast.info(t('documents.shareSoon'))
+                        setSharing(true)
                       }}
                     >
                       <Share2 aria-hidden="true" />
@@ -1432,6 +1436,14 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                     }}
                   />
                 </Suspense>
+              )}
+              {sharing && (
+                <ShareDocumentDialog
+                  documentId={doc.id}
+                  onClose={() => {
+                    setSharing(false)
+                  }}
+                />
               )}
               {pageDialog && report && (
                 <Suspense fallback={null}>
