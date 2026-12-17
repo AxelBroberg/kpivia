@@ -4,7 +4,7 @@
 export default {
   lang: 'sv', label: 'Svenska', other: 'en',
   meta: { tagline: 'Egenhostad business intelligence med full kontroll' },
-  nav: { features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt', menu: 'Meny', language: 'Språk' },
+  nav: { product: 'Produkt', security: 'Säkerhet', compare: 'Jämför', features: 'Funktioner', pricing: 'Priser', demo: 'Demo', contact: 'Kontakt', menu: 'Meny', language: 'Språk' },
   skip: 'Hoppa till innehållet',
   draftBanner: 'Arbetsutkast: produktnamn, domän, bolag och priser är inte slutliga.',
   home: {
@@ -127,6 +127,45 @@ export default {
         ['Ansvar och tillämplig lag', 'Webbplatsen tillhandahålls i befintligt skick. Programvaran tillhandahålls under AGPL-3.0-only utan garanti och utan ansvar, enligt avsnitt 15 och 16 i licensen. Inget här begränsar ansvar som enligt lag inte kan begränsas, eller tvingande konsumenträttigheter. Svensk lag gäller och svenska domstolar har behörighet, med förbehåll för tvingande regler som ger dig andra rättigheter.'],
       ],
     },
+  },
+  articles: {
+    product: {
+      title: 'Produkt',
+      lead: 'Vad Kpivia gör i dag. Punkter markerade som planerade är inte byggda än.',
+      sections: [
+        ['Semantiskt lager', 'Beskriv tabeller, dimensioner och mått en gång. Alla diagram, dashboards och exporter kompileras från samma definitioner, så ett nyckeltal betyder samma sak överallt.'],
+        ['Dashboards och diagram', 'Interaktiva dashboards med filter, nyckeltalsrutor, mätare och ett diagrambibliotek som fungerar i ljust och mörkt läge, samt utskriftsklara sidindelade rapporter.'],
+        ['Schemaläggning och larm', 'Skicka dashboards och rapporter enligt schema och få larm när ett tal passerar ett tröskelvärde.'],
+        ['SQL-editor och kalkylbladsanalys', 'Skriv SQL när du behöver, eller arbeta i ett kalkylbladsliknande rutnät med formler, grupper och pivottabeller.'],
+        ['Inbäddning och Microsoft 365', 'Visa dashboards i SharePoint-sidor och Microsoft Teams-flikar. Användare loggar in med Microsoft Entra ID och ser bara det deras eget Kpivia-konto tillåter.'],
+        ['AI-assistent (planerad)', 'En valfri assistent som gör om frågor till sökfrågor finns på färdplanen. Den är inte byggd och blir avstängd om du inte konfigurerar en modelleverantör.'],
+      ],
+    },
+    security: {
+      title: 'Säkerhet och förtroende',
+      lead: 'Hur Kpivia skyddar dina data och vad som förblir ditt ansvar som driftansvarig. Detta är inte en certifiering.',
+      sections: [
+        ['Dina data stannar hos dig', 'Kpivia är egenhostat. Ingen telemetri skickas om du inte konfigurerar det, och PostgreSQL är det enda beroendet.'],
+        ['Inloggning och åtkomst', 'Lokala konton, MFA, passkeys, OIDC- och SAML-inloggning, SCIM-provisionering, rollbaserad åtkomst och behörigheter på samlingar.'],
+        ['Kryptering', 'Lagrade hemligheter, till exempel uppgifter till datakällor, krypteras i vila med envelope-kryptering.'],
+        ['Granskningslogg', 'Säkerhetsrelevanta händelser hamnar i en manipulationssäker, hashkedjad granskningslogg som du kan verifiera och exportera.'],
+        ['Säker utveckling', 'Beroenden skannas, byggen publicerar en SBOM och koden analyseras med CodeQL. Sårbarheter hanteras enligt säkerhetspolicyn i repot.'],
+        ['Stöd för regelefterlevnad', 'Efterlevnadspaketet kopplar produktens funktioner till GDPR, ISO/IEC 27001, NIS2 och Cyber Resilience Act, med en härdningsguide. Det visar vad produkten stödjer och vad du själv måste göra.'],
+      ],
+      link: 'Läs efterlevnadspaketet',
+    },
+    compare: {
+      title: 'Jämför',
+      lead: 'Hur Kpivia förhåller sig till andra verktyg. Påståendena är begränsade till fakta där vi kan peka på en öppen källa; källorna är länkade. Kontrollera dem innan du bestämmer dig, eftersom leverantörer ändrar sina planer.',
+      sections: [
+        ['Metabase', 'Öppen källkod (AGPL) som du kan köra själv. SAML, SCIM och vissa styrningsfunktioner kräver en betald plan. Jämförelse finns på startsidan.'],
+        ['Apache Superset', 'Öppen källkod (Apache-2.0) och går att köra själv. Ett verktyg för SQL och diagram byggt på dataset. Vi har inte bedömt det funktion för funktion.'],
+        ['Microsoft Power BI', 'En Microsoft-produkt med licensiering per användare och en molntjänst. En lokal rapportserver finns med egna licensvillkor. Det är inte öppen källkod.'],
+        ['Tableau', 'En kommersiell produkt från Salesforce med licensiering per användare, som molntjänst eller egen server. Det är inte öppen källkod.'],
+      ],
+      sources: 'Källa',
+    },
+    notice: 'Arbetsutkast, inte ett bindande erbjudande.',
   },
   footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', source: 'Källkod', lang: 'English' },
 };
