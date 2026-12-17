@@ -177,3 +177,75 @@ func TestIntegrationWorkspaceCoversContentTables(t *testing.T) {
 		t.Errorf("only %d tables carry workspace_id", n)
 	}
 }
+
+// Dependent rows take the workspace of their parent even when written by an
+// unscoped background job, and are invisible to other workspaces.
+func TestIntegrationWorkspaceDependentsInheritParent(t *testing.T) {
+	t.Parallel()
+	db := pgtest.New(t)
+	pool := workspacePool(t, db)
+	ctx := t.Context()
+	a, b := newWorkspace(t, db, "acme"), newWorkspace(t, db, "globex")
+
+	uid := uuid.Must(uuid.NewV7())
+	if _, err := pool.Exec(database.WithWorkspace(ctx, a),
+		`INSERT INTO users (id, email, display_name, status) VALUES ($1, 'a@example.test', 'x', 'active')`, uid); err != nil {
+		t.Fatal(err)
+	}
+	// An unscoped insert (background job) into a dependent table.
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO api_tokens (id, user_id, name, token_hash, prefix, expires_at) VALUES ($1, $2, 't', $3, 'kpv', now() + interval '1 day')`,
+		uuid.Must(uuid.NewV7()), uid, []byte("hash")); err != nil {
+		t.Fatal(err)
+	}
+	var ws uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT workspace_id FROM api_tokens WHERE user_id = $1`, uid).Scan(&ws); err != nil || ws != a {
+		t.Fatalf("dependent workspace = %s, %v; want %s", ws, err, a)
+	}
+	var n int
+	if err := pool.QueryRow(database.WithWorkspace(ctx, b), `SELECT count(*) FROM api_tokens`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("other workspace sees %d tokens, %v; want 0", n, err)
+	}
+	if err := pool.QueryRow(database.WithWorkspace(ctx, a), `SELECT count(*) FROM api_tokens`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("own workspace sees %d tokens, %v; want 1", n, err)
+	}
+}
+
+func TestIntegrationWorkspaceCoversDependentsAndAudit(t *testing.T) {
+	t.Parallel()
+	db := pgtest.New(t)
+	for _, table := range []string{"audit_events", "role_assignments", "group_members", "api_tokens", "content_versions", "alert_events", "input_rows"} {
+		var rls, force bool
+		err := db.Pool.QueryRow(t.Context(),
+			`SELECT c.relrowsecurity, c.relforcerowsecurity FROM pg_class c
+			  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'workspace_id'
+			 WHERE c.relname = $1 AND c.relkind = 'r'`, table).Scan(&rls, &force)
+		if err != nil || !rls || !force {
+			t.Errorf("%s: workspace_id with forced row security missing (%v, %v, %v)", table, rls, force, err)
+		}
+	}
+}
+
+// Moving a parent to another workspace takes its dependents along.
+func TestIntegrationWorkspaceDependentsFollowParent(t *testing.T) {
+	t.Parallel()
+	db := pgtest.New(t)
+	ctx := t.Context()
+	a, b := newWorkspace(t, db, "acme"), newWorkspace(t, db, "globex")
+	uid := uuid.Must(uuid.NewV7())
+	if _, err := db.Pool.Exec(ctx, `INSERT INTO users (id, email, display_name, status, workspace_id) VALUES ($1, 'a@example.test', 'x', 'active', $2)`, uid, a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(ctx,
+		`INSERT INTO api_tokens (id, user_id, name, token_hash, prefix, expires_at) VALUES ($1, $2, 't', $3, 'kpv', now() + interval '1 day')`,
+		uuid.Must(uuid.NewV7()), uid, []byte("hash")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(ctx, `UPDATE users SET workspace_id = $1 WHERE id = $2`, b, uid); err != nil {
+		t.Fatal(err)
+	}
+	var ws uuid.UUID
+	if err := db.Pool.QueryRow(ctx, `SELECT workspace_id FROM api_tokens WHERE user_id = $1`, uid).Scan(&ws); err != nil || ws != b {
+		t.Errorf("token workspace after move = %s, %v; want %s", ws, err, b)
+	}
+}
