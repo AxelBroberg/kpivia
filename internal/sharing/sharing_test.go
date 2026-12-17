@@ -4,6 +4,7 @@
 package sharing
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -72,12 +73,12 @@ func TestPasswordLockout(t *testing.T) {
 
 func TestResolveRefusesWhenDisabledOrMalformed(t *testing.T) {
 	s := New(Deps{Config: Config{Enabled: false}})
-	if _, err := s.Resolve(t.Context(), Prefix+"abc"); err != ErrNotFound {
+	if _, err := s.Resolve(t.Context(), Prefix+"abc"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("disabled: %v", err)
 	}
 	on := New(Deps{Config: Config{Enabled: true}})
 	for _, bad := range []string{"", "abc", Prefix + string(make([]byte, 200))} {
-		if _, err := on.Resolve(t.Context(), bad); err != ErrNotFound {
+		if _, err := on.Resolve(t.Context(), bad); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("%q: %v", bad, err)
 		}
 	}
