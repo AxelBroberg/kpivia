@@ -252,30 +252,31 @@ function ChoicePicker({
       {choices.status === 'ready' && matching.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('documents.prompts.noChoices')}</p>
       )}
-      <ul
+      <div
         role={prompt.multi ? 'group' : 'radiogroup'}
         aria-label={label}
-        className="grid max-h-56 gap-0.5 overflow-y-auto rounded-md border p-1"
         hidden={matching.length === 0}
       >
-        {matching.slice(0, SHOWN).map((c) => (
-          <li key={String(c.value)}>
-            <label className="flex min-h-11 cursor-pointer touch-manipulation items-center gap-3 rounded px-2 text-sm hover:bg-accent has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
-              <input
-                type={prompt.multi ? 'checkbox' : 'radio'}
-                name={name}
-                className="size-5 accent-primary"
-                disabled={disabled}
-                checked={selected(c.value)}
-                onChange={() => {
-                  toggle(c.value)
-                }}
-              />
-              <span className="min-w-0 truncate">{c.label}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
+        <ul className="grid max-h-56 gap-0.5 overflow-y-auto rounded-md border p-1">
+          {matching.slice(0, SHOWN).map((c) => (
+            <li key={String(c.value)}>
+              <label className="flex min-h-11 cursor-pointer touch-manipulation items-center gap-3 rounded px-2 text-sm hover:bg-accent has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
+                <input
+                  type={prompt.multi ? 'checkbox' : 'radio'}
+                  name={name}
+                  className="size-5 accent-primary"
+                  disabled={disabled}
+                  checked={selected(c.value)}
+                  onChange={() => {
+                    toggle(c.value)
+                  }}
+                />
+                <span className="min-w-0 truncate">{c.label}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
       {matching.length > SHOWN && (
         <p className="text-xs text-muted-foreground">
           {t('documents.prompts.refineSearch', { shown: SHOWN, count: matching.length })}

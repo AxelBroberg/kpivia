@@ -10666,6 +10666,53 @@ components:
             definition:
               $ref: "#/components/schemas/ReportDefinition"
           required: [definition]
+    DocumentPageFilter:
+      type: object
+      description: |
+        A page filter of a report tab (ADR-0029). It is applied, as an AND
+        condition, to every stored semantic query of the document that uses
+        a field of the same model as `field` (the part before the first
+        dot), whenever a block of the tab runs. The stored definition holds
+        the field, the operator and the type; a run only supplies values
+        (see `RunDocumentQueryRequest`), so a client never chooses a field
+        or an operator. `value` is the author's value: the fixed value of a
+        filter without `control`, the default of one with it. Operators that
+        take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+        (exactly two for `between`), the others exactly one. Filter IDs are
+        unique in the whole document.
+      properties:
+        id:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        field:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: A semantic field as `model.field`.
+        op:
+          type: string
+          enum: [eq, neq, in, not_in, gt, gte, lt, lte, between, contains, not_contains, starts_with]
+        type:
+          type: string
+          enum: [text, number, date, boolean]
+          description: Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+        value:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/SemanticValue"
+        label:
+          type: string
+          maxLength: 200
+        control:
+          type: string
+          enum: [dropdown, multiselect, daterange, text]
+          description: |
+            The input control a viewer answers the filter with. Without one
+            the filter is fixed. `dropdown` needs an operator that takes one
+            value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+            date, and `text` a text and an operator that takes one value.
+      required: [id, field, op, type]
     DocumentPrompt:
       type: object
       description: |
@@ -10866,6 +10913,12 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+              pageFilters:
+                type: array
+                maxItems: 20
+                description: Page filters of this tab; see `DocumentPageFilter`.
+                items:
+                  $ref: "#/components/schemas/DocumentPageFilter"
               sections:
                 type: array
                 items:
@@ -14129,7 +14182,7 @@ components:
       type: object
       description: |
         Which report tab to print and the viewer's answers to the document's
-        prompts; it never carries a query or a layout.
+        prompts and the tab's page filters; it never carries a query or a layout.
       required: [reportId, format]
       properties:
         reportId:
@@ -14143,6 +14196,28 @@ components:
           type: array
           maxItems: 20
           description: Answers to prompts, as for `runDocumentQuery`.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        pageFilters:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the page filters of the printed report,
+            by filter ID. Only a filter that has a `control` can be
+            answered. Values are checked against the filter's type and
+            operator (as for prompt answers) and set on the stored semantic
+            queries that use the filter's model; the field and operator
+            always come from the stored definition. An answer with no
+            values falls back to the filter's own value.
           items:
             type: object
             properties:
@@ -14170,6 +14245,35 @@ components:
             filters that name the prompt. An optional prompt without values
             drops those filters; a required prompt that a filter of this
             query names and that has no values is refused (400).
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              values:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/SemanticValue"
+            required: [id, values]
+        reportId:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]{1,64}$"
+          description: |
+            The report tab the query runs for: its page filters (with the
+            answers in `pageFilters`) are applied. Without it no page
+            filter applies.
+        pageFilters:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the page filters of the report named by `reportId`,
+            by filter ID. Only a filter that has a `control` can be
+            answered. Values are checked against the filter's type and
+            operator (as for prompt answers) and set on the stored semantic
+            queries that use the filter's model; the field and operator
+            always come from the stored definition. An answer with no
+            values falls back to the filter's own value.
           items:
             type: object
             properties:

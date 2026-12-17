@@ -1109,6 +1109,102 @@ func (e DocumentDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for DocumentPageFilterControl.
+const (
+	DocumentPageFilterControlDaterange   DocumentPageFilterControl = "daterange"
+	DocumentPageFilterControlDropdown    DocumentPageFilterControl = "dropdown"
+	DocumentPageFilterControlMultiselect DocumentPageFilterControl = "multiselect"
+	DocumentPageFilterControlText        DocumentPageFilterControl = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterControl enum.
+func (e DocumentPageFilterControl) Valid() bool {
+	switch e {
+	case DocumentPageFilterControlDaterange:
+		return true
+	case DocumentPageFilterControlDropdown:
+		return true
+	case DocumentPageFilterControlMultiselect:
+		return true
+	case DocumentPageFilterControlText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPageFilterOp.
+const (
+	DocumentPageFilterOpBetween     DocumentPageFilterOp = "between"
+	DocumentPageFilterOpContains    DocumentPageFilterOp = "contains"
+	DocumentPageFilterOpEq          DocumentPageFilterOp = "eq"
+	DocumentPageFilterOpGt          DocumentPageFilterOp = "gt"
+	DocumentPageFilterOpGte         DocumentPageFilterOp = "gte"
+	DocumentPageFilterOpIn          DocumentPageFilterOp = "in"
+	DocumentPageFilterOpLt          DocumentPageFilterOp = "lt"
+	DocumentPageFilterOpLte         DocumentPageFilterOp = "lte"
+	DocumentPageFilterOpNeq         DocumentPageFilterOp = "neq"
+	DocumentPageFilterOpNotContains DocumentPageFilterOp = "not_contains"
+	DocumentPageFilterOpNotIn       DocumentPageFilterOp = "not_in"
+	DocumentPageFilterOpStartsWith  DocumentPageFilterOp = "starts_with"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterOp enum.
+func (e DocumentPageFilterOp) Valid() bool {
+	switch e {
+	case DocumentPageFilterOpBetween:
+		return true
+	case DocumentPageFilterOpContains:
+		return true
+	case DocumentPageFilterOpEq:
+		return true
+	case DocumentPageFilterOpGt:
+		return true
+	case DocumentPageFilterOpGte:
+		return true
+	case DocumentPageFilterOpIn:
+		return true
+	case DocumentPageFilterOpLt:
+		return true
+	case DocumentPageFilterOpLte:
+		return true
+	case DocumentPageFilterOpNeq:
+		return true
+	case DocumentPageFilterOpNotContains:
+		return true
+	case DocumentPageFilterOpNotIn:
+		return true
+	case DocumentPageFilterOpStartsWith:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentPageFilterType.
+const (
+	DocumentPageFilterTypeBoolean DocumentPageFilterType = "boolean"
+	DocumentPageFilterTypeDate    DocumentPageFilterType = "date"
+	DocumentPageFilterTypeNumber  DocumentPageFilterType = "number"
+	DocumentPageFilterTypeText    DocumentPageFilterType = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentPageFilterType enum.
+func (e DocumentPageFilterType) Valid() bool {
+	switch e {
+	case DocumentPageFilterTypeBoolean:
+		return true
+	case DocumentPageFilterTypeDate:
+		return true
+	case DocumentPageFilterTypeNumber:
+		return true
+	case DocumentPageFilterTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentPromptType.
 const (
 	DocumentPromptTypeBoolean DocumentPromptType = "boolean"
@@ -5178,6 +5274,9 @@ type DocumentDefinition struct {
 		Layout  DocumentDefinitionReportsLayout `json:"layout"`
 		Name    string                          `json:"name"`
 
+		// PageFilters Page filters of this tab; see `DocumentPageFilter`.
+		PageFilters *[]DocumentPageFilter `json:"pageFilters,omitempty"`
+
 		// Print The paginated report definition of ADR-0028, embedded unchanged.
 		Print    *map[string]any `json:"print,omitempty"`
 		Sections *[]struct {
@@ -5245,6 +5344,47 @@ type DocumentHierarchy struct {
 	Levels []string `json:"levels"`
 	Name   string   `json:"name"`
 }
+
+// DocumentPageFilter A page filter of a report tab (ADR-0029). It is applied, as an AND
+// condition, to every stored semantic query of the document that uses
+// a field of the same model as `field` (the part before the first
+// dot), whenever a block of the tab runs. The stored definition holds
+// the field, the operator and the type; a run only supplies values
+// (see `RunDocumentQueryRequest`), so a client never chooses a field
+// or an operator. `value` is the author's value: the fixed value of a
+// filter without `control`, the default of one with it. Operators that
+// take a list (`in`, `not_in`, `between`) take 1 to 1000 values
+// (exactly two for `between`), the others exactly one. Filter IDs are
+// unique in the whole document.
+type DocumentPageFilter struct {
+	// Control The input control a viewer answers the filter with. Without one
+	// the filter is fixed. `dropdown` needs an operator that takes one
+	// value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+	// date, and `text` a text and an operator that takes one value.
+	Control *DocumentPageFilterControl `json:"control,omitempty"`
+
+	// Field A semantic field as `model.field`.
+	Field string               `json:"field"`
+	Id    string               `json:"id"`
+	Label *string              `json:"label,omitempty"`
+	Op    DocumentPageFilterOp `json:"op"`
+
+	// Type Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+	Type  DocumentPageFilterType `json:"type"`
+	Value *[]SemanticValue       `json:"value,omitempty"`
+}
+
+// DocumentPageFilterControl The input control a viewer answers the filter with. Without one
+// the filter is fixed. `dropdown` needs an operator that takes one
+// value, `multiselect` `in` or `not_in`, `daterange` `between` on a
+// date, and `text` a text and an operator that takes one value.
+type DocumentPageFilterControl string
+
+// DocumentPageFilterOp defines model for DocumentPageFilter.Op.
+type DocumentPageFilterOp string
+
+// DocumentPageFilterType Type of the values; text holds at most 1000 characters, dates are YYYY-MM-DD or RFC 3339.
+type DocumentPageFilterType string
 
 // DocumentPrompt A prompt of a document. `default` is one value, or a list of 1 to 1000
 // values when `multi`. Text values hold at most 1000 characters, dates
@@ -5435,9 +5575,21 @@ type EmbedSession struct {
 }
 
 // ExportDocumentRequest Which report tab to print and the viewer's answers to the document's
-// prompts; it never carries a query or a layout.
+// prompts and the tab's page filters; it never carries a query or a layout.
 type ExportDocumentRequest struct {
 	Format ExportDocumentRequestFormat `json:"format"`
+
+	// PageFilters Answers to the page filters of the printed report,
+	// by filter ID. Only a filter that has a `control` can be
+	// answered. Values are checked against the filter's type and
+	// operator (as for prompt answers) and set on the stored semantic
+	// queries that use the filter's model; the field and operator
+	// always come from the stored definition. An answer with no
+	// values falls back to the filter's own value.
+	PageFilters *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"pageFilters,omitempty"`
 
 	// Prompts Answers to prompts, as for `runDocumentQuery`.
 	Prompts *[]struct {
@@ -7388,6 +7540,18 @@ type RunDocumentQueryRequest struct {
 	// available for SQL queries.
 	Drill *DocumentDrill `json:"drill,omitempty"`
 
+	// PageFilters Answers to the page filters of the report named by `reportId`,
+	// by filter ID. Only a filter that has a `control` can be
+	// answered. Values are checked against the filter's type and
+	// operator (as for prompt answers) and set on the stored semantic
+	// queries that use the filter's model; the field and operator
+	// always come from the stored definition. An answer with no
+	// values falls back to the filter's own value.
+	PageFilters *[]struct {
+		Id     string          `json:"id"`
+		Values []SemanticValue `json:"values"`
+	} `json:"pageFilters,omitempty"`
+
 	// Prompts Answers to prompts of the document, by prompt ID. Each value is
 	// checked against the prompt's type and `multi` (1 to 1000 values,
 	// exactly one otherwise) and set as the value of the stored query's
@@ -7401,6 +7565,11 @@ type RunDocumentQueryRequest struct {
 
 	// QueryId Client-chosen execution ID, so the run can be cancelled before its result arrives.
 	QueryId *openapi_types.UUID `json:"queryId,omitempty"`
+
+	// ReportId The report tab the query runs for: its page filters (with the
+	// answers in `pageFilters`) are applied. Without it no page
+	// filter applies.
+	ReportId *string `json:"reportId,omitempty"`
 }
 
 // RunDocumentQueryRequestCache defines model for RunDocumentQueryRequest.Cache.

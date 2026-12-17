@@ -20,6 +20,8 @@ interface Props {
   reportName: string
   prompts: readonly DocumentPrompt[]
   answers: Answers
+  /** The viewer's answers to the page filters of this tab, as the server takes them. */
+  pageFilters?: { id: string; values: (string | number | boolean)[] }[]
   /** The prompts have been answered, so the export has what it needs. */
   ready: boolean
   /** The open document has changes that are not saved: the PDF prints the saved version. */
@@ -38,6 +40,7 @@ export function ExportPdfButton({
   reportName,
   prompts,
   answers,
+  pageFilters,
   ready,
   dirty,
 }: Props) {
@@ -45,7 +48,13 @@ export function ExportPdfButton({
   const perms = useQuery(myPermissionsQueryOptions)
   const run = useMutation({
     mutationFn: async () => {
-      const blob = await exportDocumentPdf(documentId, reportId, exportPrompts(prompts, answers))
+      const blob = await exportDocumentPdf(
+        documentId,
+        reportId,
+        exportPrompts(prompts, answers),
+        undefined,
+        pageFilters,
+      )
       downloadBlob(blob, pdfFileName(documentName, reportName))
     },
     onSuccess: () => {

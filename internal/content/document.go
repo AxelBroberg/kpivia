@@ -73,11 +73,13 @@ type documentDefinition struct {
 		Formula string `json:"formula"`
 	} `json:"variables"`
 	Reports []struct {
-		ID       string            `json:"id"`
-		Name     string            `json:"name"`
-		Layout   string            `json:"layout"`
-		Filters  []json.RawMessage `json:"filters"`
-		Sections []struct {
+		ID      string            `json:"id"`
+		Name    string            `json:"name"`
+		Layout  string            `json:"layout"`
+		Filters []json.RawMessage `json:"filters"`
+		// PageFilters are validated by validatePageFilters.
+		PageFilters []DocumentPageFilter `json:"pageFilters"`
+		Sections    []struct {
 			ID        string `json:"id"`
 			Dimension string `json:"dimension"`
 			QueryID   string `json:"queryId"`
@@ -169,6 +171,9 @@ func ValidateDocument(definition json.RawMessage) error {
 		}
 	}
 	if err := validateHierarchies(&d); err != nil {
+		return err
+	}
+	if err := validatePageFilters(&d); err != nil {
 		return err
 	}
 	checkRefs := func(refs []documentFieldRef) bool {

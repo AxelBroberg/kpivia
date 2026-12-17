@@ -265,4 +265,86 @@ func TestIntegrationDocumentQueryRun(t *testing.T) {
 	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", bad); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
 		t.Errorf("unknown prompt reference saved = %d, want 400 or 422", code)
 	}
+
+	// Page filters: declared by a report tab of the stored document; a run supplies values only.
+	pageDoc := `{"name":"Paged","definition":{"schemaVersion":1,
+"queries":[{"id":"qp","name":"Total","query":{"kind":"semantic","measures":["t.total"]}},
+ {"id":"qo","name":"Other model","query":{"kind":"semantic","measures":["zz.total"]}},
+ {"id":"qq","name":"Raw","query":{"kind":"sql","dataSourceId":"` + shop + `","sql":"SELECT x FROM t"}}],
+"reports":[{"id":"r1","name":"One","layout":"canvas","blocks":[],"pageFilters":[
+ {"id":"pf1","field":"t.x","op":"gte","type":"number","control":"dropdown","value":[1]},
+ {"id":"pf2","field":"t.y","op":"in","type":"number","control":"multiselect"}]},
+ {"id":"r2","name":"Two","layout":"canvas","blocks":[],"pageFilters":[{"id":"fixed","field":"t.x","op":"gte","type":"number","value":[8]}]}]}}`
+	code, m = do(editor, http.MethodPost, "/api/v1/documents", pageDoc)
+	if code != http.StatusCreated {
+		t.Fatalf("create page filter document: %d %v", code, m)
+	}
+	fdoc := m["id"].(string)
+	frun := func(q string) string { return "/api/v1/documents/" + fdoc + "/queries/" + q + "/run" }
+	fask := func(user uuid.UUID, q, body string) (int, string) {
+		code, m := do(user, http.MethodPost, frun(q), body)
+		return code, fmt.Sprint(m["data"])
+	}
+	// Not shared: nothing, whatever the body says.
+	if code, _ := fask(stranger, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1]}]}`); code != http.StatusNotFound && code != http.StatusForbidden {
+		t.Errorf("page filters without document access = %d, want 403 or 404", code)
+	}
+	if code, _ := do(editor, http.MethodPut, "/api/v1/documents/"+fdoc+"/access", fmt.Sprintf(`{"principal":{"type":"user","id":%q},"level":"view"}`, viewer)); code != http.StatusNoContent {
+		t.Fatalf("share page filter document = %d", code)
+	}
+	// Without a report no page filter applies; the author's value of a control filter is the default.
+	if code, got := fask(viewer, "qp", ""); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("no report = %d %s, want 200 [[7]]", code, got)
+	}
+	if code, got := fask(viewer, "qp", `{"reportId":"r1"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("default x >= 1 = %d %s, want 200 [[7]]", code, got)
+	}
+	// An answer narrows the stored query: x >= 8 leaves no row to add up.
+	if code, got := fask(viewer, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[8]}]}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("answer x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	if code, got := fask(viewer, "qp", `{"reportId":"r1","pageFilters":[{"id":"pf2","values":[70,71]}]}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("answer y in (70, 71) = %d %s, want 200 [[7]]", code, got)
+	}
+	// A fixed filter applies without an answer, and cannot be answered.
+	if code, got := fask(viewer, "qp", `{"reportId":"r2"}`); code != http.StatusOK || got == "[[7]]" {
+		t.Errorf("fixed x >= 8 = %d %s, want no row to add up", code, got)
+	}
+	// Queries of another model and statements are left alone.
+	if code, got := fask(viewer, "qq", `{"reportId":"r2"}`); code != http.StatusOK || got != "[[7]]" {
+		t.Errorf("statement with page filters = %d %s, want 200 [[7]]", code, got)
+	}
+	for name, body := range map[string]string{
+		"fixed answered":    `{"reportId":"r2","pageFilters":[{"id":"fixed","values":[1]}]}`,
+		"other report":      `{"reportId":"r1","pageFilters":[{"id":"fixed","values":[1]}]}`,
+		"unknown id":        `{"reportId":"r1","pageFilters":[{"id":"zz","values":[1]}]}`,
+		"given twice":       `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1]},{"id":"pf1","values":[2]}]}`,
+		"two for one":       `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1,2]}]}`,
+		"wrong type":        `{"reportId":"r1","pageFilters":[{"id":"pf1","values":["a"]}]}`,
+		"no report":         `{"pageFilters":[{"id":"pf1","values":[1]}]}`,
+		"object value":      `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[{"a":1}]}]}`,
+		"field from client": `{"reportId":"r1","pageFilters":[{"id":"pf1","values":[1],"field":"t.y","op":"eq"}]}`,
+	} {
+		code, _ := fask(viewer, "qp", body)
+		want := http.StatusBadRequest
+		if name == "field from client" {
+			// Unknown fields are ignored: the stored field and operator apply.
+			want = http.StatusOK
+		}
+		if code != want {
+			t.Errorf("page filters %s = %d, want %d", name, code, want)
+		}
+	}
+	if code, _ := fask(viewer, "qp", `{"reportId":"nope"}`); code != http.StatusNotFound {
+		t.Errorf("unknown report = %d, want 404", code)
+	}
+	// A filter that names another model's field is only applied to queries of that model.
+	if code, _ := fask(viewer, "qo", `{"reportId":"r1"}`); code == http.StatusInternalServerError {
+		t.Errorf("query of another model = %d, want no server error", code)
+	}
+	// Definitions are validated when saved: a client cannot store an operator that does not fit.
+	badPF := strings.Replace(pageDoc, `"op":"gte","type":"number","control":"dropdown"`, `"op":"contains","type":"number","control":"dropdown"`, 1)
+	if code, _ := do(editor, http.MethodPost, "/api/v1/documents", badPF); code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("bad page filter saved = %d, want 400 or 422", code)
+	}
 }
