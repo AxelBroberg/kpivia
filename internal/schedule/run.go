@@ -301,18 +301,19 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 	if st != "" {
 		return st, why
 	}
+	m := s.msgsForRecipient(ctx, r.UserID, r.Email)
 	msg := delivery.Message{
 		ID: run.ID.String() + ":" + r.ID.String(), Event: "report.delivered",
-		Subject: "Report: " + sub.Name, Link: s.linkFor(sub.TargetKind, sub.TargetID),
+		Subject: fmt.Sprintf(m.reportSubject, sub.Name), Link: s.linkFor(sub.TargetKind, sub.TargetID),
 	}
 	if subject == nil {
 		// Nobody to evaluate as: no data, only a pointer to the report.
-		msg.Text = noticeText(sub)
+		msg.Text = noticeText(m, sub)
 		reason = reasonNotice
 	} else {
 		sctx := s.deps.Directory.As(ctx, *subject)
 		if sub.TargetKind == TargetReport {
-			text, atts, st, why := s.renderReport(sctx, sub)
+			text, atts, st, why := s.renderReport(sctx, m, sub)
 			if st != "" {
 				return st, why
 			}
@@ -322,7 +323,7 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 			if st != "" {
 				return st, why
 			}
-			msg.Text, msg.Attachments = s.reportBody(sub, tbl)
+			msg.Text, msg.Attachments = s.reportBody(m, sub, tbl)
 		}
 	}
 	if err := s.deps.Delivery.Deliver(ctx, target, msg); err != nil {
@@ -370,7 +371,7 @@ func (s *Service) evaluateMax(ctx context.Context, targetID uuid.UUID, needExpor
 // renderReport renders the report target as the subject in ctx and returns
 // the message text and the PDF attachment. A non-empty status means the
 // recipient must not get it.
-func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscription) (string, []delivery.Attachment, string, string) {
+func (s *Service) renderReport(ctx context.Context, m msgs, sub queries.ReportSubscription) (string, []delivery.Attachment, string, string) {
 	if s.deps.Reports == nil {
 		return "", nil, "skipped", reasonUnsupported
 	}
@@ -386,7 +387,7 @@ func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscripti
 	if err != nil {
 		return "", nil, "skipped", reasonNoAccess
 	}
-	text := "The report \"" + sub.Name + "\" ran."
+	text := fmt.Sprintf(m.reportRan, sub.Name)
 	if sub.Message != "" {
 		text = sub.Message + "\n\n" + text
 	}
@@ -405,15 +406,15 @@ func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscripti
 		if tbl, err = s.deps.Reports.RenderTable(ctx, item); err == nil {
 			if sub.Format == FormatCSV {
 				data, err = tbl.CSV()
-				name, ctype, what = fileName(sub.Name, "csv", s.deps.Now()), "text/csv", "CSV file"
+				name, ctype, what = fileName(sub.Name, "csv", s.deps.Now()), "text/csv", m.fileCSV
 			} else {
 				data, err = tbl.XLSX()
-				name, ctype, what = fileName(sub.Name, "xlsx", s.deps.Now()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Excel file"
+				name, ctype, what = fileName(sub.Name, "xlsx", s.deps.Now()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", m.fileXLSX
 			}
 		}
 	default:
 		data, err = s.deps.Reports.RenderPDF(ctx, item)
-		name, ctype, what = fileName(sub.Name, "pdf", s.deps.Now()), "application/pdf", "PDF"
+		name, ctype, what = fileName(sub.Name, "pdf", s.deps.Now()), "application/pdf", m.filePDF
 	}
 	switch {
 	case errors.Is(err, authz.ErrDenied):
@@ -422,15 +423,15 @@ func (s *Service) renderReport(ctx context.Context, sub queries.ReportSubscripti
 		return "", nil, "failed", reasonQueryFailed
 	}
 	if int64(len(data)) > s.deps.MaxAttachmentBytes {
-		return text + " The file is too large to attach; open the report in Kpivia.", nil, "", ""
+		return text + m.tooLarge, nil, "", ""
 	}
-	return text + " It is attached as a " + what + ".", []delivery.Attachment{{
+	return text + fmt.Sprintf(m.attachedAs, what), []delivery.Attachment{{
 		Name: name, ContentType: ctype, Data: data,
 	}}, "", ""
 }
 
-func noticeText(sub queries.ReportSubscription) string {
-	t := "The scheduled report \"" + sub.Name + "\" ran. This message contains no data; open the report in Kpivia to view it."
+func noticeText(m msgs, sub queries.ReportSubscription) string {
+	t := fmt.Sprintf(m.notice, sub.Name)
 	if sub.Message != "" {
 		t = sub.Message + "\n\n" + t
 	}
@@ -467,10 +468,10 @@ func fileName(name, ext string, at time.Time) string {
 	return n + "-" + at.UTC().Format("2006-01-02") + "." + ext
 }
 
-func (s *Service) reportBody(sub queries.ReportSubscription, t *Table) (string, []delivery.Attachment) {
-	text := fmt.Sprintf("%d rows.", t.rowCount())
+func (s *Service) reportBody(m msgs, sub queries.ReportSubscription, t *Table) (string, []delivery.Attachment) {
+	text := fmt.Sprintf(m.rows, t.rowCount())
 	if t.Truncated {
-		text += " The result was truncated at the row limit."
+		text += m.truncated
 	}
 	if sub.Message != "" {
 		text = sub.Message + "\n\n" + text
@@ -491,10 +492,10 @@ func (s *Service) reportBody(sub queries.ReportSubscription, t *Table) (string, 
 		return text, nil
 	}
 	if err != nil {
-		return text + " The file could not be created.", nil
+		return text + m.fileFailed, nil
 	}
 	if int64(len(data)) > s.deps.MaxAttachmentBytes {
-		return text + " The file is too large to attach; open the report in Kpivia.", nil
+		return text + m.fileTooLarge, nil
 	}
 	att.Data = data
 	return text, []delivery.Attachment{att}

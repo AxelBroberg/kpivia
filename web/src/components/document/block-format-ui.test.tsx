@@ -293,6 +293,32 @@ describe('the Format section of the right panel', () => {
     })
   })
 
+  it('adds threshold rules to a chart: only the measure, no whole-row or scales', async () => {
+    const user = userEvent.setup()
+    setup(
+      definition(
+        block({
+          type: 'chart',
+          kind: 'column',
+          assignment: { category: ['region'], values: ['revenue'] },
+        }),
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const el = await screen.findByTestId('block-b1')
+    await user.click(el)
+    expect(await screen.findByText(/colours the bars, markers or slices/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect(await screen.findByLabelText('Condition')).toBeInTheDocument()
+    expect(screen.getByLabelText('Colour')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Type')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /whole row/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove rule' })).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Remove rule' }))
+    expect(await screen.findByText(/colours the bars, markers or slices/)).toBeInTheDocument()
+  })
+
   it('is in Swedish', async () => {
     await changeLanguage('sv')
     const user = userEvent.setup()

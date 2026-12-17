@@ -23,6 +23,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
 	"github.com/AxelBroberg/kpivia/internal/datasource/catalog"
@@ -62,6 +63,10 @@ type Deps struct {
 	Jobs *jobs.Client
 	// Roles describes what this process does, such as "web,worker".
 	Roles string
+	// OfflineSnapshots is the instance switch for encrypted offline dashboard
+	// snapshots (ADR-0036); OfflineRetention is how long a device keeps one.
+	OfflineSnapshots bool
+	OfflineRetention time.Duration
 	// UpdateCheck is true when the daily release check is on.
 	UpdateCheck bool
 	// PublicURLSet is true when KPIVIA_PUBLIC_URL is configured.
@@ -113,6 +118,8 @@ type Deps struct {
 	Content *content.Service
 	// Privacy supports GDPR requests; nil without a database.
 	Privacy *privacy.Service
+	// Branding holds the white-label settings; nil without a database.
+	Branding *branding.Service
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 	// SSO manages OIDC identity providers and signs people in with them; nil

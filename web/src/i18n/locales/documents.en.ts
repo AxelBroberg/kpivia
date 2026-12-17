@@ -16,7 +16,15 @@ export const documentsEn = {
   saved: 'Document saved',
   save: 'Save',
   share: 'Share',
-  shareSoon: 'Sharing comes with a later update.',
+  shareTitle: 'Share document',
+  shareDescription:
+    'Give people and groups access. They still see only data they are allowed to query.',
+  shareDenied: 'Only people who manage this document can change who has access.',
+  shareLink: 'Link to this document',
+  shareCopy: 'Copy link',
+  shareLinkCopied: 'Link copied',
+  shareLinkFailed: 'The link could not be copied.',
+  shareLinkHint: 'Only people with access can open it.',
   updated: 'Updated {{date}}',
   empty: 'No documents yet',
   emptyBody: 'Create a document to build tables, charts and cells on pages.',
@@ -149,6 +157,8 @@ export const documentsEn = {
     cell: 'This block has nothing to format. Turn it into a number cell to format a measure.',
     column: 'Column to format',
     chartType: 'Chart type',
+    chartRulesEmpty:
+      'No rules yet. A rule colours the bars, markers or slices whose value meets a condition, and names its status in the tooltip.',
     stack: 'Stacking',
     stackNone: 'Not stacked',
     stackNormal: 'Stacked',
@@ -330,6 +340,15 @@ export const documentsEn = {
     previewHint: 'The data preview uses the defaults.',
   },
   queryPanel: {
+    ask: {
+      title: 'Ask a question',
+      placeholder: 'e.g. Revenue by month in 2025',
+      button: 'Ask',
+      asking: 'Asking…',
+      privacy:
+        'Your question and the names of the fields you may query are sent to {{provider}}. No data rows are sent.',
+      applied: 'Query filled in from your question. Check it before you run it.',
+    },
     refreshExtract: 'Refresh extract',
     objects: 'Objects',
     model: 'Model',

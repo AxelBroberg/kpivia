@@ -27,6 +27,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/auth/passwords"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/branding"
 	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/crypto"
 	"github.com/AxelBroberg/kpivia/internal/dataapp"
@@ -127,6 +128,8 @@ type App struct {
 	SCIM *scim.Service
 	// Privacy supports GDPR requests; nil without a database.
 	Privacy *privacy.Service
+	// Branding holds the white-label settings; nil without a database.
+	Branding *branding.Service
 	// Semantic stores semantic models and data policies; nil without a
 	// database.
 	Semantic *store.Store
@@ -255,6 +258,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Semantic = store.New(a.DB, semantic.ValidateOptions{}, store.WithAudit(txRec, a.auditActor))
 		a.Privacy = privacy.New(a.DB, a.Audit, a.auditActor, privacy.WithRetention(a.retentionSettings()),
 			privacy.WithEraser(privacy.Eraser{Name: "inputRows", Run: a.eraseInputTables}))
+		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
 	}
 
 	if a.DB != nil {
@@ -398,7 +402,7 @@ func (a *App) routes() (http.Handler, error) {
 		if err != nil {
 			return nil, err
 		}
-		mailer = m
+		mailer = a.brandedMail(m)
 	}
 	deps := api.Deps{
 		DefaultLanguage:       a.Config.DefaultLanguage,
@@ -408,6 +412,8 @@ func (a *App) routes() (http.Handler, error) {
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
 		UpdateCheck:           a.Config.UpdateCheck,
+		OfflineSnapshots:      a.Config.Offline.Snapshots,
+		OfflineRetention:      a.Config.Offline.SnapshotRetention,
 		PublicURLSet:          a.Config.PublicURL != "",
 		Settings:              diagnosticSettings(a.Config),
 		Logger:                a.Logger,
@@ -435,6 +441,7 @@ func (a *App) routes() (http.Handler, error) {
 		SSO:                   a.SSO,
 		SCIM:                  a.SCIM,
 		Privacy:               a.Privacy,
+		Branding:              a.Branding,
 	}
 	if a.Authz != nil {
 		deps.Authz = a.Authz
@@ -607,4 +614,12 @@ func (a *App) eraseInputTables(ctx context.Context, person uuid.UUID) (int64, er
 		rows += int64(res.Rows)
 	}
 	return rows, nil
+}
+
+// brandedMail applies the instance branding to every email m sends.
+func (a *App) brandedMail(m mail.Sender) mail.Sender {
+	if a.Branding == nil {
+		return m
+	}
+	return branding.Mailer{Inner: m, Svc: a.Branding}
 }

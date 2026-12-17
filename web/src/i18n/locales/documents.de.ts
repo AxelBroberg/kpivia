@@ -18,7 +18,15 @@ export const documentsDe: PartialSectionResources<'documents'> = {
   saved: 'Dokument gespeichert',
   save: 'Speichern',
   share: 'Teilen',
-  shareSoon: 'Das Teilen folgt mit einem späteren Update.',
+  shareTitle: 'Dokument teilen',
+  shareDescription:
+    'Gib Personen und Gruppen Zugriff. Sie sehen weiterhin nur Daten, die sie abfragen dürfen.',
+  shareDenied: 'Nur Personen, die dieses Dokument verwalten, können den Zugriff ändern.',
+  shareLink: 'Link zu diesem Dokument',
+  shareCopy: 'Link kopieren',
+  shareLinkCopied: 'Link kopiert',
+  shareLinkFailed: 'Der Link konnte nicht kopiert werden.',
+  shareLinkHint: 'Nur Personen mit Zugriff können es öffnen.',
   updated: 'Aktualisiert {{date}}',
   empty: 'Noch keine Dokumente',
   emptyBody: 'Erstellen Sie ein Dokument, um Tabellen, Diagramme und Zellen auf Seiten anzulegen.',
@@ -155,6 +163,8 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     cell: 'Dieser Block hat nichts zu formatieren. Wandeln Sie ihn in eine Zahlenzelle um, um eine Kennzahl zu formatieren.',
     column: 'Zu formatierende Spalte',
     chartType: 'Diagrammtyp',
+    chartRulesEmpty:
+      'Noch keine Regeln. Eine Regel färbt die Balken, Marker oder Segmente, deren Wert eine Bedingung erfüllt, und nennt ihren Status im Tooltip.',
     stack: 'Stapelung',
     stackNone: 'Nicht gestapelt',
     stackNormal: 'Gestapelt',
@@ -347,6 +357,15 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     previewHint: 'Die Datenvorschau verwendet die Standardwerte.',
   },
   queryPanel: {
+    ask: {
+      title: 'Frage stellen',
+      placeholder: 'z. B. Umsatz pro Monat 2025',
+      button: 'Fragen',
+      asking: 'Frage läuft …',
+      privacy:
+        'Ihre Frage und die Namen der Felder, die Sie abfragen dürfen, werden an {{provider}} gesendet. Es werden keine Datenzeilen gesendet.',
+      applied: 'Abfrage aus Ihrer Frage ausgefüllt. Prüfen Sie sie, bevor Sie sie ausführen.',
+    },
     refreshExtract: 'Extrakt aktualisieren',
     objects: 'Objekte',
     model: 'Modell',

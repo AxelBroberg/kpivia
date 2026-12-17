@@ -18,7 +18,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
   saved: 'Document opgeslagen',
   save: 'Opslaan',
   share: 'Delen',
-  shareSoon: 'Delen komt met een latere update.',
+  shareTitle: 'Document delen',
+  shareDescription:
+    'Geef personen en groepen toegang. Ze zien nog steeds alleen gegevens die ze mogen opvragen.',
+  shareDenied: 'Alleen mensen die dit document beheren kunnen de toegang wijzigen.',
+  shareLink: 'Link naar dit document',
+  shareCopy: 'Link kopiëren',
+  shareLinkCopied: 'Link gekopieerd',
+  shareLinkFailed: 'De link kon niet worden gekopieerd.',
+  shareLinkHint: 'Alleen mensen met toegang kunnen het openen.',
   updated: 'Bijgewerkt op {{date}}',
   empty: 'Nog geen documenten',
   emptyBody: 'Maak een document om tabellen, grafieken en cellen op pagina’s te bouwen.',
@@ -153,6 +161,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     cell: 'Dit blok heeft niets om op te maken. Zet het om naar een getalcel om een maat op te maken.',
     column: 'Kolom om op te maken',
     chartType: 'Grafiektype',
+    chartRulesEmpty:
+      'Nog geen regels. Een regel kleurt de balken, markeringen of segmenten waarvan de waarde aan een voorwaarde voldoet en toont de status in de tooltip.',
     stack: 'Stapelen',
     stackNone: 'Niet gestapeld',
     stackNormal: 'Gestapeld',
@@ -339,6 +349,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     previewHint: 'Het gegevensvoorbeeld gebruikt de standaardwaarden.',
   },
   queryPanel: {
+    ask: {
+      title: 'Stel een vraag',
+      placeholder: 'bijv. Omzet per maand in 2025',
+      button: 'Vragen',
+      asking: 'Bezig met vragen…',
+      privacy:
+        'Je vraag en de namen van de velden die je mag bevragen worden naar {{provider}} gestuurd. Er worden geen gegevensrijen gestuurd.',
+      applied: 'Query ingevuld op basis van je vraag. Controleer haar voordat je haar uitvoert.',
+    },
     refreshExtract: 'Extract vernieuwen',
     objects: 'Objecten',
     model: 'Model',

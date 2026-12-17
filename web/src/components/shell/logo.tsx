@@ -1,10 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useBranding } from '@/lib/branding-provider'
 import { cn } from '@/lib/utils'
 
-/** The Kpivia mark (same drawing as public/favicon.svg), in the brand colour. */
+/**
+ * The Kpivia mark (same drawing as public/favicon.svg), in the brand colour,
+ * or the instance's own logo when one is uploaded.
+ */
 export function Logo({ className }: { className?: string }) {
+  const { logoUrl } = useBranding()
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt=""
+        aria-hidden="true"
+        className={cn('size-7 shrink-0 object-contain', className)}
+      />
+    )
+  }
   return (
     <svg
       viewBox="0 0 32 32"

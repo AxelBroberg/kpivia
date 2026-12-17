@@ -240,7 +240,7 @@ func (s *Service) evaluateRecipient(ctx context.Context, a queries.Alert, cond C
 	failed := false
 	switch {
 	case n.Send:
-		msg := alertMessage(a, cond, out, from, s.link(a.TargetID))
+		msg := alertMessage(s.msgsForRecipient(ctx, r.UserID, r.Email), a, cond, out, from, s.link(a.TargetID))
 		msg.ID = a.ID.String() + ":" + r.ID.String() + ":" + strconv.FormatInt(now.Unix(), 10)
 		if err := s.deps.Delivery.Deliver(ctx, target, msg); err != nil {
 			result, failed = "failed", true
@@ -279,20 +279,20 @@ func (s *Service) evaluateRecipient(ctx context.Context, a queries.Alert, cond C
 	return failed
 }
 
-func alertMessage(a queries.Alert, c Condition, o Outcome, from, link string) delivery.Message {
+func alertMessage(l msgs, a queries.Alert, c Condition, o Outcome, from, link string) delivery.Message {
 	m := delivery.Message{Event: "alert." + o.State, Link: link}
 	switch o.State {
 	case StateFiring:
-		m.Subject = "Alert firing: " + a.Name
-		m.Text = fmt.Sprintf("%s is firing: %s.", a.Name, describe(c, o))
+		m.Subject = fmt.Sprintf(l.alertFiring, a.Name)
+		m.Text = fmt.Sprintf(l.alertFiringText, a.Name, describe(c, o))
 	case StateNoData:
-		m.Subject = "Alert has no data: " + a.Name
-		m.Text = fmt.Sprintf("%s: the question returned no data to evaluate.", a.Name)
+		m.Subject = fmt.Sprintf(l.alertNoData, a.Name)
+		m.Text = fmt.Sprintf(l.alertNoDataText, a.Name)
 	default:
-		m.Subject = "Alert recovered: " + a.Name
-		m.Text = fmt.Sprintf("%s is back to normal (was %s).", a.Name, from)
+		m.Subject = fmt.Sprintf(l.alertOK, a.Name)
+		m.Text = fmt.Sprintf(l.alertOKText, a.Name, from)
 		if o.Value != nil {
-			m.Text += " Value: " + strconv.FormatFloat(*o.Value, 'f', -1, 64) + "."
+			m.Text += fmt.Sprintf(l.alertValue, strconv.FormatFloat(*o.Value, 'f', -1, 64))
 		}
 	}
 	return m

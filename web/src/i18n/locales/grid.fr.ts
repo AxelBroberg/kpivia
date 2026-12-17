@@ -66,6 +66,9 @@ export const gridFr: PartialSectionResources<'grid'> = {
     saved: 'Dimension {{name}} enregistrée.',
     failed: 'La dimension n’a pas pu être enregistrée.',
   },
+  preview: "Estimation rapide à partir d'un échantillon, le résultat exact est en cours de calcul.",
+  servedFromExtract: "Réponse issue d'un extrait des données, pas de la source.",
+  costWarnings: 'Étapes lentes',
   formatDialog: {
     title: 'Mettre en forme {{name}}',
     hint: 'Modifie l’aspect des nombres dans cette grille. Le format est enregistré avec l’analyse.',

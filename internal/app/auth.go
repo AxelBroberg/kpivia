@@ -66,7 +66,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 		if err != nil {
 			return nil, err
 		}
-		opts = append(opts, auth.WithMailer(m))
+		opts = append(opts, auth.WithMailer(a.brandedMail(m)))
 	}
 	if a.firstUserHook != nil {
 		opts = append(opts, auth.WithFirstUserHook(a.firstUserHook))

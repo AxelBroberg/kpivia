@@ -711,6 +711,15 @@ bundle) and their strings live in the lazy `documents` and `format` sections
     titles, axis range, log scale, gridlines, legend position and visibility,
     value labels, the number format of a value column, and stacking for
     column, bar and area charts.
+  - Chart conditional rules: threshold rules on a plotted measure (the same rule
+    shape and rules editor as tables, with the measure as the only column) colour
+    the marks of column, bar, line, area and combined charts (per bar or marker)
+    and the slices of pie charts, through ECharts `itemStyle` per data point.
+    A rule with a status is named in the tooltip and in the chart's screen reader
+    description as text (for example "Critical"), so colour is not the only
+    signal. Rules are stored in `block.format.conditional` (additive, no schema
+    change; the validator is not specific to the block kind). They test the
+    plotted value, which is the sum for a category or slice.
   - Number cells: number format with prefix and suffix, threshold rules (the
     status is shown as text as well as colour), alignment and bold.
 - **Not supported.** A separate thousands separator switch: use a pattern such
@@ -720,7 +729,9 @@ bundle) and their strings live in the lazy `documents` and `format` sections
   cells take alignment and bold only. Formats of merged dimensions of another
   query (the Format section lists the columns of the block's own query and
   its variables are not listed, so a calculated column keeps its default
-  format). Conditional rules on charts. CSV export keeps the
+  format). Colour scales, data bars and
+  whole-row rules on charts (charts take threshold rules only), and rules on
+  scatter, waterfall and other kinds not listed above. CSV export keeps the
   raw values and all columns (it is data, not presentation).
 - **PDF.** Tables and number cells print the block's number format as an
   Excel-style pattern (decimals, percent, currency as a code suffix, prefix and

@@ -18,7 +18,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
   saved: 'Document enregistré',
   save: 'Enregistrer',
   share: 'Partager',
-  shareSoon: 'Le partage arrivera avec une prochaine mise à jour.',
+  shareTitle: 'Partager le document',
+  shareDescription:
+    "Donnez accès à des personnes et des groupes. Ils ne voient que les données qu'ils peuvent interroger.",
+  shareDenied: 'Seules les personnes qui gèrent ce document peuvent modifier les accès.',
+  shareLink: 'Lien vers ce document',
+  shareCopy: 'Copier le lien',
+  shareLinkCopied: 'Lien copié',
+  shareLinkFailed: "Le lien n'a pas pu être copié.",
+  shareLinkHint: "Seules les personnes ayant accès peuvent l'ouvrir.",
   updated: 'Mis à jour le {{date}}',
   empty: 'Aucun document pour l’instant',
   emptyBody:
@@ -155,6 +163,8 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     cell: 'Ce bloc n’a rien à mettre en forme. Convertissez-le en cellule numérique pour mettre en forme une mesure.',
     column: 'Colonne à mettre en forme',
     chartType: 'Type de graphique',
+    chartRulesEmpty:
+      "Aucune règle pour l'instant. Une règle colore les barres, marqueurs ou secteurs dont la valeur remplit une condition et indique son statut dans l'infobulle.",
     stack: 'Empilement',
     stackNone: 'Non empilé',
     stackNormal: 'Empilé',
@@ -344,6 +354,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     previewHint: 'L’aperçu des données utilise les valeurs par défaut.',
   },
   queryPanel: {
+    ask: {
+      title: 'Poser une question',
+      placeholder: "p. ex. Chiffre d'affaires par mois en 2025",
+      button: 'Demander',
+      asking: 'Question en cours…',
+      privacy:
+        "Votre question et les noms des champs que vous pouvez interroger sont envoyés à {{provider}}. Aucune ligne de données n'est envoyée.",
+      applied: "Requête remplie à partir de votre question. Vérifiez-la avant de l'exécuter.",
+    },
     refreshExtract: 'Actualiser l’extrait',
     objects: 'Objets',
     model: 'Modèle',

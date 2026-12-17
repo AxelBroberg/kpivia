@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import {
+  describeStatuses,
+  chartRules,
+  pointRule,
+  statusSuffix,
+  type PointRule,
+} from '../chart-rules'
 import { getColumn } from '../result'
 import type { VizContext } from '../visualization'
 import {
@@ -54,12 +61,19 @@ export function buildCartesian(ctx: VizContext, kind: CartesianKind) {
   const pointCount = data.categories.length
   const showSymbol = pointCount <= 24
 
+  const statuses: (PointRule | undefined)[] = []
   const series = data.series.map((s, si) => {
+    // Threshold rules on the measure colour single marks; the status is also named in the tooltip.
+    const rules = chartRules(ctx, s.measure)
+    const points = s.values.map((v) => pointRule(ctx, rules, v))
+    statuses.push(...points)
     const asLine =
       kind === 'line' || kind === 'area' || (kind === 'combo' && lineMeasures.has(s.measure))
     const values = s.values.map((v, i) => {
       const val = totals && v !== null ? v / (totals[i] === 0 ? 1 : (totals[i] ?? 1)) : v
-      return time ? [data.times?.[i] ?? null, val] : val
+      const point = time ? [data.times?.[i] ?? null, val] : val
+      const rule = points[i]
+      return rule ? { value: point, itemStyle: { color: rule.color } } : point
     })
     const fmt = percent
       ? (v: unknown) =>
@@ -67,12 +81,13 @@ export function buildCartesian(ctx: VizContext, kind: CartesianKind) {
             Number(v),
           )
       : measureFormatter(ctx, s.measure)
+    const tipFmt = (v: unknown, i: number) => fmt(v) + statusSuffix(ctx, points[i])
     const common = {
       name: s.name,
       data: values,
       itemStyle: { color: s.color },
       emphasis: { focus: 'series' },
-      tooltip: { valueFormatter: fmt },
+      tooltip: { valueFormatter: tipFmt },
       ...(stack !== 'none' && !(kind === 'combo' && asLine) ? { stack: 'total' } : {}),
       ...(si === 0 ? annotationMarks(ctx, { horizontal, time }) : {}),
     }
@@ -82,7 +97,7 @@ export function buildCartesian(ctx: VizContext, kind: CartesianKind) {
         type: 'line',
         smooth: settings.smooth ?? false,
         connectNulls: false,
-        showSymbol,
+        showSymbol: showSymbol || points.some(Boolean),
         symbol: 'circle',
         symbolSize: 8,
         lineStyle: { width: 2, color: s.color },
@@ -136,7 +151,12 @@ export function buildCartesian(ctx: VizContext, kind: CartesianKind) {
   )
   const cAxis = time && data.times ? timeAxis(ctx, data.categories) : categoryAxis(ctx, data.labels)
   const option = {
-    ...baseOption(ctx, describeCartesian(ctx, ctx.t(CHART_KEY[kind]), data)),
+    ...baseOption(
+      ctx,
+      [describeCartesian(ctx, ctx.t(CHART_KEY[kind]), data), describeStatuses(ctx, statuses)]
+        .filter(Boolean)
+        .join(' '),
+    ),
     legend,
     grid: gridOption(Boolean(legend), settings.legendPosition),
     tooltip: {

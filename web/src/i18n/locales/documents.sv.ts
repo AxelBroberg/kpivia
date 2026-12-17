@@ -18,7 +18,15 @@ export const documentsSv: SectionResources<'documents'> = {
   saved: 'Dokumentet sparades',
   save: 'Spara',
   share: 'Dela',
-  shareSoon: 'Delning kommer i en senare uppdatering.',
+  shareTitle: 'Dela dokument',
+  shareDescription:
+    'Ge personer och grupper åtkomst. De ser fortfarande bara data de får fråga efter.',
+  shareDenied: 'Bara de som hanterar dokumentet kan ändra vem som har åtkomst.',
+  shareLink: 'Länk till dokumentet',
+  shareCopy: 'Kopiera länk',
+  shareLinkCopied: 'Länken kopierades',
+  shareLinkFailed: 'Länken kunde inte kopieras.',
+  shareLinkHint: 'Bara personer med åtkomst kan öppna den.',
   updated: 'Uppdaterad {{date}}',
   empty: 'Inga dokument ännu',
   emptyBody: 'Skapa ett dokument för att bygga tabeller, diagram och celler på sidor.',
@@ -152,6 +160,8 @@ export const documentsSv: SectionResources<'documents'> = {
     cell: 'Det här blocket har inget att formatera. Gör om det till en sifferruta för att formatera ett mått.',
     column: 'Kolumn att formatera',
     chartType: 'Diagramtyp',
+    chartRulesEmpty:
+      'Inga regler än. En regel färgar staplar, markörer eller sektorer vars värde uppfyller ett villkor och anger statusen i verktygstipset.',
     stack: 'Staplning',
     stackNone: 'Inte staplat',
     stackNormal: 'Staplat',
@@ -333,6 +343,15 @@ export const documentsSv: SectionResources<'documents'> = {
     previewHint: 'Dataförhandsgranskningen använder standardvärdena.',
   },
   queryPanel: {
+    ask: {
+      title: 'Ställ en fråga',
+      placeholder: 't.ex. Intäkter per månad 2025',
+      button: 'Fråga',
+      asking: 'Frågar …',
+      privacy:
+        'Din fråga och namnen på de fält du får fråga om skickas till {{provider}}. Inga datarader skickas.',
+      applied: 'Frågan är ifylld utifrån din fråga. Kontrollera den innan du kör.',
+    },
     refreshExtract: 'Uppdatera extrakt',
     objects: 'Objekt',
     model: 'Modell',
