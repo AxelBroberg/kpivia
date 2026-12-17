@@ -109,6 +109,17 @@ type Verdict struct {
 	Season Season
 	// Explanation is a plain-language account, set unless Learning.
 	Explanation string
+
+	// The facts behind Explanation, for callers that word it in another
+	// language. Threshold and Consecutive are the limit and the number of
+	// periods in a row that were judged; HavePoints and NeedPoints describe
+	// a Learning verdict, and Comparable says whether the points counted are
+	// those comparable with the latest one.
+	Threshold   float64
+	Consecutive int
+	HavePoints  int
+	NeedPoints  int
+	Comparable  bool
 }
 
 // ErrBadParams is returned for invalid parameters.
@@ -173,6 +184,7 @@ func Detect(points []Point, p Params) (Verdict, error) {
 	}
 	if len(hist) < minHist+consec {
 		v.Learning = true
+		v.HavePoints, v.NeedPoints = len(hist)-1, minHist
 		v.Explanation = fmt.Sprintf("Not enough history yet: %d points, %d needed.", len(hist)-1, minHist)
 		return v, nil
 	}
@@ -194,6 +206,7 @@ func Detect(points []Point, p Params) (Verdict, error) {
 	}
 	if len(residuals) < minHist {
 		v.Learning = true
+		v.HavePoints, v.NeedPoints, v.Comparable = len(residuals), minHist, true
 		v.Explanation = fmt.Sprintf("Not enough history yet: %d comparable points, %d needed.", len(residuals), minHist)
 		return v, nil
 	}
@@ -234,6 +247,7 @@ func Detect(points []Point, p Params) (Verdict, error) {
 		anomalous = ok && fires(zk) && (zk > 0) == (z > 0)
 	}
 	v.Anomalous = anomalous
+	v.Threshold, v.Consecutive = thr, consec
 	v.Explanation = explain(v, season, thr, consec)
 	return v, nil
 }

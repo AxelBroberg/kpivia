@@ -189,8 +189,11 @@ var ErrBadColumn = fmt.Errorf("%w: the condition's column is not in the result",
 type Outcome struct {
 	State string
 	Value *float64
-	// Detail explains the state in words, for anomaly conditions.
+	// Detail explains the state in words (English), for anomaly conditions.
 	Detail string
+	// Verdict is the anomaly detector's verdict, so that messages can word
+	// Detail in the recipient's language.
+	Verdict *insight.Verdict
 }
 
 func (c Condition) params() insight.Params {
@@ -246,7 +249,7 @@ func (c Condition) evaluateAnomaly(t *Table) (Outcome, error) {
 	if err != nil {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
-	out := Outcome{State: StateOK, Value: &v.Latest.V, Detail: v.Explanation}
+	out := Outcome{State: StateOK, Value: &v.Latest.V, Detail: v.Explanation, Verdict: &v}
 	if v.Anomalous {
 		out.State = StateFiring
 	}
