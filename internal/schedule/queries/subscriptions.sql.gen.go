@@ -218,7 +218,7 @@ func (q *Queries) GetSubscriptionForUpdate(ctx context.Context, id uuid.UUID) (R
 }
 
 const getUserRef = `-- name: GetUserRef :one
-SELECT id, email, display_name, status, format_region FROM users WHERE id = $1 AND kind = 'user'
+SELECT id, email, display_name, status, format_region, language FROM users WHERE id = $1 AND kind = 'user'
 `
 
 type GetUserRefRow struct {
@@ -227,6 +227,7 @@ type GetUserRefRow struct {
 	DisplayName  string
 	Status       string
 	FormatRegion string
+	Language     string
 }
 
 func (q *Queries) GetUserRef(ctx context.Context, id uuid.UUID) (GetUserRefRow, error) {
@@ -238,12 +239,13 @@ func (q *Queries) GetUserRef(ctx context.Context, id uuid.UUID) (GetUserRefRow, 
 		&i.DisplayName,
 		&i.Status,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }
 
 const getUserRefByEmail = `-- name: GetUserRefByEmail :one
-SELECT id, email, display_name, status, format_region FROM users WHERE email = lower($1) AND kind = 'user'
+SELECT id, email, display_name, status, format_region, language FROM users WHERE email = lower($1) AND kind = 'user'
 `
 
 type GetUserRefByEmailRow struct {
@@ -252,6 +254,7 @@ type GetUserRefByEmailRow struct {
 	DisplayName  string
 	Status       string
 	FormatRegion string
+	Language     string
 }
 
 func (q *Queries) GetUserRefByEmail(ctx context.Context, lower string) (GetUserRefByEmailRow, error) {
@@ -263,6 +266,7 @@ func (q *Queries) GetUserRefByEmail(ctx context.Context, lower string) (GetUserR
 		&i.DisplayName,
 		&i.Status,
 		&i.FormatRegion,
+		&i.Language,
 	)
 	return i, err
 }

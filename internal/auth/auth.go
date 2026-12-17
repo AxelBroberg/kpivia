@@ -66,6 +66,9 @@ type User struct {
 	// FormatRegion is the region (for example sv-SE) that formats the
 	// person's numbers and dates; empty follows the interface language.
 	FormatRegion string
+	// Language is the interface language the person chose (for example sv or
+	// nl-BE); empty means not chosen. It selects the language of emails.
+	Language string
 	// MFAEnabled is set by ListUsers and GetUser.
 	MFAEnabled  bool
 	LastLoginAt *time.Time
@@ -162,10 +165,12 @@ var (
 	ErrInvalidName        = errors.New("auth: invalid display name")
 	// ErrInvalidRegion: not one of the supported format regions.
 	ErrInvalidRegion = errors.New("auth: unsupported format region")
-	ErrNotFound      = errors.New("auth: not found")
-	ErrWrongPassword = errors.New("auth: current password is incorrect")
-	ErrNoPublicURL   = errors.New("auth: KPIVIA_PUBLIC_URL is not set")
-	ErrSelf          = errors.New("auth: cannot do this to your own account")
+	// ErrInvalidLanguage: not one of the supported interface languages.
+	ErrInvalidLanguage = errors.New("auth: unsupported language")
+	ErrNotFound        = errors.New("auth: not found")
+	ErrWrongPassword   = errors.New("auth: current password is incorrect")
+	ErrNoPublicURL     = errors.New("auth: KPIVIA_PUBLIC_URL is not set")
+	ErrSelf            = errors.New("auth: cannot do this to your own account")
 	// ErrInvalidExpiry: an API token's expiry is in the past or beyond the
 	// configured maximum lifetime.
 	ErrInvalidExpiry = errors.New("auth: invalid token expiry")
