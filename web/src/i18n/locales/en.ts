@@ -1477,6 +1477,19 @@ export const en = {
     },
   },
   dashboards: {
+    offline: {
+      menu: 'Offline copies…',
+      title: 'Offline copies',
+      description:
+        "Let devices keep encrypted copies of this dashboard's data while they are offline. Copies are removed on sign-out and after the retention period set for this installation.",
+      enable: 'Allow offline copies',
+      enableHint: 'Off by default. Needs KPIVIA_OFFLINE_SNAPSHOTS on the server.',
+      restricted: 'Also allow where data policies restrict the viewer',
+      restrictedHint:
+        'Off by default. A copy then holds data that row or column policies limit for that viewer.',
+      save: 'Save',
+      saved: 'Offline settings saved.',
+    },
     title: 'Dashboards',
     description: 'Arrange charts and text into shareable views.',
     create: 'New dashboard',
