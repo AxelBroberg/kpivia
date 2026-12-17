@@ -45,6 +45,9 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
   branding: {
     en: async () => (await import('./locales/branding.en')).brandingEn,
     sv: async () => (await import('./locales/branding.sv')).brandingSv,
+    de: async () => (await import('./locales/branding.de')).brandingDe,
+    fr: async () => (await import('./locales/branding.fr')).brandingFr,
+    nl: async () => (await import('./locales/branding.nl')).brandingNl,
   },
   documents: {
     en: async () => (await import('./locales/documents.en')).documentsEn,
