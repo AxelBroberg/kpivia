@@ -147,11 +147,14 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     format: 'Opmaak',
   },
   format: {
+    crossRules: 'Regels kleuren de cellen van de maat, met een statuspictogram en tekst.',
     none: 'Selecteer een blok om het op te maken.',
     noData: 'Wijs gegevens toe aan het blok om de kolommen op te maken.',
     cell: 'Dit blok heeft niets om op te maken. Zet het om naar een getalcel om een maat op te maken.',
     column: 'Kolom om op te maken',
     chartType: 'Grafiektype',
+    chartRulesEmpty:
+      'Nog geen regels. Een regel kleurt de balken, markeringen of segmenten waarvan de waarde aan een voorwaarde voldoet en toont de status in de tooltip.',
     stack: 'Stapelen',
     stackNone: 'Niet gestapeld',
     stackNormal: 'Gestapeld',
@@ -338,6 +341,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     previewHint: 'Het gegevensvoorbeeld gebruikt de standaardwaarden.',
   },
   queryPanel: {
+    ask: {
+      title: 'Stel een vraag',
+      placeholder: 'bijv. Omzet per maand in 2025',
+      button: 'Vragen',
+      asking: 'Bezig met vragen…',
+      privacy:
+        'Je vraag en de namen van de velden die je mag bevragen worden naar {{provider}} gestuurd. Er worden geen gegevensrijen gestuurd.',
+      applied: 'Query ingevuld op basis van je vraag. Controleer haar voordat je haar uitvoert.',
+    },
     refreshExtract: 'Extract vernieuwen',
     objects: 'Objecten',
     model: 'Model',
@@ -633,6 +645,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     error: 'De pdf kon niet worden gemaakt.',
   },
   pageFilters: {
+    scope: 'Geldt voor',
+    scope_report: 'Hele tabblad',
+    scope_section: 'Sectie {{n}}: {{dimension}}',
+    scopeChip: 'Sectie {{n}}',
     bar: 'Paginafilters',
     title: 'Paginafilters',
     designBody:

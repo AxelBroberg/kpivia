@@ -55,6 +55,20 @@ export const gridFr: PartialSectionResources<'grid'> = {
     pivot: 'Tableau croisé',
     formula: 'Formule',
   },
+  saveDimension: {
+    title: 'Enregistrer le groupe comme dimension',
+    hint: 'Toute personne qui interroge le modèle {{model}} pourra ensuite regrouper selon cette dimension. Elle est enregistrée comme nouvelle version du modèle et consignée dans le journal d’audit.',
+    label: 'Libellé',
+    name: 'Nom',
+    nameHint: 'Lettres minuscules, chiffres et tirets bas.',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    saved: 'Dimension {{name}} enregistrée.',
+    failed: 'La dimension n’a pas pu être enregistrée.',
+  },
+  preview: "Estimation rapide à partir d'un échantillon, le résultat exact est en cours de calcul.",
+  servedFromExtract: "Réponse issue d'un extrait des données, pas de la source.",
+  costWarnings: 'Étapes lentes',
   formatDialog: {
     title: 'Mettre en forme {{name}}',
     hint: 'Modifie l’aspect des nombres dans cette grille. Le format est enregistré avec l’analyse.',
@@ -111,6 +125,7 @@ export const gridFr: PartialSectionResources<'grid'> = {
     window: 'Cumuls et précédents',
   },
   steps: {
+    saveDimension: 'Enregistrer comme dimension dans le modèle',
     title: 'Étapes d’analyse',
     empty:
       'Tout ce que vous faites est enregistré ici. Vous pouvez modifier, déplacer, désactiver ou annuler chaque étape.',

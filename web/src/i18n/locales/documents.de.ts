@@ -149,11 +149,14 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     format: 'Format',
   },
   format: {
+    crossRules: 'Regeln färben die Zellen der Kennzahl und zeigen ein Statussymbol mit Text.',
     none: 'Wählen Sie einen Block, um ihn zu formatieren.',
     noData: 'Weisen Sie dem Block Daten zu, um seine Spalten zu formatieren.',
     cell: 'Dieser Block hat nichts zu formatieren. Wandeln Sie ihn in eine Zahlenzelle um, um eine Kennzahl zu formatieren.',
     column: 'Zu formatierende Spalte',
     chartType: 'Diagrammtyp',
+    chartRulesEmpty:
+      'Noch keine Regeln. Eine Regel färbt die Balken, Marker oder Segmente, deren Wert eine Bedingung erfüllt, und nennt ihren Status im Tooltip.',
     stack: 'Stapelung',
     stackNone: 'Nicht gestapelt',
     stackNormal: 'Gestapelt',
@@ -346,6 +349,15 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     previewHint: 'Die Datenvorschau verwendet die Standardwerte.',
   },
   queryPanel: {
+    ask: {
+      title: 'Frage stellen',
+      placeholder: 'z. B. Umsatz pro Monat 2025',
+      button: 'Fragen',
+      asking: 'Frage läuft …',
+      privacy:
+        'Ihre Frage und die Namen der Felder, die Sie abfragen dürfen, werden an {{provider}} gesendet. Es werden keine Datenzeilen gesendet.',
+      applied: 'Abfrage aus Ihrer Frage ausgefüllt. Prüfen Sie sie, bevor Sie sie ausführen.',
+    },
     refreshExtract: 'Extrakt aktualisieren',
     objects: 'Objekte',
     model: 'Modell',
@@ -643,6 +655,10 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     error: 'Das PDF konnte nicht erstellt werden.',
   },
   pageFilters: {
+    scope: 'Gilt für',
+    scope_report: 'Gesamter Tab',
+    scope_section: 'Abschnitt {{n}}: {{dimension}}',
+    scopeChip: 'Abschnitt {{n}}',
     bar: 'Seitenfilter',
     title: 'Seitenfilter',
     designBody:

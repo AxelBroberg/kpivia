@@ -33,6 +33,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 	cfg.MaxAge = c.Auth.SessionMaxAge
 	cfg.LockoutThreshold = c.Auth.LockoutThreshold
 	cfg.PublicURL = c.PublicURL
+	cfg.DefaultLanguage = c.DefaultLanguage
 	cfg.TokenDefaultLifetime = c.Auth.TokenDefaultLifetime
 	cfg.TokenMaxLifetime = c.Auth.TokenMaxLifetime
 
@@ -65,7 +66,7 @@ func (a *App) newAuth() (*auth.Service, error) {
 		if err != nil {
 			return nil, err
 		}
-		opts = append(opts, auth.WithMailer(m))
+		opts = append(opts, auth.WithMailer(a.brandedMail(m)))
 	}
 	if a.firstUserHook != nil {
 		opts = append(opts, auth.WithFirstUserHook(a.firstUserHook))

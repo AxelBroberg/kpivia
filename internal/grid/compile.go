@@ -20,6 +20,11 @@ type Options struct {
 	// step without keys makes Compile return *NeedPivotKeys: run its query,
 	// then compile again with the keys.
 	PivotKeys map[string]PivotKeys
+	// SampleRows, when positive, runs every step on at most that many rows of
+	// the base (a quick preview, #151). Aggregates are then approximate; the
+	// Result says so. Dialects that cannot limit a subquery without an ORDER
+	// BY run the exact query instead.
+	SampleRows int64
 }
 
 // Page sizes.
@@ -51,6 +56,9 @@ type Result struct {
 	// Pivot maps the columns of a pivoted result to values and keys, when the
 	// last shaping step is a pivot.
 	Pivot *PivotInfo
+	// Sampled is true when the steps ran on a sample of the base rows, so
+	// that the numbers are approximate.
+	Sampled bool
 }
 
 type builder struct {
@@ -124,6 +132,18 @@ func Compile(base *semantic.Compiled, d semantic.Dialect, q *Query, opts Options
 	baseSQL := strings.TrimRight(strings.TrimSpace(base.SQL), "; \n\t")
 	b.ctes = append(b.ctes, "kpv_base AS ("+baseSQL+")")
 	b.prev = "kpv_base"
+	sampled := false
+	if opts.SampleRows > 0 && !b.d.Capabilities().LimitRequiresOrderBy {
+		// A sample is taken after the base, so policies were applied first.
+		n := strconv.FormatInt(opts.SampleRows, 10)
+		if b.d.Name() == "duckdb" {
+			b.ctes = append(b.ctes, "kpv_sample AS (SELECT * FROM kpv_base USING SAMPLE reservoir("+n+" ROWS) REPEATABLE (42))")
+		} else {
+			b.ctes = append(b.ctes, "kpv_sample AS (SELECT * FROM kpv_base "+b.d.LimitOffset(opts.SampleRows, 0)+")")
+		}
+		b.prev = "kpv_sample"
+		sampled = true
+	}
 
 	lastGroup := -1
 	for i, st := range q.Steps {
@@ -169,7 +189,11 @@ func Compile(base *semantic.Compiled, d semantic.Dialect, q *Query, opts Options
 			return nil, &StepError{StepID: st.ID, Diag: diag}
 		}
 	}
-	return b.finish(q, base, opts)
+	res, err := b.finish(q, base, opts)
+	if res != nil {
+		res.Sampled = sampled
+	}
+	return res, err
 }
 
 func (b *builder) finish(q *Query, base *semantic.Compiled, opts Options) (*Result, error) {
