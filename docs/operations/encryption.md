@@ -10,7 +10,7 @@ Envelope encryption with AES-256-GCM (`internal/crypto`):
 2. The value is encrypted with the DEK and bound to its context (for example the row ID and column), so a ciphertext copied to another row does not decrypt.
 3. The DEK is wrapped with a key encryption key (KEK) and stored next to the ciphertext together with the KEK's ID.
 
-KEKs never touch the database. They come from the operator's keyring (below). Vault Transit and cloud KMS (AWS, Azure, GCP) providers are planned and will plug into the same interface.
+KEKs never touch the database. They come from the operator's keyring (below) or from an external key service: HashiCorp Vault Transit, AWS KMS, Azure Key Vault or GCP Cloud KMS (see [External key services](#external-key-services)).
 
 ## Configuring the keyring
 
@@ -44,3 +44,32 @@ Rotation re-wraps the per-value DEKs; the data itself is not re-encrypted, so it
 4. Remove the old entry from the keyring and restart again.
 
 If a key may have been compromised, rotate immediately and also rotate the secrets it protected (data source passwords, OIDC client secrets; for TOTP seeds, users remove and set up their authenticator app again), since an attacker with an old database copy and the old key can still read them.
+
+## External key services
+
+With an external provider the KEK never leaves the key service: Kpivia sends only the 32-byte data key of a stored value to be wrapped or unwrapped, and the service's own audit log shows each use. Set `KPIVIA_ENCRYPTION_PROVIDERS` to a JSON array. Each entry has an `id` (stored with every ciphertext, same rules as keyring IDs) and a `type`. The **first** entry is active; further entries and the keyring, if you also set one, only decrypt. Secrets are never given inline: tokens and client secrets are read from files on every use, so renewed tokens are picked up.
+
+| `type` | Fields | Authentication |
+|---|---|---|
+| `vault` | `address` (https), `key`, `token_file`; optional `mount` (default `transit`), `namespace` | Vault token in `token_file`, for example renewed by Vault Agent. Also works with OpenBao. |
+| `awskms` | `key_arn` (key ID, ARN or alias), `region`; optional `endpoint` | AWS default credential chain (environment, shared config, IRSA, instance or task role). Encrypt and Decrypt on the key with encryption context `kpivia=dek-v1`. |
+| `azurekv` | `vault_url`, `key` (RSA key with wrapKey/unwrapKey, RSA-OAEP-256); optional `tenant_id`, `client_id`, `client_secret_file` | Client secret when `client_secret_file` is set, otherwise the host's managed identity. |
+| `gcpkms` | `key_name` (`projects/P/locations/L/keyRings/R/cryptoKeys/K`); optional `credentials_file` | Service account key file, otherwise the metadata server (workload identity). |
+
+```sh
+export KPIVIA_ENCRYPTION_PROVIDERS='[{"id":"vault-2026","type":"vault","address":"https://vault.example.com:8200","key":"kpivia","token_file":"/run/secrets/vault-token"}]'
+```
+
+`kpivia serve` and `kpivia keys rotate` check the configuration at start, and a failing key service surfaces as an error on the operation that needed it, never as a plaintext fallback. Grant the Kpivia identity only wrap/unwrap (encrypt/decrypt) on the one key, nothing else.
+
+### Moving to a key service and rotating
+
+Rotation works the same for every provider:
+
+1. Add a new entry **first**, with a new `id`. For a new key, name the new key; to move to a key you rotated at the service, reuse the same key under a new `id`. Keep the old entry (or the keyring) after it.
+2. Restart all replicas, then run `kpivia keys rotate`. Every data key is unwrapped by the old entry and wrapped by the new one; the sealed data is untouched.
+3. Remove the old entry and restart.
+
+Rotating the key inside Vault, AWS KMS or GCP KMS itself needs no Kpivia change: those services unwrap with older key versions. Azure Key Vault versions are stored with each wrapped key, so older versions keep working too. Run step 1 to 3 when you want existing data keys re-wrapped under the newest version.
+
+Not covered yet: external references for data source credentials (reading a database password from the secret store at connect time instead of storing it encrypted in Kpivia).

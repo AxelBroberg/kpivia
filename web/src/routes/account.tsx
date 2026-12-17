@@ -3,11 +3,12 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Laptop, LogOut, ShieldCheck } from 'lucide-react'
+import { Download, Laptop, LogOut, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { sessionQueryOptions, sessionsQueryOptions, signedOut } from '@/api/auth'
+import { ownDataExportUrl } from '@/api/privacy'
 import { api, unwrap } from '@/api/client'
 import { FormatRegionCard } from '@/components/account/format-region-card'
 import { FormError, FormNotice, PasswordField } from '@/components/auth/fields'
@@ -18,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ensureSections } from '@/i18n/sections'
 import { formatRelative } from '@/lib/format-time'
 import { formText } from '@/lib/form'
 import { describeUserAgent } from '@/lib/user-agent'
@@ -25,6 +27,7 @@ import { describeUserAgent } from '@/lib/user-agent'
 const ME = { kind: 'me' } as const
 
 export const Route = createFileRoute('/account')({
+  loader: () => ensureSections('privacy'),
   component: AccountPage,
 })
 
@@ -46,6 +49,7 @@ function AccountPage() {
         <FormatRegionCard />
         <SecurityCard />
         <SessionsCard />
+        <OwnDataCard />
         <div className="lg:col-span-2">
           <TokensCard owner={ME} description={t('tokens.mineDescription')} />
         </div>
@@ -242,6 +246,26 @@ function SessionsCard() {
             {t('account.signOutEverywhere')}
           </Button>
         </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function OwnDataCard() {
+  const { t } = useTranslation()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('privacy.account.title')}</CardTitle>
+        <CardDescription>{t('privacy.account.description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline" asChild>
+          <a href={ownDataExportUrl} download>
+            <Download aria-hidden="true" />
+            {t('privacy.account.download')}
+          </a>
+        </Button>
       </CardContent>
     </Card>
   )

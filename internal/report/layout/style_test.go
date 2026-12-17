@@ -56,3 +56,25 @@ func TestInvalidStyleValuesAreDropped(t *testing.T) {
 		t.Errorf("invalid values kept: %+v", it)
 	}
 }
+
+func TestRuleAddsBorderSides(t *testing.T) {
+	def := `{"page":{"size":"A4"},"bands":[{"id":"d","type":"detail","height":6,"elements":[
+{"type":"field","field":"v","x":0,"y":0,"w":30,"h":5,"border":"b","borderColour":"#e2e8f0",
+ "rules":[{"if":"[v] > 1000","border":"t","borderColour":"#94a3b8"}]},
+{"type":"field","field":"v","x":40,"y":0,"w":30,"h":5,
+ "rules":[{"if":"[v] > 1000","border":"tz"}]}]}]}`
+	pages, err := Layout([]byte(def), styledRows(5, 2000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	small, big, bare := pages[0].Items[0], pages[0].Items[2], pages[0].Items[3]
+	if small.Border != "b" || small.BorderColour != "#e2e8f0" {
+		t.Errorf("rule applied to a row it does not match: %+v", small)
+	}
+	if big.Border != "tb" || big.BorderColour != "#94a3b8" {
+		t.Errorf("rule border not merged: %+v", big)
+	}
+	if bare.Border != "t" || bare.BorderWidth <= 0 {
+		t.Errorf("rule border on a bare element: %+v", bare)
+	}
+}

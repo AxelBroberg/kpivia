@@ -419,8 +419,27 @@ optional, default, values}`. `type` is `text`, `number`, `date` or `boolean`
   filter's value source offers "Ask when opening (prompt)", which binds to a
   fitting prompt or makes one named after the field with the field's type.
 
-Not done: the list of values of a prompt does not depend on other prompts, a
-`query` list cannot itself use prompts, and the choices of a `field` list are
+- **Cascading.** A prompt may declare an optional, additive `dependsOn:
+"<promptId>"` (one parent at most). The Go validator requires that the parent
+  exists in the document, is not the prompt itself, that the chain of parents
+  has no cycle, and that both prompts list a semantic `field` of the same
+  model; anything else is rejected when the document is saved. The child's
+  list is the distinct values of its field narrowed by the parent's current
+  answer: the client adds one ordinary typed filter on the parent's field
+  (`eq` for one value, `in` for several) to the same semantic query that
+  already loads `field` lists. Nothing new is sent to the server: the values
+  are bound parameters of the compiled query, and the query runs as the
+  viewer, so permissions and row policies apply unchanged and a value such as
+  `x'; DROP TABLE t;--` is only data. While the parent has no answer the list
+  is not narrowed. When the parent's answer changes, values of the child's
+  answer that the new list does not offer are cleared (and so cascade down a
+  chain). The editor's "Depends on" select offers the prompts that list a field
+  of the same model and do not already depend on the prompt; deleting a
+  parent or changing a list so that it no longer qualifies drops the
+  dependency.
+
+Not done: a `query` list cannot itself use prompts, a cascade only works
+between `field` lists of one model, and the choices of a `field` list are
 capped at 1000 distinct values.
 
 ## Page filters and input controls
@@ -609,8 +628,9 @@ field}]}`: a unique name and at most one column per query, from at least two
 
 ### Gaps against the classic tool
 
-- **Prompts**: done, see "Prompts" below. Not covered: a prompt whose list of
-  values depends on another prompt (cascading), prompts on SQL queries
+- **Prompts**: done, see "Prompts" below. Cascading prompts
+  (a list narrowed by another prompt's answer) are done for `field` lists of one
+  model. Not covered: prompts on SQL queries
   (statements take no prompt values) and prompts on report-level filters.
 - **Combined queries** (union, intersection, minus), **subqueries** and
   **filters on the result of another query** are not supported.

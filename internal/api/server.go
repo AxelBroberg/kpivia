@@ -39,6 +39,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/updatecheck"
+	"github.com/AxelBroberg/kpivia/internal/privacy"
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
@@ -119,6 +120,8 @@ type Deps struct {
 	Content *content.Service
 	// Sharing manages public dashboard links; nil without a database.
 	Sharing *sharing.Service
+	// Privacy supports GDPR requests; nil without a database.
+	Privacy *privacy.Service
 	// Governance computes usage and access review reports; nil without a
 	// database.
 	Governance *governance.Service

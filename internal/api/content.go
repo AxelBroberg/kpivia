@@ -517,7 +517,7 @@ func (s *Server) SearchContent(ctx context.Context, req gen.SearchContentRequest
 	if deref(req.Params.Signals) && len(hits) > 0 {
 		// Best effort: a failure leaves the signals out, never the results.
 		if signals, err = s.contentSignals(ctx); err != nil {
-			logging.FromContext(ctx).WarnContext(ctx, "search signals", "error", err)
+			logging.FromContext(ctx).WarnContext(ctx, "search signals", "error", logging.ErrorText(err))
 		}
 	}
 	out := gen.SearchContent200JSONResponse{Items: make([]gen.SearchResult, 0, len(hits))}

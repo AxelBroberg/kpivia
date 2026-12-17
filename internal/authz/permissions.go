@@ -32,6 +32,7 @@ const (
 	TokensManage      Permission = "tokens.manage"
 	SettingsManage    Permission = "settings.manage"
 	AuditRead         Permission = "audit.read"
+	PrivacyManage     Permission = "privacy.manage"
 	GovernanceRead    Permission = "governance.read"
 	DataSourcesRead   Permission = "datasources.read"
 	DataSourcesManage Permission = "datasources.manage"
@@ -60,6 +61,7 @@ var descriptions = map[Permission]string{
 	TokensManage:      "Manage service accounts and API tokens of others.",
 	SettingsManage:    "Change instance settings such as SSO and MFA policy.",
 	AuditRead:         "Read and export the audit log.",
+	PrivacyManage:     "See the personal data inventory, export a person's data and erase people (GDPR).",
 	GovernanceRead:    "See usage analytics and download the access review report.",
 	DataSourcesRead:   "See data sources and their schemas.",
 	DataSourcesManage: "Add, change and remove data sources.",
