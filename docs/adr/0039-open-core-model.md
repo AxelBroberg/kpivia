@@ -52,7 +52,7 @@ The paid tiers sell what larger organisations need and pay for: enterprise ident
 
 - A feature that is merged to `main` and released is never moved behind a licence key and never removed from Community.
 - Only unbuilt features are gated. A feature built for a paid tier is written normally in `internal/...` with an entitlement check (`license.Require(ctx, feature)`, #181-#182). Nothing creates `ee/` until #183 lands.
-- Enforcement is mechanical where possible: the entitlement list names features by identifier, and a test fails if a feature that has an existing release tag is added to it.
+- Enforcement is mechanical where possible: the entitlement list names features by identifier, and #182 adds a test that fails if a feature that already shipped is added to it.
 - Security fixes go to every edition at the same time.
 
 ### Contributions and trademark
