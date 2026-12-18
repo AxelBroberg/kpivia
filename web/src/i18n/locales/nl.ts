@@ -21,6 +21,22 @@ export const nl: PartialResources = {
     releaseNotes: 'Release-opmerkingen',
     dismiss: 'Verbergen tot de volgende release',
   },
+  license: {
+    region: 'Vergrendelde functie',
+    title: '{{feature}} zit niet in uw editie',
+    needsPlan_business: 'Het maakt deel uit van de Business-editie.',
+    needsPlan_enterprise: 'Het maakt deel uit van de Enterprise-editie.',
+    hint: 'Voeg een licentiesleutel toe om het te ontgrendelen. Stel KPIVIA_LICENSE_KEY of KPIVIA_LICENSE_FILE in op de server en start opnieuw. Al het andere en al uw gegevens blijven werken.',
+    expired:
+      'Uw licentie is verlopen en de coulanceperiode is voorbij. Vernieuw de licentiesleutel om deze functie weer te ontgrendelen.',
+    notYetValid:
+      'Uw licentiesleutel is nog niet geldig. Controleer de serverdatum of vraag de uitgever van de sleutel.',
+    invalid:
+      'De licentiesleutel op deze server kon niet worden gecontroleerd. Controleer KPIVIA_LICENSE_KEY of KPIVIA_LICENSE_FILE.',
+    grace:
+      'Uw licentie is verlopen. Betaalde functies stoppen op {{date}}; vernieuw de licentiesleutel vóór die datum.',
+    badge: 'Vergrendeld',
+  },
   whatsNew: {
     region: 'Wat is er nieuw',
     body: 'Kpivia is bijgewerkt naar {{version}}.',
@@ -280,6 +296,8 @@ export const nl: PartialResources = {
         'Er is al een authenticatie-app ingesteld. Verwijder die eerst om een nieuwe toe te voegen.',
       mfa_not_enrolled: 'Stel eerst een authenticatie-app of passkey in.',
       invalid_mfa_policy: 'Het beleid moet uit, iedereen of bevoorrecht zijn.',
+      feature_locked:
+        'Deze functie zit niet in uw editie. Zie Instellingen > Licentie voor de mogelijkheden.',
       mfa_enrolment_required: 'Stel verificatie in twee stappen in voordat u doorgaat.',
       sso_enforced:
         'Single sign-on is verplicht. Gebruik de knop voor single sign-on, of vraag het een beheerder.',

@@ -51,7 +51,7 @@ func TestAuthorizeMiddleware(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.Pattern = patterns[op]
 		rec := httptest.NewRecorder()
-		authorizeOps(c, ops)(next).ServeHTTP(rec, req)
+		authorizeOps(c, nil, ops)(next).ServeHTTP(rec, req)
 		return rec.Code
 	}
 

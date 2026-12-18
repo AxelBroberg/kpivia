@@ -87,6 +87,35 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/license': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show the edition and entitlements of this installation
+     * @description The edition (Community, Business or Enterprise), the state of the
+     *     license key (`KPIVIA_LICENSE_KEY`, verified offline) and the paid
+     *     features that are on, so that the web app can show locked features
+     *     with an upgrade hint. A license that has expired keeps its paid
+     *     features for 30 days (`graceEnds`); data and Community features are
+     *     never affected. The key itself is never returned.
+     *
+     *     Operations that need a paid feature declare it with
+     *     `x-kpivia-feature`; without it they answer 403 with problem code
+     *     `feature_locked`. Only features that are not yet released are gated.
+     */
+    get: operations['getLicense']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/update': {
     parameters: {
       query?: never
@@ -7150,6 +7179,37 @@ export interface components {
        */
       buildTime: string
     }
+    LicenseStatus: {
+      /**
+       * @description `community` without a key; `active`, `grace` (expired less than
+       *     30 days ago, paid features still on), `expired`, `not_yet_valid`
+       *     or `invalid` (not genuine or for another installation).
+       * @enum {string}
+       */
+      status: 'community' | 'active' | 'grace' | 'expired' | 'not_yet_valid' | 'invalid'
+      /**
+       * @description The effective edition; community unless the license is active or in grace.
+       * @enum {string}
+       */
+      plan: 'community' | 'business' | 'enterprise'
+      /** @description Why a key is invalid (`malformed`, `unknown_key`, `bad_signature`, `invalid_claims`, `other_instance`); empty otherwise. */
+      reason: string
+      licenseId: string
+      company: string
+      seats: number
+      viewerSeats: number
+      /** Format: date-time */
+      notBefore?: string
+      /** Format: date-time */
+      expires?: string
+      /**
+       * Format: date-time
+       * @description When paid features switch off after expiry.
+       */
+      graceEnds?: string
+      /** @description Paid features that are on now. */
+      features: string[]
+    }
     UpdateStatus: {
       /** @description False when the update check is switched off. */
       enabled: boolean
@@ -10081,6 +10141,28 @@ export interface operations {
         }
         content: {
           'text/plain': string
+        }
+      }
+      401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLicense: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The entitlements. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseStatus']
         }
       }
       401: components['responses']['Problem']

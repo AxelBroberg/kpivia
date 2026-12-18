@@ -18,6 +18,22 @@ export const en = {
     releaseNotes: 'Release notes',
     dismiss: 'Dismiss until the next release',
   },
+  license: {
+    region: 'Locked feature',
+    title: '{{feature}} is not included in your edition',
+    needsPlan_business: 'It is part of the Business edition.',
+    needsPlan_enterprise: 'It is part of the Enterprise edition.',
+    hint: 'Add a license key to unlock it. Set KPIVIA_LICENSE_KEY or KPIVIA_LICENSE_FILE on the server and restart. Everything else, and all your data, keeps working.',
+    expired:
+      'Your license has expired and the grace period has ended. Renew the license key to unlock this feature again.',
+    notYetValid:
+      'Your license key is not valid yet. Check the server date, or ask whoever issued the key.',
+    invalid:
+      'The license key on this server could not be verified. Check KPIVIA_LICENSE_KEY or KPIVIA_LICENSE_FILE.',
+    grace:
+      'Your license has expired. Paid features stop working on {{date}}; renew the license key before then.',
+    badge: 'Locked',
+  },
   whatsNew: {
     region: 'What is new',
     body: 'Kpivia was updated to {{version}}.',
@@ -271,6 +287,8 @@ export const en = {
         'An authenticator app is already set up. Remove it first to set up another.',
       mfa_not_enrolled: 'Set up an authenticator app or a passkey first.',
       invalid_mfa_policy: 'The policy must be off, all or privileged.',
+      feature_locked:
+        'This feature is not included in your edition. See Settings > License for your options.',
       mfa_enrolment_required: 'Set up two-step verification before you continue.',
       sso_enforced:
         'Single sign-on is required. Use the single sign-on button, or ask an administrator.',

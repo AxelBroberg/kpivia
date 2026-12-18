@@ -20,6 +20,22 @@ export const de: PartialResources = {
     releaseNotes: 'Versionshinweise',
     dismiss: 'Bis zur nächsten Version ausblenden',
   },
+  license: {
+    region: 'Gesperrte Funktion',
+    title: '{{feature}} ist in Ihrer Edition nicht enthalten',
+    needsPlan_business: 'Sie ist Teil der Business-Edition.',
+    needsPlan_enterprise: 'Sie ist Teil der Enterprise-Edition.',
+    hint: 'Fügen Sie einen Lizenzschlüssel hinzu, um sie freizuschalten. Setzen Sie KPIVIA_LICENSE_KEY oder KPIVIA_LICENSE_FILE auf dem Server und starten Sie neu. Alles andere und alle Ihre Daten funktionieren weiter.',
+    expired:
+      'Ihre Lizenz ist abgelaufen und die Karenzzeit ist vorbei. Erneuern Sie den Lizenzschlüssel, um diese Funktion wieder freizuschalten.',
+    notYetValid:
+      'Ihr Lizenzschlüssel ist noch nicht gültig. Prüfen Sie das Serverdatum oder fragen Sie den Aussteller des Schlüssels.',
+    invalid:
+      'Der Lizenzschlüssel auf diesem Server konnte nicht überprüft werden. Prüfen Sie KPIVIA_LICENSE_KEY oder KPIVIA_LICENSE_FILE.',
+    grace:
+      'Ihre Lizenz ist abgelaufen. Kostenpflichtige Funktionen enden am {{date}}; erneuern Sie den Lizenzschlüssel bis dahin.',
+    badge: 'Gesperrt',
+  },
   whatsNew: {
     region: 'Neuigkeiten',
     body: 'Kpivia wurde auf {{version}} aktualisiert.',
@@ -286,6 +302,8 @@ export const de: PartialResources = {
         'Eine Authentifizierungs-App ist bereits eingerichtet. Entfernen Sie sie zuerst, um eine andere einzurichten.',
       mfa_not_enrolled: 'Richten Sie zuerst eine Authentifizierungs-App oder einen Passkey ein.',
       invalid_mfa_policy: 'Die Richtlinie muss „off“, „all“ oder „privileged“ sein.',
+      feature_locked:
+        'Diese Funktion ist in Ihrer Edition nicht enthalten. Optionen finden Sie unter Einstellungen > Lizenz.',
       mfa_enrolment_required:
         'Richten Sie die Zwei-Faktor-Authentifizierung ein, bevor Sie fortfahren.',
       sso_enforced:

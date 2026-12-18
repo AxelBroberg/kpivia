@@ -18,3 +18,18 @@ The key is a compact JWS signed with Ed25519 (`alg: EdDSA`). The header carries 
 ## Development
 
 `go run ./cmd/licensedev keygen|sign|verify` generates test keys and licenses. It is a development tool for tests; the issuing service for real keys is separate.
+
+## What a license changes
+
+`GET /api/v1/license` (any signed-in user) returns the edition, the state of the key and the paid features that are on; the key itself is never returned. The web app uses it to show locked features with an upgrade hint.
+
+| Status | Paid features |
+|---|---|
+| `community` (no key) | off |
+| `active` | on |
+| `grace` (expired less than 30 days ago) | on, with a warning |
+| `expired`, `not_yet_valid`, `invalid` | off |
+
+Only features that are not yet released are ever gated. Expiry never touches your data or the Community features: dashboards, the SQL editor, charts, schedules, alerts, MFA and passkeys, OIDC SSO, local accounts, RBAC, encryption, the audit log and the GDPR toolkit. A key that does not verify does not stop the server; it runs as Community and the status says why.
+
+A gated API operation answers `403` with problem code `feature_locked` and the members `feature`, `requiredPlan` and `licenseStatus`. For developers: declare `x-kpivia-feature: <feature>` on the operation in `api/openapi.yaml` (checked after the permission), or call `license.Require(ctx, feature)` in the handler.
