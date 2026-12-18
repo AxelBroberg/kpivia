@@ -33,6 +33,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/extract/route"
 	"github.com/AxelBroberg/kpivia/internal/governance"
 	"github.com/AxelBroberg/kpivia/internal/input"
+	"github.com/AxelBroberg/kpivia/internal/licenseadmin"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
 	"github.com/AxelBroberg/kpivia/internal/platform/license"
@@ -111,6 +112,8 @@ type Deps struct {
 	Principal func(ctx context.Context) query.Principal
 	// License holds the verified license key; nil runs as Community.
 	License *license.Manager
+	// LicenseAdmin uploads and replaces the license key; nil disables the admin license endpoints.
+	LicenseAdmin *licenseadmin.Service
 	// Seats meters the seats the license covers; nil disables the seat endpoints.
 	Seats *seats.Service
 	// Authz checks the permission every operation declares; nil denies

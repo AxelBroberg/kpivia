@@ -7,7 +7,7 @@ Kpivia Community is free (AGPL-3.0). Business and Enterprise features that are n
 | `KPIVIA_LICENSE_KEY` | unset | The license key. |
 | `KPIVIA_LICENSE_FILE` | unset | A file containing the key (for Docker/Kubernetes secrets). Set only one of the two. |
 
-Unset runs Community.
+Unset runs Community. A key set here is managed by the environment: it cannot be changed in the admin UI. Without it, an administrator can upload a key in **Admin > License** (see below).
 
 ## Format
 
@@ -58,3 +58,22 @@ People who are already active are never locked out and nothing is deleted or dis
 ### Usage report
 
 `GET /api/v1/admin/license/usage-report` (permission `settings.manage`) returns a signed report for usage-based billing: license id, plan, the counts and the limits, and the instance id. It holds no names or email addresses. An administrator downloads it and decides whether to send it; Kpivia never sends it. The signature is an HMAC-SHA256 keyed from the license key, so the issuer, who holds the key it issued, can verify it. The `payload` is base64url of the JSON.
+
+## Admin page
+
+**Admin > License** (permission `settings.manage`) shows the edition and status, the company, the license id, the expiry and when paid features stop, the **instance id** (quote it when you ask for an instance-bound license), who set the key, and the seat usage against the limits. It also downloads the signed usage report.
+
+An administrator can paste a key to activate or replace it **without a restart**, and remove an uploaded key. The key is verified offline first; a key that is not genuine, belongs to another installation or has expired beyond the 30-day grace period is refused with the reason and nothing changes. The uploaded key is stored encrypted (`internal/crypto`, so uploading needs `KPIVIA_ENCRYPTION_KEYS`, and `kpivia keys rotate` re-wraps it) and picked up by every replica within a minute. A key from `KPIVIA_LICENSE_KEY` or `KPIVIA_LICENSE_FILE` takes precedence and is read-only in the UI.
+
+API: `GET`, `PUT` (`{"key": "..."}`) and `DELETE /api/v1/admin/license`. The key is never returned, logged or put in an audit event.
+
+## Audit events and metrics
+
+| Audit action | When |
+|---|---|
+| `license.change` | A key was uploaded or replaced (success, with the previous and new license id, plan, seats and expiry) or refused (failure, with the reason). |
+| `license.remove` | The uploaded key was removed. |
+| `license.expiry_warning` | Once per stage and license: 30, 14, 7 and 1 days before expiry (`stage` `expires_30d`, `expires_14d`, `expires_7d`, `expires_1d`), at expiry (`expired`) and when the grace period ends (`grace_ended`). A renewed license warns afresh. |
+| `license.seat_overage`, `license.seat_overage.resolved`, `license.activation_refused` | See seat metering. |
+
+Prometheus (`/metrics`, when enabled): `kpivia_license_info{status,plan}` (always 1), `kpivia_license_expiry_seconds` and `kpivia_license_grace_seconds` (negative after the date; absent without a license), `kpivia_license_seats_used{kind}`, `kpivia_license_seats_limit{kind}` and `kpivia_license_seats_over`. Suggested alert: `kpivia_license_expiry_seconds < 14 * 86400`.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from '@tanstack/react-query'
+import { useRouterState } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,7 +19,9 @@ export function SeatNotice() {
   const { t, i18n } = useTranslation()
   const canManage = useQuery(myPermissionsQueryOptions).data?.includes('settings.manage') === true
   const seats = useQuery({ ...licenseSeatsQueryOptions, enabled: canManage }).data
-  if (!seats?.enforced || !seats.atLimit) return null
+  // The license page shows the same facts in full.
+  const onLicensePage = useRouterState({ select: (s) => s.location.pathname === '/admin/license' })
+  if (onLicensePage || !seats?.enforced || !seats.atLimit) return null
 
   const message = seats.blocking
     ? t('license.seats.blocking')

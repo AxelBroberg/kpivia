@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -98,16 +100,37 @@ const (
 )
 
 // Manager holds the verified license of this installation. The key is
-// verified once; the effect of time (grace, expiry) is computed on each
-// call. It is safe for concurrent use. A nil *Manager behaves as Community.
+// verified when it is set; the effect of time (grace, expiry) is computed on
+// each call. The key can be replaced while the server runs (Replace). It is
+// safe for concurrent use. A nil *Manager behaves as Community.
 type Manager struct {
+	keys       Keyring
+	instanceID string
+	now        func() time.Time
+
+	mu     sync.RWMutex
 	claims *Claims
 	err    error
-	now    func() time.Time
 	// token is the verified key, kept only to sign usage reports. Never
 	// logged or returned.
 	token string
 }
+
+// ErrKeyRejected is matched (errors.Is) by the error Check returns for a key
+// that cannot be installed.
+var ErrKeyRejected = errors.New("license: key rejected")
+
+// KeyError says why a key was rejected.
+type KeyError struct {
+	// Reason is "malformed", "unknown_key", "bad_signature",
+	// "invalid_claims", "other_instance" or "expired".
+	Reason string
+}
+
+func (e *KeyError) Error() string { return "license: key rejected: " + e.Reason }
+
+// Is makes errors.Is(err, ErrKeyRejected) true.
+func (e *KeyError) Is(target error) bool { return target == ErrKeyRejected }
 
 // NewManager verifies token (empty means Community) against keys. now is the
 // clock; nil uses time.Now. The result is never nil.
@@ -115,20 +138,54 @@ func NewManager(token string, keys Keyring, instanceID string, now func() time.T
 	if now == nil {
 		now = time.Now
 	}
-	m := &Manager{now: now}
+	m := &Manager{keys: keys, instanceID: instanceID, now: now}
+	m.Replace(token)
+	return m
+}
+
+// evaluate verifies token. A genuine key that has expired or has not started
+// is returned with its claims (time decides what it grants, see Snapshot).
+func (m *Manager) evaluate(token string) (claims *Claims, key string, err error) {
+	token = strings.TrimSpace(token)
 	if token == "" {
-		return m
+		return nil, "", nil
 	}
-	c, err := Verify(token, keys, Options{Now: now(), InstanceID: instanceID})
+	c, err := Verify(token, m.keys, Options{Now: m.now(), InstanceID: m.instanceID})
 	switch {
 	case err == nil, errors.Is(err, ErrExpired), errors.Is(err, ErrNotYetValid):
-		// Genuine; time decides what it grants (see Snapshot).
-		m.claims = c
-		m.token = token
-	default:
-		m.err = err
+		return c, token, nil
 	}
-	return m
+	return nil, "", err
+}
+
+// Replace verifies token and makes it the license of this installation, at
+// once and without a restart. Empty means Community. A key that does not
+// verify is remembered as invalid (Snapshot says why), like at startup. Use
+// Check first to refuse bad keys.
+func (m *Manager) Replace(token string) {
+	c, key, err := m.evaluate(token)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.claims, m.token, m.err = c, key, err
+}
+
+// Check reports what token would grant, without installing it. It returns a
+// *KeyError for a key that is not genuine, belongs to another installation or
+// has expired beyond the grace period.
+func (m *Manager) Check(token string) (Snapshot, error) {
+	c, key, err := m.evaluate(token)
+	if err != nil {
+		return Snapshot{}, &KeyError{Reason: reason(err)}
+	}
+	if key == "" {
+		return Snapshot{}, &KeyError{Reason: "malformed"}
+	}
+	tmp := &Manager{keys: m.keys, instanceID: m.instanceID, now: m.now, claims: c, token: key}
+	s := tmp.Snapshot()
+	if s.Status == StatusExpired {
+		return Snapshot{}, &KeyError{Reason: "expired"}
+	}
+	return s, nil
 }
 
 // Snapshot is the license state at one moment, for the API and for logs. It
@@ -163,6 +220,8 @@ func (m *Manager) Snapshot() Snapshot {
 }
 
 func (m *Manager) snapshotAt(now time.Time) Snapshot {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	s := Snapshot{Status: StatusCommunity, Plan: PlanCommunity}
 	if m.err != nil {
 		s.Status = StatusInvalid

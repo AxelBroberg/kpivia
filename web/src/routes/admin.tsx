@@ -6,6 +6,7 @@ import {
   Activity,
   ClipboardCheck,
   ArrowRight,
+  BadgeCheck,
   Building2,
   KeyRound,
   LogIn,
@@ -25,7 +26,16 @@ import { PageHeader } from '@/components/shell/page'
 import { ensureSections } from '@/i18n/sections'
 
 export const Route = createFileRoute('/admin')({
-  loader: () => ensureSections('saml', 'scim', 'branding', 'governance', 'privacy', 'workspaces'),
+  loader: () =>
+    ensureSections(
+      'saml',
+      'scim',
+      'branding',
+      'governance',
+      'privacy',
+      'workspaces',
+      'licenseAdmin',
+    ),
   component: AdminPage,
 })
 
@@ -44,6 +54,7 @@ interface Area {
     | '/admin/scim'
     | '/admin/status'
     | '/admin/workspaces'
+    | '/admin/license'
   icon: LucideIcon
   title:
     | 'users.title'
@@ -59,6 +70,7 @@ interface Area {
     | 'scim.title'
     | 'status.title'
     | 'workspaces.title'
+    | 'licenseAdmin.title'
   body:
     | 'adminHome.users'
     | 'adminHome.roles'
@@ -73,6 +85,7 @@ interface Area {
     | 'adminHome.scim'
     | 'adminHome.status'
     | 'workspaces.tileBody'
+    | 'licenseAdmin.tileBody'
 }
 
 const areas: Area[] = [
@@ -103,6 +116,12 @@ const areas: Area[] = [
     icon: Building2,
     title: 'workspaces.title',
     body: 'workspaces.tileBody',
+  },
+  {
+    to: '/admin/license',
+    icon: BadgeCheck,
+    title: 'licenseAdmin.title',
+    body: 'licenseAdmin.tileBody',
   },
 ]
 

@@ -116,6 +116,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/license': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show the license for administrators
+     * @description The edition, state and expiry of the license, this installation's
+     *     instance id (for instance-bound licenses) and where the key comes
+     *     from. The key itself is never returned.
+     */
+    get: operations['getLicenseAdmin']
+    /**
+     * Upload or replace the license key
+     * @description Verifies the key offline and, if it is genuine, stores it encrypted
+     *     and activates it at once, without a restart. A key that does not
+     *     verify, belongs to another installation or has expired beyond the
+     *     30-day grace period answers 422 with problem code
+     *     `invalid_license_key` and the member `reason`; nothing changes. A key
+     *     set with `KPIVIA_LICENSE_KEY` or `KPIVIA_LICENSE_FILE` cannot be
+     *     replaced here (409 `license_managed_by_environment`). Needs the
+     *     encryption keys (503 `encryption_unavailable`). Audited as
+     *     `license.change`.
+     */
+    put: operations['putLicenseKey']
+    post?: never
+    /**
+     * Remove the uploaded license key
+     * @description Removes the key uploaded in the admin UI; the installation returns to
+     *     Community. Dashboards, data and all Community features are untouched.
+     *     Answers 409 for a key set by the environment. Audited as
+     *     `license.remove`.
+     */
+    delete: operations['deleteLicenseKey']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/license/seats': {
     parameters: {
       query?: never
@@ -7260,6 +7301,22 @@ export interface components {
       /** @description Paid features that are on now. */
       features: string[]
     }
+    LicenseKeyInput: {
+      /** @description The license key (a signed token). Surrounding whitespace is ignored. */
+      key: string
+    }
+    LicenseAdmin: {
+      license: components['schemas']['LicenseStatus']
+      /** @description Identifies this installation; quote it when requesting an instance-bound license. */
+      instanceId: string
+      /**
+       * @description Where the active key comes from.
+       * @enum {string}
+       */
+      source: 'none' | 'environment' | 'uploaded'
+      /** @description False when the key is set by the environment and cannot be changed here. */
+      canReplace: boolean
+    }
     LicenseSeats: {
       /** @description Active people who hold a role other than Viewer, in the window. */
       named: number
@@ -10246,6 +10303,81 @@ export interface operations {
         }
       }
       401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLicenseAdmin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The license. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseAdmin']
+        }
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  putLicenseKey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LicenseKeyInput']
+      }
+    }
+    responses: {
+      /** @description The license that is now active. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseAdmin']
+        }
+      }
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
+      422: components['responses']['Problem']
+      503: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  deleteLicenseKey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The license that is now active. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseAdmin']
+        }
+      }
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

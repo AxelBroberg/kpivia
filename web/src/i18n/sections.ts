@@ -9,6 +9,7 @@ import type { DeepPartial, Translations } from './locales/en'
 import type { formatEn } from './locales/format.en'
 import type { governanceEn } from './locales/governance.en'
 import type { gridEn } from './locales/grid.en'
+import type { licenseAdminEn } from './locales/licenseAdmin.en'
 import type { privacyEn } from './locales/privacy.en'
 import type { reportsEn } from './locales/reports.en'
 import type { samlEn } from './locales/saml.en'
@@ -31,6 +32,7 @@ export interface SectionSources {
   documents: typeof documentsEn
   governance: typeof governanceEn
   grid: typeof gridEn
+  licenseAdmin: typeof licenseAdminEn
   saml: typeof samlEn
   scim: typeof scimEn
   schedules: typeof schedulesEn
@@ -75,6 +77,13 @@ const loaders: Record<SectionName, Partial<Record<CatalogueLanguage, Loader>>> =
     de: async () => (await import('./locales/grid.de')).gridDe,
     fr: async () => (await import('./locales/grid.fr')).gridFr,
     nl: async () => (await import('./locales/grid.nl')).gridNl,
+  },
+  licenseAdmin: {
+    en: async () => (await import('./locales/licenseAdmin.en')).licenseAdminEn,
+    sv: async () => (await import('./locales/licenseAdmin.sv')).licenseAdminSv,
+    de: async () => (await import('./locales/licenseAdmin.de')).licenseAdminDe,
+    fr: async () => (await import('./locales/licenseAdmin.fr')).licenseAdminFr,
+    nl: async () => (await import('./locales/licenseAdmin.nl')).licenseAdminNl,
   },
   saml: {
     en: async () => (await import('./locales/saml.en')).samlEn,
