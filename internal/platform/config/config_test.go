@@ -383,3 +383,28 @@ func TestAIOffByDefaultAndLoads(t *testing.T) {
 		t.Errorf("AI = %+v", cfg.AI)
 	}
 }
+
+func TestLicenseKeyAndFile(t *testing.T) {
+	cfg, err := Load(env(nil))
+	if err != nil || cfg.License.Key != "" {
+		t.Fatalf("default: %q %v", cfg.License.Key, err)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_LICENSE_KEY": " a.b.c \n"}))
+	if err != nil || cfg.License.Key != "a.b.c" {
+		t.Fatalf("key: %q %v", cfg.License.Key, err)
+	}
+	path := filepath.Join(t.TempDir(), "license.key")
+	if err := os.WriteFile(path, []byte("d.e.f\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(env(map[string]string{"KPIVIA_LICENSE_FILE": path}))
+	if err != nil || cfg.License.Key != "d.e.f" {
+		t.Fatalf("file: %q %v", cfg.License.Key, err)
+	}
+	if _, err := Load(env(map[string]string{"KPIVIA_LICENSE_KEY": "x", "KPIVIA_LICENSE_FILE": path})); err == nil {
+		t.Fatal("both accepted")
+	}
+	if _, err := Load(env(map[string]string{"KPIVIA_LICENSE_FILE": path + ".missing"})); err == nil {
+		t.Fatal("missing file accepted")
+	}
+}
