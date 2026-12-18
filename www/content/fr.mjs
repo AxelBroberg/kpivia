@@ -104,57 +104,6 @@ export default {
     cmpLegend: { y: 'Oui', n: 'Non', p: 'Partiellement', l: 'Offres payantes uniquement', u: 'Non évalué' },
     ctaTitle: 'Jetez un œil', ctaText: 'Ouvrez la démo, ou dites-nous ce dont vous avez besoin.',
   },
-  legal: {
-    draft: 'En attente de relecture juridique. Ce texte décrit notre pratique actuelle et peut évoluer.',
-    privacy: {
-      title: 'Politique de confidentialité',
-      sections: [
-        ['Responsable du traitement', 'Le responsable du traitement de ce site web est Erik Axel Broberg, particulier en Suède ; aucune société n’est encore immatriculée. Contact : hello@kpivia.com. Les e-mails envoyés à cette adresse sont transmis au responsable via Cloudflare Email Routing. Si une société est créée, cette page l’indiquera.'],
-        ['Ce que collecte ce site', 'Le site ne dépose aucun cookie et ne charge ni police ni contenu intégré provenant de tiers. Pour des statistiques de fréquentation agrégées, il utilise Cloudflare Web Analytics qui, selon Cloudflare, n’utilise ni cookies ni stockage local et ne suit pas les visiteurs individuels d’un site à l’autre ; le service reçoit l’adresse de la page, le référent, des informations sur le navigateur et la localisation au niveau du pays. La base juridique est notre intérêt légitime à comprendre comment le site est utilisé (RGPD art. 6, par. 1, point f) ; Cloudflare agit en tant que notre sous-traitant et peut traiter des données aux États-Unis dans le cadre du EU-US Data Privacy Framework ou de clauses contractuelles types. Le site est hébergé sur GitHub Pages (GitHub, Inc., une société Microsoft), qui peut traiter les adresses IP dans les journaux de serveur à des fins de sécurité et d’exploitation selon ses propres conditions. Nous ne déposons aucun cookie, ne constituons aucun profil de visiteur et ne vendons aucune donnée, et nous ne recevons aucune donnée individuelle issue des statistiques.'],
-        ['Formulaire de contact', 'Le formulaire de contact est un aperçu et n’envoie rien. Si vous écrivez à hello@kpivia.com, nous utilisons votre adresse et votre message uniquement pour vous répondre (RGPD art. 6, par. 1, point f, ou art. 6, par. 1, point b pour des mesures précontractuelles), les conservons aussi longtemps que l’échange l’exige et au plus 24 mois après le dernier message, et ne les partageons avec personne d’autre que les fournisseurs de messagerie qui les transmettent et les stockent (Cloudflare et le fournisseur de la boîte de réception).'],
-        ['Vos droits', 'Vous pouvez demander l’accès, la rectification, l’effacement, la limitation et la portabilité, vous opposer au traitement, et introduire une réclamation auprès de l’autorité suédoise de protection de la vie privée (IMY). Pour exercer vos droits, écrivez à hello@kpivia.com. La communication de données personnelles est facultative.'],
-      ],
-    },
-    cookies: {
-      title: 'Avis sur les cookies',
-      sections: [
-        ['Résumé', 'Ce site ne dépose aucun cookie et ne stocke rien dans votre navigateur. Ses statistiques de fréquentation (Cloudflare Web Analytics) n’utilisent pas de cookies ; aucune bannière de consentement n’est donc affichée.'],
-        ['En cas de changement', 'Des outils d’analyse ou tout autre stockage non essentiel ne seront ajoutés qu’avec votre consentement, et cette page les listera un par un.'],
-      ],
-    },
-    accessibility: {
-      title: 'Déclaration d’accessibilité',
-      sections: [
-        ['Notre objectif', 'Nous visons le niveau AA des WCAG 2.2 pour ce site et pour le produit. Le site utilise du HTML sémantique, une navigation utilisable au clavier, un focus visible et respecte votre préférence de thème clair ou sombre. Les écrans du produit sont couverts par des tests d’accessibilité automatisés (axe).'],
-        ['Limites connues', 'Aucun audit formel n’a été réalisé. Certaines captures d’écran peuvent ne pas disposer d’alternatives textuelles complètes, et les graphiques riches en données sont plus difficiles à utiliser avec un lecteur d’écran que des tableaux.'],
-        ['Signaler un problème', 'Écrivez à hello@kpivia.com en décrivant la page et le problème. Si nous ne pouvons pas vous aider, vous pouvez contacter l’autorité suédoise des postes et télécommunications (PTS).'],
-      ],
-    },
-    trademark: {
-      title: 'Politique de marque',
-      sections: [
-        ['Statut', 'Kpivia est un nom de travail et n’a pas été déposé comme marque. Le nom et le logo peuvent changer.'],
-        ['Utilisation du nom', 'Vous pouvez dire que vous utilisez ou exploitez Kpivia, et renvoyer vers ce site. Ne laissez pas entendre que votre produit, service ou société est créé, approuvé ou parrainé par le projet, et n’utilisez pas le nom d’une manière qui pourrait prêter à confusion.'],
-        ['Versions modifiées', 'L’AGPL vous donne le droit de modifier le code. Si vous distribuez une version modifiée ou la proposez en tant que service, donnez-lui un autre nom.'],
-      ],
-    },
-    imprint: {
-      title: 'Informations sur l’éditeur',
-      sections: [
-        ['Éditeur', 'Ce site est exploité par Erik Axel Broberg, particulier en Suède. Aucune société n’est encore immatriculée. L’adresse postale et, le cas échéant, le numéro d’organisation ou de TVA seront ajoutés ici avant tout usage commercial.'],
-        ['Contact', 'E-mail : hello@kpivia.com.'],
-        ['Pas encore couvert', 'Les conditions de licence commerciale, le CLUF (EULA), l’accord de traitement des données, la liste des sous-traitants ultérieurs, le support et les niveaux de service ainsi que la politique de remboursement ne sont pas publiés, car rien n’est vendu. Ils seront ajoutés, après relecture juridique, lorsque les offres commerciales démarreront.'],
-      ],
-    },
-    terms: {
-      title: 'Conditions d’utilisation du site',
-      sections: [
-        ['Information uniquement', 'Le contenu décrit un produit en développement et ne constitue pas une offre. Les fonctionnalités, offres et tarifs peuvent changer.'],
-        ['Licence du logiciel', 'L’édition Community est sous licence AGPL-3.0-only ; voir le dépôt. Aucune licence commerciale n’est proposée pour l’instant ; si une licence est introduite, ses conditions seront publiées ici.'],
-        ['Responsabilité et droit applicable', 'Le site est fourni en l’état. Le logiciel est fourni sous AGPL-3.0-only sans garantie et sans responsabilité, comme le prévoient les sections 15 et 16 de cette licence. Rien ici ne limite une responsabilité qui ne peut être limitée par la loi, ni les droits impératifs des consommateurs. Le droit suédois s’applique et les tribunaux suédois sont compétents, sous réserve des règles impératives qui vous confèrent d’autres droits.'],
-      ],
-    },
-  },
   articles: {
     product: {
       title: 'Produit',

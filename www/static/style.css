@@ -145,3 +145,6 @@ h1,h2,h3{font-weight:600;margin:0}
  @keyframes tight{from{opacity:.15;letter-spacing:-.02em}}
 }}
 @media (prefers-reduced-motion:reduce){.track{animation:none}.bars,.bars::before,.bars::after,.desk a,.foot a{transition:none}}
+.todo{background:color-mix(in srgb,#f5c542 35%,transparent);outline:1px dashed #b8860b;border-radius:2px;padding:0 .15em;color:var(--ink)}
+.draft-note{font-weight:600;color:var(--ink)}
+.legal ul{margin:.4rem 0 .8rem;padding-left:1.2rem;color:var(--muted)}.legal .scroll{margin:.8rem 0}.legal .cmp th,.legal .cmp td{vertical-align:top;text-align:left}
