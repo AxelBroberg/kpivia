@@ -10,7 +10,7 @@ Kpivia is a self-hosted business intelligence platform: connect your databases, 
 
 - [Install with Docker Compose](operations/install.md) and verify the signed release.
 - [Deploy on Kubernetes](operations/kubernetes.md) with the Helm chart.
-- [Database](operations/database.md), [encryption keys](operations/encryption.md), [jobs](operations/jobs.md) and [observability](operations/observability.md).
+- [Database](operations/database.md), [encryption keys](operations/encryption.md), [jobs](operations/jobs.md), [license key](operations/license.md) and [observability](operations/observability.md).
 - [Performance and load testing](operations/performance.md).
 
 ## Administer

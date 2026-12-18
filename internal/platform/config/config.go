@@ -118,6 +118,8 @@
 //	KPIVIA_WORKSPACES_ENABLED         false             divide the instance into workspaces whose users and content are isolated by row-level security
 //	KPIVIA_AUDIT_RETENTION_DAYS       365               delete audit events older than this (0 keeps them forever; minimum 30)
 //	KPIVIA_AUDIT_PSEUDONYMISE_AFTER_DAYS 180            remove personal data from older audit events (0 never)
+//	KPIVIA_LICENSE_KEY                (unset)           commercial license key (a signed token, verified offline; nothing is sent anywhere); unset runs Community. Set only one of this and LICENSE_FILE
+//	KPIVIA_LICENSE_FILE               (unset)           file containing the license key
 //	KPIVIA_ROLES                      web,worker        what this process does: web (HTTP API and UI), worker (background jobs), or both
 //	KPIVIA_JOBS_MAX_WORKERS           10                background jobs this process works at once
 //
@@ -187,6 +189,16 @@ type Config struct {
 	Extracts       Extracts
 	Offline        Offline
 	AI             AI
+	License        License
+}
+
+// License holds the commercial license key (internal/platform/license). Both
+// fields empty means the Community edition. The key is verified offline by
+// the license package; config only carries it.
+type License struct {
+	// Key is the license token, read from KPIVIA_LICENSE_KEY or from the file
+	// named by KPIVIA_LICENSE_FILE. It is a credential: never log it.
+	Key string
 }
 
 // PublicLinks configures links that show one dashboard to anyone who holds
@@ -824,6 +836,7 @@ func Load(lookup LookupFunc) (Config, error) {
 		}
 	}
 	p.int("JOBS_MAX_WORKERS", &cfg.Jobs.MaxWorkers)
+	p.licenseKey(&cfg.License.Key)
 
 	if err := errors.Join(p.err, cfg.Validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
@@ -1216,6 +1229,26 @@ func (p *parser) secret(name string, dst *string) {
 			return
 		}
 		*dst = strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
+	}
+}
+
+// licenseKey reads KPIVIA_LICENSE_KEY or the file named by KPIVIA_LICENSE_FILE
+// (not LICENSE_KEY_FILE, to match the documented name).
+func (p *parser) licenseKey(dst *string) {
+	v, ok := p.get("LICENSE_KEY")
+	path, fok := p.get("LICENSE_FILE")
+	switch {
+	case ok && fok:
+		p.fail("LICENSE_KEY", errors.New("set only one of "+Prefix+"LICENSE_KEY and "+Prefix+"LICENSE_FILE"))
+	case ok:
+		*dst = strings.TrimSpace(v)
+	case fok:
+		b, err := os.ReadFile(path) //nolint:gosec // operator-supplied path
+		if err != nil {
+			p.fail("LICENSE_FILE", fmt.Errorf("cannot read file: %w", err))
+			return
+		}
+		*dst = strings.TrimSpace(string(b))
 	}
 }
 
