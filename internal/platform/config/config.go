@@ -83,6 +83,7 @@
 //	KPIVIA_AI_URL                     (unset)           base URL of an OpenAI-compatible API (Ollama http://ollama:11434/v1, vLLM, OpenAI https://api.openai.com/v1); plain http only for localhost and private addresses
 //	KPIVIA_AI_MODEL                   (unset)           model name sent to the provider
 //	KPIVIA_AI_API_KEY                 (unset)           bearer token for the provider (or KPIVIA_AI_API_KEY_FILE); unset for self-hosted models
+//	KPIVIA_AI_SHARE_DATA              false             also let the assistant explain results and summarise dashboards, which sends up to 50 rows per table that the person may already see to the provider
 //	KPIVIA_AI_TIMEOUT                 60s               how long to wait for the provider
 //	KPIVIA_LINEAGE_BLOCK_CERTIFIED    false             refuse breaking changes to certified semantic models (saving fails with 409 until the certification is removed)
 //	KPIVIA_SCHEDULE_SEND_AS_OWNER     false             allow admins to enable "send as owner" on report subscriptions (data for recipients without an account is queried with the owner's access)
@@ -217,6 +218,9 @@ type AI struct {
 	URL    string
 	Model  string
 	APIKey string
+	// ShareData lets the assistant send rows of results the person may see
+	// to the provider, to explain them (default off).
+	ShareData bool
 	// Timeout bounds one request to the provider.
 	Timeout time.Duration
 }
@@ -775,6 +779,7 @@ func Load(lookup LookupFunc) (Config, error) {
 	p.string("AI_URL", &cfg.AI.URL)
 	p.string("AI_MODEL", &cfg.AI.Model)
 	p.secret("AI_API_KEY", &cfg.AI.APIKey)
+	p.bool("AI_SHARE_DATA", &cfg.AI.ShareData)
 	p.duration("AI_TIMEOUT", &cfg.AI.Timeout)
 	p.list("DELIVERY_EGRESS_ALLOW", &cfg.Delivery.EgressAllow)
 	p.list("SSO_EGRESS_ALLOW", &cfg.SSO.EgressAllow)

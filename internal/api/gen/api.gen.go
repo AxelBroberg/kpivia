@@ -4088,6 +4088,29 @@ type AccessReviewEntryKind string
 // AccessReviewEntryStatus defines model for AccessReviewEntry.Status.
 type AccessReviewEntryStatus string
 
+// AiExplainRequest defines model for AiExplainRequest.
+type AiExplainRequest struct {
+	Items []struct {
+		// Query A semantic query (docs/semantic/queries.md); fields are model.field.
+		Query SemanticQuery `json:"query"`
+		Title string        `json:"title"`
+	} `json:"items"`
+
+	// Title Name of the dashboard or document being summarised.
+	Title *string `json:"title,omitempty"`
+}
+
+// AiExplainResponse defines model for AiExplainResponse.
+type AiExplainResponse struct {
+	Provider string `json:"provider"`
+
+	// RowsShared How many rows were sent to the provider.
+	RowsShared int `json:"rowsShared"`
+
+	// Summary Plain-language summary from the model. Not verified.
+	Summary string `json:"summary"`
+}
+
 // AiQuestionRequest defines model for AiQuestionRequest.
 type AiQuestionRequest struct {
 	Question string `json:"question"`
@@ -4105,7 +4128,9 @@ type AiQuestionResponse struct {
 
 // AiStatus defines model for AiStatus.
 type AiStatus struct {
-	Enabled bool `json:"enabled"`
+	// DataSharing Whether the administrator also allows sending result rows, so results can be explained and dashboards summarised.
+	DataSharing *bool `json:"dataSharing,omitempty"`
+	Enabled     bool  `json:"enabled"`
 
 	// Provider Host and model that questions are sent to; empty when disabled.
 	Provider *string `json:"provider,omitempty"`
@@ -9716,6 +9741,9 @@ type ListSubscriptionsParams struct {
 // SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
 type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 
+// ExplainAiResultsJSONRequestBody defines body for ExplainAiResults for application/json ContentType.
+type ExplainAiResultsJSONRequestBody = AiExplainRequest
+
 // AskAiQuestionJSONRequestBody defines body for AskAiQuestion for application/json ContentType.
 type AskAiQuestionJSONRequestBody = AiQuestionRequest
 
@@ -10541,6 +10569,9 @@ type ServerInterface interface {
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
+	// ExplainAiResults Explain results or summarise a dashboard
+	// (POST /api/v1/ai/explain)
+	ExplainAiResults(w http.ResponseWriter, r *http.Request)
 	// AskAiQuestion Turn a question into a semantic query
 	// (POST /api/v1/ai/question)
 	AskAiQuestion(w http.ResponseWriter, r *http.Request)
@@ -11624,6 +11655,20 @@ func (siw *ServerInterfaceWrapper) GetUpdateStatus(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetUpdateStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExplainAiResults operation middleware
+func (siw *ServerInterfaceWrapper) ExplainAiResults(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExplainAiResults(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20268,6 +20313,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/query", wrapper.RunSemanticQuery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/semantic/drivers", wrapper.AnalyseMetricDrivers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ai/status", wrapper.GetAiStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ai/explain", wrapper.ExplainAiResults)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ai/question", wrapper.AskAiQuestion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.GetDataPolicies)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/semantic/policies", wrapper.SaveDataPolicies)
@@ -20657,6 +20703,128 @@ func (response GetUpdateStatusdefaultApplicationProblemPlusJSONResponse) VisitGe
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResultsRequestObject struct {
+	Body *ExplainAiResultsJSONRequestBody
+}
+
+type ExplainAiResultsResponseObject interface {
+	VisitExplainAiResultsResponse(w http.ResponseWriter) error
+}
+
+type ExplainAiResults200JSONResponse AiExplainResponse
+
+func (response ExplainAiResults200JSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExplainAiResults400ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults401ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults401ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults403ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults403ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults404ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults404ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults422ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults422ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults429ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults429ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainAiResults502ApplicationProblemPlusJSONResponse Problem
+
+func (response ExplainAiResults502ApplicationProblemPlusJSONResponse) VisitExplainAiResultsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51697,6 +51865,9 @@ type StrictServerInterface interface {
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
+	// ExplainAiResults Explain results or summarise a dashboard
+	// (POST /api/v1/ai/explain)
+	ExplainAiResults(ctx context.Context, request ExplainAiResultsRequestObject) (ExplainAiResultsResponseObject, error)
 	// AskAiQuestion Turn a question into a semantic query
 	// (POST /api/v1/ai/question)
 	AskAiQuestion(ctx context.Context, request AskAiQuestionRequestObject) (AskAiQuestionResponseObject, error)
@@ -52865,6 +53036,37 @@ func (sh *strictHandler) GetUpdateStatus(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetUpdateStatusResponseObject); ok {
 		if err := validResponse.VisitGetUpdateStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExplainAiResults operation middleware
+func (sh *strictHandler) ExplainAiResults(w http.ResponseWriter, r *http.Request) {
+	var request ExplainAiResultsRequestObject
+
+	var body ExplainAiResultsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExplainAiResults(ctx, request.(ExplainAiResultsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExplainAiResults")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExplainAiResultsResponseObject); ok {
+		if err := validResponse.VisitExplainAiResultsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

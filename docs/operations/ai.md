@@ -10,6 +10,7 @@ The assistant turns a question such as "top 5 products by revenue in 2025" into 
 | `KPIVIA_AI_URL` | | Base URL of an OpenAI-compatible API, up to but not including `/chat/completions`. |
 | `KPIVIA_AI_MODEL` | | Model name sent to the provider. |
 | `KPIVIA_AI_API_KEY` / `_FILE` | | Bearer token, if the provider needs one. |
+| `KPIVIA_AI_SHARE_DATA` | `false` | Also allows [explaining results and summarising documents](#explain-results-and-summarise-documents), which **sends data rows** to the provider. |
 | `KPIVIA_AI_TIMEOUT` | `60s` | How long to wait for an answer. |
 
 Self-hosted example (Ollama, nothing leaves your network):
@@ -26,9 +27,15 @@ An API provider needs `https`. Plain `http` is accepted only for `localhost`, pr
 
 The question the person typed, and the names, labels, descriptions and types of the fields they may query. **Never data rows or values from your databases.** Fields tagged as personal data, hidden and deprecated fields, and models on data sources the person cannot view are not described. Because the question is free text, tell people not to type personal data into it, or use a self-hosted model.
 
+## Explain results and summarise documents
+
+A second, separate switch. With `KPIVIA_AI_SHARE_DATA=true` (and the assistant on) a **Summarise** button appears in the document toolbar. It runs the document's saved semantic queries as the person asking, so data source grants and row and column policies apply exactly as when they open the document, and sends the first **50 rows of each result** (at most 12 queries) to the provider, which replies with a short summary. Queries on hidden, deprecated or personal-data fields are refused, so those columns never leave. SQL queries are skipped. The summary is model output and is shown as unverified. See [ADR-0038](../adr/0038-ai-explain-results.md).
+
+The switch is off by default: nothing about the data goes out until an administrator turns it on, and the dialog names the receiving host and model before the person confirms.
+
 ## Audit
 
-Every question writes an `ai.prompt` event before it is sent and an `ai.response` event with the model's reply when it arrives (see [audit](audit.md)). If the audit log is unavailable the question is refused.
+Every question writes an `ai.prompt` event before it is sent and an `ai.response` event with the model's reply when it arrives (see [audit](audit.md)). If the audit log is unavailable the question is refused. Summaries write `ai.explain.prompt` (titles, column and row counts, never the values) and `ai.explain.response`, with the same fail-closed rule.
 
 ## Safety
 
@@ -40,7 +47,7 @@ When the assistant is on, the document query designer shows an **Ask a question*
 
 ## API
 
-`GET /api/v1/ai/status` and `POST /api/v1/ai/question` (needs `query.builder`). Responses to a question: `404` assistant disabled, `422` the question cannot be answered or the reply was invalid, `502` the provider failed.
+`GET /api/v1/ai/status` (its `dataSharing` field tells the app whether summaries are allowed), `POST /api/v1/ai/question` and `POST /api/v1/ai/explain` (both need `query.builder`; `explain` answers `404` while `KPIVIA_AI_SHARE_DATA` is off). Responses to a question: `404` assistant disabled, `422` the question cannot be answered or the reply was invalid, `502` the provider failed.
 
 ## Choosing a model
 

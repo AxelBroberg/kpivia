@@ -63,3 +63,21 @@ func TestAIError(t *testing.T) {
 		t.Error("other errors pass through")
 	}
 }
+
+func TestAIExplainNeedsTheDataSwitch(t *testing.T) {
+	for name, s := range map[string]*Server{
+		"disabled": {},
+		"no data":  {deps: Deps{AI: &ai.Assistant{Provider: stubProvider{}}}},
+	} {
+		_, err := s.ExplainAiResults(context.Background(), gen.ExplainAiResultsRequestObject{Body: &gen.AiExplainRequest{}})
+		var he *httpError
+		if !errors.As(err, &he) || he.status != http.StatusNotFound {
+			t.Errorf("%s: err = %v, want 404", name, err)
+		}
+	}
+	on := &Server{deps: Deps{AI: &ai.Assistant{Provider: stubProvider{}, ShareData: true}}}
+	st, _ := on.GetAiStatus(context.Background(), gen.GetAiStatusRequestObject{})
+	if d := st.(gen.GetAiStatus200JSONResponse).DataSharing; d == nil || !*d {
+		t.Errorf("dataSharing = %v", d)
+	}
+}

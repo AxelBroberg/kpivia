@@ -8456,6 +8456,51 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/ai/explain:
+    post:
+      operationId: explainAiResults
+      summary: Explain results or summarise a dashboard
+      description: |
+        Runs each given semantic query as the caller, so data source grants
+        and row and column policies apply, and sends the first 50 rows of each
+        result to the configured language model, which replies with a short
+        plain-language summary. Because this sends data rows it needs its own
+        switch (`KPIVIA_AI_SHARE_DATA`, off by default; `404` while off, see
+        `dataSharing` of the status). Queries on fields the assistant does not
+        describe (hidden, deprecated, personal data) are refused. At most 12
+        queries per request. The prompt (titles, column and row counts, never
+        the values) and the reply are recorded in the audit log, and the
+        request fails if they cannot be recorded. `422` when a query is not
+        valid or the reply is empty; `502` when the provider fails.
+      tags: [ai]
+      x-kpivia-permission: query.builder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiExplainRequest"
+      responses:
+        "200":
+          description: The summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiExplainResponse"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
   /api/v1/ai/question:
     post:
       operationId: askAiQuestion
@@ -15917,7 +15962,43 @@ components:
         provider:
           type: string
           description: Host and model that questions are sent to; empty when disabled.
+        dataSharing:
+          type: boolean
+          description: Whether the administrator also allows sending result rows, so results can be explained and dashboards summarised.
       required: [enabled]
+    AiExplainRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          description: Name of the dashboard or document being summarised.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+                maxLength: 200
+              query:
+                $ref: "#/components/schemas/SemanticQuery"
+            required: [title, query]
+      required: [items]
+    AiExplainResponse:
+      type: object
+      properties:
+        summary:
+          type: string
+          description: Plain-language summary from the model. Not verified.
+        provider:
+          type: string
+        rowsShared:
+          type: integer
+          description: How many rows were sent to the provider.
+      required: [summary, provider, rowsShared]
     AiQuestionRequest:
       type: object
       properties:

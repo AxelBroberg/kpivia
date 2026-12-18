@@ -103,6 +103,7 @@ import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
 import { ExportPdfButton } from './export-button'
+import { SummariseButton } from './summarise-button'
 import { setReportPrint } from './print'
 import { Ribbon, type RibbonActions } from './ribbon'
 import { FxBar, FX_INPUT_ID } from './fx-bar'
@@ -1080,6 +1081,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                     />
                     <span className="max-xl:sr-only">{t('documents.editor.refresh')}</span>
                   </Button>
+                  <SummariseButton name={name} definition={definition} />
                   {report && (
                     <ExportPdfButton
                       documentId={doc.id}
