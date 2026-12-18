@@ -160,11 +160,11 @@ func cells(in []string) []string {
 }
 
 // cell flattens a value to one short line so it cannot break the layout.
-func cell(s string, max int) string {
+func cell(s string, limit int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if utf8.RuneCountInString(s) > max {
+	if utf8.RuneCountInString(s) > limit {
 		r := []rune(s)
-		s = string(r[:max]) + "…"
+		s = string(r[:limit]) + "…"
 	}
 	return strings.ReplaceAll(s, "|", "/")
 }
