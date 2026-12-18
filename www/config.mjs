@@ -20,6 +20,20 @@ export const config = {
     business: { eurPerMonth: 450, includedUsers: 10, eurPerExtraUser: 10 },
     enterprise: { eurPerYearFrom: 15000 },
   },
+  // Business trial, talk-to-us form and checkout (#192). All empty = forms degrade to a mailto:company.email link
+  // and no checkout button is shown. Only https:// URLs are accepted; the CSP (connect-src / form-action) is
+  // extended to exactly these origins and nothing else.
+  // licenseServiceUrl: base URL of kpivia-license-service (the site calls POST <url>/v1/trial). Its
+  // KPIVIA_LS_TRIAL_ORIGIN must be set to the website origin.
+  licenseServiceUrl: '',
+  // contactEndpoint: URL that accepts a POST of the contact form fields (name, email, company, topic, message,
+  // website = honeypot, cf-turnstile-response when Turnstile is on) and answers 2xx.
+  contactEndpoint: '',
+  // checkoutUrl: Stripe Payment Link / Paddle checkout URL for Business (the link target, nothing is embedded).
+  checkoutUrl: '',
+  // Optional Cloudflare Turnstile site key for the contact form (public). Empty = off, honeypot only. When set,
+  // the CSP allows challenges.cloudflare.com (script, frame, connect) and the endpoint must verify the token.
+  turnstileSiteKey: '',
   // Cloudflare Web Analytics site token (public by design, it appears in the page source).
   // Cookieless; empty disables the beacon.
   cloudflareAnalyticsToken: 'f43ff8016e074349b45f5da7a20738cb',
