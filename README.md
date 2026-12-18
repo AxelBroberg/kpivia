@@ -82,3 +82,5 @@ Telemetry is off by default: nothing leaves the host until you enable an OpenTel
 ## License
 
 Kpivia is licensed under the [GNU Affero General Public License v3.0](LICENSE). The software is provided without warranty and without liability, as set out in sections 15 and 16 of that licence. Licences of bundled third-party software are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The directories `ee/` and `web/src/ee/` (Business and Enterprise edition features) are the only exception: they are under the separate Kpivia Commercial License (currently a draft pending legal review, see `ee/LICENSE`) and are not covered by the AGPL. `make build-community` builds a pure AGPL-3.0-only binary without them. See [ADR-0039](docs/adr/0039-open-core-model.md).

@@ -74,3 +74,10 @@ Outside contributions need a contributor licence agreement so that the owner can
 - Contributors must sign the CLA (#180); some contributors will decline, which is accepted.
 - Roadmap and website must state plainly which features are free; the "never gate released features" promise is part of the marketing and must be kept.
 - As soon as the project sells licences it is a manufacturer in the sense of EU product rules (Cyber Resilience Act, Product Liability Directive); this is tracked in the legal readiness review and needs a lawyer.
+
+## Implementation notes (#183)
+
+- Layout: `ee/` (Go) and `web/src/ee/` (web), each with its own `LICENSE` holding the draft Kpivia Commercial License text (not reviewed by a lawyer; the root `LICENSE` is unchanged). Files there carry `SPDX-License-Identifier: LicenseRef-Kpivia-Commercial`.
+- Enforcement: `scripts/check-spdx.sh` (CI job `SPDX headers`) requires the right identifier per directory and identical `LICENSE` files; depguard forbids `internal/**` importing `ee/`.
+- Wiring: `ee.Register()` returns `app.Option`s; `cmd/kpivia/ee_register.go` calls it, and `ee_community.go` (build tag `community`) returns none.
+- Community build: `go build -tags community`, `make build-community`, `make docker-community` or `docker build --build-arg BUILD_TAGS=community`. CI builds with the tag and fails if the binary's dependencies include `ee/`.

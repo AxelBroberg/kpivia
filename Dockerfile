@@ -99,6 +99,9 @@ COPY --from=web /src/web/dist ./web/dist
 ARG VERSION=dev
 ARG REVISION=""
 ARG CREATED=""
+# Extra Go build tags. BUILD_TAGS=community builds the pure AGPL-3.0-only
+# Community edition without the commercially licensed ee/ code (ADR-0039).
+ARG BUILD_TAGS=""
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     if [ "$CGO_ENABLED" = 1 ] && [ "$TARGETARCH" != "$BUILDARCH" ]; then \
@@ -107,7 +110,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     fi; \
     pkg=github.com/AxelBroberg/kpivia/internal/platform/buildinfo; \
     CGO_ENABLED="$CGO_ENABLED" GOOS="$TARGETOS" GOARCH="$TARGETARCH" \
-    go build -trimpath -tags embedui -buildvcs=false \
+    go build -trimpath -tags "embedui $BUILD_TAGS" -buildvcs=false \
       -ldflags "-s -w -X $pkg.version=$VERSION -X $pkg.commit=$REVISION -X $pkg.buildTime=$CREATED" \
       -o /out/kpivia ./cmd/kpivia
 

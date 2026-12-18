@@ -10,6 +10,9 @@ CGO_ENABLED ?= 1
 PNPM      ?= pnpm
 GOTOOL    := $(GO) tool -modfile=tools/go.mod
 BIN       := bin/kpivia
+# Go build tags. embedui embeds the web UI; add community (or use
+# `make build-community`) to leave ee/ out and get a pure AGPL-3.0-only binary.
+GO_TAGS   ?= embedui
 WEB       := web
 # OpenAPI linter, pinned by digest (Renovate updates it; see renovate.json).
 REDOCLY_IMAGE ?= redocly/cli:2.93.0@sha256:2c27fb71165caf9d6d5ccbe85e04b25369da51adc44f41759f9e11259e8f6667
@@ -58,13 +61,17 @@ dev: ## Run the Go server (live reload) and the Vite dev server together
 .PHONY: build
 build: build-web build-go ## Build the web UI, then a server binary embedding it (bin/kpivia)
 
+.PHONY: build-community
+build-community: build-web ## Build the Community edition: no ee/ code, pure AGPL-3.0-only (bin/kpivia)
+	$(MAKE) build-go GO_TAGS='embedui community'
+
 .PHONY: build-web
 build-web:
 	$(PNPM) -C $(WEB) build
 
 .PHONY: build-go
 build-go:
-	CGO_ENABLED=$(CGO_ENABLED) $(GO) build -trimpath -tags embedui -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
+	CGO_ENABLED=$(CGO_ENABLED) $(GO) build -trimpath -tags '$(GO_TAGS)' -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/kpivia
 
 .PHONY: generate
 generate: ## Regenerate code (OpenAPI server and client, sqlc queries)
@@ -117,6 +124,11 @@ fmt: ## Format Go and web sources
 .PHONY: docker
 docker: ## Build the container image (IMAGE, default kpivia:dev)
 	docker build -t $(IMAGE) \
+	  --build-arg VERSION=$(VERSION) --build-arg REVISION=$(COMMIT) --build-arg CREATED=$(BUILD_TIME) .
+
+.PHONY: docker-community
+docker-community: ## Build the Community (pure AGPL) container image
+	docker build -t $(IMAGE) --build-arg BUILD_TAGS=community \
 	  --build-arg VERSION=$(VERSION) --build-arg REVISION=$(COMMIT) --build-arg CREATED=$(BUILD_TIME) .
 
 .PHONY: compose-up

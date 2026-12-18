@@ -1,0 +1,58 @@
+DRAFT - NOT FOR USE UNTIL REVIEWED BY A LAWYER
+
+This text is a working draft of the Kpivia Commercial License. It has not been
+reviewed by legal counsel and must not be relied on. Until the project owner
+replaces this notice with the reviewed text, nothing in this directory is
+offered to anyone under a commercial licence; ask the copyright holder for
+terms. SPDX identifier: LicenseRef-Kpivia-Commercial.
+
+==============================================================================
+KPIVIA COMMERCIAL LICENSE (DRAFT)
+
+Copyright (C) 2026 Erik Axel Broberg ("Licensor"). All rights reserved.
+[Copyright holder placeholder: replace with the legal entity if the copyright
+is later assigned, see CLA.md.]
+
+1. Scope. This licence applies to every file in the directories ee/ and
+   web/src/ee/ of the Kpivia repository ("Enterprise Software"). All other
+   files in the repository are licensed under the GNU Affero General Public
+   License, version 3 only (see the LICENSE file in the repository root), and
+   are not affected by this licence.
+
+2. Grant. Subject to this licence and to payment of the applicable fees, the
+   Licensor grants the holder of a valid Kpivia licence key ("Licensee") a
+   non-exclusive, non-transferable, non-sublicensable, worldwide licence to
+   install, run and use the Enterprise Software, in the form built by the
+   Licensor or built from this repository, for the Licensee's own internal
+   business purposes, for the term and the edition (Business or Enterprise)
+   and the number of users stated in the licence key or the order.
+
+3. Development and evaluation. Anyone may read, build and modify the
+   Enterprise Software for the purpose of developing and testing
+   contributions to Kpivia, and for evaluation. Using the Enterprise Software
+   in production requires a valid licence key.
+
+4. Restrictions. Without the Licensor's written permission the Licensee shall
+   not: (a) copy, distribute, sublicense, sell, rent or host the Enterprise
+   Software for third parties, other than as a provider of services to the
+   Licensee's own affiliates; (b) remove or circumvent licence-key checks,
+   edition or seat limits; (c) remove licence, copyright or SPDX notices;
+   (d) use the Enterprise Software to build a competing product.
+
+5. Contributions. Contributions to the Enterprise Software are governed by
+   the Contributor License Agreement (CLA.md).
+
+6. Ownership. The Licensor retains all rights not expressly granted. No
+   trademark rights are granted; see TRADEMARK.md.
+
+7. Term. The licence lasts for the term of the licence key. When a key
+   expires the Licensee must stop using the Enterprise Software features it
+   unlocks; the Community edition and the Licensee's data are unaffected.
+
+8. Warranty and liability. [To be drafted by counsel. The Enterprise Software
+   is provided "as is" and the Licensor's liability is limited to the extent
+   permitted by law.]
+
+9. Governing law and venue. [To be drafted by counsel.]
+
+10. Entire agreement; changes. [To be drafted by counsel.]

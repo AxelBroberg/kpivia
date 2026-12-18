@@ -39,6 +39,12 @@ linters:
               desc: platform packages must not depend on the API layer
             - pkg: github.com/AxelBroberg/kpivia/internal/app
               desc: platform packages must not depend on the composition root
+        ee:
+          files:
+            - "**/internal/**"
+          deny:
+            - pkg: github.com/AxelBroberg/kpivia/ee
+              desc: the commercially licensed ee/ tree is wired in only from cmd/kpivia (ADR-0039); internal/** stays AGPL-only
         input:
           files:
             - "**/internal/input/**"

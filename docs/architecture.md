@@ -97,9 +97,12 @@ api/openapi.yaml            source of truth for the HTTP API
 migrations/                 goose SQL migrations
 web/                        React SPA
 deploy/                     docker compose, Helm chart, example configs
+ee/                         Business/Enterprise features, Kpivia Commercial License (draft); web side in web/src/ee/
 ```
 
 Modules communicate through Go interfaces inside one process (a modular monolith). Boundaries are enforced with package visibility and `depguard`. Extracting a module into its own service later (for example the query engine) is possible without changing the API.
+
+The `ee/` tree is the one place under a different licence (ADR-0039). `internal/**` never imports it (`depguard`); `cmd/kpivia` registers it through `ee.Register`, and the `community` build tag leaves it out of the binary.
 
 ## 5. Core domain
 
