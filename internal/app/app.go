@@ -38,6 +38,7 @@ import (
 	extractstore "github.com/AxelBroberg/kpivia/internal/extract/store"
 	"github.com/AxelBroberg/kpivia/internal/governance"
 	"github.com/AxelBroberg/kpivia/internal/input"
+	"github.com/AxelBroberg/kpivia/internal/licenseadmin"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
 	"github.com/AxelBroberg/kpivia/internal/platform/database/queries"
@@ -88,6 +89,8 @@ type App struct {
 	queryCache *cache.Cache
 	// License holds the verified license key (Community without one).
 	License *license.Manager
+	// LicenseAdmin uploads and replaces the license key and audits it (nil without a database).
+	LicenseAdmin *licenseadmin.Service
 	// Seats meters the seats the license covers (nil without a database).
 	Seats *seats.Service
 	// updates checks for new releases; its Run returns at once when disabled.
@@ -216,6 +219,7 @@ func EncryptedFields() []crypto.Field {
 		{Table: "app_webhook_secrets", Column: "secret", IDColumn: "id"},
 		{Table: "oidc_providers", Column: "client_secret", IDColumn: "id"},
 		{Table: "sso_login_states", Column: "code_verifier", IDColumn: "id"},
+		{Table: "license_key", Column: "token", IDColumn: "id"},
 	}
 }
 
@@ -279,15 +283,16 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			privacy.WithEraser(privacy.Eraser{Name: "inputRows", Run: a.eraseInputTables}))
 		a.Governance = governance.New(a.DB, a.Audit, a.auditActor)
 		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
+		a.LicenseAdmin = licenseadmin.New(licenseadmin.Deps{
+			DB: a.DB, License: a.License, Cipher: a.cipher(), Audit: txRec, Actor: a.auditActor,
+			EnvManaged: cfg.License.Key != "", InstanceID: a.instanceID, Logger: logger,
+		})
+		if err := a.LicenseAdmin.Load(context.Background()); err != nil {
+			logger.Warn("license: loading the uploaded key failed; running as Community", "error", err)
+		}
 		a.Seats = seats.New(seats.Deps{
 			DB: a.DB, License: a.License, Audit: txRec, Logger: logger,
-			InstanceID: func(ctx context.Context) string {
-				inst, err := queries.New(a.DB).GetInstance(ctx)
-				if err != nil {
-					return ""
-				}
-				return inst.InstanceID.String()
-			},
+			InstanceID: a.instanceID,
 		})
 	}
 
@@ -445,6 +450,7 @@ func (a *App) routes() (http.Handler, error) {
 		Updates:               a.updates,
 		License:               a.License,
 		Seats:                 a.Seats,
+		LicenseAdmin:          a.LicenseAdmin,
 		Mailer:                mailer,
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
@@ -552,6 +558,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.DataApp != nil && a.Config.Roles.Worker {
 		servers = append(servers, a.DataApp.Run)
+	}
+	if a.LicenseAdmin != nil {
+		servers = append(servers, a.LicenseAdmin.Run)
 	}
 	if a.Seats != nil && a.Config.Roles.Worker {
 		servers = append(servers, a.Seats.Run)
@@ -685,14 +694,29 @@ func (a *App) brandedMail(m mail.Sender) mail.Sender {
 	return branding.Mailer{Inner: m, Svc: a.Branding}
 }
 
+// instanceID returns the id of this installation, or "" when unknown.
+func (a *App) instanceID(ctx context.Context) string {
+	inst, err := queries.New(a.DB).GetInstance(ctx)
+	if err != nil {
+		return ""
+	}
+	return inst.InstanceID.String()
+}
+
+// cipher returns the encryption service as an interface that is nil (not a
+// typed nil) when encryption is not configured.
+func (a *App) cipher() licenseadmin.Cipher {
+	if a.Crypto == nil {
+		return nil
+	}
+	return a.Crypto
+}
+
 // loadLicense verifies the configured license key offline and logs the
 // outcome (never the key). A key that does not verify does not stop the
 // server: the installation runs as Community and GET /api/v1/license says
 // why.
 func (a *App) loadLicense(cfg config.Config, logger *slog.Logger) *license.Manager {
-	if cfg.License.Key == "" {
-		return license.NewManager("", nil, "", nil)
-	}
 	instanceID := ""
 	if a.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -704,7 +728,12 @@ func (a *App) loadLicense(cfg config.Config, logger *slog.Logger) *license.Manag
 			instanceID = inst.InstanceID.String()
 		}
 	}
+	// The key ring and the instance id are kept even without a key, so that
+	// an administrator can upload one later (internal/licenseadmin).
 	m := license.NewManager(cfg.License.Key, license.TrustedKeys(), instanceID, nil)
+	if cfg.License.Key == "" {
+		return m
+	}
 	s := m.Snapshot()
 	logger.Info("license", "status", string(s.Status), "plan", string(s.Plan), "reason", s.Reason, "license_id", s.LicenseID, "expires", s.Expires)
 	return m

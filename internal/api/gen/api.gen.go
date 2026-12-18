@@ -2219,6 +2219,27 @@ func (e InputTableInputWriteScope) Valid() bool {
 	}
 }
 
+// Defines values for LicenseAdminSource.
+const (
+	LicenseAdminSourceEnvironment LicenseAdminSource = "environment"
+	LicenseAdminSourceNone        LicenseAdminSource = "none"
+	LicenseAdminSourceUploaded    LicenseAdminSource = "uploaded"
+)
+
+// Valid indicates whether the value is a known member of the LicenseAdminSource enum.
+func (e LicenseAdminSource) Valid() bool {
+	switch e {
+	case LicenseAdminSourceEnvironment:
+		return true
+	case LicenseAdminSourceNone:
+		return true
+	case LicenseAdminSourceUploaded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LicenseStatusPlan.
 const (
 	LicenseStatusPlanBusiness   LicenseStatusPlan = "business"
@@ -7082,6 +7103,28 @@ type InviteUserRequest struct {
 	Email       Email       `json:"email"`
 }
 
+// LicenseAdmin defines model for LicenseAdmin.
+type LicenseAdmin struct {
+	// CanReplace False when the key is set by the environment and cannot be changed here.
+	CanReplace bool `json:"canReplace"`
+
+	// InstanceId Identifies this installation; quote it when requesting an instance-bound license.
+	InstanceId string        `json:"instanceId"`
+	License    LicenseStatus `json:"license"`
+
+	// Source Where the active key comes from.
+	Source LicenseAdminSource `json:"source"`
+}
+
+// LicenseAdminSource Where the active key comes from.
+type LicenseAdminSource string
+
+// LicenseKeyInput defines model for LicenseKeyInput.
+type LicenseKeyInput struct {
+	// Key The license key (a signed token). Surrounding whitespace is ignored.
+	Key string `json:"key"`
+}
+
 // LicenseSeats defines model for LicenseSeats.
 type LicenseSeats struct {
 	// AtLimit A pool is full or over.
@@ -9862,6 +9905,9 @@ type ListSubscriptionsParams struct {
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
+// PutLicenseKeyJSONRequestBody defines body for PutLicenseKey for application/json ContentType.
+type PutLicenseKeyJSONRequestBody = LicenseKeyInput
+
 // SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
 type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 
@@ -10678,6 +10724,15 @@ type ServerInterface interface {
 	// GetDiagnostics Download a diagnostics bundle for support
 	// (GET /api/v1/admin/diagnostics)
 	GetDiagnostics(w http.ResponseWriter, r *http.Request)
+	// DeleteLicenseKey Remove the uploaded license key
+	// (DELETE /api/v1/admin/license)
+	DeleteLicenseKey(w http.ResponseWriter, r *http.Request)
+	// GetLicenseAdmin Show the license for administrators
+	// (GET /api/v1/admin/license)
+	GetLicenseAdmin(w http.ResponseWriter, r *http.Request)
+	// PutLicenseKey Upload or replace the license key
+	// (PUT /api/v1/admin/license)
+	PutLicenseKey(w http.ResponseWriter, r *http.Request)
 	// GetLicenseSeats Show seat usage against the license
 	// (GET /api/v1/admin/license/seats)
 	GetLicenseSeats(w http.ResponseWriter, r *http.Request)
@@ -11699,6 +11754,48 @@ func (siw *ServerInterfaceWrapper) GetDiagnostics(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDiagnostics(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteLicenseKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLicenseAdmin operation middleware
+func (siw *ServerInterfaceWrapper) GetLicenseAdmin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicenseAdmin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) PutLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutLicenseKey(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20211,6 +20308,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notices", wrapper.GetThirdPartyNotices)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/license", wrapper.GetLicense)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/license", wrapper.DeleteLicenseKey)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license", wrapper.GetLicenseAdmin)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/license", wrapper.PutLicenseKey)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license/seats", wrapper.GetLicenseSeats)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license/usage-report", wrapper.GetLicenseUsageReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
@@ -20600,6 +20700,239 @@ type GetDiagnosticsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetDiagnosticsdefaultApplicationProblemPlusJSONResponse) VisitGetDiagnosticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLicenseKeyRequestObject struct {
+}
+
+type DeleteLicenseKeyResponseObject interface {
+	VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type DeleteLicenseKey200JSONResponse LicenseAdmin
+
+func (response DeleteLicenseKey200JSONResponse) VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLicenseKey403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteLicenseKey403ApplicationProblemPlusJSONResponse) VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLicenseKey404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteLicenseKey404ApplicationProblemPlusJSONResponse) VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLicenseKey409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteLicenseKey409ApplicationProblemPlusJSONResponse) VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLicenseKeydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteLicenseKeydefaultApplicationProblemPlusJSONResponse) VisitDeleteLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseAdminRequestObject struct {
+}
+
+type GetLicenseAdminResponseObject interface {
+	VisitGetLicenseAdminResponse(w http.ResponseWriter) error
+}
+
+type GetLicenseAdmin200JSONResponse LicenseAdmin
+
+func (response GetLicenseAdmin200JSONResponse) VisitGetLicenseAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseAdmin403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLicenseAdmin403ApplicationProblemPlusJSONResponse) VisitGetLicenseAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseAdmindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLicenseAdmindefaultApplicationProblemPlusJSONResponse) VisitGetLicenseAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKeyRequestObject struct {
+	Body *PutLicenseKeyJSONRequestBody
+}
+
+type PutLicenseKeyResponseObject interface {
+	VisitPutLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type PutLicenseKey200JSONResponse LicenseAdmin
+
+func (response PutLicenseKey200JSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKey403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutLicenseKey403ApplicationProblemPlusJSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKey409ApplicationProblemPlusJSONResponse Problem
+
+func (response PutLicenseKey409ApplicationProblemPlusJSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKey422ApplicationProblemPlusJSONResponse Problem
+
+func (response PutLicenseKey422ApplicationProblemPlusJSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKey503ApplicationProblemPlusJSONResponse Problem
+
+func (response PutLicenseKey503ApplicationProblemPlusJSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLicenseKeydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PutLicenseKeydefaultApplicationProblemPlusJSONResponse) VisitPutLicenseKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -52204,6 +52537,15 @@ type StrictServerInterface interface {
 	// GetDiagnostics Download a diagnostics bundle for support
 	// (GET /api/v1/admin/diagnostics)
 	GetDiagnostics(ctx context.Context, request GetDiagnosticsRequestObject) (GetDiagnosticsResponseObject, error)
+	// DeleteLicenseKey Remove the uploaded license key
+	// (DELETE /api/v1/admin/license)
+	DeleteLicenseKey(ctx context.Context, request DeleteLicenseKeyRequestObject) (DeleteLicenseKeyResponseObject, error)
+	// GetLicenseAdmin Show the license for administrators
+	// (GET /api/v1/admin/license)
+	GetLicenseAdmin(ctx context.Context, request GetLicenseAdminRequestObject) (GetLicenseAdminResponseObject, error)
+	// PutLicenseKey Upload or replace the license key
+	// (PUT /api/v1/admin/license)
+	PutLicenseKey(ctx context.Context, request PutLicenseKeyRequestObject) (PutLicenseKeyResponseObject, error)
 	// GetLicenseSeats Show seat usage against the license
 	// (GET /api/v1/admin/license/seats)
 	GetLicenseSeats(ctx context.Context, request GetLicenseSeatsRequestObject) (GetLicenseSeatsResponseObject, error)
@@ -53270,6 +53612,85 @@ func (sh *strictHandler) GetDiagnostics(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDiagnosticsResponseObject); ok {
 		if err := validResponse.VisitGetDiagnosticsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteLicenseKey operation middleware
+func (sh *strictHandler) DeleteLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request DeleteLicenseKeyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteLicenseKey(ctx, request.(DeleteLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitDeleteLicenseKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicenseAdmin operation middleware
+func (sh *strictHandler) GetLicenseAdmin(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseAdminRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicenseAdmin(ctx, request.(GetLicenseAdminRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicenseAdmin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseAdminResponseObject); ok {
+		if err := validResponse.VisitGetLicenseAdminResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutLicenseKey operation middleware
+func (sh *strictHandler) PutLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request PutLicenseKeyRequestObject
+
+	var body PutLicenseKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutLicenseKey(ctx, request.(PutLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitPutLicenseKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

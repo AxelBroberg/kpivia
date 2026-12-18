@@ -192,6 +192,90 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/license:
+    get:
+      operationId: getLicenseAdmin
+      summary: Show the license for administrators
+      description: |
+        The edition, state and expiry of the license, this installation's
+        instance id (for instance-bound licenses) and where the key comes
+        from. The key itself is never returned.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The license.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseAdmin"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putLicenseKey
+      summary: Upload or replace the license key
+      description: |
+        Verifies the key offline and, if it is genuine, stores it encrypted
+        and activates it at once, without a restart. A key that does not
+        verify, belongs to another installation or has expired beyond the
+        30-day grace period answers 422 with problem code
+        `invalid_license_key` and the member `reason`; nothing changes. A key
+        set with `KPIVIA_LICENSE_KEY` or `KPIVIA_LICENSE_FILE` cannot be
+        replaced here (409 `license_managed_by_environment`). Needs the
+        encryption keys (503 `encryption_unavailable`). Audited as
+        `license.change`.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseKeyInput"
+      responses:
+        "200":
+          description: The license that is now active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseAdmin"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteLicenseKey
+      summary: Remove the uploaded license key
+      description: |
+        Removes the key uploaded in the admin UI; the installation returns to
+        Community. Dashboards, data and all Community features are untouched.
+        Answers 409 for a key set by the environment. Audited as
+        `license.remove`.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The license that is now active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseAdmin"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/license/seats:
     get:
       operationId: getLicenseSeats
@@ -13049,6 +13133,30 @@ components:
             type: string
           description: Paid features that are on now.
       required: [status, plan, reason, licenseId, company, seats, viewerSeats, features]
+    LicenseKeyInput:
+      type: object
+      properties:
+        key:
+          type: string
+          maxLength: 8192
+          description: The license key (a signed token). Surrounding whitespace is ignored.
+      required: [key]
+    LicenseAdmin:
+      type: object
+      properties:
+        license:
+          $ref: "#/components/schemas/LicenseStatus"
+        instanceId:
+          type: string
+          description: Identifies this installation; quote it when requesting an instance-bound license.
+        source:
+          type: string
+          enum: [none, environment, uploaded]
+          description: Where the active key comes from.
+        canReplace:
+          type: boolean
+          description: False when the key is set by the environment and cannot be changed here.
+      required: [license, instanceId, source, canReplace]
     LicenseSeats:
       type: object
       properties:

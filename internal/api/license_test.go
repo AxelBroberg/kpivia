@@ -4,6 +4,7 @@
 package api_test
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/licenseadmin"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/license"
 )
@@ -92,10 +94,16 @@ func TestGetLicenseLicensedAndNeverReturnsTheKey(t *testing.T) {
 	}
 }
 
-// Authorisation of the seat endpoints: settings.manage only.
-func TestLicenseSeatEndpointsAuthorisation(t *testing.T) {
+// Authorisation of the admin license endpoints: settings.manage only.
+func TestLicenseAdminEndpointsAuthorisation(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
-	for _, path := range []string{"/api/v1/admin/license/seats", "/api/v1/admin/license/usage-report"} {
+	for _, ep := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/v1/admin/license/seats", ""},
+		{http.MethodGet, "/api/v1/admin/license/usage-report", ""},
+		{http.MethodGet, "/api/v1/admin/license", ""},
+		{http.MethodPut, "/api/v1/admin/license", `{"key":"x"}`},
+		{http.MethodDelete, "/api/v1/admin/license", ""},
+	} {
 		for name, tc := range map[string]struct {
 			chk  authz.Checker
 			want int
@@ -107,10 +115,47 @@ func TestLicenseSeatEndpointsAuthorisation(t *testing.T) {
 			mux := http.NewServeMux()
 			api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: tc.chk}))
 			rec := httptest.NewRecorder()
-			mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			req := httptest.NewRequest(ep.method, ep.path, strings.NewReader(ep.body))
+			req.Header.Set("Content-Type", "application/json")
+			mux.ServeHTTP(rec, req)
 			if rec.Code != tc.want {
-				t.Errorf("%s %s: %d, want %d", name, path, rec.Code, tc.want)
+				t.Errorf("%s %s %s: %d, want %d", name, ep.method, ep.path, rec.Code, tc.want)
 			}
 		}
+	}
+}
+
+func TestLicenseAdminEnvironmentManaged(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	m := license.NewManager("", nil, "", nil)
+	svc := licenseadmin.New(licenseadmin.Deps{License: m, EnvManaged: true, InstanceID: func(context.Context) string { return "inst-9" }})
+	mux := http.NewServeMux()
+	chk := fakeChecker{signedIn: true, perms: map[authz.Permission]bool{authz.SettingsManage: true}}
+	api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: chk, License: m, LicenseAdmin: svc}))
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/admin/license", nil))
+	var view struct {
+		InstanceID string
+		Source     string
+		CanReplace bool
+		License    struct{ Status string }
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &view); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if view.InstanceID != "inst-9" || view.Source != "none" || view.CanReplace || view.License.Status != "community" {
+		t.Fatalf("view = %+v", view)
+	}
+
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/admin/license", strings.NewReader(`{"key":"abc.def.ghi"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "license_managed_by_environment") {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "abc.def.ghi") {
+		t.Fatal("the key is echoed")
 	}
 }

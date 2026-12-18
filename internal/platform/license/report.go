@@ -18,10 +18,16 @@ const ReportAlgorithm = "HMAC-SHA256"
 // report; nothing about it is sent automatically. It returns false when the
 // installation has no genuine license key.
 func (m *Manager) SignReport(payload []byte) (string, bool) {
-	if m == nil || m.token == "" {
+	if m == nil {
 		return "", false
 	}
-	return base64.RawURLEncoding.EncodeToString(reportMAC(m.token, payload)), true
+	m.mu.RLock()
+	token := m.token
+	m.mu.RUnlock()
+	if token == "" {
+		return "", false
+	}
+	return base64.RawURLEncoding.EncodeToString(reportMAC(token, payload)), true
 }
 
 // VerifyReport reports whether signature is SignReport's output for payload

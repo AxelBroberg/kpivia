@@ -187,3 +187,72 @@ func TestSignReport(t *testing.T) {
 		t.Fatal("no key, no signature")
 	}
 }
+
+func TestReplaceAndCheck(t *testing.T) {
+	pub, priv := keypair(t)
+	keys := Keyring{"k1": pub}
+	c := &clock{t: now}
+	m := NewManager("", keys, "inst-1", c.now)
+	if m.Snapshot().Status != StatusCommunity {
+		t.Fatal("starts as Community")
+	}
+	cl := claims()
+	cl.Plan = PlanEnterprise
+	tok := sign(t, priv, "k1", cl)
+
+	snap, err := m.Check(tok)
+	if err != nil || snap.Plan != PlanEnterprise || snap.Status != StatusActive {
+		t.Fatalf("Check = %+v, %v", snap, err)
+	}
+	if m.Snapshot().Plan != PlanCommunity {
+		t.Fatal("Check must not install the key")
+	}
+	m.Replace("  " + tok + "\n")
+	if got := m.Snapshot(); got.Plan != PlanEnterprise || got.LicenseID != "lic-1" {
+		t.Fatalf("after Replace: %+v", got)
+	}
+	if _, ok := m.SignReport([]byte("x")); !ok {
+		t.Fatal("a replaced key signs reports")
+	}
+
+	for name, bad := range map[string]string{"garbage": "not-a-key", "empty": "  "} {
+		if _, err := m.Check(bad); !errors.Is(err, ErrKeyRejected) {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	other, otherPriv := keypair(t)
+	_ = other
+	if _, err := m.Check(sign(t, otherPriv, "k1", cl)); rejectionReason(err) != "bad_signature" {
+		t.Fatalf("foreign signature: %v", err)
+	}
+	bound := claims()
+	bound.InstanceID = "inst-2"
+	if _, err := m.Check(sign(t, priv, "k1", bound)); rejectionReason(err) != "other_instance" {
+		t.Fatalf("other instance: %v", err)
+	}
+	old := claims()
+	old.NotBefore = now.Add(-100 * 24 * time.Hour).Unix()
+	old.Expires = now.Add(-60 * 24 * time.Hour).Unix()
+	if _, err := m.Check(sign(t, priv, "k1", old)); rejectionReason(err) != "expired" {
+		t.Fatalf("expired beyond grace: %v", err)
+	}
+	if snap := m.Snapshot(); snap.Plan != PlanEnterprise {
+		t.Fatal("rejected keys leave the installed license alone")
+	}
+
+	m.Replace("")
+	if m.Snapshot().Status != StatusCommunity {
+		t.Fatal("empty returns to Community")
+	}
+	if _, ok := m.SignReport([]byte("x")); ok {
+		t.Fatal("no key, no signature")
+	}
+}
+
+func rejectionReason(err error) string {
+	var ke *KeyError
+	if errors.As(err, &ke) {
+		return ke.Reason
+	}
+	return ""
+}

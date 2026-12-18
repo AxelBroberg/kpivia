@@ -33,3 +33,12 @@ export const licenseSeatsQueryOptions = queryOptions({
   staleTime: 5 * 60_000,
   retry: false,
 })
+
+export type LicenseAdmin = components['schemas']['LicenseAdmin']
+
+/** The license as administrators see it (settings.manage). */
+export const licenseAdminQueryOptions = queryOptions({
+  queryKey: ['license', 'admin'],
+  queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/admin/license', { signal })),
+  retry: false,
+})
