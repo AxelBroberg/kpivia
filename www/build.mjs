@@ -14,6 +14,8 @@ import fr from './content/fr.mjs';
 import nl from './content/nl.mjs';
 import legalEn from './content/legal-en.mjs';
 import legalSv from './content/legal-sv.mjs';
+import commerceEn from './content/commerce-en.mjs';
+import commerceSv from './content/commerce-sv.mjs';
 
 const langs = { en, sv, de, fr, nl };
 // Small inline SVG flags (no emoji, which Windows does not render as flags).
@@ -29,19 +31,38 @@ const base = config.basePath.replace(/\/?$/, '/');
 // Legal texts exist in English and Swedish only; other languages show the English text (lang-tagged).
 const legalByLang = { en: legalEn, sv: legalSv };
 const legalPages = ['privacy', 'cookies', 'terms', 'license', 'support', 'dpa', 'refund', 'imprint', 'accessibility', 'trademark'];
+// Trial, contact form and checkout copy: English and Swedish; other languages show English (lang-tagged).
+const commerceByLang = { en: commerceEn, sv: commerceSv };
+const getCommerce = (t) => commerceByLang[t.lang] ?? commerceEn;
+const commerceLang = (t) => (commerceByLang[t.lang] ? '' : ' lang="en"');
 const getLegal = (t) => legalByLang[t.lang] ?? legalEn;
 const footerOf = (t) => ({ ...en.footer, ...t.footer });
 // Fill {{company.x}} / {{legal.x}} from config.mjs. Unfilled [BRACKET] values and inline [BRACKET] notes are highlighted.
 const fill = (s) => esc(s.replace(/\{\{([\w.]+)\}\}/g, (_, k) => k.split('.').reduce((o, p) => o?.[p], config) ?? `[MISSING ${k}]`))
   .replace(/\[[^\]]+\]/g, (m) => `<span class="todo">${m}</span>`);
 const articlePages = ['product', 'security', 'compare'];
-const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms', 'license', 'support', 'dpa', 'refund', 'accessibility', 'trademark', 'imprint'];
+const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'trial', 'privacy', 'cookies', 'terms', 'license', 'support', 'dpa', 'refund', 'accessibility', 'trademark', 'imprint'];
 const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
 
 // Strict CSP: no inline script/style, no third-party origins, no framing.
 // Only Cloudflare Web Analytics (cookieless) is allowed as a third party, and only when configured.
 const cf = config.cloudflareAnalyticsToken;
-const csp = `default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'${cf ? ' https://static.cloudflareinsights.com' : ''}; connect-src ${cf ? 'https://cloudflareinsights.com' : "'none'"}; form-action 'none'; base-uri 'none'`;
+// Optional endpoints (#192). Only https:// URLs; each is reduced to its origin for the CSP.
+const httpsUrl = (name, v) => {
+  if (!v) return '';
+  let u;
+  try { u = new URL(v); } catch { throw new Error(`config.${name} is not a valid URL`); }
+  if (u.protocol !== 'https:') throw new Error(`config.${name} must be an https:// URL`);
+  return u.href;
+};
+const licenseUrl = httpsUrl('licenseServiceUrl', config.licenseServiceUrl).replace(/\/$/, '');
+const contactUrl = httpsUrl('contactEndpoint', config.contactEndpoint);
+const checkoutUrl = httpsUrl('checkoutUrl', config.checkoutUrl);
+const originOf = (u) => (u ? new URL(u).origin : '');
+const ts = config.turnstileSiteKey;
+const turnstile = 'https://challenges.cloudflare.com';
+const connectSrc = [...new Set([cf && 'https://cloudflareinsights.com', originOf(licenseUrl), originOf(contactUrl), contactUrl && ts && turnstile].filter(Boolean))];
+const csp = `default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'${cf ? ' https://static.cloudflareinsights.com' : ''}${contactUrl && ts ? ' ' + turnstile : ''}; connect-src ${connectSrc.join(' ') || "'none'"}${contactUrl && ts ? ` ; frame-src ${turnstile}` : ''}; form-action ${originOf(contactUrl) || "'none'"}; base-uri 'none'`.replace(' ; ', '; ');
 
 function layout(t, page, title, body) {
   const url = (l) => href(l, page);
@@ -82,7 +103,7 @@ ${body}
 <span>${esc(t.meta.tagline)}</span>
 <nav aria-label="${esc(footerOf(t).legal)}">${legalPages.map((p) => link(p, footerOf(t)[p])).join('')}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
 </footer>
-<script src="${base}site.js" defer></script>
+${page === 'contact' && contactUrl && ts ? `<script src="${turnstile}/turnstile/v0/api.js" async defer></script>\n` : ''}<script src="${base}site.js" defer></script>
 ${cf ? `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${cf}"}'></script>\n` : ''}</body>
 </html>
 `;
@@ -98,6 +119,20 @@ const contourSvg = (n, cls) => `<svg class="contours ${cls}" viewBox="0 0 1200 6
 }).join('')}</svg>`;
 const pageHead = (idx, title, lead) => `<header class="ph"><p class="idx">(${idx})</p><h1 class="ph-h">${esc(title)}</h1>${lead ? `<p class="ph-lead">${esc(lead)}</p>` : ''}</header>`;
 const ctaField = (t) => `<section class="field full final2"><div class="wrap">${contourSvg(18, 'c-b')}<h2 class="giant">${esc(t.landing.ctaTitle)}</h2><p>${esc(t.landing.ctaText)}</p><p class="cta"><a class="btn big light" href="${href(t.lang, 'demo')}">${esc(t.home.cta1)}</a> <a class="btn big ghost3" href="${href(t.lang, 'contact')}">${esc(t.home.cta2)}</a></p></div></section>`;
+
+
+const mailto = (subject, body) => `mailto:${config.company.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
+const mailLink = (text, subject, body) => `<a class="btn" href="${esc(mailto(subject, body))}">${esc(text)}</a>`;
+const privacyNote = (t, text) => `${esc(text)} <a href="${href(t.lang, 'privacy')}">${esc(t.footer.privacy)}</a>`;
+const businessBlock = (t) => {
+  const k = getCommerce(t).checkout;
+  const buy = checkoutUrl
+    ? `<a class="btn big" href="${esc(checkoutUrl)}" rel="noopener noreferrer">${esc(k.buy)}</a>`
+    : '';
+  return `<section class="blk buy"${commerceLang(t)}><h2 class="sub">${esc(k.heading)}</h2><p>${esc(k.text)}</p>
+<p class="cta"><a class="btn big" href="${href(t.lang, 'trial')}">${esc(k.trial)}</a> ${buy} <a class="btn big ghost2" href="${href(t.lang, 'contact')}">${esc(k.talk)}</a></p>
+<p class="fine">${esc(checkoutUrl ? k.buyNote : k.noBuy)}</p></section>`;
+};
 
 const render = {
   index: (t) => {
@@ -166,6 +201,7 @@ ${ctaField(t)}`;
 <div class="plans">${tiers.map(plan).join('')}</div>
 <section class="blk"><h2 class="sub">${esc(p.matrix)}</h2>
 <div class="scroll"><table class="cmp"><thead><tr><th scope="col"><span class="sr">${esc(p.feature)}</span></th>${tiers.map((x) => `<th scope="col">${esc(p.plans[x][0])}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
+${businessBlock(t)}
 <section class="blk"><h2 class="sub">${esc(p.faqTitle)}</h2>${p.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
 ${ctaField(t)}`;
   },
@@ -177,20 +213,38 @@ ${ctaField(t)}`;
     return `<section class="field full demo"><div class="wrap">${contourSvg(30, 'c-a')}<p class="idx">(03)</p><h1 class="giant">${esc(d.title)}</h1><p class="ph-lead">${esc(d.lead)}</p><div class="cta">${action}</div>${config.demoUrl ? `<p class="ph-lead">${esc(d.logins)}</p>` : ''}</div></section>`;
   },
   contact: (t) => {
-    const c = t.contact;
-    return `<div class="two">${pageHead('04', c.title, c.lead)}
-<form id="contact-form" novalidate class="uform">
-<p class="notice">${esc(c.notice)}</p>
-<label>${esc(c.name)}<input name="name" autocomplete="name" required></label>
-<label>${esc(c.email)}<input name="email" type="email" autocomplete="email" required></label>
-<label>${esc(c.company)}<input name="company" autocomplete="organization"></label>
-<label>${esc(c.topic)}<select name="topic">${c.topics.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
-<label>${esc(c.message)}<textarea name="message" rows="5"></textarea></label>
-<label class="check"><input type="checkbox" name="consent" required> <span>${esc(c.consent)} <a href="${href(t.lang, 'privacy')}">${esc(t.footer.privacy)}</a></span></label>
+    const c = t.contact, k = getCommerce(t).contact;
+    const form = contactUrl
+      ? `<form id="contact-form" data-kform="contact" data-sending="${esc(k.sending)}" data-done="${esc(k.done)}" data-invalid="${esc(k.errInvalid)}" data-error="${esc(k.errGeneric)}" action="${esc(contactUrl)}" method="post" novalidate class="uform">
+<label>${esc(k.name)}<input name="name" autocomplete="name" required maxlength="200"></label>
+<label>${esc(k.email)}<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label>${esc(k.company)}<input name="company" autocomplete="organization" maxlength="200"></label>
+<label>${esc(k.topic)}<select name="topic">${k.topics.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+<label>${esc(k.message)}<textarea name="message" rows="5" required maxlength="5000"></textarea></label>
+<label class="check"><input type="checkbox" name="consent" value="yes" required> <span>${privacyNote(t, k.consent)}</span></label>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn big" type="submit">${esc(c.send)}</button>
-<p id="form-status" role="status" data-done="${esc(c.done)}"></p>
-</form></div>`;
+${ts ? `<div class="cf-turnstile" data-sitekey="${esc(ts)}"></div>` : ''}
+<button class="btn big" type="submit">${esc(k.send)}</button>
+<p class="kstatus" role="status" aria-live="polite"></p>
+</form>`
+      : `<div class="uform"><p>${esc(k.fallback)}</p><p>${mailLink(k.mailLink, k.mailSubject)} <span class="mailaddr">${esc(config.company.email)}</span></p></div>`;
+    return `<div class="two"${commerceLang(t)}>${pageHead('04', c.title, c.lead)}
+<div>${form}<p class="fine"><a href="${href(t.lang, 'trial')}">${esc(k.trialLink)}</a></p></div></div>`;
+  },
+  trial: (t) => {
+    const k = getCommerce(t).trial;
+    const form = licenseUrl
+      ? `<form id="trial-form" data-kform="trial" data-endpoint="${esc(licenseUrl)}/v1/trial" data-sending="${esc(k.sending)}" data-done="${esc(k.done)}" data-invalid="${esc(k.errInvalid)}" data-rate="${esc(k.errRate)}" data-cap="${esc(k.errCap)}" data-error="${esc(k.errGeneric)}" novalidate class="uform">
+<label>${esc(k.email)}<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label>${esc(k.company)}<input name="company" autocomplete="organization" required maxlength="200"></label>
+<label class="check"><input type="checkbox" name="consent" required> <span>${privacyNote(t, k.consent)}</span></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn big" type="submit">${esc(k.submit)}</button>
+<p class="kstatus" role="status" aria-live="polite"></p>
+<noscript><p>${esc(k.noscript)} ${mailLink(k.mailLink, k.mailSubject, k.mailBody)}</p></noscript>
+</form>`
+      : `<div class="uform"><p>${esc(k.fallback)}</p><p>${mailLink(k.mailLink, k.mailSubject, k.mailBody)} <span class="mailaddr">${esc(config.company.email)}</span></p></div>`;
+    return `<div class="two"${commerceLang(t)}>${pageHead('05', k.title, k.lead)}${form}</div>`;
   },
 };
 const sources = {
@@ -236,7 +290,7 @@ const write = (rel, data) => { mkdirSync(dirname(join(out, rel)), { recursive: t
 cpSync('static', out, { recursive: true });
 for (const [lang, t] of Object.entries(langs)) {
   for (const p of pages) {
-    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.articles[p]?.title ?? getLegal(t)[p].title);
+    const title = p === 'index' ? t.home.title : (p === 'trial' ? getCommerce(t).trial.title : (t[p]?.title ?? t.articles[p]?.title ?? getLegal(t)[p].title));
     write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
   }
 }
@@ -265,13 +319,15 @@ if (config.siteUrl) {
 }
 
 if (process.argv.includes('--check')) {
+  // Configured endpoints (#192) are allowed as exact URLs; anything else external still fails.
+  const allowed = (h) => [contactUrl, checkoutUrl, licenseUrl && `${licenseUrl}/v1/trial`].filter(Boolean).reduce((a, u) => a.split(esc(u)).join(''), h);
   let bad = 0;
   const fail = (m) => { console.error('FAIL', m); bad++; };
   const files = [...pages.flatMap((p) => Object.keys(langs).map((l) => `${l}/${p}.html`)), 'index.html'];
   for (const f of files) {
     const html = readFileSync(join(out, f), 'utf8');
     if (/<script(?![^>]*\bsrc=)/i.test(html) || /\sstyle=|\son[a-z]+=/i.test(html)) fail(`${f}: inline script/style/handler`);
-    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|demo\.kpivia\.com|www\.metabase\.com\/pricing\/|superset\.apache\.org\/|powerbi\.microsoft\.com\/pricing\/|www\.tableau\.com\/pricing|static\.cloudflareinsights\.com\/beacon\.min\.js)[^"' ]+/.test(html.replace(/<meta http-equiv[^>]*>/, ''))) fail(`${f}: external URL`);
+    if (/https?:\/\/(?!github\.com\/AxelBroberg\/kpivia|demo\.kpivia\.com|www\.metabase\.com\/pricing\/|superset\.apache\.org\/|powerbi\.microsoft\.com\/pricing\/|www\.tableau\.com\/pricing|static\.cloudflareinsights\.com\/beacon\.min\.js|challenges\.cloudflare\.com\/turnstile\/v0\/api\.js)[^"' ]+/.test(allowed(html.replace(/<meta http-equiv[^>]*>/, '')))) fail(`${f}: external URL`);
     for (const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
       if (/^(https?:|mailto:)/.test(m[1])) continue;
       let p = m[1].startsWith(base) ? m[1].slice(base.length) : m[1];

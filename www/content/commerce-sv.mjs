@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 Erik Axel Broberg
+// SPDX-License-Identifier: AGPL-3.0-only
+
+export default {
+  trial: {
+    title: 'Provperiod för Business',
+    lead: 'Begär en gratis Business-licensnyckel för 30 dagar. Vi mejlar den till dig. Inga betaluppgifter behövs.',
+    email: 'Jobbmejl', company: 'Företag', submit: 'Begär provnyckel',
+    consent: 'Jag förstår hur mina uppgifter används (se integritetspolicyn).',
+    sending: 'Skickar...',
+    done: 'Tack. Om adressen kan ta emot en nyckel kommer den med e-post inom kort. Titta i skräpposten. Varje adress får en provnyckel.',
+    errInvalid: 'Ange en giltig jobbmejl och företagets namn.',
+    errRate: 'För många förfrågningar från ditt nätverk. Försök igen om en timme eller mejla oss.',
+    errCap: 'Dagens gräns för provnycklar är nådd. Försök igen i morgon eller mejla oss.',
+    errGeneric: 'Något gick fel och inget skickades. Försök igen eller mejla oss.',
+    noscript: 'Provformuläret kräver JavaScript. Utan det, mejla oss så skickar vi en nyckel.',
+    fallback: 'Provförfrågningar online är inte öppna ännu. Mejla oss så skickar vi en provnyckel.',
+    mailSubject: 'Begäran om provnyckel för Business',
+    mailBody: 'Skicka gärna en provnyckel för Business (30 dagar).\n\nFöretag:\nE-post:',
+    mailLink: 'Mejla oss',
+  },
+  contact: {
+    heading: 'Prata med oss',
+    name: 'Namn', email: 'E-post', company: 'Företag (valfritt)', topic: 'Jag vill',
+    topics: ['Prata med någon', 'Fråga om Business eller Enterprise', 'Ställa en fråga'],
+    message: 'Meddelande', send: 'Skicka',
+    consent: 'Jag förstår hur mina uppgifter används (se integritetspolicyn).',
+    sending: 'Skickar...',
+    done: 'Tack. Vi har tagit emot ditt meddelande och svarar med e-post.',
+    errInvalid: 'Fyll i namn, en giltig e-postadress och ditt meddelande, och godkänn integritetsinformationen.',
+    errGeneric: 'Något gick fel och inget skickades. Försök igen eller mejla oss.',
+    fallback: 'Onlineformuläret är inte öppet ännu. Mejla oss så hör vi av oss.',
+    mailSubject: 'Fråga om Kpivia',
+    mailLink: 'Mejla oss',
+    trialLink: 'Vill du prova Business först? Begär en provnyckel för 30 dagar.',
+  },
+  checkout: {
+    heading: 'Business',
+    text: 'Starta en provperiod på 30 dagar, köp Business online eller prata med oss först.',
+    trial: 'Begär 30 dagars prov',
+    buy: 'Köp Business',
+    buyNote: 'Du skickas till vår betalleverantör. Licensnyckeln mejlas efter betalning.',
+    talk: 'Prata med oss',
+    noBuy: 'Köp online är inte öppet ännu. Kontakta oss för att köpa Business.',
+  },
+};
