@@ -8,10 +8,12 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
@@ -340,5 +342,48 @@ func TestIntegrationReauthWindowNotExtendedByEnrolment(t *testing.T) {
 	p, _ := e.svc.Authenticate(t.Context(), sess.Token)
 	if _, _, err := e.svc.BeginPasskeyRegistration(auth.WithPrincipal(t.Context(), p)); errors.Is(err, auth.ErrReauthRequired) {
 		t.Fatalf("begin passkey after reauth: %v", err)
+	}
+}
+
+func TestIntegrationActivationGuard(t *testing.T) {
+	m := &fakeMailer{}
+	e := newMFAEnv(t)
+	var deny atomic.Bool
+	guard := auth.WithActivationGuard(func(context.Context, pgx.Tx) error {
+		if deny.Load() {
+			return auth.ErrSeatLimit
+		}
+		return nil
+	})
+	e.svc = auth.NewService(e.db.Pool, e.cfg, e.opts(auth.WithMailer(m), guard)...)
+	// The first user (setup) is never refused.
+	deny.Store(true)
+	sess, err := e.svc.Setup(t.Context(), "ada@example.com", "Ada", pw)
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	admin := auth.WithPrincipal(t.Context(), sess.Principal)
+	inv, err := e.svc.Invite(admin, "bob@example.com", "Bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.AcceptInvite(t.Context(), tokenOf(inv.Link), "Bob", pw); !errors.Is(err, auth.ErrSeatLimit) {
+		t.Fatalf("accept invite = %v, want ErrSeatLimit", err)
+	}
+	// The refusal rolled back: the invite is still usable once seats are free.
+	deny.Store(false)
+	if _, err := e.svc.AcceptInvite(t.Context(), tokenOf(inv.Link), "Bob", pw); err != nil {
+		t.Fatalf("accept invite after seats freed: %v", err)
+	}
+	// Re-enabling a disabled person is refused, signing in is not.
+	if _, err := e.svc.UpdateUser(admin, inv.User.ID, disabled(true)); err != nil {
+		t.Fatal(err)
+	}
+	deny.Store(true)
+	if _, err := e.svc.UpdateUser(admin, inv.User.ID, disabled(false)); !errors.Is(err, auth.ErrSeatLimit) {
+		t.Fatalf("enable = %v, want ErrSeatLimit", err)
+	}
+	if _, err := e.svc.Login(t.Context(), "ada@example.com", pw); err != nil {
+		t.Fatalf("an existing user must still sign in: %v", err)
 	}
 }

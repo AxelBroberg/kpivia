@@ -36,6 +36,14 @@ export const nl: PartialResources = {
     grace:
       'Uw licentie is verlopen. Betaalde functies stoppen op {{date}}; vernieuw de licentiesleutel vóór die datum.',
     badge: 'Vergrendeld',
+    seats: {
+      region: 'Plaatsgebruik',
+      atLimit:
+        'De plaatsen van uw licentie zijn volledig in gebruik: de afgelopen 30 dagen waren {{named}} volledige gebruikers en {{viewers}} kijkers actief. Meer mensen kunnen uw licentie overschrijden.',
+      over: 'De plaatsen van uw licentie zijn overschreden: de afgelopen 30 dagen waren {{named}} volledige gebruikers en {{viewers}} kijkers actief. Tot {{date}} verandert er niets; daarna kunnen geen nieuwe mensen meer worden geactiveerd. Bestaande gebruikers worden nooit buitengesloten.',
+      blocking:
+        'De plaatsen van uw licentie zijn overschreden en de coulanceperiode is voorbij, dus er kunnen geen nieuwe mensen worden geactiveerd. Bestaande gebruikers worden niet getroffen. Schakel mensen uit die geen toegang meer nodig hebben of verleng uw licentie.',
+    },
   },
   whatsNew: {
     region: 'Wat is er nieuw',
@@ -813,6 +821,8 @@ export const nl: PartialResources = {
         privileged_account:
           'Dit beheerdersaccount kan niet automatisch aan single sign-on worden gekoppeld. Vraag het een andere beheerder.',
         account_disabled: 'Dit account is uitgeschakeld. Vraag het een beheerder.',
+        seat_limit:
+          'Er is geen plek meer vrij in deze Kpivia-licentie, dus er kan geen nieuw account worden aangemaakt. Vraag het een beheerder.',
         rate_limited: 'Te veel pogingen. Wacht even en probeer het opnieuw.',
         error: 'Single sign-on is mislukt. Probeer het opnieuw, of vraag het een beheerder.',
       },

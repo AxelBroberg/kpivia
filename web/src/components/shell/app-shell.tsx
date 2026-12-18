@@ -12,6 +12,7 @@ import { AdminAlertNotice } from './admin-alert-notice'
 import { AppSidebar } from './app-sidebar'
 import { MobileNav } from './mobile-nav'
 import { TopBar } from './top-bar'
+import { SeatNotice } from './seat-notice'
 import { UpdateNotice } from './update-notice'
 import { WhatsNewNotice } from './whats-new-notice'
 
@@ -108,6 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <AdminAlertNotice />
             <UpdateNotice />
+            <SeatNotice />
             <WhatsNewNotice />
             <PageTip />
             {children}

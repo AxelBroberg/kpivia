@@ -59,6 +59,7 @@ const CODES = [
   'no_account',
   'privileged_account',
   'account_disabled',
+  'seat_limit',
   'rate_limited',
 ] as const
 export type SsoErrorCode = (typeof CODES)[number] | typeof GENERIC

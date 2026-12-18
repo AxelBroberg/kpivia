@@ -35,6 +35,14 @@ export const de: PartialResources = {
     grace:
       'Ihre Lizenz ist abgelaufen. Kostenpflichtige Funktionen enden am {{date}}; erneuern Sie den Lizenzschlüssel bis dahin.',
     badge: 'Gesperrt',
+    seats: {
+      region: 'Platznutzung',
+      atLimit:
+        'Die Plätze Ihrer Lizenz sind ausgeschöpft: In den letzten 30 Tagen waren {{named}} Vollnutzer und {{viewers}} Betrachter aktiv. Weitere Personen können die Lizenz überschreiten.',
+      over: 'Die Plätze Ihrer Lizenz sind überschritten: In den letzten 30 Tagen waren {{named}} Vollnutzer und {{viewers}} Betrachter aktiv. Bis {{date}} ändert sich nichts; danach können keine neuen Personen aktiviert werden. Bestehende Nutzer werden nie ausgesperrt.',
+      blocking:
+        'Die Plätze Ihrer Lizenz sind überschritten und die Kulanzfrist ist abgelaufen, daher können keine neuen Personen aktiviert werden. Bestehende Nutzer sind nicht betroffen. Deaktivieren Sie Personen, die keinen Zugriff mehr brauchen, oder verlängern Sie die Lizenz.',
+    },
   },
   whatsNew: {
     region: 'Neuigkeiten',
@@ -825,6 +833,8 @@ export const de: PartialResources = {
         privileged_account:
           'Dieses Administratorkonto kann nicht automatisch mit Single Sign-on verknüpft werden. Wenden Sie sich an einen anderen Administrator.',
         account_disabled: 'Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.',
+        seat_limit:
+          'In dieser Kpivia-Lizenz ist kein Platz mehr frei, daher kann kein neues Konto angelegt werden. Wenden Sie sich an einen Administrator.',
         rate_limited: 'Zu viele Versuche. Warten Sie einen Moment und versuchen Sie es erneut.',
         error:
           'Single Sign-on ist fehlgeschlagen. Versuchen Sie es erneut oder wenden Sie sich an einen Administrator.',

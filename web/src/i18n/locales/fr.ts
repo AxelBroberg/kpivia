@@ -37,6 +37,14 @@ export const fr: PartialResources = {
     grace:
       'Votre licence a expiré. Les fonctionnalités payantes cesseront de fonctionner le {{date}} ; renouvelez la clé de licence avant cette date.',
     badge: 'Verrouillé',
+    seats: {
+      region: 'Utilisation des postes',
+      atLimit:
+        'Les postes de votre licence sont tous utilisés : {{named}} utilisateurs complets et {{viewers}} lecteurs ont été actifs ces 30 derniers jours. Ajouter des personnes peut dépasser votre licence.',
+      over: 'Les postes de votre licence sont dépassés : {{named}} utilisateurs complets et {{viewers}} lecteurs ont été actifs ces 30 derniers jours. Jusqu’au {{date}}, rien ne change ; ensuite, aucune nouvelle personne ne pourra être activée. Les utilisateurs existants ne sont jamais bloqués.',
+      blocking:
+        'Les postes de votre licence sont dépassés et le délai de grâce est écoulé : aucune nouvelle personne ne peut être activée. Les utilisateurs existants ne sont pas concernés. Désactivez les personnes qui n’ont plus besoin d’accès ou prolongez votre licence.',
+    },
   },
   whatsNew: {
     region: 'Nouveautés',
@@ -827,6 +835,8 @@ export const fr: PartialResources = {
         privileged_account:
           'Ce compte administrateur ne peut pas être associé automatiquement à l’authentification unique. Contactez un autre administrateur.',
         account_disabled: 'Ce compte est désactivé. Contactez un administrateur.',
+        seat_limit:
+          'Aucun poste n’est disponible dans cette licence Kpivia, un nouveau compte ne peut donc pas être créé. Contactez un administrateur.',
         rate_limited: 'Trop de tentatives. Patientez un instant et réessayez.',
         error: 'L’authentification unique a échoué. Réessayez, ou contactez un administrateur.',
       },

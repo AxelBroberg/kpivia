@@ -91,3 +91,26 @@ func TestGetLicenseLicensedAndNeverReturnsTheKey(t *testing.T) {
 		t.Fatalf("grace = %s", got)
 	}
 }
+
+// Authorisation of the seat endpoints: settings.manage only.
+func TestLicenseSeatEndpointsAuthorisation(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	for _, path := range []string{"/api/v1/admin/license/seats", "/api/v1/admin/license/usage-report"} {
+		for name, tc := range map[string]struct {
+			chk  authz.Checker
+			want int
+		}{
+			"anonymous":     {fakeChecker{}, http.StatusUnauthorized},
+			"signed in":     {fakeChecker{signedIn: true}, http.StatusForbidden},
+			"administrator": {fakeChecker{signedIn: true, perms: map[authz.Permission]bool{authz.SettingsManage: true}}, http.StatusServiceUnavailable},
+		} {
+			mux := http.NewServeMux()
+			api.Register(mux, api.NewServer(api.Deps{Logger: logger, Readiness: health.NewRegistry(logger, 0), Authz: tc.chk}))
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != tc.want {
+				t.Errorf("%s %s: %d, want %d", name, path, rec.Code, tc.want)
+			}
+		}
+	}
+}

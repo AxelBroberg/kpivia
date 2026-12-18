@@ -161,8 +161,12 @@ var (
 	ErrInvalidToken       = errors.New("auth: invalid or expired token")
 	ErrSetupDone          = errors.New("auth: setup already completed")
 	ErrEmailTaken         = errors.New("auth: email already in use")
-	ErrInvalidEmail       = errors.New("auth: invalid email address")
-	ErrInvalidName        = errors.New("auth: invalid display name")
+	// ErrSeatLimit: the license's seats are used up and the courtesy window
+	// has passed, so nobody new can be activated (internal/seats). People who
+	// are already active are never affected.
+	ErrSeatLimit    = errors.New("auth: license seat limit reached")
+	ErrInvalidEmail = errors.New("auth: invalid email address")
+	ErrInvalidName  = errors.New("auth: invalid display name")
 	// ErrInvalidRegion: not one of the supported format regions.
 	ErrInvalidRegion = errors.New("auth: unsupported format region")
 	// ErrInvalidLanguage: not one of the supported interface languages.

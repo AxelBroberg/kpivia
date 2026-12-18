@@ -94,6 +94,7 @@ type Service struct {
 	firstUser  FirstUserHook
 	onDelete   UserDeleteHook
 	adminGuard AdminGuard
+	activation ActivationGuard
 	logger     *slog.Logger
 
 	cipher     Cipher
@@ -142,6 +143,25 @@ type AdminGuard func(ctx context.Context, fn func(tx pgx.Tx) error) error
 // WithAdminGuard sets the guard that stops the last active administrator
 // from being disabled.
 func WithAdminGuard(g AdminGuard) Option { return func(s *Service) { s.adminGuard = g } }
+
+// ActivationGuard runs in the transaction that makes a person active (invite
+// accepted, disabled person re-enabled, person provisioned by single sign-on
+// or SCIM). Returning an error, which should wrap ErrSeatLimit, refuses the
+// activation and rolls the transaction back. People who are already active
+// are never checked, so a guard can never lock anyone out.
+type ActivationGuard func(ctx context.Context, tx pgx.Tx) error
+
+// WithActivationGuard sets the guard run before a person becomes active (seat
+// metering, internal/seats). The first user (setup) is not checked.
+func WithActivationGuard(g ActivationGuard) Option { return func(s *Service) { s.activation = g } }
+
+// allowActivation runs the activation guard, if any.
+func (s *Service) allowActivation(ctx context.Context, tx pgx.Tx) error {
+	if s.activation == nil {
+		return nil
+	}
+	return s.activation(ctx, tx)
+}
 
 // WithFirstUserHook registers h; see FirstUserHook.
 func WithFirstUserHook(h FirstUserHook) Option { return func(s *Service) { s.firstUser = h } }

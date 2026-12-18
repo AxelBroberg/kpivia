@@ -33,6 +33,14 @@ export const en = {
     grace:
       'Your license has expired. Paid features stop working on {{date}}; renew the license key before then.',
     badge: 'Locked',
+    seats: {
+      region: 'Seat usage',
+      atLimit:
+        'Your license seats are fully used: {{named}} full users and {{viewers}} viewers were active in the last 30 days. Adding more people can exceed your license.',
+      over: 'Your license seats are exceeded: {{named}} full users and {{viewers}} viewers were active in the last 30 days. Until {{date}} nothing changes; after that no new people can be activated. Existing users are never locked out.',
+      blocking:
+        'Your license seats are exceeded and the courtesy period has ended, so no new people can be activated. Existing users are not affected. Disable people who no longer need access or extend your license.',
+    },
   },
   whatsNew: {
     region: 'What is new',
@@ -785,6 +793,8 @@ export const en = {
         privileged_account:
           'This administrator account cannot be linked to single sign-on automatically. Ask another administrator.',
         account_disabled: 'This account is disabled. Ask an administrator.',
+        seat_limit:
+          'No seat is free in this Kpivia license, so a new account cannot be created. Ask an administrator.',
         rate_limited: 'Too many attempts. Wait a moment and try again.',
         error: 'Single sign-on failed. Try again, or ask an administrator.',
       },

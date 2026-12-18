@@ -104,6 +104,9 @@ type Manager struct {
 	claims *Claims
 	err    error
 	now    func() time.Time
+	// token is the verified key, kept only to sign usage reports. Never
+	// logged or returned.
+	token string
 }
 
 // NewManager verifies token (empty means Community) against keys. now is the
@@ -121,6 +124,7 @@ func NewManager(token string, keys Keyring, instanceID string, now func() time.T
 	case err == nil, errors.Is(err, ErrExpired), errors.Is(err, ErrNotYetValid):
 		// Genuine; time decides what it grants (see Snapshot).
 		m.claims = c
+		m.token = token
 	default:
 		m.err = err
 	}

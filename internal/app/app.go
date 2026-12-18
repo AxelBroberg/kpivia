@@ -54,6 +54,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/query/cache"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
+	"github.com/AxelBroberg/kpivia/internal/seats"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/sharing"
@@ -87,6 +88,8 @@ type App struct {
 	queryCache *cache.Cache
 	// License holds the verified license key (Community without one).
 	License *license.Manager
+	// Seats meters the seats the license covers (nil without a database).
+	Seats *seats.Service
 	// updates checks for new releases; its Run returns at once when disabled.
 	updates *updatecheck.Checker
 	// Catalog keeps the data source catalogue (schema sync); nil without a
@@ -276,6 +279,16 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			privacy.WithEraser(privacy.Eraser{Name: "inputRows", Run: a.eraseInputTables}))
 		a.Governance = governance.New(a.DB, a.Audit, a.auditActor)
 		a.Branding = branding.New(a.DB, a.Audit, a.auditActor)
+		a.Seats = seats.New(seats.Deps{
+			DB: a.DB, License: a.License, Audit: txRec, Logger: logger,
+			InstanceID: func(ctx context.Context) string {
+				inst, err := queries.New(a.DB).GetInstance(ctx)
+				if err != nil {
+					return ""
+				}
+				return inst.InstanceID.String()
+			},
+		})
 	}
 
 	if a.DB != nil {
@@ -431,6 +444,7 @@ func (a *App) routes() (http.Handler, error) {
 		DocsURL:               a.Config.DocsURL,
 		Updates:               a.updates,
 		License:               a.License,
+		Seats:                 a.Seats,
 		Mailer:                mailer,
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
@@ -538,6 +552,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.DataApp != nil && a.Config.Roles.Worker {
 		servers = append(servers, a.DataApp.Run)
+	}
+	if a.Seats != nil && a.Config.Roles.Worker {
+		servers = append(servers, a.Seats.Run)
 	}
 	if a.Jobs != nil {
 		servers = append(servers, a.Jobs.Run)
