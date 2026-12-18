@@ -262,3 +262,12 @@ func (s *Service) record(ctx context.Context, tx pgx.Tx, e audit.Event) error {
 	}
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error { return s.Audit.RecordTx(ctx, tx, e) })
 }
+
+// LogText returns err's text without line breaks, for log entries: errors
+// that passed through the database or a cipher must not forge log lines.
+func LogText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(err.Error(), "\n", " "), "\r", " ")
+}

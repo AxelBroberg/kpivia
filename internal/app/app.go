@@ -288,7 +288,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 			EnvManaged: cfg.License.Key != "", InstanceID: a.instanceID, Logger: logger,
 		})
 		if err := a.LicenseAdmin.Load(context.Background()); err != nil {
-			logger.Warn("license: loading the uploaded key failed; running as Community", "error", err)
+			logger.Warn("license: loading the uploaded key failed; running as Community", "error", licenseadmin.LogText(err))
 		}
 		a.Seats = seats.New(seats.Deps{
 			DB: a.DB, License: a.License, Audit: txRec, Logger: logger,

@@ -82,7 +82,7 @@ func (s *Service) Run(ctx context.Context) error {
 	for n := 0; ; n++ {
 		if n%15 == 0 {
 			if _, err := s.CheckExpiry(ctx); err != nil && ctx.Err() == nil {
-				s.Logger.WarnContext(ctx, "license: expiry check failed", "error", err)
+				s.Logger.WarnContext(ctx, "license: expiry check failed", "error", LogText(err))
 			}
 		}
 		select {
@@ -91,7 +91,7 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-t.C:
 		}
 		if err := s.Load(ctx); err != nil && ctx.Err() == nil {
-			s.Logger.WarnContext(ctx, "license: reload failed", "error", err)
+			s.Logger.WarnContext(ctx, "license: reload failed", "error", LogText(err))
 		}
 	}
 }
