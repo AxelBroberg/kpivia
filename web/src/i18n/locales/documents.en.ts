@@ -347,7 +347,7 @@ export const documentsEn = {
     button: 'Summarise',
     title: 'Summarise this document',
     privacy:
-      'Sends up to 50 rows of each query, as you are allowed to see them, to {{provider}}. Check your organisation\'s rules before you continue.',
+      "Sends up to 50 rows of each query, as you are allowed to see them, to {{provider}}. Check your organisation's rules before you continue.",
     run: 'Summarise',
     working: 'Summarising…',
     unverified: 'Written by an AI model. Check the figures before you rely on them.',

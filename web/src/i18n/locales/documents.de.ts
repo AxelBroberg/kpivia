@@ -367,7 +367,8 @@ export const documentsDe: PartialSectionResources<'documents'> = {
       'Sendet bis zu 50 Zeilen jeder Abfrage, so wie Sie sie sehen dürfen, an {{provider}}. Prüfen Sie die Regeln Ihrer Organisation, bevor Sie fortfahren.',
     run: 'Zusammenfassen',
     working: 'Fasst zusammen …',
-    unverified: 'Von einem KI-Modell verfasst. Prüfen Sie die Zahlen, bevor Sie sich darauf verlassen.',
+    unverified:
+      'Von einem KI-Modell verfasst. Prüfen Sie die Zahlen, bevor Sie sich darauf verlassen.',
   },
   queryPanel: {
     ask: {
